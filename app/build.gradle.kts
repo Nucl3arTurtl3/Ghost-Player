@@ -28,8 +28,8 @@ android {
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.15.2"
+        versionCode = 25
+        versionName = "1.16.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
@@ -122,6 +122,7 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.smbj) // recordings on a network share
+    implementation(libs.xz) // guides packed as .xz
     implementation(libs.zxing.core) // QR code for the log page
 
     testImplementation(libs.junit)

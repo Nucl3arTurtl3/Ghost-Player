@@ -120,4 +120,26 @@
     <string name="one_poster">映画1本につきポスター1枚</string>
     <string name="one_poster_expl">同じカテゴリーにある映画のHD版、4K版などを1枚のポスターにまとめます。再生時にどれを見るか選べます。</string>
     <string name="sports_missing">試合が見つからないときは大会を追加</string>
+    <string name="free_title">国別の無料番組表</string>
+    <string name="free_expl">無料サイトの番組表で、番組表のないチャンネルを補います</string>
+    <string name="free_suggested">このプレイリストへのおすすめ</string>
+    <string name="free_countries">国</string>
+    <string name="free_networks">放送網とスポーツ</string>
+    <string name="free_loading">無料番組表の一覧を読み込み中…</string>
+    <string name="free_failed">無料番組表の一覧から応答がありません</string>
+    <string name="free_again">再試行</string>
+    <string name="free_note">寄付で運営されている無料サイト epgshare01 の番組表です。オンにしたものは番組表の更新のたびにダウンロードされます。</string>
+    <string name="miss_title">番組表のないチャンネルを直す</string>
+    <string name="miss_expl">番組表のないチャンネルを確認して割り当てます</string>
+    <string name="miss_all">すべて割り当て</string>
+    <string name="miss_all_expl">確実に一致するチャンネルをつなぎます。元に戻せます。</string>
+    <string name="miss_looking">一致するものを探しています…</string>
+    <string name="miss_undo">元に戻す</string>
+    <string name="miss_undo_expl">割り当てたチャンネル: %1$d</string>
+    <string name="miss_find">チャンネルを探す</string>
+    <string name="miss_count">番組表のないチャンネル: %1$d</string>
+    <string name="miss_none">すべてのチャンネルに番組表があります</string>
+    <string name="miss_no_match">近いものが見つかりません</string>
+    <string name="miss_closest">最も近いもの: %1$s</string>
+    <string name="miss_not_loaded">選ぶと番組がダウンロードされます</string>
 </resources>

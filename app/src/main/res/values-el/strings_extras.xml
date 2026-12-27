@@ -120,4 +120,26 @@
     <string name="one_poster">Μία αφίσα ανά ταινία</string>
     <string name="one_poster_expl">Τα αντίγραφα HD, 4K και άλλα μιας ταινίας σε μια κατηγορία έχουν μία αφίσα. Στην αναπαραγωγή ερωτάσαι ποιο θέλεις.</string>
     <string name="sports_missing">Λείπει κάποιος αγώνας; Προσθέστε διοργανώσεις</string>
+    <string name="free_title">Δωρεάν οδηγοί ανά χώρα</string>
+    <string name="free_expl">Συμπλήρωση καναλιών χωρίς οδηγό από δωρεάν ιστότοπο</string>
+    <string name="free_suggested">Προτάσεις για αυτή τη λίστα</string>
+    <string name="free_countries">Χώρες</string>
+    <string name="free_networks">Δίκτυα και αθλητικά</string>
+    <string name="free_loading">Ανάγνωση της λίστας δωρεάν οδηγών…</string>
+    <string name="free_failed">Η λίστα δωρεάν οδηγών δεν απάντησε</string>
+    <string name="free_again">Δοκιμή ξανά</string>
+    <string name="free_note">Οδηγοί από το epgshare01, έναν δωρεάν ιστότοπο που λειτουργεί με δωρεές. Κάθε οδηγός που ενεργοποιείς κατεβαίνει σε κάθε ενημέρωση.</string>
+    <string name="miss_title">Διόρθωση οδηγών που λείπουν</string>
+    <string name="miss_expl">Δες ποια κανάλια δεν έχουν οδηγό και αντιστοίχισέ τα</string>
+    <string name="miss_all">Αντιστοίχιση όλων</string>
+    <string name="miss_all_expl">Συνδέει τα κανάλια με βέβαιη αντιστοιχία. Μπορείς να το αναιρέσεις.</string>
+    <string name="miss_looking">Αναζήτηση αντιστοιχιών…</string>
+    <string name="miss_undo">Αναίρεση</string>
+    <string name="miss_undo_expl">Κανάλια που μόλις αντιστοιχίστηκαν: %1$d</string>
+    <string name="miss_find">Εύρεση καναλιού</string>
+    <string name="miss_count">Κανάλια χωρίς οδηγό: %1$d</string>
+    <string name="miss_none">Όλα τα κανάλια έχουν οδηγό</string>
+    <string name="miss_no_match">Δεν βρέθηκε κοντινή αντιστοιχία</string>
+    <string name="miss_closest">Πιο κοντινό: %1$s</string>
+    <string name="miss_not_loaded">Το πρόγραμμά του κατεβαίνει αφού το επιλέξεις</string>
 </resources>

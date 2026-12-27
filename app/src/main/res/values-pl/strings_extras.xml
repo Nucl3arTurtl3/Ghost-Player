@@ -120,4 +120,26 @@
     <string name="one_poster">Jeden plakat na film</string>
     <string name="one_poster_expl">Kopie HD, 4K i inne filmu w jednej kategorii mają wspólny plakat. Przy odtwarzaniu aplikacja pyta, którą wybrać.</string>
     <string name="sports_missing">Brakuje meczu? Dodaj rozgrywki</string>
+    <string name="free_title">Darmowe przewodniki według kraju</string>
+    <string name="free_expl">Uzupełnia kanały bez przewodnika z darmowej strony</string>
+    <string name="free_suggested">Proponowane dla tej playlisty</string>
+    <string name="free_countries">Kraje</string>
+    <string name="free_networks">Sieci i sport</string>
+    <string name="free_loading">Wczytywanie listy darmowych przewodników…</string>
+    <string name="free_failed">Lista darmowych przewodników nie odpowiedziała</string>
+    <string name="free_again">Spróbuj ponownie</string>
+    <string name="free_note">Przewodniki z epgshare01, darmowej strony utrzymywanej z darowizn. Każdy włączony jest pobierany przy każdej aktualizacji.</string>
+    <string name="miss_title">Uzupełnij brakujące przewodniki</string>
+    <string name="miss_expl">Zobacz, które kanały nie mają przewodnika, i dopasuj je</string>
+    <string name="miss_all">Dopasuj wszystkie</string>
+    <string name="miss_all_expl">Łączy kanały z pewnym dopasowaniem. Możesz to cofnąć.</string>
+    <string name="miss_looking">Szukanie dopasowań…</string>
+    <string name="miss_undo">Cofnij</string>
+    <string name="miss_undo_expl">Właśnie dopasowane kanały: %1$d</string>
+    <string name="miss_find">Znajdź kanał</string>
+    <string name="miss_count">Kanały bez przewodnika: %1$d</string>
+    <string name="miss_none">Każdy kanał ma przewodnik</string>
+    <string name="miss_no_match">Nie znaleziono podobnego</string>
+    <string name="miss_closest">Najbliższy: %1$s</string>
+    <string name="miss_not_loaded">Programy pobiorą się po wybraniu</string>
 </resources>

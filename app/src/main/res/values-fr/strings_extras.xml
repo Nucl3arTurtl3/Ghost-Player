@@ -120,4 +120,26 @@
     <string name="one_poster">Une affiche par film</string>
     <string name="one_poster_expl">Les copies HD, 4K et autres d\'un film d\'une catégorie partagent une affiche. À la lecture, l\'app demande laquelle vous voulez.</string>
     <string name="sports_missing">Il manque un match ? Ajoutez des compétitions</string>
+    <string name="free_title">Guides gratuits par pays</string>
+    <string name="free_expl">Complète les chaînes sans guide depuis un site gratuit</string>
+    <string name="free_suggested">Suggérés pour cette playlist</string>
+    <string name="free_countries">Pays</string>
+    <string name="free_networks">Réseaux et sports</string>
+    <string name="free_loading">Lecture de la liste des guides gratuits…</string>
+    <string name="free_failed">La liste des guides gratuits n\'a pas répondu</string>
+    <string name="free_again">Réessayer</string>
+    <string name="free_note">Guides d\'epgshare01, un site gratuit financé par des dons. Chaque guide activé est téléchargé à chaque mise à jour.</string>
+    <string name="miss_title">Compléter les guides manquants</string>
+    <string name="miss_expl">Voir quelles chaînes n\'ont pas de guide et les associer</string>
+    <string name="miss_all">Tout associer</string>
+    <string name="miss_all_expl">Relie les chaînes dont la correspondance est certaine. Vous pouvez annuler.</string>
+    <string name="miss_looking">Recherche de correspondances…</string>
+    <string name="miss_undo">Annuler l\'association</string>
+    <string name="miss_undo_expl">Chaînes tout juste associées : %1$d</string>
+    <string name="miss_find">Trouver une chaîne</string>
+    <string name="miss_count">Chaînes sans guide : %1$d</string>
+    <string name="miss_none">Toutes les chaînes ont un guide</string>
+    <string name="miss_no_match">Aucune correspondance proche</string>
+    <string name="miss_closest">Le plus proche : %1$s</string>
+    <string name="miss_not_loaded">Ses programmes se téléchargent après votre choix</string>
 </resources>

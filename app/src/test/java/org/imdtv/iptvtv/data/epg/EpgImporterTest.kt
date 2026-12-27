@@ -88,7 +88,7 @@ class EpgImporterTest {
     private suspend fun importWanted(xml: String, wanted: Set<String>): Set<String> {
         server.enqueue(MockResponse().setBody(xml))
         val src = source("/guide.xml")
-        EpgImporter(db, OkHttpClient(), XmltvParser(), now = { now }, wanted = { { _ -> wanted } }).import(src, daysToKeep = 7, pastDays = 1)
+        EpgImporter(db, OkHttpClient(), XmltvParser(), now = { now }, wanted = { { _ -> Wanted(wanted) } }).import(src, daysToKeep = 7, pastDays = 1)
         return listOf("a", "b", "c").filterTo(HashSet()) { db.programmeDao().window(listOf(ProgrammeEntity.key(src.id, it)), 0, Long.MAX_VALUE).isNotEmpty() }
     }
 
@@ -233,5 +233,21 @@ class EpgImporterTest {
         server.enqueue(MockResponse().setBody(generated(10, now).replace("</title>", "</title><category lang=\"en\">Sports</category><category>Football</category>")))
         val s = source("/g.xml"); importer().import(s, 2, 0)
         assertEquals(listOf("SPORTS"), db.epgDao().channels(s.id).map { it.genre })
+    }
+
+    @Test
+    fun readsAnXzGuide() = runTest {
+        val s = source("/g.xml.xz")
+        val packed = ByteArrayOutputStream().also { o -> org.tukaani.xz.XZOutputStream(o, org.tukaani.xz.LZMA2Options()).use { it.write(generated(5, now).toByteArray()) } }.toByteArray()
+        server.enqueue(MockResponse().setBody(Buffer().write(packed)))
+        assertEquals(5, importer().import(s, 3, 1))
+    }
+
+    @Test
+    fun aSuggestedChannelKeepsTheNextDayOnly() = runTest {
+        val s = source("/g.xml")
+        server.enqueue(MockResponse().setBody(generated(72, now - 2 * 3_600_000, 3_600_000)))
+        val n = EpgImporter(db, OkHttpClient(), XmltvParser(), now = { now }, wanted = { { Wanted(emptySet(), setOf("c")) } }).import(s, 7, 1)
+        assertEquals(36, n) // the one on now is the first
     }
 }

@@ -126,7 +126,7 @@ fun guideDetail(status: String) = status.removePrefix("OK").trimStart(' ', '·')
  * each, and the few settings most people need; the rest is under More guide settings.
  */
 @Composable
-fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, moreOpener: Modifier, onOpenSources: () -> Unit, onOpenMore: () -> Unit) {
+fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, moreOpener: Modifier, onOpenSources: () -> Unit, pageOpener: (GuidePage) -> Modifier, onOpenPage: (GuidePage) -> Unit, onOpenMore: () -> Unit) {
     val s by vm.settings.collectAsState()
     val sources by vm.activeSources.collectAsState()
     val updating by vm.guideUpdating.collectAsState()
@@ -138,6 +138,7 @@ fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier
     if (active != null) {
         SettingsHeading(R.string.epg_your_guides)
         key(active.id) { GuideSourceRows(vm, active, sources, remember { FocusRequester() }) }
+        GuidePage.entries.forEach { p -> SettingRow(stringResource(p.title), stringResource(p.explanation), "›", pageOpener(p)) { onOpenPage(p) } }
     }
     if (live.size > 1 || active == null && live.isNotEmpty())
         SettingRow(stringResource(R.string.epg_playlists), stringResource(R.string.epg_playlists_expl), "›", sourcesOpener) { onOpenSources() }

@@ -120,4 +120,26 @@
     <string name="one_poster">Um cartaz por filme</string>
     <string name="one_poster_expl">As cópias HD, 4K e outras de um filme numa categoria partilham um cartaz. Ao reproduzir, é perguntado qual quer.</string>
     <string name="sports_missing">Falta um jogo? Adicione competições</string>
+    <string name="free_title">Guias grátis por país</string>
+    <string name="free_expl">Preenche canais sem guia a partir de um site gratuito</string>
+    <string name="free_suggested">Sugeridos para esta lista</string>
+    <string name="free_countries">Países</string>
+    <string name="free_networks">Redes e desporto</string>
+    <string name="free_loading">A ler a lista de guias grátis…</string>
+    <string name="free_failed">A lista de guias grátis não respondeu</string>
+    <string name="free_again">Tentar novamente</string>
+    <string name="free_note">Guias do epgshare01, um site gratuito mantido por donativos. Cada um que ligar é transferido em cada atualização do guia.</string>
+    <string name="miss_title">Corrigir guias em falta</string>
+    <string name="miss_expl">Veja que canais não têm guia e associe-os</string>
+    <string name="miss_all">Associar todos</string>
+    <string name="miss_all_expl">Liga os canais cuja correspondência é certa. Pode anular.</string>
+    <string name="miss_looking">A procurar correspondências…</string>
+    <string name="miss_undo">Anular</string>
+    <string name="miss_undo_expl">Canais associados agora: %1$d</string>
+    <string name="miss_find">Procurar um canal</string>
+    <string name="miss_count">Canais sem guia: %1$d</string>
+    <string name="miss_none">Todos os canais têm guia</string>
+    <string name="miss_no_match">Nenhuma correspondência próxima</string>
+    <string name="miss_closest">Mais parecido: %1$s</string>
+    <string name="miss_not_loaded">Os programas são transferidos depois de o escolher</string>
 </resources>

@@ -293,7 +293,7 @@ class EpgMatcherTest {
         channel("2", "BBC One", tvgId = "bbc1.uk")
         val hidden = channel("3", "Comedy Central")
         db.channelDao().upsert(listOf(db.channelDao().byProvider(p).single { it.id == hidden }.copy(hidden = true)))
-        val keep = EpgMatcher(db).wanted(p)(listOf("SkySp.Action.uk" to "SkySp Action", "bbc1.uk" to "BBC 1", "cc.uk" to "Comedy Central", "rai1.it" to "Rai 1"))
+        val keep = EpgMatcher(db).wanted(p)(listOf("SkySp.Action.uk" to "SkySp Action", "bbc1.uk" to "BBC 1", "cc.uk" to "Comedy Central", "rai1.it" to "Rai 1")).ids
         assertEquals(setOf("SkySp.Action.uk", "bbc1.uk"), keep) // by alias, by tvg-id; not the hidden channel's, not one nobody has
     }
 
@@ -301,7 +301,7 @@ class EpgMatcherTest {
     @Test
     fun shortNameTakesTheFirstWhenOnlyTheQualityDiffers() = runTest {
         channel("1", "UK: SKY SPORT GOLF")
-        val keep = EpgMatcher(db).wanted(p)(listOf("SkySp.Golf.HD.uk" to "SkySp Golf HD", "SkySp.Golf.uk" to "SkySp Golf", "SkySp.Action.uk" to "SkySp Action"))
+        val keep = EpgMatcher(db).wanted(p)(listOf("SkySp.Golf.HD.uk" to "SkySp Golf HD", "SkySp.Golf.uk" to "SkySp Golf", "SkySp.Action.uk" to "SkySp Action")).ids
         assertEquals(setOf("SkySp.Golf.HD.uk", "SkySp.Golf.uk"), keep) // both: only one of them may have programmes
     }
 
@@ -326,6 +326,34 @@ class EpgMatcherTest {
         val c = channel("1", "SKY SPORT CKRECKT", tvgId = "cricket.own")
         val m = EpgMatcher(db); m.rematch(p, listOf(GuideKind.PLAYLIST, GuideKind.OPEN_SOURCE))
         assertEquals(EpgLinkEntity(c, own, "cricket.own", manual = false, fillSourceId = open, fillXmltvId = "Sky.Sports.Cricket.uk"), link(c))
-        assertEquals(setOf("Sky.Sports.Cricket.uk"), m.wanted(p)(listOf("Sky.Sports.Cricket.uk" to "Sky Sports Cricket", "rai1.it" to "Rai 1"))) // and the import keeps its programmes
+        assertEquals(setOf("Sky.Sports.Cricket.uk"), m.wanted(p)(listOf("Sky.Sports.Cricket.uk" to "Sky Sports Cricket", "rai1.it" to "Rai 1")).ids) // and the import keeps its programmes
+    }
+
+    @Test
+    fun idsMatchWhateverTheirCase() = runTest {
+        val a = source(0)
+        xmltv(a, "ESPN.us", "Something"); xmltv(a, "x.us", "X"); xmltv(a, "X.us", "Big X")
+        val c = channel("1", "Unlike", tvgId = "espn.US"); val d = channel("2", "Other", tvgId = "x.us"); val e = channel("3", "Third", tvgId = "X.us")
+        EpgMatcher(db).rematch(p)
+        assertEquals("ESPN.us", link(c)?.xmltvId)
+        assertEquals("x.us", link(d)?.xmltvId); assertEquals("X.us", link(e)?.xmltvId) // as written comes first
+        assertEquals(setOf("ESPN.us"), EpgMatcher(db).wanted(p)(listOf("ESPN.us" to "Something")).ids)
+    }
+
+    @Test
+    fun missingChannelsAndTheirSuggestions() = runTest {
+        val a = source(0)
+        xmltv(a, "ok.uk", "Fine"); xmltv(a, "dead.uk", "Ended")
+        val now = 1_000_000_000L
+        db.programmeDao().insertAll(listOf(org.imdtv.iptvtv.data.db.ProgrammeEntity(sourceId = a, epgChannelKey = "$a|ok.uk", start = now - 10, stop = now + 1000, title = "t", desc = null, episodeNum = null, icon = null)))
+        channel("1", "Fine", tvgId = "ok.uk"); channel("2", "Ended", tvgId = "dead.uk"); channel("3", "Discovery Sciense"); channel("4", "#### UK ####")
+        val gone = channel("5", "Removed")
+        db.epgDao().upsertLinks(listOf(EpgLinkEntity.noGuide(gone)))
+        val m = EpgMatcher(db, now = { now })
+        m.rematch(p)
+        assertEquals(listOf("Ended", "Discovery Sciense"), m.missing(p).map { it.name })
+        val w = m.wanted(p)(listOf("ok.uk" to "Fine", "ds.uk" to "Discovery Science Channel", "rai1.it" to "Rai 1"))
+        assertEquals(setOf("ok.uk"), w.ids); assertEquals(setOf("ds.uk"), w.near)
+        assertEquals(listOf("ok.uk", "dead.uk").toSet(), m.guideEntries(p).map { it.xmltvId }.toSet())
     }
 }

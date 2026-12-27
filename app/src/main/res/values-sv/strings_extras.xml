@@ -120,4 +120,26 @@
     <string name="one_poster">En affisch per film</string>
     <string name="one_poster_expl">HD-, 4K- och andra kopior av en film i en kategori delar affisch. Vid uppspelning får du välja vilken du vill se.</string>
     <string name="sports_missing">Saknas en match? Lägg till tävlingar</string>
+    <string name="free_title">Gratis guider per land</string>
+    <string name="free_expl">Fyll kanaler utan guide från en gratis webbplats</string>
+    <string name="free_suggested">Förslag för den här spellistan</string>
+    <string name="free_countries">Länder</string>
+    <string name="free_networks">Nätverk och sport</string>
+    <string name="free_loading">Läser listan med gratis guider…</string>
+    <string name="free_failed">Listan med gratis guider svarade inte</string>
+    <string name="free_again">Försök igen</string>
+    <string name="free_note">Guider från epgshare01, en gratis webbplats som drivs med donationer. Varje guide du slår på laddas ner vid varje uppdatering.</string>
+    <string name="miss_title">Åtgärda saknade guider</string>
+    <string name="miss_expl">Se vilka kanaler som saknar guide och matcha dem</string>
+    <string name="miss_all">Matcha alla</string>
+    <string name="miss_all_expl">Länkar kanalerna med säker träff. Du kan ångra det.</string>
+    <string name="miss_looking">Letar efter träffar…</string>
+    <string name="miss_undo">Ångra</string>
+    <string name="miss_undo_expl">Nyss matchade kanaler: %1$d</string>
+    <string name="miss_find">Hitta en kanal</string>
+    <string name="miss_count">Kanaler utan guide: %1$d</string>
+    <string name="miss_none">Alla kanaler har en guide</string>
+    <string name="miss_no_match">Ingen nära träff hittades</string>
+    <string name="miss_closest">Närmast: %1$s</string>
+    <string name="miss_not_loaded">Programmen laddas ner när du har valt den</string>
 </resources>

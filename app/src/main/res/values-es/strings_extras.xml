@@ -120,4 +120,26 @@
     <string name="one_poster">Un póster por película</string>
     <string name="one_poster_expl">Las copias en HD, 4K y otras de una película de una categoría comparten póster. Al reproducir se pregunta cuál quieres.</string>
     <string name="sports_missing">¿Falta un partido? Añade competiciones</string>
+    <string name="free_title">Guías gratis por país</string>
+    <string name="free_expl">Rellena los canales sin guía desde un sitio web gratuito</string>
+    <string name="free_suggested">Sugeridas para esta lista</string>
+    <string name="free_countries">Países</string>
+    <string name="free_networks">Cadenas y deportes</string>
+    <string name="free_loading">Leyendo la lista de guías gratis…</string>
+    <string name="free_failed">La lista de guías gratis no respondió</string>
+    <string name="free_again">Reintentar</string>
+    <string name="free_note">Guías de epgshare01, un sitio gratuito que funciona con donaciones. Cada una que actives se descarga en cada actualización de la guía.</string>
+    <string name="miss_title">Arreglar guías que faltan</string>
+    <string name="miss_expl">Mira qué canales no tienen guía y asóciales una</string>
+    <string name="miss_all">Asociar todos</string>
+    <string name="miss_all_expl">Enlaza los canales cuya coincidencia es segura. Puedes deshacerlo.</string>
+    <string name="miss_looking">Buscando coincidencias…</string>
+    <string name="miss_undo">Deshacer</string>
+    <string name="miss_undo_expl">Canales recién asociados: %1$d</string>
+    <string name="miss_find">Buscar un canal</string>
+    <string name="miss_count">Canales sin guía: %1$d</string>
+    <string name="miss_none">Todos los canales tienen guía</string>
+    <string name="miss_no_match">No hay ninguna coincidencia cercana</string>
+    <string name="miss_closest">Más parecido: %1$s</string>
+    <string name="miss_not_loaded">Sus programas se descargan después de elegirlo</string>
 </resources>

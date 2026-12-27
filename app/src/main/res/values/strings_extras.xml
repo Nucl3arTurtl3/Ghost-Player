@@ -120,4 +120,26 @@
     <string name="one_poster">One Poster per Film</string>
     <string name="one_poster_expl">HD, 4K and other copies of a film in one category share a poster. Playing it asks which one you want.</string>
     <string name="sports_missing">Missing a game? Add competitions</string>
+    <string name="free_title">Free Guides by Country</string>
+    <string name="free_expl">Fill channels that have no guide, from a free website</string>
+    <string name="free_suggested">Suggested for This Playlist</string>
+    <string name="free_countries">Countries</string>
+    <string name="free_networks">Networks and Sports</string>
+    <string name="free_loading">Reading the list of free guides…</string>
+    <string name="free_failed">The list of free guides didn\'t answer</string>
+    <string name="free_again">Try Again</string>
+    <string name="free_note">Guides from epgshare01, a free site run on donations. Each one you turn on is downloaded with every guide update.</string>
+    <string name="miss_title">Fix Missing Guides</string>
+    <string name="miss_expl">See which channels have no guide, and match them</string>
+    <string name="miss_all">Match All</string>
+    <string name="miss_all_expl">Links the channels whose match is certain. You can undo it.</string>
+    <string name="miss_looking">Looking for matches…</string>
+    <string name="miss_undo">Undo</string>
+    <string name="miss_undo_expl">Channels just matched: %1$d</string>
+    <string name="miss_find">Find a Channel</string>
+    <string name="miss_count">Channels Without a Guide: %1$d</string>
+    <string name="miss_none">Every channel has a guide</string>
+    <string name="miss_no_match">No close match found</string>
+    <string name="miss_closest">Closest: %1$s</string>
+    <string name="miss_not_loaded">Its programmes download after you pick it</string>
 </resources>

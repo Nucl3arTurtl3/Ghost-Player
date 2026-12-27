@@ -501,10 +501,18 @@ abstract class ProgrammeDao {
     @Query("""SELECT p.epgChannelKey FROM (SELECT epgChannelKey, MAX(start) AS s FROM programme GROUP BY epgChannelKey) m
         JOIN programme p ON p.epgChannelKey = m.epgChannelKey AND p.start = m.s WHERE p.stop > :now GROUP BY p.epgChannelKey""")
     abstract suspend fun liveKeys(now: Long): List<String>
+    /** When the last programme of each channel linked to a guide of [providerId] ends. */
+    @Query("""SELECT p.sourceId AS sourceId, MAX(p.stop) AS stop FROM (SELECT epgChannelKey, MAX(start) AS s FROM programme WHERE epgChannelKey IN
+        (SELECT l.sourceId || '|' || l.xmltvId FROM epg_link l JOIN channel ch ON ch.id = l.channelId WHERE ch.providerId = :providerId AND ch.hidden = 0) GROUP BY epgChannelKey) m
+        JOIN programme p ON p.epgChannelKey = m.epgChannelKey AND p.start = m.s GROUP BY p.epgChannelKey""")
+    abstract suspend fun lastStops(providerId: Long): List<GuideStop>
     /** When the guide of [keys] ends (the last programme's start); from the (epgChannelKey, start) index alone. */
     @Query("SELECT MAX(start) FROM programme WHERE epgChannelKey IN (:keys)") abstract suspend fun lastStart(keys: List<String>): Long?
     @Query("DELETE FROM programme") abstract suspend fun deleteAll()
 }
+
+/** A guide channel of [sourceId] whose last programme ends at [stop]. */
+data class GuideStop(val sourceId: Long, val stop: Long)
 
 /** [channels] shown channels take their guide from [sourceId]. */
 data class GuideUse(val sourceId: Long, val channels: Int)

@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.16.0
+
+- **Fix Missing Guides:** one page lists every channel that has no TV guide, with the closest match and what it shows right now. **Match All** links the certain ones in one press, and you can undo it. Settings › TV Guide (EPG). On a phone: Settings › All Settings › TV Guide (EPG)
+- **Free Guides by Country:** pick free guides from a list of countries, networks and sports, with the ones that suit your playlist first. Settings › TV Guide (EPG)
+- **Fewer blank guides:** some providers send only a few hours of programmes. The app now notices and updates before they run out, instead of waiting for the next update
+- Fixed: a channel stayed without a guide when the playlist and the guide wrote its code with different capital letters, such as ESPN.us and espn.us
+- Guides packed as .xz files now work
+
 ## 1.15.2
 
 - **ExoPlayer plays everything by default:** movies and series now start with ExoPlayer, as Live TV already did. If it can't play something, libmpv tries by itself. To start with libmpv instead: Settings, Picture & Sound, Playback Engine, **libmpv First**

@@ -11,6 +11,9 @@ import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.db.EpgLinkEntity
 import org.imdtv.iptvtv.data.db.EpgSourceEntity
 
+/** What an import keeps: all programmes of [ids]; of [near] (suggestions for channels with no guide) only the next day and a half. */
+data class Wanted(val ids: Set<String>, val near: Set<String> = emptySet())
+
 /** [matched] includes [borrowed]. */
 data class MatchResult(val matched: Int, val unmatched: Int, val borrowed: Int = 0)
 
@@ -74,12 +77,12 @@ class EpgMatcher(
         val openSource = sources.indices.filter { guideKindOf(sources[it], own) == GuideKind.OPEN_SOURCE }.toSet()
 
         // Per source, in priority order: xmltv ids, exact (lightly normalised) names, and rule-normalised names.
-        val ids = ArrayList<Pair<Long, Set<String>>>(sources.size)
+        val ids = ArrayList<Pair<Long, Map<String, String>>>(sources.size)
         val names = ArrayList<NameIndex>(sources.size)
         val guideNames = HashMap<String, MutableList<String>>() // what the other guides call their channels, by programme key
         for (s in sources) {
             val rows = epg.channels(s.id)
-            ids += s.id to rows.mapTo(HashSet()) { it.xmltvId }
+            ids += s.id to idIndex(rows.map { it.xmltvId })
             names += indexOf(s.id, rows.map { it.xmltvId to it.displayName }, normaliser)
             if (openSource.isNotEmpty() && names.lastIndex !in openSource) rows.forEach { guideNames.getOrPut(ProgrammeEntity.key(s.id, it.xmltvId)) { ArrayList(1) } += it.displayName }
         }
@@ -160,20 +163,60 @@ class EpgMatcher(
      * (user, 18 Dec: a 64 MB guide took 3 min to import, for channels never shown).
      * shortcut: a channel shown again later (category unhidden) gets its guide at the next update or Update now.
      */
-    suspend fun wanted(providerId: Long): (List<Pair<String, String>>) -> Set<String> {
+    suspend fun wanted(providerId: Long): (List<Pair<String, String>>) -> Wanted {
         val normaliser = NameNormaliser(db.ruleDao().nameRules(providerId))
         val shown = db.channelDao().shownForGuide(providerId)
-        if (shown.isEmpty()) return { rows -> rows.mapTo(HashSet()) { it.first } } // channels not loaded yet: keep everything
+        if (shown.isEmpty()) return { rows -> Wanted(rows.mapTo(HashSet()) { it.first }) } // channels not loaded yet: keep everything
         // Also the names their guides have for them, as [rematch] looks pictures up by those too.
         val keys = (shown.map { it.name } + db.epgDao().linkedGuideNames(providerId)).distinct().map { NameKeys(it, normaliser) }
-        val direct = shown.mapNotNullTo(HashSet()) { it.tvgId?.takeIf(String::isNotBlank) } + db.epgDao().links(providerId).filter { it.manual }.map { it.xmltvId }
+        val direct = (shown.mapNotNull { it.tvgId?.trim()?.takeIf(String::isNotEmpty) } + db.epgDao().links(providerId).filter { it.manual }.map { it.xmltvId }).mapTo(HashSet()) { it.lowercase() }
+        val missing = missing(providerId)
+        val countries = db.categoryDao().allKinds(providerId).associate { it.id to it.country }
         return { rows ->
             val index = indexOf(0, rows, normaliser)
-            rows.mapTo(HashSet()) { it.first }.filterTo(HashSet()) { it in direct }.also { out ->
+            val ids = rows.mapTo(HashSet()) { it.first }.filterTo(HashSet()) { it.lowercase() in direct }.also { out ->
                 for (k in keys) { (nameId(k, index) ?: k.compact?.let { index.near.find(it) })?.let(out::add); out += shortIds(k, index) }
             }
+            // Fix missing guides says what its suggestions have on now, so those are stored too.
+            val near = HashSet<String>()
+            if (missing.isNotEmpty()) {
+                val suggester = GuideSuggester(entries(0, rows))
+                val end = System.nanoTime() + SUGGEST_NS
+                val inFile = rows.mapTo(HashSet()) { it.first.lowercase() }
+                for (c in missing) {
+                    if (near.size >= MAX_NEAR || System.nanoTime() > end) break
+                    if (c.tvgId?.trim()?.lowercase() in inFile || nameId(NameKeys(c.name, normaliser), index) != null) continue // this guide has it
+                    suggester.suggest(c.name, countries[c.categoryId]?.takeIf { it.length == 2 }, max = 2).forEach { if (it.entry.xmltvId !in ids) near += it.entry.xmltvId }
+                }
+            }
+            Wanted(ids, near)
         }
     }
+
+    /**
+     * The shown channels with no guide, or one with nothing to come, in the playlist's order. Not the ones whose guide was taken away
+     * by hand, the "#### UK ####" dividers, nor those whose name is their guide.
+     */
+    suspend fun missing(providerId: Long): List<ChannelEntity> {
+        val s = settings()
+        val live = db.programmeDao().liveKeys(now()).toHashSet()
+        val links = db.epgDao().links(providerId).associateBy { it.channelId }
+        return db.channelDao().shownForGuide(providerId).filter { c ->
+            val l = links[c.id]
+            c.mergedInto == null && l?.isNoGuide != true && (l == null || ProgrammeEntity.key(l.sourceId, l.xmltvId) !in live) &&
+                !org.imdtv.iptvtv.data.catalogue.isHeaderChannel(c.name) && "${c.providerId}:${c.remoteId}" !in s.nameGuideChannels &&
+                !(s.nameGuideAuto && org.imdtv.iptvtv.data.repo.eventTitle(c.name) != null)
+        }
+    }
+
+    /** Every channel of the playlist's guides that are on, for suggestions and searching. */
+    suspend fun guideEntries(providerId: Long): List<GuideEntry> {
+        val off = settings().guidesOff
+        return db.epgDao().sources(providerId).filter { it.url !in off }.flatMap { s -> entries(s.id, db.epgDao().channels(s.id).map { it.xmltvId to it.displayName }) }
+    }
+
+    private fun entries(sourceId: Long, rows: List<Pair<String, String>>) =
+        rows.groupBy({ it.first }, { it.second }).map { (id, names) -> GuideEntry(sourceId, id, names) }
 
     private class Candidate(val xmltvId: String, val plusOne: Boolean)
     private class NameIndex(val sourceId: Long) {
@@ -192,8 +235,14 @@ class EpgMatcher(
      * so "Channel 4" and "Channel 4 +1" share a key; prefer the candidate whose +1-ness matches the channel,
      * falling back to the other (a +1 channel with no +1 guide uses the main guide).
      */
-    private fun byIdIn(c: ChannelEntity, ids: Pair<Long, Set<String>>): EpgLinkEntity? =
-        c.tvgId?.takeIf { it.isNotBlank() && it in ids.second }?.let { EpgLinkEntity(c.id, ids.first, it, manual = false) }
+    private fun byIdIn(c: ChannelEntity, ids: Pair<Long, Map<String, String>>): EpgLinkEntity? =
+        c.tvgId?.trim()?.takeIf { it.isNotEmpty() }?.let { ids.second[it] ?: ids.second[it.lowercase()] }?.let { EpgLinkEntity(c.id, ids.first, it, manual = false) }
+
+    /** A guide's ids as written, and in small letters: playlists and guides disagree on "ESPN.us" / "espn.us" (as VesperTV found). */
+    private fun idIndex(ids: List<String>): Map<String, String> = HashMap<String, String>(ids.size * 2).apply {
+        for (id in ids) put(id, id)
+        for (id in ids) putIfAbsent(id.lowercase(), id)
+    }
 
     private class NameKeys(name: String, normaliser: NameNormaliser) {
         val exact = EpgImporter.simpleNormalise(name)
@@ -223,5 +272,8 @@ class EpgMatcher(
 
     private companion object {
         val PLUS_ONE = Regex("""\+\s*1(?!\d)""")
+        /** Suggestions at import: at most this long per guide, and this many more channels to store. */
+        const val SUGGEST_NS = 8_000_000_000L
+        const val MAX_NEAR = 600
     }
 }

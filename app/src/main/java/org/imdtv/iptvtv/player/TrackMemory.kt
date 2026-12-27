@@ -55,7 +55,7 @@ data class TrackName(val language: String? = null, val label: String? = null, va
 class TrackMemory(private val dao: TrackPickDao, private val scope: CoroutineScope) {
     private val all = java.util.concurrent.ConcurrentHashMap<String, TrackPick>()
     private val saves = kotlinx.coroutines.sync.Mutex() // in order: it is fair
-    init { scope.launch { dao.all().forEach { all.putIfAbsent(it.id, it) } } }
+    init { scope.launch { runCatching { dao.all() }.getOrNull()?.forEach { all.putIfAbsent(it.id, it) } } } // unreadable: nothing remembered, no crash
 
     fun get(k: TrackKey): TrackPick? = all[k.id]
     fun change(k: TrackKey, f: (TrackPick) -> TrackPick) = put(f(all[k.id] ?: TrackPick(k.id, k.providerId)))

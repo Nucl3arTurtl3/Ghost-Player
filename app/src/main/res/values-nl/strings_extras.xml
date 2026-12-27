@@ -120,4 +120,26 @@
     <string name="one_poster">Eén poster per film</string>
     <string name="one_poster_expl">HD-, 4K- en andere kopieën van een film in een categorie delen één poster. Bij het afspelen wordt gevraagd welke je wilt.</string>
     <string name="sports_missing">Mis je een wedstrijd? Voeg competities toe</string>
+    <string name="free_title">Gratis gidsen per land</string>
+    <string name="free_expl">Vul zenders zonder gids aan vanaf een gratis website</string>
+    <string name="free_suggested">Voorgesteld voor deze playlist</string>
+    <string name="free_countries">Landen</string>
+    <string name="free_networks">Netwerken en sport</string>
+    <string name="free_loading">Lijst met gratis gidsen lezen…</string>
+    <string name="free_failed">De lijst met gratis gidsen antwoordde niet</string>
+    <string name="free_again">Opnieuw proberen</string>
+    <string name="free_note">Gidsen van epgshare01, een gratis site die op donaties draait. Elke gids die je aanzet wordt bij elke update gedownload.</string>
+    <string name="miss_title">Ontbrekende gidsen aanvullen</string>
+    <string name="miss_expl">Bekijk welke zenders geen gids hebben en koppel ze</string>
+    <string name="miss_all">Alles koppelen</string>
+    <string name="miss_all_expl">Koppelt de zenders met een zekere overeenkomst. Je kunt het ongedaan maken.</string>
+    <string name="miss_looking">Overeenkomsten zoeken…</string>
+    <string name="miss_undo">Ongedaan maken</string>
+    <string name="miss_undo_expl">Zojuist gekoppelde zenders: %1$d</string>
+    <string name="miss_find">Een zender zoeken</string>
+    <string name="miss_count">Zenders zonder gids: %1$d</string>
+    <string name="miss_none">Elke zender heeft een gids</string>
+    <string name="miss_no_match">Geen goede overeenkomst gevonden</string>
+    <string name="miss_closest">Lijkt het meest: %1$s</string>
+    <string name="miss_not_loaded">De programma\'s worden na je keuze gedownload</string>
 </resources>

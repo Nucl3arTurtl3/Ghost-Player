@@ -47,6 +47,9 @@ class EpgShareSources(
     private val fetch: suspend (String) -> String,
 ) {
 
+    /** Every guide file the site has, for Free guides by country. */
+    suspend fun free(): List<FreeGuide> = FreeGuide.parse(fetch(EPGSHARE_BASE)).ifEmpty { throw java.io.IOException("epgshare01: no guide files listed") }
+
     /** Returns the number of epgshare01 sources kept. A failed fetch (or a page listing no files) throws and changes nothing. */
     suspend fun sync(providerId: Long): Int {
         val index = parseEpgShareIndex(fetch(EPGSHARE_BASE))
@@ -62,7 +65,7 @@ class EpgShareSources(
                 db.epgDao().deleteLinksForSource(s.id)
                 db.epgDao().deleteSource(s.id)
             }
-            val have = existing.map { it.url }.toSet()
+            val have = db.epgDao().sources(providerId).map { it.url }.toSet() // one picked in Free guides isn't downloaded twice
             wanted.forEachIndexed { i, url ->
                 if (url !in have) db.epgDao().insertSource(EpgSourceEntity(providerId = providerId, url = url, priority = i,
                     name = "Open-source " + url.substringAfterLast("epg_ripper_").substringBefore('.'), origin = ORIGIN_EPGSHARE))

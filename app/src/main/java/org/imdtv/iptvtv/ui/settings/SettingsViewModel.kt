@@ -59,6 +59,18 @@ import org.imdtv.iptvtv.data.settings.LogoKind
 import org.imdtv.iptvtv.data.settings.GuideKind
 import org.imdtv.iptvtv.work.EpgRefreshWorker
 
+/** A shown channel with no guide, its category's name, and the guide channels named most like it. */
+data class MissingChannel(val channel: org.imdtv.iptvtv.data.db.ChannelEntity, val category: String?, val suggestions: List<org.imdtv.iptvtv.data.epg.GuideSuggestion>)
+
+/** Fix missing guides: [live] = guide keys with programmes to come, [onNow] = what they show; [undo] = the channels just linked;
+ * [done] = those linked one by one, which stay in the list: a row that goes away takes the highlight with it. */
+data class MissingGuides(val providerId: Long, val channels: List<MissingChannel>, val entries: List<org.imdtv.iptvtv.data.epg.GuideEntry>, val sources: Map<Long, String>,
+                         val live: Set<String>, val onNow: Map<String, String>, val undo: List<MissingChannel> = emptyList(),
+                         val done: Map<Long, org.imdtv.iptvtv.data.epg.GuideEntry> = emptyMap()) {
+    /** What Match all links: only the sure ones. */
+    val sure by lazy { channels.filter { m -> m.channel.id !in done && org.imdtv.iptvtv.data.epg.GuideSuggester.isSure(m.suggestions) { it.key in live } }.map { it.channel to it.suggestions.first().entry } }
+}
+
 data class CategoryRow(val category: CategoryEntity, val count: Int)
 data class CountryRow(val country: String?, val label: String, val shown: Boolean)
 data class LanguageRow(val language: String, val countries: List<CountryRow>)
@@ -79,6 +91,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val sync get() = c.sync
     fun setDownloadWifiOnly(on: Boolean) = c.setDownloadWifiOnly(on)
     private val categoryRepo = CategoryRepository(c.db)
+    private var soon: kotlinx.coroutines.Job? = null
+    private var linksBefore = emptyList<org.imdtv.iptvtv.data.db.EpgLinkEntity>()
 
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
@@ -119,6 +133,90 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setGuideOrder(order: List<GuideKind>) {
         viewModelScope.launch { c.settings.update { it.copy(guideOrder = order) }; EpgRefreshWorker.runNow(getApplication()) }
+    }
+
+    // --- Free guides by country, Fix missing guides (the ideas are VesperTV's) ---
+
+    suspend fun freeGuides(): List<org.imdtv.iptvtv.data.epg.FreeGuide> = c.epgShare.free()
+    /** The countries of the playlist's shown categories, most used first, then the TV's own. */
+    suspend fun playlistCountries(providerId: Long): List<String> = (c.db.categoryDao().allKinds(providerId).filter { !it.hidden }.mapNotNull { it.country?.takeIf { l -> l.length == 2 } }
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } + org.imdtv.iptvtv.data.catalogue.tvCountry()).filterNotNull().distinct()
+
+    /** Several picks in a row are one update: it starts a few seconds after the last, also when Settings is closed by then. */
+    private fun refreshSoon() {
+        soon?.cancel()
+        soon = c.background.launch { kotlinx.coroutines.delay(5_000); EpgRefreshWorker.runNow(getApplication()) }
+    }
+    fun setFreeGuide(providerId: Long, g: org.imdtv.iptvtv.data.epg.FreeGuide, name: String, on: Boolean) {
+        viewModelScope.launch {
+            val have = c.db.epgDao().sources(providerId).filter { it.url == g.url }
+            when {
+                on && have.isEmpty() -> c.providerRepository.addEpgSource(providerId, g.url, name)
+                !on -> have.filter { it.origin != org.imdtv.iptvtv.data.db.ORIGIN_EPGSHARE }.forEach { c.providerRepository.removeEpgSource(it.id) }
+            }
+            // One the app added itself is switched off, not removed: it would come back.
+            val off = !on && have.any { it.origin == org.imdtv.iptvtv.data.db.ORIGIN_EPGSHARE }
+            c.settings.update { it.copy(guidesOff = if (off) it.guidesOff + g.url else it.guidesOff - g.url,
+                guideOrder = if (on && GuideKind.USER !in it.guideOrder) it.guideOrder + GuideKind.USER else it.guideOrder) } // or it would never be used
+            if (on) refreshSoon() else c.epgMatcher.rematch(providerId)
+        }
+    }
+
+    val missingGuides = kotlinx.coroutines.flow.MutableStateFlow<MissingGuides?>(null)
+    /** Works out the page; seconds on a TV box, so off the main thread and once per visit. */
+    suspend fun findMissing(providerId: Long) = kotlinx.coroutines.withContext(org.imdtv.iptvtv.data.epg.GuideWork) {
+        val entries = c.epgMatcher.guideEntries(providerId)
+        val cats = c.db.categoryDao().allKinds(providerId).associateBy { it.id }
+        val sources = c.db.epgDao().sources(providerId)
+        val now = System.currentTimeMillis()
+        val live = c.db.programmeDao().liveKeys(now).toHashSet()
+        val suggester = org.imdtv.iptvtv.data.epg.GuideSuggester(entries) { it.key in live }
+        val found = c.epgMatcher.missing(providerId).map { ch ->
+            kotlinx.coroutines.yield()
+            val cat = ch.categoryId?.let(cats::get)
+            MissingChannel(ch, cat?.let { it.customName ?: it.name }, suggester.suggest(ch.customName ?: ch.name, cat?.country?.takeIf { it.length == 2 }, max = 5))
+        }
+        missingGuides.value = MissingGuides(providerId, found, entries, sources.associate { it.id to sourceLabel(it) }, live, onNow(sources, found.flatMap { m -> m.suggestions.map { it.entry } }))
+    }
+
+    /** Guide key → what it says is on now, at its guide's time offset. */
+    private suspend fun onNow(sources: List<EpgSourceEntity>, entries: List<org.imdtv.iptvtv.data.epg.GuideEntry>): Map<String, String> {
+        val now = System.currentTimeMillis()
+        val offset = sources.associate { it.id to it.offsetMinutes }
+        return entries.distinctBy { it.key }.groupBy { offset[it.sourceId] ?: 0 }.flatMap { (o, l) -> l.map { it.key }.chunked(500).flatMap { c.db.programmeDao().onNow(it, now - o * 60_000L) } }
+            .associate { it.epgChannelKey to it.title }
+    }
+
+    /** The guide channels with every word of [query] in a name or the id. */
+    suspend fun searchGuides(query: String): Pair<List<org.imdtv.iptvtv.data.epg.GuideEntry>, Map<String, String>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val m = missingGuides.value ?: return@withContext emptyList<org.imdtv.iptvtv.data.epg.GuideEntry>() to emptyMap()
+        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+        val hits = if (words.isEmpty()) emptyList() else m.entries.filter { e -> (e.names + e.xmltvId).any { n -> n.lowercase().let { l -> words.all(l::contains) } } }.sortedBy { it.label.length }.take(40)
+        hits to onNow(c.db.epgDao().sources(m.providerId), hits)
+    }
+
+    /** Links by hand, as Use guide from… does: the matcher leaves these alone. A guide with nothing stored yet is downloaded soon after. */
+    fun linkGuides(picks: List<Pair<org.imdtv.iptvtv.data.db.ChannelEntity, org.imdtv.iptvtv.data.epg.GuideEntry>>, keepRows: Boolean = false) {
+        val m = missingGuides.value ?: return
+        val ids = picks.mapTo(HashSet()) { it.first.id }
+        missingGuides.value = m.copy(channels = if (keepRows) m.channels else m.channels.filterNot { it.channel.id in ids },
+            done = if (keepRows) m.done + picks.map { it.first.id to it.second } else m.done, undo = m.channels.filter { it.channel.id in ids }) // at once: the row must not be pressed twice
+        viewModelScope.launch {
+            linksBefore = ids.toList().chunked(500).flatMap { c.db.epgDao().linksFor(it) }
+            c.db.epgDao().upsertLinks(picks.map { (ch, e) -> org.imdtv.iptvtv.data.db.EpgLinkEntity(ch.id, e.sourceId, e.xmltvId, manual = true) })
+            c.db.epgDao().refreshEpgLogos(m.providerId)
+            if (picks.any { it.second.key !in m.live }) refreshSoon()
+        }
+    }
+    fun undoLinks() {
+        val m = missingGuides.value ?: return
+        val back = m.undo.associateBy { it.channel.id }
+        missingGuides.value = m.copy(channels = back.values.filter { it.channel.id !in m.done } + m.channels, undo = emptyList(), done = m.done - back.keys)
+        viewModelScope.launch {
+            back.keys.forEach { c.db.epgDao().deleteLink(it) }
+            c.db.epgDao().upsertLinks(linksBefore)
+            c.db.epgDao().refreshEpgLogos(m.providerId)
+        }
     }
 
     // --- Playlists and TV guide ---

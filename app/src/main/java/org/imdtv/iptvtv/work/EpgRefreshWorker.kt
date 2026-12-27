@@ -46,7 +46,8 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
         var attempted = 0
         var failed = 0
         val started = System.currentTimeMillis()
-        val overdueOnly = inputData.getBoolean(OVERDUE, false)
+        val early = inputData.getLongArray(EARLY)?.toSet()
+        val overdueOnly = early != null || inputData.getBoolean(OVERDUE, false)
         // Android stops a job after 10 minutes and WorkManager restarts it; big guides on two playlists can take longer.
         // A restart skips what the stopped run already imported, so it carries on instead of starting over (#66). The run's
         // first start is kept on disk: Android may have killed the app too.
@@ -79,7 +80,7 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val sources = (selectSources(all, mode, c.providerRepository.playlistGuideUrls(p.id), settings.guidesOff) + all.filter { it.id in picked }).distinctBy { it.id }
             // Open-source mode keeps epgshare01 files for the active playlist only: another one would lose all its links.
             if (sources.isEmpty() && p.id != active) continue
-            val due = if (overdueOnly) sources.filter { overdue(it.lastFetched, started, settings.epgUpdateIntervalHours) } else sources
+            val due = if (early != null) sources.filter { it.id in early } else if (overdueOnly) sources.filter { overdue(it.lastFetched, started, settings.epgUpdateIntervalHours) } else sources
             val failedBefore = failed
             val todo = due.filterNot { s -> importedThisRun(s.lastFetched, firstStart) || sameDays && (s.lastFetched ?: 0) >= queued }
             for ((i, s) in todo.withIndex()) {
@@ -103,11 +104,36 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val m = c.epgMatcher.rematch(p.id, mode)
             Log.i(EpgImporter.TAG, "Provider ${p.id}: ${m.matched} matched (${m.borrowed} borrowed), ${m.unmatched} unmatched in ${System.currentTimeMillis() - t} ms")
         }
+        if (active != null) runCatching { planEarly(c, active, settings.epgUpdateIntervalHours, early) }
+            .onFailure { if (it is CancellationException) throw it; Log.w(EpgImporter.TAG, "early guide update not planned", it) }
         runCatching { c.recordRules.apply() }.onFailure { if (it is CancellationException) throw it; Log.w(EpgImporter.TAG, "recording rules failed", it) }
         val again = if (overdueOnly) retryOverdue(failed, runAttemptCount) else shouldRetry(attempted, failed)
         if (again) return Result.retry()
         starts.edit().remove(id.toString()).apply()
         return Result.success()
+    }
+
+    /** A guide that runs out before its next update is fetched sooner ([GuideRunsOut]). [early]: the guides this run was such an update for. */
+    private suspend fun planEarly(c: org.imdtv.iptvtv.AppContainer, providerId: Long, intervalHours: Int, early: Set<Long>?) {
+        val prefs = applicationContext.getSharedPreferences("epg_early", Context.MODE_PRIVATE)
+        val sources = c.db.epgDao().sources(providerId).associateBy { it.id }
+        val at = c.db.programmeDao().lastStops(providerId).groupBy({ it.sourceId }, { it.stop }).mapNotNull { (id, stops) ->
+            val updated = sources[id]?.lastFetched ?: return@mapNotNull null
+            val end = org.imdtv.iptvtv.data.epg.GuideRunsOut.endsAt(stops, updated) ?: return@mapNotNull null
+            // The end this run was sent for: when it brought nothing later, there is no point in another.
+            if (early != null && id in early) prefs.edit().putLong("tried$id", prefs.getLong("planned$id", 0L)).apply()
+            org.imdtv.iptvtv.data.epg.GuideRunsOut.earlyAt(end, updated, updated + TimeUnit.HOURS.toMillis(intervalHours.toLong()), prefs.getLong("tried$id", 0L).takeIf { it > 0 })?.let { prefs.edit().putLong("planned$id", end).apply(); id to it }
+        }
+        val wm = WorkManager.getInstance(applicationContext)
+        val first = at.minOfOrNull { it.second }
+        if (first == null) { if (early == null) wm.cancelUniqueWork(NAME_EARLY); return }
+        // Those due within the same hour go together.
+        val ids = at.filter { it.second < first + TimeUnit.HOURS.toMillis(1) }.map { it.first }
+        val wait = (first - System.currentTimeMillis()).coerceAtLeast(TimeUnit.MINUTES.toMillis(15))
+        Log.i(EpgImporter.TAG, "Guide(s) $ids run out early: next update in ${wait / 60_000} min")
+        // From an early run itself: after it, as replacing it would cancel it.
+        wm.enqueueUniqueWork(NAME_EARLY, if (early != null) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<EpgRefreshWorker>().setConstraints(Companion.network).setInitialDelay(wait, TimeUnit.MILLISECONDS).setInputData(workDataOf(EARLY to ids.toLongArray())).build())
     }
 
     /** #162: what the run is doing, read by [progress]. Best effort: a progress write that fails doesn't stop the run. */
@@ -121,7 +147,7 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         /** The running refresh's stage (#162); null when none runs or it hasn't said yet. */
         fun progress(context: Context): kotlinx.coroutines.flow.Flow<GuideProgress?> =
-            WorkManager.getInstance(context).getWorkInfosFlow(androidx.work.WorkQuery.fromUniqueWorkNames(listOf(NOW, "epg-refresh", NAME_OVERDUE)))
+            WorkManager.getInstance(context).getWorkInfosFlow(androidx.work.WorkQuery.fromUniqueWorkNames(listOf(NOW, "epg-refresh", NAME_OVERDUE, NAME_EARLY)))
                 .map { infos -> infos.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress?.let(::progressOf) }
                 .distinctUntilChanged()
 
@@ -149,6 +175,8 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
         fun overduePolicy(states: List<WorkInfo.State>) = if (WorkInfo.State.RUNNING in states) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
 
         private const val OVERDUE = "overdue"
+        private const val EARLY = "early"
+        private const val NAME_EARLY = "epg-refresh-early"
 
         /**
          * The app is back on screen: guides that are overdue are fetched now. In standby the periodic run fails (no network, or no
