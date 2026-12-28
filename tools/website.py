@@ -2,9 +2,9 @@
 """Writes the website's pages into docs/ (GitHub Pages). Run it after changing CHANGELOG.md: What's New is made from it."""
 import html, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-REPO = "https://github.com/StupidButtDragon/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
+REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
-SITE = "https://stupidbuttdragon.github.io/Ghost-Player/docs/"
+SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
 
 def ic(name):
     x = open(f"app/src/main/res/drawable/{name}.xml").read()
