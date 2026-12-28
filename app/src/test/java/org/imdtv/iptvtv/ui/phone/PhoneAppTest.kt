@@ -41,11 +41,13 @@ class PhoneAppTest {
     private fun wait(what: String, done: () -> Boolean) {
         val end = System.currentTimeMillis() + 60_000 // GitHub's machine builds the release at the same time
         while (!done()) {
-            if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}")
+            if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}; it shows ${runCatching { texts() }.getOrElse { it.toString() }}")
             org.robolectric.shadows.ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(20)
             rule.mainClock.advanceTimeBy(20) // the pages' own waits run on the test's clock
         }
     }
+    private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text)).fetchSemanticsNodes()
+        .map { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("/") + if (n.boundsInRoot.isEmpty) " (no size)" else "" }
     private fun shown(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
     private fun see(text: String) = wait("“$text”") { shown(hasText(text, substring = true)) }
     private fun tap(m: SemanticsMatcher) { wait(m.description) { shown(m and hasClickAction()) }; rule.onAllNodes(m and hasClickAction()).onFirst().performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
