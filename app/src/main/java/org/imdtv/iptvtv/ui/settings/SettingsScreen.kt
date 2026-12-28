@@ -550,7 +550,7 @@ fun SettingRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, color = if (f) Color.Black else Color.White)
-                Text(explanation, fontSize = 12.sp, lineHeight = 16.sp, color = if (f) Color(0xFF555555) else LocalTheme.current.colors.muted)
+                if (explanation.isNotEmpty()) Text(explanation, fontSize = 12.sp, lineHeight = 16.sp, color = if (f) Color(0xFF555555) else LocalTheme.current.colors.muted)
             }
             if (value != null) {
                 Spacer(Modifier.width(16.dp))

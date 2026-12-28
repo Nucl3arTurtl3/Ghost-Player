@@ -123,7 +123,7 @@ class BackupRepository(
             .mapNotNull { (cid, chs) -> liveCats[cid]?.let { BChannelOrder(it, chs.sortedBy { c -> c.sortOrder }.map { c -> c.remoteId }) } }
         return BPlaylist(
             // An M3U address carrying a login keeps placeholders, filled in on restore (from the login fields below if they were included).
-            name = p.name, type = p.type.name, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, streamFormat = p.streamFormat.name,
+            name = p.name, type = p.type.name, vpn = p.vpnId, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, streamFormat = p.streamFormat.name,
             nameStrip = p.nameStrip, epgSources = sources,
             categories = db.categoryDao().allKinds(p.id).map { BCategory(it.kind.name, it.remoteId, it.hidden, it.sortOrder, it.pinned, it.sortBy.name, it.parentalLock, it.customName) },
             groups = db.customGroupDao().observe(p.id).first().map { BGroup(it.name, it.sortOrder, db.customGroupDao().memberRemoteIds(it.id), it.placement.name, it.sortBy.name) },
@@ -333,7 +333,7 @@ class BackupRepository(
         } else {
             providers.add(ProviderEntity(name = b.name, type = type, url = url,
                 username = username.takeIf { m3uLogin == null }, password = password.takeIf { m3uLogin == null },
-                userAgent = b.userAgent, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null))
+                userAgent = b.userAgent, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null, vpnId = b.vpn)) // one already here keeps its own choice
         }
         db.providerDao().setNameStrip(id, b.nameStrip)
         db.providerDao().setCategoryStrip(id, b.categoryStrip)

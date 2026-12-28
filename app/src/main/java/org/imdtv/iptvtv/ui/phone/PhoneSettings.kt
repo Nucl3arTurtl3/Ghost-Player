@@ -113,6 +113,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
     val activity = remember(context) { generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().first() }
     var playlist by remember { mutableStateOf<ProviderEntity?>(null) }
     var removing by remember { mutableStateOf<ProviderEntity?>(null) }
+    var vpnOf by remember { mutableStateOf<ProviderEntity?>(null) }
     var sheet by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf<ProfileEntity?>(null) }
     val scope = rememberCoroutineScope()
@@ -173,9 +174,11 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
     playlist?.let { p -> Sheet(p.name, { playlist = null }) {
         if (p.id != active) SheetRow(stringResource(R.string.phone_use_playlist), icon = R.drawable.ic_ph_play) { m.live.resetForPlaylistSwitch(); app.usePlaylist(p.id); playlist = null }
         SheetRow(stringResource(R.string.set_a_update_playlist), icon = R.drawable.ic_ph_guide) { vm.updatePlaylist(p.id); playlist = null }
+        if (!p.type.mediaServer) SheetRow(stringResource(R.string.vpn_title), note = org.imdtv.iptvtv.ui.settings.vpnName(vm.vpns, p.vpnId), icon = R.drawable.ic_ph_right) { playlist = null; vpnOf = p }
         if (!p.type.mediaServer) SheetRow(stringResource(R.string.set_b_edit_playlist, p.name), icon = R.drawable.ic_ph_right) { playlist = null; app.editPlaylist(p.id) }
         SheetRow(stringResource(R.string.set_b_remove), icon = R.drawable.ic_ph_close) { playlist = null; removing = p }
     } }
+    vpnOf?.let { p -> org.imdtv.iptvtv.ui.settings.VpnPage(vm.vpns, p.vpnId, phone = true, { vm.setVpn(p.id, it) }) { vpnOf = null } }
     removing?.let { p -> Sheet(stringResource(R.string.set_b_remove_q, p.name), { removing = null }) {
         SheetRow(stringResource(R.string.set_b_remove), icon = R.drawable.ic_ph_close) { removing = null; app.deletePlaylist(p.id) }
         SheetRow(stringResource(R.string.set_b_cancel)) { removing = null }

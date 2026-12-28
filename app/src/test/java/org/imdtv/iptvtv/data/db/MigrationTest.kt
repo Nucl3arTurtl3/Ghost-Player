@@ -215,6 +215,14 @@ class MigrationTest {
         }
     }
 
+    @Test fun v40ToV41AddsAPlaylistsVpnAndSetsNone() {
+        helper.createDatabase(DB, 40).use { db ->
+            val cols = db.query("PRAGMA table_info(provider)").use { c -> buildList { while (c.moveToNext()) if (c.getInt(3) == 1 && c.isNull(4)) add(c.getString(1) to c.getString(2)) } }
+            db.execSQL("INSERT INTO provider (${cols.joinToString { it.first }}) VALUES (${cols.joinToString { if (it.second == "INTEGER") "1" else "'x'" }})")
+        }
+        helper.runMigrationsAndValidate(DB, 41, true).use { db -> db.query("SELECT vpnId FROM provider").use { it.moveToFirst(); assertEquals("", it.getString(0)) } }
+    }
+
     @Test fun v39ToV40AddsTheTracksPicked() {
         helper.createDatabase(DB, 39).close()
         helper.runMigrationsAndValidate(DB, 40, true).use { db -> db.query("SELECT count(*) FROM track_pick").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) } }

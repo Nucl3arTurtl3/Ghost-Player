@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.17.0
+
+- **A VPN for each playlist:** send a playlist through your own WireGuard VPN, without a separate VPN app. On a TV: Settings › Playlists & servers › your playlist › **VPN**. On a phone: Settings, tap the playlist, **VPN**. You can also choose it while adding a playlist, before anything is loaded
+- You need a VPN account that gives you a WireGuard file (its name ends in .conf). Choose the file on the device or a USB stick, or send it to the TV from your phone with a QR code. On a phone you can also paste it. **Test the VPN** shows the address websites see
+- Channels, movies, guides, recordings, downloads and pictures of that playlist all use the VPN, in both playback engines. If the VPN stops, the playlist stops too: it never goes around it. Other playlists and apps are not affected
+- Your VPN file stays on the device, encrypted, and is never part of a backup or Sync
+- With a VPN, playlists can't open in an external player, and links that aren't web links (such as udp or rtsp) don't play
+- The download is larger, because the VPN is built in
+
 ## 1.16.1
 
 - **Our GitHub name changed** to Nucl3arTurtl3, so the app now looks for updates there. Your playlists and settings stay as they are

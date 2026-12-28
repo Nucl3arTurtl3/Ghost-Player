@@ -54,6 +54,8 @@ data class ProviderEntity(
     @ColumnInfo(defaultValue = "") val skipLibraries: String = "",
     /** #149: added to catch-up start/stop times when the provider's archive runs off from its guide (minutes). */
     @ColumnInfo(defaultValue = "0") val catchUpOffsetMinutes: Int = 0,
+    /** The VPN all of this playlist's traffic goes through ([org.imdtv.iptvtv.data.vpn.Vpns]); empty = none. One that isn't on this device blocks the playlist. */
+    @ColumnInfo(defaultValue = "") val vpnId: String = "",
 ) {
     fun loads(kind: org.imdtv.iptvtv.data.model.Kind) = kind.name !in contentOff.split(',')
 }

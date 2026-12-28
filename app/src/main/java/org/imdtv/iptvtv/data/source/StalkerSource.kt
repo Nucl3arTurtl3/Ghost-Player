@@ -425,15 +425,17 @@ class StalkerSource(
 
 /** Resolves saved `stalker://` links at play or record time, keeping one portal session per playlist. */
 class StalkerLinks(
-    private val http: OkHttpClient,
+    http: OkHttpClient,
+    /** The client for a playlist: its VPN's when it has one. */
+    private val httpFor: (org.imdtv.iptvtv.data.db.ProviderEntity) -> OkHttpClient = { http },
     private val provider: suspend (Long) -> org.imdtv.iptvtv.data.db.ProviderEntity?,
 ) {
     private val clients = java.util.concurrent.ConcurrentHashMap<Long, Pair<String, StalkerClient>>()
 
     fun client(p: org.imdtv.iptvtv.data.db.ProviderEntity): StalkerClient {
-        val key = listOf(p.url, p.username, p.password, p.userAgent).joinToString("\u0000") // an edited playlist gets a new session
+        val key = listOf(p.url, p.username, p.password, p.userAgent, p.vpnId).joinToString("\u0000") // an edited playlist gets a new session
         clients[p.id]?.takeIf { it.first == key }?.let { return it.second }
-        return StalkerClient(p.url, StalkerLogin.from(p.username, p.password), http, p.userAgent).also { clients[p.id] = key to it }
+        return StalkerClient(p.url, StalkerLogin.from(p.username, p.password), httpFor(p), p.userAgent).also { clients[p.id] = key to it }
     }
 
     /** The real stream URL for [link], with the portal's user agent as a link header; other links come back unchanged. */

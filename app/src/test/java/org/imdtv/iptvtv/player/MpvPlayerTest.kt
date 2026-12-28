@@ -36,7 +36,10 @@ class MpvPlayerTest {
         val told = CopyOnWriteArrayList<String>()
         lateinit var events: MpvCore.Events
         override fun create(context: Context, options: Map<String, String>, observed: Map<String, Int>, events: MpvCore.Events) { this.events = events; events.property("idle-active", true) }
-        override fun set(name: String, value: String) { told += "$name=$value" }
+        val now = HashMap<String, String>()
+        var deaf = false
+        override fun set(name: String, value: String) { told += "$name=$value"; if (!deaf) now[name] = value }
+        override fun get(name: String) = now[name]
         override fun command(vararg args: String) { told += args.joinToString(" "); if (args[0] == "stop") events.property("idle-active", true) }
         override fun attach(surface: Surface) { told += "attach" }
         override fun detach() { told += "detach" }
@@ -47,7 +50,7 @@ class MpvPlayerTest {
     /** libmpv first, which most of these are about. */
     private val manager = PlayerManager(context).also { it.newMpv = { mpv }; it.engine = PlayerEngine.MPV }
 
-    @After fun release() { manager.release(); db.close() }
+    @After fun release() { manager.release(); db.openHelper.writableDatabase; db.close() } // opened first: Room locks up when closed while another thread opens it
 
     /** Lets libmpv's thread and the main one finish what they were given. */
     private fun settle(ms: Long = 0) {
@@ -77,6 +80,22 @@ class MpvPlayerTest {
         core.events.event(MPVLib.MPV_EVENT_END_FILE)
         core.events.property("idle-active", true)
         settle(600)
+    }
+
+    @Test fun aPlaylistWithAVpnPlaysThroughItsProxyOrNotAtAll() {
+        manager.play("http://x/1.ts", null, vpn = "0011223344556677")
+        settle(); assertTrue("no VPNs here", core.loads().isEmpty())
+        var proxy: () -> String = { "http://tv:pw@127.0.0.1:9" }
+        fun load() { mpv.stop(); settle(); core.told.clear(); mpv.load(MpvRequest("http://x/1.ts", emptyMap(), proxy = { proxy() })); settle() }
+        load(); assertEquals(1, core.loads().size)
+        assertTrue(core.told.indexOf("http-proxy=http://tv:pw@127.0.0.1:9") in 0 until core.told.indexOfFirst { it.startsWith("loadfile") })
+        core.deaf = true; proxy = { "http://tv:pw@127.0.0.1:10" }
+        load(); assertTrue(core.loads().isEmpty())
+        core.deaf = false; proxy = { throw org.imdtv.iptvtv.data.vpn.VpnException("gone", org.imdtv.iptvtv.R.string.vpn_missing) }
+        load(); assertTrue(core.loads().isEmpty())
+        assertEquals(context.getString(org.imdtv.iptvtv.R.string.vpn_missing), playErrorText(context, mpv.playerError!!))
+        manager.play("http://x/2.ts", null); settle()
+        assertTrue("the next one, without a VPN, doesn't keep the proxy", "http-proxy=" in core.told)
     }
 
     @Test fun everythingStartsWithExoPlayer() {

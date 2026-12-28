@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.settings
 
+import org.imdtv.iptvtv.data.source.uiText
 import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.data.repo.inPlaylistOrder
 import org.imdtv.iptvtv.R
@@ -290,6 +291,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         if (i < 0 || j !in ids.indices) return
         java.util.Collections.swap(ids, i, j)
         update { it.copy(playlistOrder = ids.joinToString(",")) }
+    }
+    val vpns get() = c.vpns
+    /** The playlist goes through VPN [vpn] from now (empty = none). What plays stops: it may be on the old way. */
+    fun setVpn(id: Long, vpn: String) {
+        viewModelScope.launch {
+            if (c.db.providerDao().get(id)?.vpnId == vpn) return@launch
+            c.db.providerDao().setVpn(id, vpn)
+            c.playerManager.stop()
+        }
     }
     fun setEnabled(id: Long, on: Boolean) { viewModelScope.launch { c.db.providerDao().setEnabled(id, on) } }
 
@@ -589,7 +599,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun restoreMessage(e: Exception) = (e as? BackupException)?.localized(getApplication()) ?: e.message ?: e::class.simpleName.orEmpty()
+    fun restoreMessage(e: Exception) = (e as? BackupException)?.localized(getApplication()) ?: e.uiText(getApplication()) ?: e::class.simpleName.orEmpty()
 
     /** Typed so far, by playlist index: kept when a restore fails or is cancelled, so it isn't typed again. Memory only. */
     val restoreLogins = androidx.compose.runtime.mutableStateMapOf<Int, Pair<String, String>>()

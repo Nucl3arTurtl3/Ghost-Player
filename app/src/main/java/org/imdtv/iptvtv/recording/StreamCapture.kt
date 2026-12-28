@@ -42,6 +42,8 @@ sealed interface CaptureEnd {
  */
 class StreamCapture(
     private val http: OkHttpClient,
+    /** The client for a VPN, by its id. */
+    private val vpn: (String) -> OkHttpClient = { throw IOException("No VPN here") },
     private val clock: () -> Long = System::currentTimeMillis,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
     private val retryForMs: Long = 60_000,
@@ -202,7 +204,7 @@ class StreamCapture(
     @OptIn(InternalCoroutinesApi::class)
     /** Runs [use] on the response; a stop (cancellation) cancels the call so a blocked read returns at once. */
     private suspend fun <T> fetch(req: StreamRequest, url: HttpUrl, range: Long? = null, use: (Response) -> T): T {
-        val call: Call = http.newCall(Request.Builder().url(url).apply {
+        val call: Call = (if (req.vpnId.isEmpty()) http else vpn(req.vpnId)).newCall(Request.Builder().url(url).apply {
             req.headers.forEach { (k, v) -> header(k, v) }
             range?.let { header("Range", "bytes=$it-") }
         }.build())

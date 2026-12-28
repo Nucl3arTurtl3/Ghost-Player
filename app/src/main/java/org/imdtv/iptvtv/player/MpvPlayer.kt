@@ -42,6 +42,7 @@ import kotlinx.serialization.json.jsonPrimitive
 internal class MpvRequest(
     val url: String, val headers: Map<String, String> = emptyMap(), val live: Boolean = false, val startMs: Long = 0, val lengthMs: Long = 0,
     val bufferMs: Int = 0, var audioDelayMs: Int = 0, var subtitleDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
+    /** The playlist's VPN: gives its proxy, starting it; null = none. */ val proxy: (() -> String)? = null,
 ) {
     class Subtitle(val url: String, val label: String?, val language: String?)
 }
@@ -116,6 +117,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         val pause = !playWhenReady; val text = captionStyle(context) + textSettings(params)
         call {
             after?.join(CLOSE_MS)
+            if (!route(r)) return@call
             core.command("change-list", "http-header-fields", "clr", "")
             for ((k, v) in r.headers) if (!k.equals("User-Agent", true)) core.command("change-list", "http-header-fields", "append", "$k: $v")
             core.set("user-agent", r.headers.entries.find { it.key.equals("User-Agent", true) }?.value ?: System.getProperty("http.agent") ?: "Android")
@@ -132,6 +134,19 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
             core.command("loadfile", r.url, "replace")
         }
         invalidateState()
+    }
+
+    /** Every web request of [r] goes through its VPN's proxy; false when it can't, and then nothing is loaded. */
+    private fun route(r: MpvRequest): Boolean {
+        val failed = try {
+            val proxy = r.proxy?.invoke().orEmpty()
+            core.set("http-proxy", proxy)
+            if (proxy.isEmpty() || core.get("http-proxy") == proxy) return true
+            java.io.IOException("libmpv didn't take the proxy")
+        } catch (e: java.io.IOException) { e }
+        core.command("stop")
+        main.post { if (request === r) broke(PlaybackException(failed.message, failed, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)) }
+        return false
     }
 
     /** Lets the stream go; the thread returned ends once its connection is closed (or after a moment). */
@@ -195,9 +210,9 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         return at < length - maxOf(30.0, length * .05)
     }
 
-    private fun broke() {
+    private fun broke(why: PlaybackException? = null) {
         if (error != null || stopped) return
-        error = mpvError(problems.toList(), running)
+        error = why ?: mpvError(problems.toList(), running)
         Log.w(TAG, "libmpv: ${error?.errorCodeName}: ${problems.joinToString(" / ") { hideLinks(it) }}")
         running = false; seekTo = position()
         invalidateState()

@@ -20,6 +20,19 @@ class PhoneFormTest {
             parseForm("xurl=http%3A%2F%2Fa.b%3A80&user=me+%26+you&pass="))
     }
 
+    @Test fun aFileIsPickedOrPastedAndKeepsItsLines() {
+        var sent: Map<String, String>? = null
+        val server = PhoneFormServer(java.net.InetAddress.getLoopbackAddress(), "vpn", "Add", emptyList(), "", listOf(PhoneField("file", "WireGuard file", file = true)), "Send to TV", "Sent") { sent = it }
+        try {
+            val html = java.net.URL(server.url).readText()
+            java.io.File("build/phone-form-vpn.html").writeText(html)
+            assertTrue("<textarea name=\"file\"" in html && "type=file" in html)
+            val c = java.net.URL(server.url).openConnection() as java.net.HttpURLConnection
+            c.requestMethod = "POST"; c.doOutput = true; c.outputStream.use { it.write("file=%5BInterface%5D%0D%0AKey+%3D+a%2Bb%3D".toByteArray()) }
+            assertEquals(200, c.responseCode); assertEquals("[Interface]\r\nKey = a+b=", sent!!["file"])
+        } finally { server.stop() }
+    }
+
     /** The page as a phone gets it; a copy goes to build/ for a look in a browser. */
     @Test fun servesTheFormInTheAppsLookWithoutSecrets() {
         var sent: Map<String, String>? = null

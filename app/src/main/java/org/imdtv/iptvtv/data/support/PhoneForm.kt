@@ -7,7 +7,8 @@ import java.net.Socket
 import java.net.URLDecoder
 
 /** One phone form field: [key] is sent back, [secret] fields are never filled in (blank = keep what the TV has). */
-data class PhoneField(val key: String, val label: String, val value: String = "", val secret: Boolean = false, val types: Set<String> = emptySet())
+data class PhoneField(val key: String, val label: String, val value: String = "", val secret: Boolean = false, val types: Set<String> = emptySet(),
+    /** Several lines, or a file chosen on the phone. */ val file: Boolean = false)
 
 /**
  * Add / edit playlist from a phone: serves a form at /[path] on the local network (a short address people can type) and
@@ -68,6 +69,8 @@ class PhoneFormServer(
             else "<select name=type id=t>" + types.joinToString("") { "<option${if (it == type) " selected" else ""}>${esc(it)}</option>" } + "</select>"
         // Secrets are never filled in; passwords are masked, a (blank) address isn't: typed blind, a long URL goes wrong.
         val rows = fields.joinToString("") { f ->
+            if (f.file) return@joinToString "<label>${esc(f.label)}<input type=file onchange=\"var a=this.nextElementSibling;this.files[0].text().then(function(t){a.value=t})\">" +
+                "<textarea name=\"${esc(f.key)}\" rows=8 autocapitalize=off autocorrect=off spellcheck=false></textarea></label>"
             "<label data-t=\"${f.types.joinToString(" ")}\">${esc(f.label)}<input name=\"${esc(f.key)}\" value=\"${esc(if (f.secret) "" else f.value)}\"" +
                 "${if (f.secret && !f.key.endsWith("url")) " type=password" else ""} autocapitalize=off autocorrect=off spellcheck=false></label>"
         }
@@ -85,9 +88,9 @@ class PhoneFormServer(
         "main{max-width:480px;margin:auto;padding:20px;border-radius:24px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);" +
         "box-shadow:0 12px 40px rgba(3,9,40,.45);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}" +
         "h1{font-size:22px;font-weight:600;margin:0 0 4px}label{display:block;margin:14px 0;font-size:14px;color:rgba(255,255,255,.62)}" +
-        "input,select{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;color:#fff;border-radius:12px;" +
+        "input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;color:#fff;border-radius:12px;" +
         "border:2px solid transparent;background:rgba(255,255,255,.08);outline:0;-webkit-appearance:none;appearance:none}" +
-        "input:focus,select:focus{border-color:#EEF3FF}select option{color:#0A1753}" +
+        "input:focus,select:focus,textarea:focus{border-color:#EEF3FF}select option{color:#0A1753}" +
         // appearance:none drops the picker's arrow: drawn back so it still looks like a choice.
         "select{padding-right:40px;background:rgba(255,255,255,.08) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E\") no-repeat right 16px center}" +
         "button{width:100%;margin-top:20px;padding:13px;font:inherit;font-size:17px;font-weight:600;border:0;border-radius:16px;background:#EEF3FF;color:#0A1753}" +

@@ -153,6 +153,17 @@ class BackupTest {
         assertTrue(b.db.progressDao().all(q).single { it.episode == "e2" }.let { it.positionMs == 45_000L && !it.completed })
     }
 
+    @Test fun aPlaylistsVpnIsNamedButNeverChangedWhereThePlaylistIs() = runTest {
+        val a = env(); val p = a.providers.add(xtream()); a.db.providerDao().setVpn(p, "00aa")
+        val saved = decodeBackup(encodeBackup(a.backup.create())).playlists.single()
+        assertEquals("00aa", saved.vpn)
+        val b = env(); b.backup.restorePlaylist(saved, "alice-user", "s3cret-pw") {}
+        val q = b.db.providerDao().all().single(); assertEquals("00aa", q.vpnId)
+        b.db.providerDao().setVpn(q.id, "")
+        b.backup.restorePlaylist(saved, "alice-user", "s3cret-pw") {}
+        assertEquals("", b.db.providerDao().all().single().vpnId)
+    }
+
     @Test fun oldBackupWithoutProgressStillDecodes() {
         val json = """{"version": 1, "playlists": [{"name": "P", "type": "XTREAM", "url": "http://h", "userAgent": null, "streamFormat": "TS",
             "nameStrip": "", "epgSources": [], "categories": [], "groups": [], "favourites": []}], "settings": {}}"""

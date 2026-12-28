@@ -17,6 +17,7 @@ internal interface MpvCore {
     }
     fun create(context: Context, options: Map<String, String>, observed: Map<String, Int>, events: Events)
     fun set(name: String, value: String)
+    fun get(name: String): String?
     fun command(vararg args: String)
     fun attach(surface: Surface)
     fun detach()
@@ -46,6 +47,7 @@ internal object LibMpv : MpvCore {
         for ((name, format) in observed) MPVLib.observeProperty(name, format)
     }
     override fun set(name: String, value: String) = MPVLib.setPropertyString(name, value)
+    override fun get(name: String): String? = MPVLib.getPropertyString(name)
     override fun command(vararg args: String) = MPVLib.command(arrayOf(*args))
     override fun attach(surface: Surface) = MPVLib.attachSurface(surface)
     override fun detach() = MPVLib.detachSurface()

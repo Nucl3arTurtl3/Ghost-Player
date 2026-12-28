@@ -69,6 +69,8 @@ data class BPlaylist(
     val progress: List<BProgress> = emptyList(),
     /** The user's channel order within live categories (older backups have none). */
     val channelOrder: List<BChannelOrder> = emptyList(),
+    /** The VPN it goes through; the VPN's file is in no backup. A playlist added here with one this device lacks doesn't load without it. */
+    val vpn: String = "",
     /** Kinds the playlist doesn't load (older backups: all loaded). */
     val contentOff: String = "",
     /** "Use this playlist" (older backups: on). */

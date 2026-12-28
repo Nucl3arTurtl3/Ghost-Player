@@ -273,7 +273,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             android.util.Log.i("Live", "channel ${ch.id} won't play, trying its copy ${next.id} of playlist ${p.id}")
             android.widget.Toast.makeText(getApplication(), R.string.backup_trying, android.widget.Toast.LENGTH_LONG).show()
             previewedUrl.value = next.streamUrl; playingSource = next.id
-            player.play(next.streamUrl, p.userAgent, p.login(), drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
+            player.play(next.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
             player.fewerRetries()
         }
         return true
@@ -454,16 +454,20 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** The playlist goes through a VPN: only the app's own player does. */
+    fun usesVpn(providerId: Long): Boolean = c.vpnOf(providerId).isNotEmpty()
+
     /** #77: [ch] in the user's own player app; ours lets go of the stream first (accounts allow few connections). */
     fun openExternally(ch: ChannelEntity) {
         viewModelScope.launch {
             val on = onNow(ch)
             if (!c.parental.allow(lockedNow(ch, on), "c${ch.id}", on?.stop ?: (System.currentTimeMillis() + 3_600_000L), ask = true)) return@launch
             val prov = c.db.providerDao().get(ch.providerId)
+            if (!prov?.vpnId.isNullOrEmpty()) return@launch // another app wouldn't go through the VPN
             val link = if (org.imdtv.iptvtv.data.source.isStalkerLink(ch.streamUrl)) runCatching { c.stalkerLinks.resolve(ch.streamUrl) }.getOrNull() else ch.streamUrl
             player.toBackground()
             val opened = link != null && org.imdtv.iptvtv.player.canOpenExternally(link) && org.imdtv.iptvtv.player.openExternally(c.appContext,
-                org.imdtv.iptvtv.data.source.streamRequest(link, prov?.userAgent, prov?.login()), ch.displayName(strip.value))
+                org.imdtv.iptvtv.data.source.streamRequest(link, prov?.userAgent, prov?.login(), prov?.vpnId.orEmpty()), ch.displayName(strip.value))
             if (!opened) { player.toForeground(); android.widget.Toast.makeText(c.appContext, R.string.vod_external_none, android.widget.Toast.LENGTH_LONG).show() }
         }
     }
@@ -497,7 +501,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             if (urls.isEmpty()) return@launch
             previewed.value = null
             // vod: seekable, and not the live .ts reconnect path or the live stall watchdog.
-            player.play(urls[0], prov.userAgent, prov.login(), vod = true, startMs = startMs, fallbackUrl = urls.getOrNull(1), lengthMs = p.stop - p.start,
+            player.play(urls[0], prov.userAgent, prov.login(), vpn = prov.vpnId, vod = true, startMs = startMs, fallbackUrl = urls.getOrNull(1), lengthMs = p.stop - p.start,
                 channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
             openCatchUp.tryEmit("${ch.displayName(strip.value)} · ${p.title}")
         }
@@ -594,9 +598,9 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             val p = if (ch.providerId == c.providerRepository.activeProviderId.first()) provider.first { it?.id == ch.providerId }!!
                 else c.db.providerDao().get(ch.providerId) ?: return@launch
             // Merged channels play their best source (Settings › Channels › Merge by); others play themselves at once.
-            val src = source ?: if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.iptvHttp, ch,
+            val src = source ?: if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.httpFor(p), ch,
                 settings.value.mergeBy, p.userAgent, p.login()) else ch
-            if (previewed.value?.id == ch.id) { previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch)) }
+            if (previewed.value?.id == ch.id) { previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch)) }
             saveLast(ch, key)
         }
     }
@@ -609,6 +613,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     /** A Multi-Watch tile's own player, released with the tile. */
     fun tilePlayer(): org.imdtv.iptvtv.player.PlayerManager = org.imdtv.iptvtv.player.PlayerManager(getApplication()).also {
         it.resolveLink = c.stalkerLinks::resolve
+        it.vpns = c.vpns
         it.setAudioDecoder(settings.value.audioDecoder)
     }
 
@@ -617,8 +622,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         val on = if (c.settings.settings.first().parentalOn) onNow(ch) else null
         if (!c.parental.allow(lockedNow(ch, on), "c${ch.id}", on?.stop ?: (System.currentTimeMillis() + 3_600_000L), ask = true)) return false
         val p = c.db.providerDao().get(ch.providerId) ?: return false
-        val src = if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.iptvHttp, ch, settings.value.mergeBy, p.userAgent, p.login()) else ch
-        kotlinx.coroutines.withContext(Dispatchers.Main.immediate) { pm.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch)) }
+        val src = if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.httpFor(p), ch, settings.value.mergeBy, p.userAgent, p.login()) else ch
+        kotlinx.coroutines.withContext(Dispatchers.Main.immediate) { pm.play(src.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch)) }
         return true
     }
 

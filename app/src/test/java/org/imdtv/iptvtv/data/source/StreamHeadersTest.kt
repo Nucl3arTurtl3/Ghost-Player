@@ -18,10 +18,10 @@ class StreamHeadersTest {
 
     @Test fun streamRequestFillsLoginAndHeaders() {
         val login = org.imdtv.iptvtv.data.security.Login("bob", "pw")
-        val r = streamRequest("http://h/live/~iptvu~/~iptvp~/1.ts|User-Agent=x&Referer=r", userAgent = "playlist", login = login)
+        val r = streamRequest("http://h/live/~iptvu~/~iptvp~/1.ts|User-Agent=x&Referer=r", userAgent = "playlist", login = login, vpnId = "")
         assertEquals("http://h/live/bob/pw/1.ts", r.url)
         assertEquals(mapOf("User-Agent" to "x", "Referer" to "r"), r.headers)
-        assertEquals(mapOf("User-Agent" to "playlist"), streamRequest("http://h/1.ts", "playlist", null).headers)
-        assertEquals(emptyMap<String, String>(), streamRequest("http://h/1.ts", null, null).headers)
+        assertEquals(mapOf("User-Agent" to "playlist"), streamRequest("http://h/1.ts", "playlist", null, "").headers)
+        assertEquals(emptyMap<String, String>(), streamRequest("http://h/1.ts", null, null, "").headers)
     }
 }

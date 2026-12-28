@@ -16,6 +16,10 @@ player/SurfaceMoveWatch.kt), December 2026. Subtitle timing, remembered tracks, 
 Fix Missing Guides, Free Guides by Country and updating a guide before it runs out are adapted from VesperTV (https://github.com/NoXqc/VesperTV),
 Copyright (C) 2026 VesperTV contributors, licensed under the GNU General Public License, version 3; its code was rewritten in Kotlin and changed in
 December 2026 (data/epg/GuideSuggest.kt, FreeGuides.kt, GuideRunsOut.kt, ui/settings/GuidePages.kt).
+A playlist's own VPN is adapted from VesperTV too: the WireGuard engine (wireguard/main.go, engine_test.go, testpeer/) and the reading of WireGuard
+files (data/vpn/WireGuardConfig.kt), changed in December 2026. The engine is built with wireguard-go (https://git.zx2c4.com/wireguard-go, MIT
+License), gVisor's network stack (https://gvisor.dev, Apache License 2.0) and the Go libraries (BSD License); their licences are in
+app/src/main/assets/licenses/wireguard.txt, which is part of the app. "WireGuard" is a registered trademark of Jason A. Donenfeld.
 Guides packed as .xz are read with XZ for Java (https://tukaani.org/xz/java.html, BSD Zero Clause License).
 
 Intro, recap and credits times come from TheIntroDB (https://theintrodb.org) while a title plays.

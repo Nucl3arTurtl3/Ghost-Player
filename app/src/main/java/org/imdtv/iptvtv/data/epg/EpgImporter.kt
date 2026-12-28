@@ -40,13 +40,15 @@ suspend fun <T> retryNetwork(what: String, waits: List<Long> = listOf(2_000L, 5_
  */
 class EpgImporter(
     private val db: AppDatabase,
-    private val http: OkHttpClient,
+    http: OkHttpClient,
     private val parser: XmltvParser,
     private val now: () -> Long = System::currentTimeMillis,
     /** Test seam: receives each programme batch. Defaults to inserting it. */
     programmeSink: ((List<ProgrammeEntity>) -> Unit)? = null,
     /** Given a source's playlist, which of the guide's channels (id → name) may be shown ([EpgMatcher.wanted]); null = all. */
     private val wanted: (suspend (Long) -> (List<Pair<String, String>>) -> Wanted)? = null,
+    /** The client for a source's playlist: its VPN's when it has one. */
+    private val httpFor: (org.imdtv.iptvtv.data.db.ProviderEntity?) -> OkHttpClient = { http },
 ) {
     private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { db.programmeDao().insertAllBlocking(it) }
 
@@ -66,7 +68,7 @@ class EpgImporter(
                 val agent = provider?.userAgent?.takeIf { hostOf(source.url) == hostOf(provider.url) }
                 val request = Request.Builder().url(url).header("Cache-Control", "no-cache").apply { agent?.let { header("User-Agent", it) } }.build()
                 retryNetwork(logUrl(source.url)) {
-                    http.newCall(request).execute().use { resp ->
+                    httpFor(provider).newCall(request).execute().use { resp ->
                         if (!resp.isSuccessful) throw IOException("EPG request failed: HTTP ${resp.code} ${resp.message}")
                         // For Send logs (#76): an old guide, from the provider or a cache on the way?
                         Log.i(TAG, "Guide answer ${logUrl(source.url)}: agent ${if (agent == null) "default" else "playlist's"}, " +

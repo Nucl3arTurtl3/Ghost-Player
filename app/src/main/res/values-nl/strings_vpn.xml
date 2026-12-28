@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Stuur deze afspeellijst via een VPN</string>
+    <string name="vpn_page_expl">Je hebt een VPN-account nodig dat je een WireGuard-bestand geeft (de naam eindigt op .conf). Alleen deze afspeellijst gebruikt de VPN. Stopt de VPN, dan stopt de afspeellijst ook: die gaat er nooit omheen.</string>
+    <string name="vpn_using">In gebruik</string>
+    <string name="vpn_add_file">Een WireGuard-bestand toevoegen</string>
+    <string name="vpn_add_expl">Kies het bestand op dit apparaat of een USB-stick</string>
+    <string name="vpn_paste">Tekst van het bestand plakken</string>
+    <string name="vpn_field">WireGuard-bestand</string>
+    <string name="vpn_test">VPN testen</string>
+    <string name="vpn_testing">Verbinden…</string>
+    <string name="vpn_ok">Verbonden. Websites zien het adres %1$s</string>
+    <string name="vpn_part">Verbonden, maar deze VPN leidt niet naar het hele internet</string>
+    <string name="vpn_delete">Deze VPN verwijderen</string>
+    <string name="vpn_delete_q">Druk nog eens om te verwijderen. Afspeellijsten die hem gebruiken werken pas weer als je een andere VPN of Uit kiest.</string>
+    <string name="vpn_missing">De VPN van deze afspeellijst staat niet op dit apparaat. Open de instellingen van de afspeellijst › VPN en voeg het bestand toe, of kies Uit.</string>
+    <string name="vpn_down">De VPN maakt geen verbinding, dus er gaat niets door. Controleer je internet en test dan de VPN in de instellingen van de afspeellijst.</string>
+    <string name="vpn_no_dns">Dit VPN-bestand heeft geen DNS-regel, dus het adres van de afspeellijst is niet te vinden.</string>
+    <string name="vpn_no_host">De VPN werkt, maar deze server antwoordt er niet doorheen. Sommige aanbieders blokkeren VPN\'s.</string>
+    <string name="vpn_not_here">VPN\'s werken niet op dit soort apparaat.</string>
+    <string name="vpn_only_web">Dit soort link kan niet door de VPN, dus is niet afgespeeld.</string>
+    <string name="vpn_bad_file">Dit is geen volledig WireGuard-bestand.</string>
+    <string name="vpn_bad_key">Een sleutel in dit bestand is niet volledig. Kopieer het hele bestand opnieuw.</string>
+    <string name="vpn_bad_amnezia">Dit bestand is voor AmneziaWG, dat hier niet werkt. Vraag je VPN om een gewoon WireGuard-bestand.</string>
+    <string name="vpn_no_picker">Er is hier geen app om een bestand mee te kiezen. Stuur het vanaf je telefoon met de code.</string>
+</resources>

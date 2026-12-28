@@ -22,6 +22,11 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      # The VPN engine (wireguard/) is written in Go, and built with the Android NDK that the runner has.
+      - uses: actions/setup-go@v5
+        with: { go-version-file: wireguard/go.mod, cache-dependency-path: wireguard/go.sum }
+      - run: go vet ./... && go test ./...
+        working-directory: wireguard
       # The tests' Android jars come from Maven at run time: one dropped download failed the 1.6.0 release.
       - uses: actions/cache@v4
         with: { path: ~/.m2/repository/org/robolectric, key: "robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}", restore-keys: robolectric- }

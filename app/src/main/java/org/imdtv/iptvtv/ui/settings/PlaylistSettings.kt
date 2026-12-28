@@ -118,6 +118,7 @@ fun PlaylistPage(
             else providers.filter { it.id != id && it.enabled }.minByOrNull { it.type.mediaServer }?.let { vm.setEnabled(id, false); onUse(it.id) }
         }
         if (p.type == org.imdtv.iptvtv.data.db.ProviderType.XTREAM) AccountRow(vm, p)
+        if (!plex) VpnRow(vm.vpns, p.vpnId) { vm.setVpn(id, it) } // media servers are at home, or signed in elsewhere
         // #176: the playlists' order in Settings, the categories list and All/Search.
         val order = providers.filter { !it.type.mediaServer }.map { it.id }
         if (!plex && order.size > 1) {

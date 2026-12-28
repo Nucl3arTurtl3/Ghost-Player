@@ -85,10 +85,10 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
     // server refusing a write (STATUS_DISK_FULL) is what stops a recording.
     val free: () -> Long? = if (store.kind == RecStorage.SMB) { { null } } else store::freeBytes
     return try {
-        suspend fun run(url: String) = capture.capture(streamRequest(url, p.userAgent, p.login()), out, Long.MAX_VALUE,
+        suspend fun run(url: String) = capture.capture(streamRequest(url, p.userAgent, p.login(), p.vpnId), out, Long.MAX_VALUE,
             free, wholeFile = true, from = from) { b -> runBlocking { dao.setBytes(id, from + b - before) } }
         var end = if (links != null) run(links[0]) else shared.capture(ch.id, out, row.scheduledEnd, free, { b -> runBlocking { dao.setBytes(id, b - before) } }) {
-            streamRequest(resolve(ch.streamUrl), p.userAgent, p.login())
+            streamRequest(resolve(ch.streamUrl), p.userAgent, p.login(), p.vpnId)
         }
         // Catch-up's second link form, when the panel refuses the first (as the player does).
         if (end is CaptureEnd.Refused && links != null && links.size > 1) end = run(links[1])

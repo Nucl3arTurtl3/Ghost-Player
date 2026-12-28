@@ -6,6 +6,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 **No links are hardcoded.** Add or remove as many different accounts as you want.
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
+- **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
 - **Watching:** live TV, movies and series, catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
 - **SportsHub:** scores, calendar, standings and team pages for football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more, with the channels likely to show each game. Pick one sport to see its college and smaller leagues too, and use **Missing a game?** to add more competitions. Your own TheSportsDB key, if you have one, fills in leagues the free source cuts short
@@ -132,7 +133,7 @@ share it, even for money, but anyone you give the APK to must be able to get its
 
 Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
 
-The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it.
+The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it, and so is the WireGuard VPN for a playlist.
 
 The ideas for sound with the phone locked, Multi-Watch on a phone and choosing the download folder come from OwnTV Mobile; no code was copied for them.
 

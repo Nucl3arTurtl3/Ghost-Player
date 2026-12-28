@@ -691,9 +691,10 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                     ?: return@launch run { android.widget.Toast.makeText(app, R.string.vod_stremio_no_stream, android.widget.Toast.LENGTH_LONG).show() }
             } else url
             if (external != null) {
+                if (!p?.vpnId.isNullOrEmpty()) return@launch // another app wouldn't go through the VPN: the callers ask [usesVpn]
                 val link = if (org.imdtv.iptvtv.data.source.isStalkerLink(real)) runCatching { c.stalkerLinks.resolve(real) }.getOrNull() else real
                 val opened = link != null && org.imdtv.iptvtv.player.canOpenExternally(link) &&
-                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login()), external, startMs)
+                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login(), p?.vpnId.orEmpty()), external, startMs)
                 if (!opened) android.widget.Toast.makeText(app, R.string.vod_external_none, android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
@@ -703,6 +704,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             startPlay(p, real, item, episode, startMs, subs + onlineSubs(item, episode))
         }
     }
+
+    /** [item]'s playlist goes through a VPN: only the app's own player does. */
+    fun usesVpn(item: VodItem): Boolean = c.vpnOf(item.providerId).isNotEmpty()
 
     /** #133: a subtitle file from the user's OpenSubtitles/SubDL account; none when it's off or nothing matches. */
     private suspend fun onlineSubs(item: VodItem?, episode: String): List<org.imdtv.iptvtv.data.source.SideSubtitle> {
@@ -733,7 +737,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun startPlay(p: ProviderEntity?, url: String, item: VodItem?, episode: String, startMs: Long,
                           subs: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList()) {
-        player.play(url, p?.userAgent, p?.login(), vod = true, startMs = startMs, subtitles = subs, trackKey = item?.let { org.imdtv.iptvtv.player.TrackKey(it.kind, it.id, it.providerId) },
+        player.play(url, p?.userAgent, p?.login(), vpn = p?.vpnId.orEmpty(), vod = true, startMs = startMs, subtitles = subs, trackKey = item?.let { org.imdtv.iptvtv.player.TrackKey(it.kind, it.id, it.providerId) },
             parallel = p?.type == org.imdtv.iptvtv.data.db.ProviderType.PLEX || p?.type == org.imdtv.iptvtv.data.db.ProviderType.JELLYFIN || p?.type == org.imdtv.iptvtv.data.db.ProviderType.EMBY)
         learn?.cancel()
         introJob?.cancel()

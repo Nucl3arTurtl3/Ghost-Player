@@ -32,6 +32,17 @@ class PlayerManagerTest {
     }
 
     @Test
+    fun withAVpnOnlyWebAddressesPlay() {
+        val said = ArrayList<String?>()
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch { manager.errors.collect { said += it?.message } }
+        val bad = listOf("udp://239.0.0.1:1234", "rtsp://x/1", "rtmp://x/1", "rtp://239.0.0.1:1")
+        bad.forEach { manager.play(it, null, vpn = "0011223344556677"); org.junit.Assert.assertNull(manager.player.currentMediaItem) }
+        job.cancel()
+        assertEquals(bad.map { context.getString(org.imdtv.iptvtv.R.string.vpn_only_web) }, said.filterNotNull())
+        listOf("http://x/1", "HTTPS://x/1", "/storage/a.ts", "content://a/1", "file:///a.ts", "smb://nas/a.ts").forEach { org.junit.Assert.assertFalse(it, leavesTunnel(it)) }
+    }
+
+    @Test
     fun playingAnotherUrlSwitches() {
         manager.play("http://x/1.ts", null)
         manager.play("http://x/2.ts", "UA")

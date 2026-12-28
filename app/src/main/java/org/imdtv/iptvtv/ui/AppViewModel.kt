@@ -286,7 +286,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun playRecording(r: org.imdtv.iptvtv.recording.RecordingEntity) {
         val location = r.location ?: return
         if (r.serverId == null) player.playRecording(location, r.positionMs)
-        else viewModelScope.launch { player.playRecording(location, r.positionMs, org.imdtv.iptvtv.recording.recordingHeaders(r, c.db.providerDao().get(r.providerId)?.password)) }
+        else viewModelScope.launch { player.playRecording(location, r.positionMs, org.imdtv.iptvtv.recording.recordingHeaders(r, c.db.providerDao().get(r.providerId)?.password), c.db.providerDao().get(r.providerId)?.vpnId.orEmpty()) }
         push(Screen.Player(r.title, live = false, recordingId = r.id))
     }
 
@@ -407,7 +407,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A blank [name] keeps the automatic one: the URL's host. */
     fun save(type: ProviderType, url: String, username: String, password: String, epgUrls: String, userAgent: String, editing: ProviderEntity? = null, name: String = "", contentOff: String = "",
-             keyChecked: Boolean = false) {
+             keyChecked: Boolean = false, vpnId: String = editing?.vpnId.orEmpty()) {
         val dispatcharr = type == ProviderType.DISPATCHARR
         val trimmed = if (dispatcharr) org.imdtv.iptvtv.data.source.dispatcharrBase(url) else url.trim().trimEnd('/')
         if (Uri.parse(trimmed).host.isNullOrEmpty()) {
@@ -422,8 +422,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (dispatcharr && !keyChecked && key.isNotEmpty() && key != editing?.password) {
             // A new or changed key is tried once before saving; what was typed stays in the form if it fails.
             viewModelScope.launch {
-                val access = org.imdtv.iptvtv.data.source.DispatcharrApi(trimmed, key, c.iptvHttp, c.json).check()
-                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true)
+                val access = org.imdtv.iptvtv.data.source.DispatcharrApi(trimmed, key, c.vpns.client(vpnId), c.json).check()
+                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true, vpnId)
                 else form.value = FormState(keyAnyway = true, error = str(when (access) {
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.KEY_REFUSED -> R.string.dis_key_refused
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.NO_RECORDINGS -> R.string.dis_no_recordings
@@ -436,7 +436,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val pass = password.ifEmpty { null }
         val agent = userAgent.trim().ifEmpty { null }
         if (editing != null) {
-            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent))
+            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent, vpnId = vpnId))
             return
         }
         val entity = ProviderEntity(
@@ -444,7 +444,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             username = login, password = pass,
             userAgent = agent, streamFormat = StreamFormat.TS,
             epgOverrideUrls = epgUrls.split('\n', ',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
-            lastSync = null, contentOff = contentOff,
+            lastSync = null, contentOff = contentOff, vpnId = vpnId,
         )
         startImport(FormState(busy = true, load = LoadState.of(), name = entity.name, m3u = type == ProviderType.M3U)) { show ->
             var id: Long? = null

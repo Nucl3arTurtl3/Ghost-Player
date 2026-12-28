@@ -88,6 +88,8 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     var name by rememberSaveable { mutableStateOf(editing?.name.orEmpty()) }
     /** Adding: the kinds not to load (as [ProviderEntity.contentOff]); later they're switches on the playlist's page. */
     var contentOff by rememberSaveable { mutableStateOf("") }
+    /** Chosen before the first request goes out. */
+    var vpn by rememberSaveable { mutableStateOf(editing?.vpnId.orEmpty()) }
     var sendLogs by remember { mutableStateOf(false) }
     val firstRun = editing == null && vm.stack.collectAsState().value.size == 1
     var page by rememberSaveable { mutableStateOf(if (firstRun) SetupPage.WELCOME else SetupPage.FORM) }
@@ -221,16 +223,17 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                     modifier = if (editing == null) Modifier else Modifier.focusProperties { down = save },
                     value = name.ifBlank { stringResource(R.string.set_b_automatic) }, initial = name, saveLabel = stringResource(R.string.set_b_confirm)) { name = it } // "Save" here read as the form's Save (user, 2026-11-15)
                 if (editing == null) ContentRow(contentOff, save) { contentOff = it }
+                org.imdtv.iptvtv.ui.settings.VpnRow(settingsVm.vpns, vpn, Modifier.focusProperties { down = save }) { vpn = it }
                 FormButton(stringResource(R.string.set_b_save), Modifier.fillMaxWidth().focusRequester(save)) {
                     val secret = if (type == ProviderType.STALKER) org.imdtv.iptvtv.data.source.StalkerLogin(user, pass, deviceId, deviceId2, model).packed().orEmpty() else pass
-                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff)
+                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff, vpnId = vpn)
                 }
                 // Below Save, not above it: a line above pushed Save off the bottom of the Stalker form.
                 state.error?.let {
                     Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp, maxLines = 5)
                     // Saved without the new key: the playlist works, its recordings stay on this box.
                     if (state.keyAnyway) FormButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true)
+                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true, vpnId = vpn)
                     }
                     FormButton(stringResource(R.string.set_b_send_logs), Modifier.fillMaxWidth().padding(top = 4.dp)) { sendLogs = true }
                 }

@@ -427,7 +427,7 @@ class PlayerManager(private val context: Context) {
     var lastError: PlaybackException? = null
         private set
     /** The stream didn't answer at all: no connection to its server, or no server. */
-    val noAnswer: Boolean get() = generateSequence<Throwable>(lastError) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }
+    val noAnswer: Boolean get() = generateSequence<Throwable>(lastError) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is org.imdtv.iptvtv.data.vpn.VpnException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }
     /** [giveUp] said it was handled, but nothing else was found to play: the error shows after all. */
     fun nothingElse() { lastError?.let { if (!waitForConnection(it)) _errors.tryEmit(it) } }
     /** A backup copy just started: one more try is enough before the next. */
@@ -444,7 +444,7 @@ class PlayerManager(private val context: Context) {
     private var waiting = false
     private fun waitForConnection(error: PlaybackException): Boolean {
         if (vod || generateSequence<Throwable>(error) { it.cause }.none { it is java.net.UnknownHostException || it is java.net.ConnectException ||
-                it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }) return false
+                it is org.imdtv.iptvtv.data.vpn.VpnException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }) return false
         if (!waiting) { waiting = true; Log.i(TAG, "no connection, trying again every ${WAIT_MS / 1000} s ${tail(url)}"); _errors.tryEmit(error) }
         handler.postDelayed(retry, WAIT_MS)
         return true
@@ -576,16 +576,17 @@ class PlayerManager(private val context: Context) {
     /** [fallbackUrl]: played instead when [url] fails (catch-up's second link form), without the usual retries first. */
     /** [parallel]: a Plex/Jellyfin/Emby file, fetched over several connections (ParallelDataSource); never an IPTV provider. */
     /** [lengthMs]: catch-up's programme length; the item is cut there (a server's .ts can claim ~25 h, and the bar showed it). */
+    /** [vpn]: the VPN of the playlist it comes from; always given by those that play a playlist's links, empty = none. */
     fun play(url: String, userAgent: String?, login: Login? = null, vod: Boolean = false, drm: Drm? = null, startMs: Long = 0,
              fallbackUrl: String? = null, parallel: Boolean = false, lengthMs: Long = 0,
-             subtitles: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList(), channelAudioDelayMs: Int? = null, trackKey: TrackKey? = null) {
+             subtitles: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList(), channelAudioDelayMs: Int? = null, trackKey: TrackKey? = null, vpn: String = "") {
         remember(trackKey)
         sideSubs = subtitles
         channelDelayMs = channelAudioDelayMs
         fallback = fallbackUrl
         clipMs = lengthMs
         this.parallel = parallel
-        play(url, userAgent, login, vod, drm, guarded = true, startMs)
+        play(url, userAgent, login, vod, drm, guarded = true, startMs, vpn)
     }
     private fun remember(key: TrackKey?) { trackKey = key; subtitleDelayMs = key?.let { memory?.get(it) }?.subtitleDelayMs ?: 0 }
     private var fallback: String? = null
@@ -610,10 +611,10 @@ class PlayerManager(private val context: Context) {
      *  gets a retry that plays without asking again. */
     var guard: ((retry: () -> Unit) -> Boolean)? = null
 
-    private fun play(url: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, guarded: Boolean, startMs: Long = 0) {
-        if (url == this.url && player.playbackState != Player.STATE_IDLE && !shiftChanged) { player.playWhenReady = true; return }
+    private fun play(url: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, guarded: Boolean, startMs: Long = 0, vpn: String = this.vpn) {
+        if (url == this.url && vpn == this.vpn && player.playbackState != Player.STATE_IDLE && !shiftChanged) { player.playWhenReady = true; return }
         shiftChanged = false
-        if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
+        if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs, vpn) } == true) return
         startAt = startMs
         swapped = false
         serverRecording = null
@@ -629,6 +630,7 @@ class PlayerManager(private val context: Context) {
         this.url = url
         this.userAgent = userAgent
         this.login = login
+        this.vpn = vpn
         this.drm = drm
         resetFormats()
         Log.i(TAG, "play ${tail(url)}${if (vod) " (vod)" else ""}${drm?.let { " drm=${it.type}" }.orEmpty()}" +
@@ -716,7 +718,7 @@ class PlayerManager(private val context: Context) {
             val real = try { resolveLink(url) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 Log.w(TAG, "link not resolved ${tail(url)}: $e")
                 if (this@PlayerManager.url != url) return@launch
-                val message = e.message ?: context.getString(R.string.live_err_no_stream_link)
+                val message = (e as? org.imdtv.iptvtv.data.vpn.VpnException)?.uiText(context) ?: e.message ?: context.getString(R.string.live_err_no_stream_link)
                 val error = PlaybackException(message, StreamProblem(message, e), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
                 if (waiting) { if (waitForConnection(error)) return@launch; waiting = false; scheduleRetry(); return@launch }
                 // In a retry the portal may be down with the stream: keep retrying (asking it again) like any lost stream.
@@ -732,13 +734,13 @@ class PlayerManager(private val context: Context) {
         lastFrame = null; loggedLag = null; moved.reset()
         toPick += listOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)
         // Headers on the link (M3U #EXTVLCOPT or Kodi "url|User-Agent=…") win over the playlist's user agent.
-        val req = org.imdtv.iptvtv.data.source.streamRequest(if (hlsForm == HlsForm.M3U8_LINK) m3u8Link(address) else address, userAgent, login)
+        val req = org.imdtv.iptvtv.data.source.streamRequest(if (hlsForm == HlsForm.M3U8_LINK) m3u8Link(address) else address, userAgent, login, vpn)
+        if (vpn.isNotEmpty() && leavesTunnel(req.url)) return fail(context.getString(R.string.vpn_only_web), null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+        if (vpn.isNotEmpty() && vpns == null) return fail(context.getString(R.string.vpn_missing), null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
         val asHls = hlsForm != HlsForm.NONE
         // Some providers send live streams in bursts ~10 s apart: Media3's 8 s default dropped the connection in each gap.
-        val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000).setReadTimeoutMs(READ_TIMEOUT_MS)
-        req.headers["User-Agent"]?.let { http.setUserAgent(it) }
-        (req.headers - "User-Agent").takeIf { it.isNotEmpty() }?.let { http.setDefaultRequestProperties(it) }
+        val meter = androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(context)
+        val http = httpSources(req.headers)
         val spec = try { drm?.let(::drmSpec) } catch (e: DrmException) {
             return fail((e.uiText(context) ?: e.message!!), e, PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED)
         }
@@ -751,7 +753,8 @@ class PlayerManager(private val context: Context) {
             use(m)
             val at = startAt; startAt = 0
             return quietly { m.load(MpvRequest(req.url, req.headers, live = !vod, startMs = at, lengthMs = clipMs, bufferMs = bufferSeconds * 1000, audioDelayMs = effectiveDelayMs, subtitleDelayMs = subtitleDelayMs,
-                subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList()), closing) }
+                subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList(),
+                proxy = vpn.takeIf { id -> id.isNotEmpty() && (listOf(req.url) + sideSubs.map { it.url }).any(::isWeb) }?.let { id -> { tunnels().proxyUrl(id) } }), closing) }
         }
         use(exo)
         val last = closing
@@ -764,10 +767,8 @@ class PlayerManager(private val context: Context) {
         if ((shiftTs || liveHls) && timeshiftMinutes > 0 && keepBytes == 0L && !shiftBroken) Log.i(TAG, "live pause: not enough free storage")
         val upstream = when {
             keepBytes > 0 && liveHls -> {
-                val meter = androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(context)
-                http.setTransferListener(meter)
                 lateinit var hls: HlsShift
-                hls = HlsShift(newShiftFiles(), afterLast(http), android.net.Uri.parse(req.url), timeshiftMinutes * 60_000L, keepBytes,
+                hls = HlsShift(newShiftFiles(), afterLast(httpSources(req.headers, meter)), android.net.Uri.parse(req.url), timeshiftMinutes * 60_000L, keepBytes,
                     { meter.bitrateEstimate }, { handler.post { if (shift === hls) { Log.i(TAG, "live pause: not on this stream"); start() } } })
                 shift = hls.start()
                 androidx.media3.datasource.DataSource.Factory { hls.source() }
@@ -788,9 +789,13 @@ class PlayerManager(private val context: Context) {
             parallel && vod && spec == null && req.url.startsWith("http") -> androidx.media3.datasource.DataSource.Factory { ParallelDataSource(http, aheadBytes = readAheadBytes) }
             else -> afterLast(http)
         }
+        val all = DefaultDataSource.Factory(context, upstream).setTransferListener(readCounter)
+        // A playlist inside the stream may name an address of a kind that never sees the tunnel.
+        val sources = if (vpn.isEmpty()) all else androidx.media3.datasource.ResolvingDataSource.Factory(all) { spec ->
+            spec.also { if (leavesTunnel(it.uri.toString())) throw org.imdtv.iptvtv.data.vpn.VpnException("Not a web address", R.string.vpn_only_web) } }
         // #50: a live .ts whose PMT declares no captions (IPTV restreams drop it) got no caption track; HLS already gets CC1.
-        val factory = if (vod) DefaultMediaSourceFactory(DefaultDataSource.Factory(context, upstream).setTransferListener(readCounter))
-            else DefaultMediaSourceFactory(DefaultDataSource.Factory(context, upstream).setTransferListener(readCounter),
+        val factory = if (vod) DefaultMediaSourceFactory(sources)
+            else DefaultMediaSourceFactory(sources,
                 GuardedExtractors(LIVE_CAPTIONS))
         spec?.let { factory.setDrmSessionManagerProvider(drmSessions(it, http)) }
         // Its own retry only reads the ended buffer's error again (3 s lost on each refused channel): scheduleRetry() opens a new one.
@@ -989,7 +994,7 @@ class PlayerManager(private val context: Context) {
     }.build()
 
     /** ClearKey keys from the playlist are answered locally; a licence server is asked with the stream's headers. */
-    private fun drmSessions(spec: DrmSpec, http: DefaultHttpDataSource.Factory): DrmSessionManagerProvider =
+    private fun drmSessions(spec: DrmSpec, http: androidx.media3.datasource.HttpDataSource.Factory): DrmSessionManagerProvider =
         spec.keysJson?.let { keys ->
             DrmSessionManagerProvider {
                 DefaultDrmSessionManager.Builder().setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
@@ -1005,7 +1010,7 @@ class PlayerManager(private val context: Context) {
     private var serverRecording: Pair<String, Map<String, String>>? = null
 
     /** A recording: a file here, on the SMB share, or (with [headers]) a Dispatcharr server's http(s) file. */
-    fun playRecording(location: String, startMs: Long, headers: Map<String, String> = emptyMap()) {
+    fun playRecording(location: String, startMs: Long, headers: Map<String, String> = emptyMap(), vpn: String = "") {
         fallback = null; clipMs = 0; channelDelayMs = null
         remember(null)
         handler.removeCallbacks(retry)
@@ -1019,6 +1024,7 @@ class PlayerManager(private val context: Context) {
         this.url = location
         this.userAgent = null
         this.login = null
+        this.vpn = vpn
         this.drm = null
         closeShift()
         resetFormats()
@@ -1029,7 +1035,7 @@ class PlayerManager(private val context: Context) {
             smb -> androidx.media3.datasource.DataSource.Factory { org.imdtv.iptvtv.recording.SmbDataSource(smbSettings) }
             // No redirects across http/https; the key header is never put in the URL.
             // shortcut: a same-protocol redirect to another host would still carry the key (Dispatcharr serves the file itself); upgrade to an OkHttp data source with redirects off if it ever redirects.
-            web -> androidx.media3.datasource.DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers).setAllowCrossProtocolRedirects(false)
+            web -> httpSources(headers, otherProtocol = false)
             else -> DefaultDataSource.Factory(context)
         }
         val uri = if (smb || web || location.startsWith("content://")) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
@@ -1038,11 +1044,11 @@ class PlayerManager(private val context: Context) {
         if (startMs > 0) player.seekTo(startMs)
     }
 
-    private fun reload(u: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, positionMs: Long?, lengthMs: Long = clipMs) {
+    private fun reload(u: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, positionMs: Long?, lengthMs: Long = clipMs, vpn: String = this.vpn) {
         val server = serverRecording?.takeIf { it.first == u }
-        if (server != null) playRecording(u, positionMs ?: 0, server.second)
+        if (server != null) playRecording(u, positionMs ?: 0, server.second, vpn)
         else if (org.imdtv.iptvtv.recording.isRecordingLocation(u) && trackKey == null) playRecording(u, positionMs ?: 0)
-        else play(u, userAgent, login, vod, drm, startMs = positionMs ?: 0, parallel = parallel, lengthMs = lengthMs, subtitles = sideSubs, channelAudioDelayMs = channelDelayMs, trackKey = trackKey)
+        else play(u, userAgent, login, vod, drm, startMs = positionMs ?: 0, parallel = parallel, lengthMs = lengthMs, subtitles = sideSubs, channelAudioDelayMs = channelDelayMs, trackKey = trackKey, vpn = vpn)
     }
 
     /** Moves the player to [view] without re-preparing, so playback continues uninterrupted. */
@@ -1088,8 +1094,19 @@ class PlayerManager(private val context: Context) {
     /** The stream playing now, or the one [toForeground] will resume. */
     val currentUrl: String? get() = url ?: resume?.url
 
-    private data class Resume(val url: String, val userAgent: String?, val login: Login?, val positionMs: Long?, val vod: Boolean, val drm: Drm?, val lengthMs: Long)
+    private data class Resume(val url: String, val userAgent: String?, val login: Login?, val positionMs: Long?, val vod: Boolean, val drm: Drm?, val lengthMs: Long, val vpn: String)
     private var login: Login? = null
+    private var vpn = ""
+    /** Set by the app container; without them a playlist with a VPN doesn't play. */
+    var vpns: org.imdtv.iptvtv.data.vpn.Vpns? = null
+    private fun tunnels() = vpns ?: throw java.io.IOException("No VPN here")
+
+    /** Where ExoPlayer's web requests go: straight there, or through the playlist's VPN. */
+    private fun httpSources(headers: Map<String, String>, listener: androidx.media3.datasource.TransferListener? = null, otherProtocol: Boolean = true): androidx.media3.datasource.HttpDataSource.Factory =
+        if (vpn.isEmpty()) DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(otherProtocol).setConnectTimeoutMs(15_000).setReadTimeoutMs(READ_TIMEOUT_MS)
+            .setUserAgent(headers["User-Agent"]).setDefaultRequestProperties(headers - "User-Agent").setTransferListener(listener)
+        else TunnelSources(tunnels().client(vpn).newBuilder().followSslRedirects(otherProtocol).connectTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_MS.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS).build(), headers, listener)
     private var drm: Drm? = null
     private var resume: Resume? = null
 
@@ -1097,7 +1114,7 @@ class PlayerManager(private val context: Context) {
     fun toBackground() {
         val u = url ?: return
         val vod = player.isCurrentMediaItemSeekable && player.duration != C.TIME_UNSET
-        resume = Resume(u, userAgent, login, if (vod) player.currentPosition else null, this.vod, drm, clipMs)
+        resume = Resume(u, userAgent, login, if (vod) player.currentPosition else null, this.vod, drm, clipMs, vpn)
         stop()
     }
 
@@ -1105,7 +1122,7 @@ class PlayerManager(private val context: Context) {
     fun toForeground() {
         val r = resume ?: return
         resume = null
-        reload(r.url, r.userAgent, r.login, r.vod, r.drm, r.positionMs, r.lengthMs)
+        reload(r.url, r.userAgent, r.login, r.vod, r.drm, r.positionMs, r.lengthMs, r.vpn)
     }
 
     /** Called before every stop (Back, the app leaving the screen, a tab change) while the stream is still loaded. */
@@ -1207,7 +1224,8 @@ class StallClock(private val startMs: Long, private val playingMs: Long) {
 class StreamProblem(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** The text the player shows for [e]. */
-fun playErrorText(context: Context, e: PlaybackException): String = (e.cause as? StreamProblem)?.message ?: when (e.errorCode) {
+fun playErrorText(context: Context, e: PlaybackException): String = (e.cause as? StreamProblem)?.message
+    ?: generateSequence<Throwable>(e) { it.cause }.filterIsInstance<org.imdtv.iptvtv.data.vpn.VpnException>().firstOrNull()?.uiText(context) ?: when (e.errorCode) {
     in 6000..6999 -> context.getString(R.string.live_err_drm, e.errorCodeName)
     else -> if (generateSequence<Throwable>(e) { it.cause }.any { it is NotTsException }) context.getString(R.string.live_err_no_video) else e.errorCodeName
 }

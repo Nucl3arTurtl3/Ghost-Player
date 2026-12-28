@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Enviar esta lista por uma VPN</string>
+    <string name="vpn_page_expl">Precisas de uma conta de VPN que te dê um ficheiro WireGuard (o nome termina em .conf). Só esta lista usa a VPN. Se a VPN parar, a lista também para: nunca a contorna.</string>
+    <string name="vpn_using">Em uso</string>
+    <string name="vpn_add_file">Adicionar um ficheiro WireGuard</string>
+    <string name="vpn_add_expl">Escolhe o ficheiro neste dispositivo ou numa pen USB</string>
+    <string name="vpn_paste">Colar o texto do ficheiro</string>
+    <string name="vpn_field">Ficheiro WireGuard</string>
+    <string name="vpn_test">Testar a VPN</string>
+    <string name="vpn_testing">A ligar…</string>
+    <string name="vpn_ok">Ligada. Os sites veem o endereço %1$s</string>
+    <string name="vpn_part">Ligada, mas esta VPN não leva a toda a internet</string>
+    <string name="vpn_delete">Eliminar esta VPN</string>
+    <string name="vpn_delete_q">Prime outra vez para eliminar. As listas que a usam não funcionam até escolheres outra VPN ou Desligado.</string>
+    <string name="vpn_missing">A VPN desta lista não está neste dispositivo. Abre as definições da lista › VPN e adiciona o ficheiro, ou escolhe Desligado.</string>
+    <string name="vpn_down">A VPN não liga, por isso nada passa. Verifica a internet e depois testa a VPN nas definições da lista.</string>
+    <string name="vpn_no_dns">Este ficheiro de VPN não tem linha DNS, por isso o endereço da lista não é encontrado.</string>
+    <string name="vpn_no_host">A VPN funciona, mas este servidor não responde através dela. Alguns fornecedores bloqueiam VPN.</string>
+    <string name="vpn_not_here">As VPN não funcionam neste tipo de dispositivo.</string>
+    <string name="vpn_only_web">Este tipo de ligação não pode passar pela VPN, por isso não foi reproduzido.</string>
+    <string name="vpn_bad_file">Este não é um ficheiro WireGuard completo.</string>
+    <string name="vpn_bad_key">Uma chave neste ficheiro não está completa. Copia outra vez o ficheiro inteiro.</string>
+    <string name="vpn_bad_amnezia">Este ficheiro é para AmneziaWG, que não funciona aqui. Pede à tua VPN um ficheiro WireGuard normal.</string>
+    <string name="vpn_no_picker">Não há aqui uma app para escolher um ficheiro. Envia-o do telemóvel com o código.</string>
+</resources>

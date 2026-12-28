@@ -18,6 +18,7 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
    release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
 4. **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
+   The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
 5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`. Say the version, what changed, and what both checks in step 1 found.
 
 ## Releases

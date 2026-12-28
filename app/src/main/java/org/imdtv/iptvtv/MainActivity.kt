@@ -470,7 +470,7 @@ class MainActivity : ComponentActivity() {
                         is Screen.SportsMatch -> org.imdtv.iptvtv.ui.sports.MatchScreen(sportsVm, live, top.game, full, onFind = { searchVm.query.value = ""; app.openSearch() })
                         is Screen.Detail -> VodDetailScreen(vod, top.item, onStart = { version, url, title, episode, startMs ->
                             // Network shares (smb://) need the app's own player.
-                            if (settings.externalPlayer && !url.startsWith("smb://")) vod.play(url, version, episode, startMs, external = title)
+                            if (settings.externalPlayer && !url.startsWith("smb://") && !vod.usesVpn(version)) vod.play(url, version, episode, startMs, external = title)
                             // The live preview's last picture showed until the movie loaded (Celestial Q keeps the preview playing).
                             else { live.player.stop(); vod.play(url, version, episode, startMs); app.playFullScreen(title, live = false) }
                         }, onOpen = app::open, onActor = { app.openActor(it.id, it.name) }, onDownloads = app::openDownloads)

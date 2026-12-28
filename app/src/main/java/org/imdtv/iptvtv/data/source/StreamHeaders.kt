@@ -23,11 +23,11 @@ fun withStreamHeaders(url: String, headers: Map<String, String>): String =
     else url + "|" + headers.entries.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8").replace("+", "%20") }
 
 /** What to request for a saved link: the login filled in, link headers (Kodi/EXTVLCOPT) over the playlist's user agent. */
-data class StreamRequest(val url: String, val headers: Map<String, String>)
+data class StreamRequest(val url: String, val headers: Map<String, String>, /** The playlist's VPN, empty = none. */ val vpnId: String = "")
 
-fun streamRequest(savedUrl: String, userAgent: String?, login: org.imdtv.iptvtv.data.security.Login?): StreamRequest {
+fun streamRequest(savedUrl: String, userAgent: String?, login: org.imdtv.iptvtv.data.security.Login?, vpnId: String): StreamRequest {
     val (address, headers) = splitStreamHeaders(savedUrl)
     val agent = headers["User-Agent"] ?: userAgent
     return StreamRequest(org.imdtv.iptvtv.data.security.withLogin(address, login),
-        if (agent == null) headers else headers + ("User-Agent" to agent))
+        if (agent == null) headers else headers + ("User-Agent" to agent), vpnId)
 }
