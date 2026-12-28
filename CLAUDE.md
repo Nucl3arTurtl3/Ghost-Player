@@ -28,3 +28,8 @@ apps offer it within an hour of being opened. Only push to `main` what users sho
 Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/download/ghost-cable-tv.apk`: never drop or rename that file.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
+
+## Website
+
+The site (GitHub Pages) is in `docs/`. After changing `CHANGELOG.md`, run `python3 tools/website.py`: it writes the pages, and What's New
+is made from the change log. `docs/style.css` and `docs/site.js` are written by hand. The `index.html` in the top folder only leads to `docs/`.

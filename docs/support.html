@@ -8,55 +8,71 @@
 <meta name="theme-color" content="#050e11">
 <meta property="og:title" content="Support for Ghost Cable TV">
 <meta property="og:description" content="Answers to common questions about installing and using Ghost Cable TV.">
-<meta property="og:image" content="https://stupidbuttdragon.github.io/Ghost-Player/assets/share.jpg">
-<meta property="og:url" content="https://stupidbuttdragon.github.io/Ghost-Player/support.html">
+<meta property="og:image" content="https://stupidbuttdragon.github.io/Ghost-Player/docs/assets/share.jpg">
+<meta property="og:url" content="https://stupidbuttdragon.github.io/Ghost-Player/docs/support.html">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js"</script>
 <script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
-<header>
+<header class="bar">
   <div class="wrap">
-    <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="44" height="44"><span>Ghost Cable <b>TV</b></span></a>
-    <nav aria-label="Pages">
-      <a href="features.html">Features</a>
-      <a href="download.html">Download</a>
-      <a href="support.html" aria-current="page">Support</a>
-      <a href="contact.html">Contact</a>
+    <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="46" height="46"><span>Ghost Cable <b>TV</b></span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i>Menu</button>
+    <nav id="nav" aria-label="Pages">
+      <a href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,3l9,7.5V21a1,1 0,0 1,-1 1h-5v-7H9v7H4a1,1 0,0 1,-1 -1V10.5zM5,11.4V20h2v-7h10v7h2v-8.6l-7,-5.8z"/></svg>Home</a>
+      <a href="features.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z"/></svg>Features</a>
+      <a href="screenshots.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9l4-4 4 4 3-3 5 5V6zm12 1.5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4z"/></svg>Screenshots</a>
+      <a href="whats-new.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z"/></svg>What's New</a>
+      <a href="support.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 12h2v2h-2zm1-10a3.6 3.6 0 0 1 3.6 3.6c0 2-2.6 2.5-2.6 4.4h-2c0-2.8 2.6-3 2.6-4.4a1.6 1.6 0 0 0-3.2 0h-2A3.6 3.6 0 0 1 12 6z"/></svg>Support</a>
+      <a href="contact.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1.6 2 7.4 5.6L19.4 7zM4 9v8h16V9l-8 6z"/></svg>Contact</a>
+      <a class="get" href="download.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11,4h2v8.2l3.3,-3.3l1.4,1.4L12,16l-5.7,-5.7l1.4,-1.4L11,12.2zM5,18h14v2H5z"/></svg>Download</a>
     </nav>
   </div>
 </header>
 <main id="main">
-<div class="wrap pagehead"><h1>Support</h1><p>Start with the answers below. If yours isn't here, <a href="https://cipherline.chat/invite/9FinayOsUBw">ask in the chat</a>.</p></div>
+<div class="pagehead"><div class="wrap"><div><h1>Support</h1><p class="lead">Start with the answers below. If yours isn't here, <a href="https://cipherline.chat/invite/9FinayOsUBw">ask in the chat</a>.</p></div><img src="assets/ghost.webp" alt="" width="1400" height="1008"></div></div>
 <section><div class="wrap faq">
-  <h2>Installing and updating</h2>
-  <details><summary>My TV says it blocked the install</summary><p>Fire TV and Android TV block apps from outside their store until you allow it. When the message appears, choose Settings and turn on the switch next to Downloader, then open the download again.</p></details>
+<h2>Installing and updating</h2>
+<details><summary>My TV says it blocked the install</summary><p>Fire TV and Android TV block apps from outside their store until you allow it. When the message appears, choose Settings and turn on the switch next to Downloader, then open the download again.</p></details>
 <details><summary>How do I update?</summary><p>The app tells you when a new version is out, and you can install it from there. You can also type the Downloader code 8877900 again. Your playlists and settings stay.</p></details>
 <details><summary>Is there an iPhone, Samsung or LG version?</summary><p>No. It runs on Android only: Fire TV, Android TV, Google TV, and Android phones and tablets.</p></details>
 
-  <h2>Playlists and channels</h2>
-  <details><summary>Does it come with channels?</summary><p>No. It plays the playlist you add. If you're looking for playlists and services, visit <a href='https://ghostcable.vip'>GhostCable.vip</a>.</p></details>
+<h2>Playlists and channels</h2>
+<details><summary>Does it come with channels?</summary><p>No. It plays the playlist you add. If you're looking for playlists and services, visit <a href="https://ghostcable.vip">GhostCable.vip</a>.</p></details>
 <details><summary>My playlist won't load</summary><p>Check the address, username and password for typing mistakes. Scanning the QR code and typing on your phone makes that easier. If they're right, ask your provider whether your login is active and how many devices it allows at once.</p></details>
 <details><summary>A channel won't play</summary><p>Try another channel. If only one fails, the problem is usually at the provider. If many fail, change the player in Settings, and tell us in the chat which kind of channel it is.</p></details>
 
-  <h2>Guide, sport and subtitles</h2>
-  <details><summary>Some channels have no TV guide</summary><p>Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.</p></details>
+<h2>Guide, sport and subtitles</h2>
+<details><summary>Some channels have no TV guide</summary><p>Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.</p></details>
 <details><summary>A game is missing from SportsHub</summary><p>Open SportsHub, pick the sport and choose “Missing a game?” to add more competitions. Some leagues need your own free key from TheSportsDB, which you can add in Settings.</p></details>
 <details><summary>Subtitles don't match the speech</summary><p>While the film plays, open the Subtitles menu and choose Subtitle Timing.</p></details>
 
-  <h2>Changing the layout</h2>
-  <details><summary>I chose TV instead of phone, or the other way round</summary><p>You can change it in Settings at any time.</p></details>
+<h2>Changing the layout</h2>
+<details><summary>I chose TV instead of phone, or the other way round</summary><p>You can change it in Settings at any time.</p></details>
 
 </div></section>
-<section class="band"><div class="wrap"><h2>Still stuck?</h2><p>Tell us your device, the app version (Settings, About) and what happened. Never share your playlist link, username or password.</p>
-<div class="actions" style="margin-top:1.5rem"><a class="btn" href="https://cipherline.chat/invite/9FinayOsUBw">Ask in the chat</a><a class="btn quiet" href="https://github.com/StupidButtDragon/Ghost-Player/issues">Report a bug</a></div></div></section>
+<section class="band"><div class="wrap"><h2>Still stuck?</h2><p class="lead">Tell us your device, the app version (Settings, About) and what happened. Never share your playlist link, username or password.</p>
+<div class="actions"><a class="btn" href="https://cipherline.chat/invite/9FinayOsUBw"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20,2H4c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM6,9h12v2H6V9zM14,14H6v-2h8v2zM18,8H6V6h12v2z"/></svg>Ask in the chat</a><a class="btn quiet" href="https://github.com/StupidButtDragon/Ghost-Player/issues">Report a bug</a></div></div></section>
 </main>
 <footer>
   <div class="wrap">
-    <p>Ghost Cable TV is a player. It comes with no channels, films or playlists. The channels, films, teams and artwork in the pictures are made up.</p>
-    <p>Free and open source under the <a href="https://github.com/StupidButtDragon/Ghost-Player/blob/main/LICENSE">GPL-3.0 licence</a>. Based on <a href="https://github.com/majorleeevil/imd-tv">IMD TV</a> by majorleeevil. <a href="https://github.com/StupidButtDragon/Ghost-Player">Source code</a> and <a href="https://github.com/StupidButtDragon/Ghost-Player/blob/main/NOTICE">credits</a>.</p>
+    <div>
+      <p>Ghost Cable TV is a player. It comes with no channels, films or playlists. The channels, films, teams and artwork in the pictures are made up.</p>
+      <p>Free and open source under the <a href="https://github.com/StupidButtDragon/Ghost-Player/blob/main/LICENSE">GPL-3.0 licence</a>. Based on <a href="https://github.com/majorleeevil/imd-tv">IMD TV</a> by majorleeevil. <a href="https://github.com/StupidButtDragon/Ghost-Player">Source code</a> and <a href="https://github.com/StupidButtDragon/Ghost-Player/blob/main/NOTICE">credits</a>.</p>
+    </div>
+    <div class="links">
+      <a href="./">Home</a>
+      <a href="features.html">Features</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="whats-new.html">What's New</a>
+      <a href="support.html">Support</a>
+      <a href="contact.html">Contact</a>
+      <a href="download.html">Download</a>
+    </div>
   </div>
 </footer>
 </body>
