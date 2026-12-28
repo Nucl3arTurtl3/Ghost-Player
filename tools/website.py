@@ -111,7 +111,11 @@ page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phon
   <div class="set"><div class="glass">{img("tv-guide", SETS[0][3], lazy=False)}</div><div class="dial" role="group" aria-label="Pick a screen">{dial}</div></div>
   <p class="says" aria-live="polite"><strong>TV guide. </strong>{SETS[0][4]}</p>
 </div></section>
-<section><div class="wrap">
+<section><div class="wrap duo even">
+  <div><h2>No hardcoded links</h2><p class="lead">No playlists or channel links are built into the app. You decide what goes in it.</p></div>
+  <div><h2>Unlimited accounts</h2><p class="lead">Add as many different accounts and playlists as you want, use them side by side, and remove any of them whenever you like.</p></div>
+</div></section>
+<section class="band"><div class="wrap">
   <h2>Everything in one place</h2>
   <div class="cards">
     {card("", "Films and series", "One poster per film. Press play and choose HD or 4K, then let Skip Intro do its job.", "tv-quality", "features.html#films")}{card("", "SportsHub", "Scores, tables and the channels likely to show each game.", "tv-sportshub", "features.html#sport")}
@@ -119,11 +123,11 @@ page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phon
   </div>
   <p style="margin-top:2rem"><a href="features.html">All the features</a></p>
 </div></section>
-<section class="band"><div class="wrap duo">
+<section><div class="wrap duo">
   <div><h2>And in your pocket</h2><p class="lead">The same app on your phone, laid out for your thumb. Lock the screen and the sound keeps playing.</p><div class="actions"><a class="btn quiet" href="screenshots.html#phone">See it on a phone</a></div></div>
   <div class="trio">{ph("phone-live", "Live TV on a phone")}{ph("phone-guide", "The TV guide on a phone")}{ph("phone-movies", "Movies on a phone")}</div>
 </div></section>
-<section><div class="wrap"><h2>Get Ghost Cable TV</h2>{get()}</div></section>''')
+<section class="band"><div class="wrap"><h2>Get Ghost Cable TV</h2>{get()}</div></section>''')
 
 def pair(id, icon, t, p, items, pic, alt, flip): return f'''<div class="pair{" flip" if flip else ""}" id="{id}"><div>{icon}<h2>{t}</h2><p class="lead">{p}</p><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>{img(pic, alt, "shot")}</div>
 '''
@@ -136,7 +140,7 @@ page("features.html", "Features of Ghost Cable TV", "TV guide, SportsHub, films 
 {pair("profiles", own("people"), "One for everyone at home", "Each profile has its own favourites and history.", ["Kids profiles show only the categories you pick", "Parental lock with a PIN"], "tv-profiles", "Choosing who is watching: Main or Kids", False)}
 </div></section>
 <section class="band"><div class="wrap"><h2>And the rest</h2><div class="cards">
-{card(ic("ic_cat_folder"), "Playlists and servers", "Xtream Codes, M3U, Stalker, Plex, Jellyfin, Emby, Stremio and network shares.")}{card(ic("ic_ph_play"), "Two players in one", "ExoPlayer starts channels fast. libmpv steps in for anything it can't play.")}{card(ic("ic_subtitle_timing"), "Subtitle Timing", "Move subtitles earlier or later until they match.")}
+{card(ic("ic_cat_folder"), "Playlists and servers", "Xtream Codes, M3U, Stalker, Plex, Jellyfin, Emby, Stremio and network shares.")}{card(own("people"), "As many accounts as you want", "Add or remove different accounts at any time.")}{card(ic("ic_ph_star"), "No hardcoded links", "No playlists or channel links are built in.")}{card(ic("ic_ph_play"), "Two players in one", "ExoPlayer starts channels fast. libmpv steps in for anything it can't play.")}{card(ic("ic_subtitle_timing"), "Subtitle Timing", "Move subtitles earlier or later until they match.")}
 {card(ic("ic_ph_volume"), "Remembers your choices", "Sound and subtitle language are kept for each series, film and channel.")}{card(ic("ic_mic"), "Voice search", "Find channels, films and series by speaking.")}{card(ic("ic_ph_phone"), "Sound with the screen off", "Keep listening with your phone locked.")}
 {card(ic("ic_restart"), "Tells you about updates", "The app says when a new version is out.")}{card(own("globe"), "14 languages", "Including Spanish, French, German and Japanese.")}{card(ic("ic_ph_bright"), "Nine themes", "Ghost Glass is the one in the pictures.")}
 </div></div></section>
@@ -161,7 +165,7 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
   <div><h3>{ic("ic_ph_phone")}On your phone or tablet</h3><div class="actions"><a class="btn" href="{APK}">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span>Android only. There is no iPhone version.</p>
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
 </div></div></section>
-<section class="band"><div class="wrap duo"><div><h2>Then add your playlist</h2><p class="lead">The app has no channels of its own, so you need a playlist or a login from a provider.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
+<section class="band"><div class="wrap duo"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
   <ol class="steps"><li>Choose <strong>Xtream Codes</strong>, <strong>M3U</strong> or another kind.</li><li>Type your details, or scan the QR code and type them on your phone.</li><li>Wait for the first load. A big playlist can take a few minutes.</li></ol>
 </div></section>''')
 
@@ -171,7 +175,7 @@ page("support.html", "Support for Ghost Cable TV", "Answers to common questions 
 <h2>Installing and updating</h2>
 {q("My TV says it blocked the install", "Fire TV and Android TV block apps from outside their store until you allow it. When the message appears, choose Settings and turn on the switch next to Downloader, then open the download again.")}{q("How do I update?", f"The app tells you when a new version is out, and you can install it from there. You can also type the Downloader code {CODE} again. Your playlists and settings stay.")}{q("Is there an iPhone, Samsung or LG version?", "No. It runs on Android only: Fire TV, Android TV, Google TV, and Android phones and tablets.")}
 <h2>Playlists and channels</h2>
-{q("Does it come with channels?", f'No. It plays the playlist you add. If you\'re looking for playlists and services, visit <a href="{SHOP}">GhostCable.vip</a>.')}{q("My playlist won't load", "Check the address, username and password for typing mistakes. Scanning the QR code and typing on your phone makes that easier. If they're right, ask your provider whether your login is active and how many devices it allows at once.")}{q("A channel won't play", "Try another channel. If only one fails, the problem is usually at the provider. If many fail, change the player in Settings, and tell us in the chat which kind of channel it is.")}
+{q("Does it come with channels?", f'No. No playlists or channel links are hardcoded in the app. It plays only what you add. If you\'re looking for playlists and services, visit <a href="{SHOP}">GhostCable.vip</a>.')}{q("Can I use more than one account?", "Yes, as many as you want. Open Settings and choose Add Playlist for each one. To remove one, open it in Settings and choose Delete Playlist. That also removes its channels and favourites from the app.")}{q("My playlist won't load", "Check the address, username and password for typing mistakes. Scanning the QR code and typing on your phone makes that easier. If they're right, ask your provider whether your login is active and how many devices it allows at once.")}{q("A channel won't play", "Try another channel. If only one fails, the problem is usually at the provider. If many fail, change the player in Settings, and tell us in the chat which kind of channel it is.")}
 <h2>Guide, sport and subtitles</h2>
 {q("Some channels have no TV guide", "Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.")}{q("A game is missing from SportsHub", "Open SportsHub, pick the sport and choose “Missing a game?” to add more competitions. Some leagues need your own free key from TheSportsDB, which you can add in Settings.")}{q("Subtitles don't match the speech", "While the film plays, open the Subtitles menu and choose Subtitle Timing.")}
 <h2>Changing the layout</h2>

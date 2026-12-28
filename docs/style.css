@@ -78,6 +78,7 @@ a.card:hover { border-color: var(--glow); background: #0e2a30; color: var(--text
 
 .phone { border-radius: 30px; border: 8px solid #172327; background: #172327; box-shadow: 0 30px 60px -20px #000, 0 0 0 1px #3a5358; overflow: hidden; } .phone img { border-radius: 22px; width: 100%; }
 .duo { display: grid; grid-template-columns: 1fr 1.35fr; gap: 2rem 4rem; align-items: center; }
+.duo.even { grid-template-columns: 1fr 1fr; align-items: start; }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; align-items: center; } .trio .phone:nth-child(2) { transform: translateY(-1.4rem); }
 
 .get2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; margin-top: 2.25rem; }
@@ -123,7 +124,7 @@ footer .links { display: grid; grid-template-columns: auto auto; gap: .5rem 2.25
   .js .open nav { display: grid; gap: .3rem; position: absolute; left: 0; right: 0; top: 100%; margin: 0; background: #07161a; border-bottom: 1px solid var(--line); padding: .8rem 1.25rem 1.4rem; box-shadow: 0 30px 50px #000c; max-height: calc(100dvh - var(--bar)); overflow: auto; }
   .js nav a { display: flex; align-items: center; gap: .9rem; font-size: 1.12rem; padding: .85rem 1rem; border-radius: 12px; } .js nav a .ic { display: block; color: var(--glow); }
   .js nav a.get { margin: .5rem 0 0; justify-content: center; } .js nav a.get .ic { color: inherit; }
-  .hero .wrap, .duo, .pair, .pair.flip, .get2 { grid-template-columns: minmax(0, 1fr); } .pair.flip > :first-child { order: 0; }
+  .hero .wrap, .duo, .duo.even, .pair, .pair.flip, .get2 { grid-template-columns: minmax(0, 1fr); } .pair.flip > :first-child { order: 0; }
   .hero .wrap { padding-block: 1.25rem 3rem; } .hero .art { order: -1; width: min(100%, 27rem); margin: 0 auto; }
   .set { grid-template-columns: minmax(0, 1fr); padding: 14px; border-radius: 26px; margin-top: 4.75rem; } .set::before, .set::after { height: 58px; }
   .glass { border-width: 4px; border-radius: 16px; } .dial { padding: 14px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); } .dial button { padding: .8rem .75rem; font-size: .975rem; gap: .5rem; }
