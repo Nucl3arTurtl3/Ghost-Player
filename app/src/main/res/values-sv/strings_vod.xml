@@ -2,15 +2,11 @@
 <resources>
     <string name="vod_nav_search">Sök</string>
     <string name="vod_nav_live">Live-TV</string>
-    <string name="vod_nav_movies">Filmer</string>
-    <string name="vod_nav_series">Serier</string>
     <string name="vod_nav_recordings">Inspelningar</string>
     <string name="vod_nav_settings">Inställningar</string>
 
     <string name="vod_retro_tab_search">SÖK</string>
     <string name="vod_retro_tab_guide">TV-GUIDE</string>
-    <string name="vod_retro_tab_movies">FILMER</string>
-    <string name="vod_retro_tab_series">SERIER</string>
     <string name="vod_retro_tab_recordings">INSPELNINGAR</string>
     <string name="vod_retro_tab_settings">INSTÄLLNINGAR</string>
     <string name="vod_retro_more">MER…</string>
@@ -21,8 +17,6 @@
 
     <string name="vod_xcube_blade_search">sök</string>
     <string name="vod_xcube_blade_live">live-tv</string>
-    <string name="vod_xcube_blade_movies">filmer</string>
-    <string name="vod_xcube_blade_series">serier</string>
     <string name="vod_xcube_blade_recordings">inspelningar</string>
     <string name="vod_xcube_blade_settings">inställningar</string>
     <string name="vod_xcube_back">↩ Tillbaka</string>

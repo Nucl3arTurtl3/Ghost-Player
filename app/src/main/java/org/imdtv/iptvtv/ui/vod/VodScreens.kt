@@ -122,7 +122,7 @@ private fun rememberRailLeft(openRail: () -> Unit): (androidx.compose.ui.input.k
 @Composable
 /** [twoRows]: Appearance › Movies & Series rows = 2 rows (smaller posters). [onUsePlaylist]: a category of another
  *  playlist was picked in the rail; switch to that playlist. */
-fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodItem) -> Unit, twoRows: Boolean = false,
+fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodItem) -> Unit, onKind: (Kind) -> Unit, twoRows: Boolean = false,
                   onUsePlaylist: (CategoryEntity) -> Unit = {}, /** The Downloads page; null = its films as a grid. */ onDownloads: (() -> Unit)? = null) {
     val openCategory = { c: CategoryEntity? -> if (c?.id == VodViewModel.DOWNLOADS_ID && onDownloads != null) onDownloads() else vm.gridCategory.value = c }
     val kind by vm.kind.collectAsState()
@@ -194,11 +194,14 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         }
         // In-category search sits just above the title (search spec); it searches what the rows/grid show.
         LaunchedEffect(kind) { vm.warmSearch(); vm.refreshResume() }
+        Row(Modifier.padding(start = 50.dp, top = 62.dp).width(430.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KindChips(kind, onKind = onKind)
         org.imdtv.iptvtv.ui.search.SearchBar(query, { vm.query.value = it },
             stringResource(R.string.vod_search_in, gridCat?.name ?: stringResource(if (kind == Kind.MOVIE) R.string.vod_all_movies else R.string.vod_all_series)),
-            Modifier.padding(start = 50.dp, top = 62.dp).width(410.dp),
+            Modifier.weight(1f),
             // Right opens the category rail (#44): nothing to the bar's right takes focus, so Right went nowhere.
             onSide = { if (it > 0) railOpen = true else focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Left) })
+        }
         focused?.let { Hero(it, details[it.detailKey], Modifier.padding(start = 50.dp, top = 100.dp).width(410.dp)) }
 
         val openRail = { railOpen = true }

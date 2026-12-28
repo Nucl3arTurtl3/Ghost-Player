@@ -94,7 +94,7 @@ import org.imdtv.iptvtv.ui.vod.detailKey
 /** The side menu's entries (Sky Q's order); the tabs reuse the other themes' names. */
 enum class QItem(@StringRes val label: Int) {
     HOME(R.string.q_menu_home), GUIDE(R.string.q_menu_guide), RECORDINGS(R.string.live_tab_recordings), CATCHUP(R.string.q_menu_catchup),
-    MOVIES(R.string.live_tab_movies), SERIES(R.string.live_tab_series), SEARCH(R.string.live_tab_search), SPORTS(R.string.live_tab_sports),
+    VOD(R.string.tab_vod), SEARCH(R.string.live_tab_search), SPORTS(R.string.live_tab_sports),
     SETTINGS(R.string.live_tab_settings),
 }
 
@@ -110,7 +110,7 @@ class QCategories(val menuFocus: FocusRequester) {
     var content by mutableStateOf<(@Composable (Modifier) -> Unit)?>(null)
     var heading by mutableStateOf("")
     var onClose: () -> Unit = {}
-    /** Set by the menu's Movies/Series: the page opens its list, as TV Guide does (user, 15 Dec). */
+    /** Set by the menu's Videos on Demand: the page opens its list, as TV Guide does (user, 15 Dec). */
     var openRail by mutableStateOf(false)
 }
 val LocalQCategories = androidx.compose.runtime.compositionLocalOf<QCategories?> { null }

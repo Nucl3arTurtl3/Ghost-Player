@@ -2,15 +2,11 @@
 <resources>
     <string name="vod_nav_search">Ara</string>
     <string name="vod_nav_live">Canlı TV</string>
-    <string name="vod_nav_movies">Filmler</string>
-    <string name="vod_nav_series">Diziler</string>
     <string name="vod_nav_recordings">Kayıtlar</string>
     <string name="vod_nav_settings">Ayarlar</string>
 
     <string name="vod_retro_tab_search">ARA</string>
     <string name="vod_retro_tab_guide">TV REHBERİ</string>
-    <string name="vod_retro_tab_movies">FİLMLER</string>
-    <string name="vod_retro_tab_series">DİZİLER</string>
     <string name="vod_retro_tab_recordings">KAYITLAR</string>
     <string name="vod_retro_tab_settings">AYARLAR</string>
     <string name="vod_retro_more">DAHA FAZLA…</string>
@@ -21,8 +17,6 @@
 
     <string name="vod_xcube_blade_search">ara</string>
     <string name="vod_xcube_blade_live">canlı tv</string>
-    <string name="vod_xcube_blade_movies">filmler</string>
-    <string name="vod_xcube_blade_series">diziler</string>
     <string name="vod_xcube_blade_recordings">kayıtlar</string>
     <string name="vod_xcube_blade_settings">ayarlar</string>
     <string name="vod_xcube_back">↩ Geri</string>

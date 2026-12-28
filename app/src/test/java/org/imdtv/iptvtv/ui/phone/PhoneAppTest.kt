@@ -121,7 +121,7 @@ class PhoneAppTest {
         seed(); launch(DeviceMode.PHONE)
         wait("home") { vm.stack.value == listOf(Screen.Home) }
         fun tab(l: Int) = tap(hasText(str(l)) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
-        tab(R.string.live_tab_movies); see("Action"); see("Movie 1");
+        tab(R.string.tab_vod_short); see(str(R.string.vod_ask)); tap(hasText(str(R.string.live_tab_movies)) or hasAnyDescendant(hasText(str(R.string.live_tab_movies)))); see("Action"); see("Movie 1");
         tap("Action"); wait("grid") { shown(hasText("Movie 9")) };
         tap(hasText("Movie 2") or hasAnyDescendant(hasText("Movie 2")))
         wait("detail") { vm.stack.value.last() is Screen.Detail }; see(bare(str(R.string.vod_btn_play)));

@@ -8,10 +8,10 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
-- **Watching:** live TV, movies and series, catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
+- **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
 - **SportsHub:** scores, calendar, standings and team pages for football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more, with the channels likely to show each game. Pick one sport to see its college and smaller leagues too, and use **Missing a game?** to add more competitions. Your own TheSportsDB key, if you have one, fills in leagues the free source cuts short
 - **Films in several qualities:** HD, 4K and other copies of a film share one poster, and the app asks which one to play
-- **Sound and subtitles:** make subtitles earlier or later when they don't match the speech. The languages you pick are remembered for each series, film and channel
+- **Sound and subtitles:** make subtitles earlier or later when they don't match the speech. The languages you pick are remembered for each TV show, movie and channel
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
@@ -42,8 +42,8 @@ Every version is described in [What's new](CHANGELOG.md).
 | Movies | Choose the quality |
 |:---:|:---:|
 | <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies in rows by category"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
-| **Series** | **On Soon** |
-| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A series page with seasons and episodes, and buttons for Shuffle, Trailer and Download"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
+| **TV shows** | **On Soon** |
+| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A TV show's page with seasons and episodes, and buttons for Shuffle, Trailer and Download"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
 | **Save an episode or a season** | **Downloads** |
 | <img src="docs/screenshots/tv-download.webp" width="100%" alt="A menu to download one episode or the whole season"> | <img src="docs/screenshots/tv-downloads.webp" width="100%" alt="The Downloads page, with one episode downloading and others waiting"> |
 | **Your own lists** | **Profiles, with one for kids** |
@@ -53,7 +53,7 @@ Every version is described in [What's new](CHANGELOG.md).
 
 ### On a phone
 
-| Live TV | TV guide | Movies and series |
+| Live TV | TV guide | Movies and TV shows |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/phone-live.webp" width="100%" alt="Live TV on a phone"> | <img src="docs/screenshots/phone-guide.webp" width="100%" alt="The TV guide on a phone"> | <img src="docs/screenshots/phone-movies.webp" width="100%" alt="Movies on a phone"> |
 | **Home** | **Film page** | **Downloads** |

@@ -163,8 +163,8 @@ fun TopMenuRows(vm: SettingsViewModel, first: FocusRequester) {
                 vm.update { it.copy(topMenuOrder = moveTab(it.topMenuOrder, t, to)) }
             }
             val locked = t in UNHIDEABLE_TABS
-            SwitchRow(stringResource(R.string.set_a_top_show), if (locked) stringResource(R.string.set_a_top_always) else "", locked || t.name !in s.topMenuHidden, enabled = !locked) { on ->
-                vm.update { it.copy(topMenuHidden = if (on) it.topMenuHidden - t.name else it.topMenuHidden + t.name) }
+            SwitchRow(stringResource(R.string.set_a_top_show), if (locked) stringResource(R.string.set_a_top_always) else "", locked || !org.imdtv.iptvtv.ui.tabHidden(s.topMenuHidden, t), enabled = !locked) { on ->
+                vm.update { it.copy(topMenuHidden = org.imdtv.iptvtv.ui.hideTab(it.topMenuHidden, t, !on)) }
             }
         }
     }

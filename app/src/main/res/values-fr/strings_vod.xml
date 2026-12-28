@@ -3,16 +3,12 @@
     <!-- Libellés de navigation (XMB, Xcube) -->
     <string name="vod_nav_search">Recherche</string>
     <string name="vod_nav_live">TV en direct</string>
-    <string name="vod_nav_movies">Films</string>
-    <string name="vod_nav_series">Séries</string>
     <string name="vod_nav_recordings">Enregistrements</string>
     <string name="vod_nav_settings">Réglages</string>
 
     <!-- Retro -->
     <string name="vod_retro_tab_search">RECHERCHE</string>
     <string name="vod_retro_tab_guide">GUIDE TV</string>
-    <string name="vod_retro_tab_movies">FILMS</string>
-    <string name="vod_retro_tab_series">SÉRIES</string>
     <string name="vod_retro_tab_recordings">ENREGISTREMENTS</string>
     <string name="vod_retro_tab_settings">RÉGLAGES</string>
     <string name="vod_retro_more">PLUS…</string>
@@ -24,8 +20,6 @@
     <!-- Xcube -->
     <string name="vod_xcube_blade_search">recherche</string>
     <string name="vod_xcube_blade_live">tv en direct</string>
-    <string name="vod_xcube_blade_movies">films</string>
-    <string name="vod_xcube_blade_series">séries</string>
     <string name="vod_xcube_blade_recordings">enregistrements</string>
     <string name="vod_xcube_blade_settings">réglages</string>
     <string name="vod_xcube_back">↩ Retour</string>

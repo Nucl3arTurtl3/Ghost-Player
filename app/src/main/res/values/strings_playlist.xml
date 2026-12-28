@@ -13,7 +13,7 @@
     <string name="pl_download">Downloading the playlist</string>
     <string name="pl_channels">Loading channels</string>
     <string name="pl_movies">Loading movies</string>
-    <string name="pl_series">Loading series</string>
+    <string name="pl_series">Loading TV shows</string>
     <string name="pl_popular">Finding well-known channels</string>
     <string name="pl_guide">Loading the TV guide</string>
     <string name="pl_background">in the background</string>

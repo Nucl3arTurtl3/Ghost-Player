@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.18.0
+
+- **Videos on Demand:** Movies and Series are now one place in the menu. Pick **Videos on Demand** (on a phone: **On Demand**) and a window asks what you want to watch: **Movies** or **TV Shows**
+- On the page itself, the **Movies** and **TV Shows** buttons at the top take you from one to the other
+- "Series" is now called "TV Shows" everywhere in the English app
+- In Gamestation, Videos on Demand starts with Movies and TV Shows to choose from. In Xcube 360, the two buttons are next to the page's name
+- If you changed the order of the top menu, Videos on Demand takes the place of Movies or Series, whichever came first. If you gave Movies or Series another name, that name is no longer used; you can rename Videos on Demand
+- Fixed: a Movies or Series button set up on your remote could open the other one
+
 ## 1.17.0
 
 - **A VPN for each playlist:** send a playlist through your own WireGuard VPN, without a separate VPN app. On a TV: Settings › Playlists & servers › your playlist › **VPN**. On a phone: Settings, tap the playlist, **VPN**. You can also choose it while adding a playlist, before anything is loaded

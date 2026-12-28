@@ -294,6 +294,10 @@ class MainActivity : ComponentActivity() {
                     if (t == Tab.SERIES) vod.setKind(Kind.SERIES)
                     app.selectTab(t)
                 }
+                // However the page was opened (a remote button, a home screen card), it shows its own kind.
+                LaunchedEffect(tab) { if (tab == Tab.MOVIES) vod.setKind(Kind.MOVIE) else if (tab == Tab.SERIES) vod.setKind(Kind.SERIES) }
+                // Moving through a menu (Open Tabs on Highlight, Xcube's blades) opens the kind looked at last; only OK on Videos on Demand asks.
+                val passTab = { t: Tab -> selectTab(if (t == Tab.VOD) org.imdtv.iptvtv.ui.vodTab(vod.kind.value) else t) }
                 // TV Friend keeps its menu down the left on every tabbed page; the top line keeps only the clock and ping.
                 val friendSide = settings.theme == ThemeId.TV_FRIEND && (top == Screen.Home || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports)
                 // Celestial Q: its left column (menu, clock, ping) beside every tabbed page.
@@ -301,14 +305,14 @@ class MainActivity : ComponentActivity() {
                 val navScope = androidx.compose.runtime.rememberCoroutineScope()
                 // Open Tabs on Highlight: the new page would take focus into its content; hand it back to the bar's tab for a few frames.
                 val highlightOpen = { t: Tab ->
-                    selectTab(t)
+                    passTab(t)
                     navScope.launch { repeat(8) { androidx.compose.runtime.withFrameNanos { }; runCatching { menuFocus.requestFocus() } } }
                     Unit
                 }
                 val glassBar = settings.theme == ThemeId.CELESTIAL_GLASS || settings.theme == ThemeId.LIQUID_GLASS
                 val playlistNames by live.playlistNames.collectAsState()
                 val nav = @androidx.compose.runtime.Composable {
-                    if (glassBar) org.imdtv.iptvtv.ui.GlassTopBar(tab, onSelect = selectTab,
+                    if (glassBar) org.imdtv.iptvtv.ui.GlassTopBar(tab.menu, onSelect = selectTab,
                         // Every page's slot has its start padding; the same at the end keeps the pill centred on the screen.
                         Modifier.padding(end = when (top) { Screen.Search, Screen.Recordings -> 0.dp; else -> 24.dp })
                             .onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu, menuFocused)
@@ -322,7 +326,7 @@ class MainActivity : ComponentActivity() {
                         tabs = org.imdtv.iptvtv.ui.topMenuTabs(settings.topMenuOrder, settings.topMenuHidden, listOfNotNull(Tab.HOME.takeIf { settings.homeOn }) + org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab)),
                         names = settings.topMenuNames, style = settings.topMenuStyle, dim = settings.topMenuDim, openOnHighlight = settings.topMenuOpenOnHighlight,
                         playlist = live.playlistName.collectAsState().value.takeIf { settings.playlistInGuide && tab == Tab.LIVE }, onHighlightOpen = highlightOpen)
-                    else if (!qSide) TopNav(tab, onSelect = selectTab, Modifier.onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu && !friendSide, menuFocused), menuFocus,
+                    else if (!qSide) TopNav(tab.menu, onSelect = selectTab, Modifier.onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu && !friendSide, menuFocused), menuFocus,
                         // Teletext's guide has the clock in its page header.
                         showClock = settings.showDateTime && !(tab == Tab.LIVE && settings.theme == ThemeId.TELETEXT),
                         showDate = settings.showDate && !(tab == Tab.LIVE && settings.theme == ThemeId.TELETEXT),
@@ -338,13 +342,13 @@ class MainActivity : ComponentActivity() {
                     val catchUp = qRail.orEmpty().any { it.entry == org.imdtv.iptvtv.data.repo.RailEntry.CatchUp }
                     val tabs = org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab)
                     val items = QItem.entries.filter { when (it) {
-                        QItem.RECORDINGS -> Tab.RECORDINGS in tabs; QItem.CATCHUP -> catchUp; QItem.MOVIES -> Tab.MOVIES in tabs; QItem.SERIES -> Tab.SERIES in tabs; QItem.SPORTS -> Tab.SPORTS in tabs
+                        QItem.RECORDINGS -> Tab.RECORDINGS in tabs; QItem.CATCHUP -> catchUp; QItem.VOD -> Tab.VOD in tabs; QItem.SPORTS -> Tab.SPORTS in tabs
                         else -> true
                     } }
                     val selected = when {
                         top == Screen.Live && live.qHome -> QItem.HOME
                         top == Screen.Live && qEntry == org.imdtv.iptvtv.data.repo.RailEntry.CatchUp -> QItem.CATCHUP
-                        tab == Tab.RECORDINGS -> QItem.RECORDINGS; tab == Tab.MOVIES -> QItem.MOVIES; tab == Tab.SERIES -> QItem.SERIES
+                        tab == Tab.RECORDINGS -> QItem.RECORDINGS; tab.menu == Tab.VOD -> QItem.VOD
                         tab == Tab.SEARCH -> QItem.SEARCH; tab == Tab.SPORTS -> QItem.SPORTS
                         else -> QItem.GUIDE
                     }
@@ -360,7 +364,7 @@ class MainActivity : ComponentActivity() {
                                 live.qHome = false; live.openRail = true; selectTab(Tab.LIVE)
                             }
                             QItem.CATCHUP -> { live.qHome = false; live.select(org.imdtv.iptvtv.data.repo.RailEntry.CatchUp); selectTab(Tab.LIVE) }
-                            QItem.RECORDINGS -> selectTab(Tab.RECORDINGS); QItem.MOVIES -> { live.qOpenVodRail = true; selectTab(Tab.MOVIES) }; QItem.SERIES -> { live.qOpenVodRail = true; selectTab(Tab.SERIES) }
+                            QItem.RECORDINGS -> selectTab(Tab.RECORDINGS); QItem.VOD -> selectTab(Tab.VOD)
                             QItem.SEARCH -> selectTab(Tab.SEARCH); QItem.SPORTS -> selectTab(Tab.SPORTS); QItem.SETTINGS -> selectTab(Tab.SETTINGS)
                         }
                     }, menuFocus, { menuFocused = it }, pingMs)
@@ -442,16 +446,16 @@ class MainActivity : ComponentActivity() {
                             ThemeId.CELESTIAL_PLUS -> PlusGuideScreen(live, nav, full, pingMs)
                             ThemeId.TELETEXT -> org.imdtv.iptvtv.ui.teletext.TeletextGuideScreen(live, nav, full, menuFocus)
                             ThemeId.TV_FRIEND -> org.imdtv.iptvtv.ui.tvfriend.TvFriendGuideScreen(live, { m ->
-                                org.imdtv.iptvtv.ui.SideNav(tab, selectTab, m.onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu, menuFocused), menuFocus, listOfNotNull(Tab.HOME.takeIf { settings.homeOn }) + org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab))
+                                org.imdtv.iptvtv.ui.SideNav(tab.menu, selectTab, m.onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu, menuFocused), menuFocus, listOfNotNull(Tab.HOME.takeIf { settings.homeOn }) + org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab))
                             }, full, menuFocus, pingMs, menuHidden = settings.autoHideMenu && !menuFocused)
                             ThemeId.CELESTIAL_Q -> org.imdtv.iptvtv.ui.celestialq.QLiveScreen(live, vod, qNav, full, app::open)
                             ThemeId.CELESTIAL_RETRO -> if (live.retroGuideOpen) RetroGuideScreen(live, full) else retroMenu(Tab.LIVE)
                             else -> if (card != null) XcubeLive(live, card, full) else LiveGuideScreen(live, nav, full, menuFocus, pingMs)
                         }
                         else when {
-                            card != null -> XcubeVod(vod, card, app::open, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) })
+                            card != null -> XcubeVod(vod, card, app::open, onKind = { selectTab(org.imdtv.iptvtv.ui.vodTab(it)) }, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) })
                             themeId == ThemeId.CELESTIAL_RETRO && grid == null -> retroMenu(tab)
-                            else -> VodHomeScreen(vod, nav, onOpen = app::open, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) }, onDownloads = app::openDownloads)
+                            else -> VodHomeScreen(vod, nav, onOpen = app::open, onKind = { selectTab(org.imdtv.iptvtv.ui.vodTab(it)) }, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) }, onDownloads = app::openDownloads)
                         }
                         Screen.Search -> when {
                             card != null -> org.imdtv.iptvtv.ui.search.SearchScreen(searchVm, {}, searchChannel, app::open, live = live, lists = true,
@@ -485,7 +489,7 @@ class MainActivity : ComponentActivity() {
                     }
                     // Xcube 180: Live, Movies, Series and Settings are blades inside one frame (spec §6A.7).
                     if (themeId == ThemeId.XCUBE_180 && (top == Screen.Live || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top is Screen.Settings)) {
-                        XcubeFrame(if (top is Screen.Settings) Tab.SETTINGS else tab, onBlade = selectTab, cardFocus = menuFocus,
+                        XcubeFrame(if (top is Screen.Settings) Tab.SETTINGS else tab.menu, onBlade = passTab, cardFocus = menuFocus,
                             onCardFocused = { menuFocused = it }, tabs = org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn)) { card -> screens(card) }
                     } else if (qSide) org.imdtv.iptvtv.ui.celestialq.QFrame(qNav, live) { screens(null) }
                     else if (friendSide) Box(Modifier.fillMaxSize().background(LocalTheme.current.colors.bg.first())) {
@@ -498,7 +502,7 @@ class MainActivity : ComponentActivity() {
                             else { if (!focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Left)) runCatching { menuFocus.requestFocus() }; true }
                         }) { screens(null) }
                         org.imdtv.iptvtv.ui.tvfriend.FriendLogo(Modifier.autoHide(settings.autoHideMenu, menuFocused))
-                        org.imdtv.iptvtv.ui.SideNav(tab, selectTab, Modifier.align(Alignment.CenterStart).padding(start = 28.dp).onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu, menuFocused),
+                        org.imdtv.iptvtv.ui.SideNav(tab.menu, selectTab, Modifier.align(Alignment.CenterStart).padding(start = 28.dp).onFocusChanged { menuFocused = it.hasFocus }.autoHide(settings.autoHideMenu, menuFocused),
                             menuFocus, listOfNotNull(Tab.HOME.takeIf { settings.homeOn }) + org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab))
                     } else screens(null)
                     // keyed: live → catch-up (Restart) swaps one Player for another here, and PlayerScreen's live-only state calls must not be reused
@@ -536,6 +540,10 @@ class MainActivity : ComponentActivity() {
                         if ((app.stack.value.last() as? Screen.Player)?.live == true) app.back()
                     }
                     org.imdtv.iptvtv.ui.live.NumberEntryBox(live)
+                    if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }) {
+                        if (settings.theme == ThemeId.CELESTIAL_Q) live.qOpenVodRail = true // its categories open in the column, as the guide's do
+                        selectTab(org.imdtv.iptvtv.ui.vodTab(it))
+                    }
                     org.imdtv.iptvtv.ui.StillWatching(app, vod)
                     // Watch from a reminder: leave any player (a recording keeps its place), then the channel as from search.
                     // Not before it is known who is watching.

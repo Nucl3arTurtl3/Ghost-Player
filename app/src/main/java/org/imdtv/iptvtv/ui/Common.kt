@@ -64,19 +64,27 @@ fun keepOrFirst(current: org.imdtv.iptvtv.data.db.CategoryEntity?, list: List<or
     list.firstOrNull { it.id == current?.id } ?: list.firstOrNull { it.id == preferId } ?: list.firstOrNull()
 
 enum class Tab(val label: String, @androidx.annotation.DrawableRes val icon: Int, @androidx.annotation.StringRes val labelRes: Int) {
-    SEARCH("Search", R.drawable.ic_tab_search, R.string.live_tab_search), LIVE("Live", R.drawable.ic_tab_live, R.string.live_tab_live), MOVIES("Movies", R.drawable.ic_tab_movies, R.string.live_tab_movies),
+    SEARCH("Search", R.drawable.ic_tab_search, R.string.live_tab_search), LIVE("Live", R.drawable.ic_tab_live, R.string.live_tab_live),
+    /** The menus' one entry for films and series; picking it asks which ([AppViewModel.askVod]). The open page is MOVIES or SERIES, never VOD. */
+    VOD("Videos on Demand", R.drawable.ic_tab_movies, R.string.tab_vod), MOVIES("Movies", R.drawable.ic_tab_movies, R.string.live_tab_movies),
     SERIES("Series", R.drawable.ic_tab_series, R.string.live_tab_series), RECORDINGS("Recordings", R.drawable.ic_tab_recordings, R.string.live_tab_recordings),
     SPORTS("SportsHub", R.drawable.ic_tab_sports, R.string.live_tab_sports), SETTINGS("Settings", R.drawable.ic_tab_settings, R.string.live_tab_settings),
     /** 1.3: the glass themes' Home; never in the other themes' menus ([visibleTabs] leaves it out). */
-    HOME("Home", R.drawable.ic_tab_home, R.string.live_tab_home),
+    HOME("Home", R.drawable.ic_tab_home, R.string.live_tab_home);
+
+    /** Its entry in the menus. */
+    val menu: Tab get() = if (this == MOVIES || this == SERIES) VOD else this
 }
 
+/** The page for a kind of video. */
+fun vodTab(k: org.imdtv.iptvtv.data.model.Kind) = if (k == org.imdtv.iptvtv.data.model.Kind.SERIES) Tab.SERIES else Tab.MOVIES
+
 /** The main menu's entries: Recordings only while recording is switched on, SportsHub unless hidden in its settings. */
-/** Movies & Series › Show Movies & Series tabs (#95), kept in step with the setting by MainActivity. */
+/** Show Videos on Demand (#95), kept in step with the setting by MainActivity. */
 var vodTabsOn by androidx.compose.runtime.mutableStateOf(true)
 
 fun visibleTabs(recordingOn: Boolean, sportsOn: Boolean = false): List<Tab> =
-    Tab.entries.filter { it != Tab.HOME && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || (it != Tab.MOVIES && it != Tab.SERIES)) }
+    Tab.entries.filter { it == it.menu && it != Tab.HOME && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || it != Tab.VOD) }
 
 /** A D-pad focusable, OK-clickable box that tells its content whether it has focus. */
 @Composable

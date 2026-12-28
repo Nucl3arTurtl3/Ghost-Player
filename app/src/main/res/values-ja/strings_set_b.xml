@@ -280,8 +280,8 @@
     <string name="set_b_parental_word_hint">PINを忘れた場合のロック解除に使います</string>
     <string name="set_b_parental_bad_pin">PINは4桁にしてください</string>
     <string name="set_b_parental_mismatch">PINが一致しません。もう一度お試しください</string>
-    <string name="set_b_vod_tabs">映画とシリーズのタブを表示</string>
-    <string name="set_b_vod_tabs_expl">オフにすると両方のタブを非表示にし、ライブTVのみになります。プレイリストの映画とシリーズは保持されます</string>
+    <string name="set_b_vod_tabs">ビデオオンデマンドを表示</string>
+    <string name="set_b_vod_tabs_expl">オフにするとビデオオンデマンドを非表示にし、ライブTVのみになります。プレイリストの映画とシリーズは保持されます</string>
     <string name="set_b_vod_sort">並べ替え</string>
     <string name="set_b_vod_sort_expl">各カテゴリ内の映画とシリーズの並び順</string>
     <string name="set_b_vod_sort_playlist">プレイリスト順</string>

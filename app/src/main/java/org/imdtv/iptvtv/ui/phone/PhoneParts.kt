@@ -140,10 +140,10 @@ internal fun BigButton(text: String, modifier: Modifier = Modifier, primary: Boo
 
 /** A page's top line: Back (when it has somewhere to go back to), its title, and buttons on the right. */
 @Composable
-internal fun PageBar(title: String, onBack: (() -> Unit)? = null, big: Boolean = onBack == null, actions: @Composable RowScope.() -> Unit = {}) =
+internal fun PageBar(title: String, onBack: (() -> Unit)? = null, big: Boolean = onBack == null, size: Int = if (big) 28 else 20, actions: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(start = if (onBack == null) EDGE else 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconTap(R.drawable.ic_ph_back, stringResource(R.string.phone_back), onClick = onBack)
-        Text(title, fontSize = if (big) 28.sp else 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = if (big) 0.dp else 6.dp))
+        Text(title, fontSize = size.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = if (big) 0.dp else 6.dp))
         actions()
     }
 

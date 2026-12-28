@@ -87,9 +87,11 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 private val CLOCK get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " H:mm")
 private val CLOCK12 get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " " + org.imdtv.iptvtv.ui.clock12Pattern(), Locale.UK)
 private val ICONS = mapOf(XmbColumn.SETTINGS to R.drawable.ic_tab_settings, XmbColumn.SEARCH to R.drawable.ic_tab_search, XmbColumn.LIVE to R.drawable.ic_tab_live,
-    XmbColumn.MOVIES to R.drawable.ic_tab_movies, XmbColumn.SERIES to R.drawable.ic_tab_series, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings)
+    XmbColumn.VOD to R.drawable.ic_tab_movies, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings)
 private val LABELS = mapOf(XmbColumn.SETTINGS to R.string.vod_nav_settings, XmbColumn.SEARCH to R.string.vod_nav_search, XmbColumn.LIVE to R.string.vod_nav_live,
-    XmbColumn.MOVIES to R.string.vod_nav_movies, XmbColumn.SERIES to R.string.vod_nav_series, XmbColumn.RECORDINGS to R.string.vod_nav_recordings)
+    XmbColumn.VOD to R.string.tab_vod, XmbColumn.RECORDINGS to R.string.vod_nav_recordings)
+/** Videos on Demand starts with Movies and TV Shows to choose from; the chosen one's categories follow. */
+private val KINDS = listOf(Kind.MOVIE to R.string.live_tab_movies, Kind.SERIES to R.string.live_tab_series)
 private val ROW_Y = 150.dp      // icon row, about a third down
 private val COL_X = 120.dp      // first column
 private val COL_W = 150.dp
@@ -116,7 +118,7 @@ fun XmbScreen(
     val recordings = org.imdtv.iptvtv.recording.rememberRecordingRows().orEmpty()
     var recordingMenu by remember { mutableStateOf<org.imdtv.iptvtv.recording.RecordingEntity?>(null) }
     LaunchedEffect(recordingOn) { if (!recordingOn && live.xmb.column == XmbColumn.RECORDINGS) live.xmb = XmbState(column = XmbColumn.LIVE) }
-    LaunchedEffect(org.imdtv.iptvtv.ui.vodTabsOn) { if (!org.imdtv.iptvtv.ui.vodTabsOn && (live.xmb.column == XmbColumn.MOVIES || live.xmb.column == XmbColumn.SERIES)) live.xmb = XmbState(column = XmbColumn.LIVE) }
+    LaunchedEffect(org.imdtv.iptvtv.ui.vodTabsOn) { if (!org.imdtv.iptvtv.ui.vodTabsOn && live.xmb.column == XmbColumn.VOD) live.xmb = XmbState(column = XmbColumn.LIVE) }
     val query by search.query.collectAsState()
     // Movies/Series folders: item 0 is the in-category search bar, then the matches (or the whole category).
     val vodQuery by vod.query.collectAsState()
@@ -137,6 +139,7 @@ fun XmbScreen(
     val previewingId by live.previewingId.collectAsState()
     val formats by live.player.formats.collectAsState()
     val cats by vod.categories.collectAsState()
+    val kind by vod.kind.collectAsState()
     val grid by vod.grid.collectAsState()
     val details by vod.details.collectAsState()
     val x = live.xmb
@@ -157,7 +160,7 @@ fun XmbScreen(
             val c = searchCounts?.get(i)
             if (c == null) t else stringResource(R.string.vod_xmb_search_section, t, c)
         }
-        else -> cats.map { it.category.name.ifEmpty { uncategorised } }
+        else -> KINDS.map { (k, l) -> stringResource(l) + if (k == kind) "  ✓" else "" } + cats.map { it.category.name.ifEmpty { uncategorised } }
     }
     val folderCount = when {
         !inFolder -> 0
@@ -166,11 +169,8 @@ fun XmbScreen(
         else -> (vodMatches ?: grid).size + 1
     }
 
-    // Movies/Series columns show that kind's categories (setKind is a no-op when it already matches).
     LaunchedEffect(x.column) {
         when (x.column) {
-            XmbColumn.MOVIES -> vod.setKind(Kind.MOVIE)
-            XmbColumn.SERIES -> vod.setKind(Kind.SERIES)
             XmbColumn.SEARCH -> search.warm()
             else -> Unit
         }
@@ -197,7 +197,7 @@ fun XmbScreen(
     }
     val focusedChannel = if (inFolder && x.column == XmbColumn.LIVE) channels.getOrNull(x.folderItem) else null
     val focusedVod = if (inFolder && x.column != XmbColumn.LIVE && x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SEARCH) (vodMatches ?: grid).getOrNull(x.folderItem - 1) else null
-    val onVodBar = inFolder && (x.column == XmbColumn.MOVIES || x.column == XmbColumn.SERIES) && x.folderItem == 0
+    val onVodBar = inFolder && x.column == XmbColumn.VOD && x.folderItem == 0
     val searchHit = if (inFolder && x.column == XmbColumn.SEARCH) section((x.folder ?: 1) - 1).getOrNull(x.folderItem) else null
     LaunchedEffect(focusedChannel?.id) { focusedChannel?.let { live.focused.value = it } }
     LaunchedEffect(focusedVod?.id) { focusedVod?.let { vod.focused.value = it; vod.loadDetail(it) } }
@@ -219,7 +219,9 @@ fun XmbScreen(
             searchHit is ChannelEntity -> onSearchChannel(searchHit)
             searchHit is VodItem -> onOpen(searchHit)
             !inFolder && x.column == XmbColumn.LIVE -> rail.orEmpty().getOrNull(x.item)?.let { live.select(it.entry); live.xmb = x.open() }
-            !inFolder -> cats.getOrNull(x.item)?.let { vod.gridCategory.value = it.category; live.xmb = x.open() }
+            // Chosen: on to its first category.
+            !inFolder && x.item < KINDS.size -> { vod.setKind(KINDS[x.item].first); live.xmb = x.copy(item = KINDS.size) }
+            !inFolder -> cats.getOrNull(x.item - KINDS.size)?.let { vod.gridCategory.value = it.category; live.xmb = x.open() }
             focusedChannel != null -> guide.onOk(focusedChannel, onFullScreen)
             focusedVod != null -> onOpen(focusedVod)
         }
@@ -276,7 +278,7 @@ fun XmbScreen(
                 if (editing && x.column == XmbColumn.SEARCH && i == 0) return@forEachIndexed // the field is drawn there instead
                 val y = if (d < 0) ROW_Y - 60.dp + ITEM_H * (d + 1) - 30.dp else FOCUS_Y + ITEM_H * d + if (d > 0) 14.dp else 0.dp
                 XmbItem(title, d == 0, Modifier.offset(x = colX, y = y).width(500.dp),
-                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0))
+                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0) && !(x.column == XmbColumn.VOD && i < KINDS.size))
             }
             if (items.isEmpty() && x.column == XmbColumn.RECORDINGS) {
                 Text(stringResource(R.string.vod_xmb_no_recordings), fontSize = 15.sp, color = Color.White, modifier = Modifier.offset(x = colX - 200.dp, y = FOCUS_Y))

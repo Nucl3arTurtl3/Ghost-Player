@@ -61,8 +61,8 @@ import org.imdtv.iptvtv.ui.theme.LocalTheme
 import org.imdtv.iptvtv.ui.theme.ThemeColors
 import org.imdtv.iptvtv.ui.vod.VodViewModel
 
-private val RETRO_TABS = listOf(Tab.SEARCH to R.string.vod_retro_tab_search, Tab.LIVE to R.string.vod_retro_tab_guide, Tab.MOVIES to R.string.vod_retro_tab_movies,
-    Tab.SERIES to R.string.vod_retro_tab_series, Tab.RECORDINGS to R.string.vod_retro_tab_recordings, Tab.SETTINGS to R.string.vod_retro_tab_settings)
+private val RETRO_TABS = listOf(Tab.SEARCH to R.string.vod_retro_tab_search, Tab.LIVE to R.string.vod_retro_tab_guide, Tab.VOD to R.string.tab_vod_short,
+    Tab.RECORDINGS to R.string.vod_retro_tab_recordings, Tab.SETTINGS to R.string.vod_retro_tab_settings)
 
 /** One bar's title and what picking it opens. */
 /** [other]: a category of another playlist (picking it switches playlist); [toggle]: that playlist's header bar. */
@@ -130,20 +130,21 @@ fun RetroMenuScreen(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             AppLogo(Modifier.height(22.dp))
             RETRO_TABS.filter { (it.first != Tab.RECORDINGS || recordings != null) && it.first in org.imdtv.iptvtv.ui.visibleTabs(true, true) }.forEach { (t, labelRes) ->
-                FocusBox(onClick = { onTab(t) }, modifier = if (t == tab) Modifier.focusRequester(menuFocus) else Modifier) { f ->
+                FocusBox(onClick = { onTab(t) }, modifier = if (t == tab.menu) Modifier.focusRequester(menuFocus) else Modifier) { f ->
                     Column(
-                        Modifier.background(when { f -> colors.focus; t == tab -> colors.cell; else -> Color.Transparent }, RoundedCornerShape(4.dp))
+                        Modifier.background(when { f -> colors.focus; t == tab.menu -> colors.cell; else -> Color.Transparent }, RoundedCornerShape(4.dp))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        val fg = if (f) colors.onFocus else if (t == tab) Color.White else colors.panel
+                        val fg = if (f) colors.onFocus else if (t == tab.menu) Color.White else colors.panel
                         Icon(painterResource(t.icon), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-                        Text(stringResource(labelRes), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
+                        Text(stringResource(labelRes).uppercase(), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
                     }
                 }
             }
         }
 
+        if (tab.menu == Tab.VOD) org.imdtv.iptvtv.ui.vod.KindChips(vod.kind.collectAsState().value, Modifier.align(Alignment.TopCenter).padding(top = 86.dp), plain = colors.panel) { onTab(org.imdtv.iptvtv.ui.vodTab(it)) }
         if (tab == Tab.SEARCH) Box(Modifier.padding(start = 60.dp, end = 60.dp, top = 110.dp, bottom = 24.dp)) { search() }
         else if (tab == Tab.RECORDINGS) Box(Modifier.padding(start = 60.dp, end = 60.dp, top = 110.dp, bottom = 24.dp)) { recordings?.invoke() }
         else if (all.isEmpty() && tab == Tab.LIVE && rail != null) {

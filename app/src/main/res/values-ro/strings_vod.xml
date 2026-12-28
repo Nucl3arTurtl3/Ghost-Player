@@ -2,14 +2,10 @@
 <resources>
     <string name="vod_nav_search">Căutare</string>
     <string name="vod_nav_live">TV live</string>
-    <string name="vod_nav_movies">Filme</string>
-    <string name="vod_nav_series">Seriale</string>
     <string name="vod_nav_recordings">Înregistrări</string>
     <string name="vod_nav_settings">Setări</string>
     <string name="vod_retro_tab_search">CĂUTARE</string>
     <string name="vod_retro_tab_guide">GHID TV</string>
-    <string name="vod_retro_tab_movies">FILME</string>
-    <string name="vod_retro_tab_series">SERIALE</string>
     <string name="vod_retro_tab_recordings">ÎNREGISTRĂRI</string>
     <string name="vod_retro_tab_settings">SETĂRI</string>
     <string name="vod_retro_more">MAI MULT…</string>
@@ -19,8 +15,6 @@
     <string name="vod_retro_to_view">" pentru a vedea"</string>
     <string name="vod_xcube_blade_search">căutare</string>
     <string name="vod_xcube_blade_live">tv live</string>
-    <string name="vod_xcube_blade_movies">filme</string>
-    <string name="vod_xcube_blade_series">seriale</string>
     <string name="vod_xcube_blade_recordings">înregistrări</string>
     <string name="vod_xcube_blade_settings">setări</string>
     <string name="vod_xcube_back">↩ Înapoi</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_vod">Wideo na żądanie</string>
+    <!-- Where there is little room: the phone's bottom bar -->
+    <string name="tab_vod_short">Na żądanie</string>
+    <string name="vod_ask">Co chcesz obejrzeć?</string>
+</resources>

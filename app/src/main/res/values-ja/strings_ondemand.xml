@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_vod">ビデオオンデマンド</string>
+    <!-- Where there is little room: the phone's bottom bar -->
+    <string name="tab_vod_short">オンデマンド</string>
+    <string name="vod_ask">何を見ますか?</string>
+</resources>

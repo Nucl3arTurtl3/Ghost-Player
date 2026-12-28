@@ -2,14 +2,10 @@
 <resources>
     <string name="vod_nav_search">Zoeken</string>
     <string name="vod_nav_live">Live TV</string>
-    <string name="vod_nav_movies">Films</string>
-    <string name="vod_nav_series">Series</string>
     <string name="vod_nav_recordings">Opnames</string>
     <string name="vod_nav_settings">Instellingen</string>
     <string name="vod_retro_tab_search">ZOEKEN</string>
     <string name="vod_retro_tab_guide">TV-GIDS</string>
-    <string name="vod_retro_tab_movies">FILMS</string>
-    <string name="vod_retro_tab_series">SERIES</string>
     <string name="vod_retro_tab_recordings">OPNAMES</string>
     <string name="vod_retro_tab_settings">INSTELLINGEN</string>
     <string name="vod_retro_more">MEER…</string>
@@ -19,8 +15,6 @@
     <string name="vod_retro_to_view">" om te bekijken"</string>
     <string name="vod_xcube_blade_search">zoeken</string>
     <string name="vod_xcube_blade_live">live tv</string>
-    <string name="vod_xcube_blade_movies">films</string>
-    <string name="vod_xcube_blade_series">series</string>
     <string name="vod_xcube_blade_recordings">opnames</string>
     <string name="vod_xcube_blade_settings">instellingen</string>
     <string name="vod_xcube_back">↩ Terug</string>

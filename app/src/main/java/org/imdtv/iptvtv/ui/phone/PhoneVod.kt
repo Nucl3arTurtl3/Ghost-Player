@@ -70,7 +70,7 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
     val all = stringResource(R.string.vod_all)
     LaunchedEffect(kind) { vod.refreshResume() }
     Column(Modifier.fillMaxSize()) {
-        PageBar(stringResource(R.string.set_b_group_vod)) { if (updating) Spinner(size = 20.dp); IconTap(R.drawable.ic_download, stringResource(R.string.dl_title), onClick = onDownloads); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
+        PageBar(stringResource(R.string.tab_vod), size = 22) { if (updating) Spinner(size = 20.dp); IconTap(R.drawable.ic_download, stringResource(R.string.dl_title), onClick = onDownloads); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
         Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(R.string.live_tab_movies), kind == Kind.MOVIE) { vod.setKind(Kind.MOVIE) }
             Chip(stringResource(R.string.live_tab_series), kind == Kind.SERIES) { vod.setKind(Kind.SERIES) }

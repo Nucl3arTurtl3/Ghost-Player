@@ -234,8 +234,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else stack.value = stack.value + s
     }
 
+    /** Videos on Demand was picked in a menu: the "Movies or TV Shows?" window is open. */
+    val askVod = MutableStateFlow(false)
+
     fun selectTab(t: Tab) {
         if (stack.value.last() == Screen.Profiles) return // a remote button with an action
+        askVod.value = t == Tab.VOD
+        if (t == Tab.VOD) return
         if (pickingMulti && t != Tab.LIVE) { pickingMulti = false; dropTiles() } // gave up adding: the hidden tiles stop
         if (t == Tab.SETTINGS) { push(Screen.Settings()); return }
         // The live preview shouldn't keep playing behind Movies/Series (Home shows it too); Celestial Q shows it in its left column on every page (Sky Q).

@@ -3,16 +3,12 @@
     <!-- Navigation labels (XMB, Xcube) -->
     <string name="vod_nav_search">検索</string>
     <string name="vod_nav_live">ライブTV</string>
-    <string name="vod_nav_movies">映画</string>
-    <string name="vod_nav_series">シリーズ</string>
     <string name="vod_nav_recordings">録画</string>
     <string name="vod_nav_settings">設定</string>
 
     <!-- Retro -->
     <string name="vod_retro_tab_search">検索</string>
     <string name="vod_retro_tab_guide">番組表</string>
-    <string name="vod_retro_tab_movies">映画</string>
-    <string name="vod_retro_tab_series">シリーズ</string>
     <string name="vod_retro_tab_recordings">録画</string>
     <string name="vod_retro_tab_settings">設定</string>
     <string name="vod_retro_more">その他…</string>
@@ -24,8 +20,6 @@
     <!-- Xcube -->
     <string name="vod_xcube_blade_search">検索</string>
     <string name="vod_xcube_blade_live">ライブTV</string>
-    <string name="vod_xcube_blade_movies">映画</string>
-    <string name="vod_xcube_blade_series">シリーズ</string>
     <string name="vod_xcube_blade_recordings">録画</string>
     <string name="vod_xcube_blade_settings">設定</string>
     <string name="vod_xcube_back">↩ 戻る</string>

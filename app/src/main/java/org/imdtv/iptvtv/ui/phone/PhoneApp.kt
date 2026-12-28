@@ -60,7 +60,7 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 /** The bottom bar. The guide is a page of its own here; everywhere else in the app it is part of Live. */
 internal enum class PhoneTab(val icon: Int, val label: Int) {
     HOME(R.drawable.ic_tab_home, R.string.live_tab_home), LIVE(R.drawable.ic_tab_live, R.string.live_tab_live), GUIDE(R.drawable.ic_ph_guide, R.string.live_tv_guide),
-    VOD(R.drawable.ic_tab_movies, R.string.live_tab_movies), SPORTS(R.drawable.ic_tab_sports, R.string.phone_tab_sports),
+    VOD(R.drawable.ic_tab_movies, R.string.tab_vod_short), SPORTS(R.drawable.ic_tab_sports, R.string.phone_tab_sports),
 }
 
 internal fun phoneTabs(vod: Boolean, sports: Boolean) = PhoneTab.entries.filter { (it != PhoneTab.VOD || vod) && (it != PhoneTab.SPORTS || sports) }
@@ -107,10 +107,10 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
     // Only the Live page shows what's playing: anywhere else a stream would go on unseen, using data.
     fun hush() { if (app.stack.value.none { it is Screen.Player } && (app.stack.value.last() != Screen.Live || guide)) app.player.stop() }
     val go = { t: PhoneTab ->
-        guide = t == PhoneTab.GUIDE
+        if (t != PhoneTab.VOD) guide = t == PhoneTab.GUIDE // Videos on Demand asks first: the page stays until then
         app.selectTab(when (t) {
             PhoneTab.HOME -> Tab.HOME; PhoneTab.LIVE, PhoneTab.GUIDE -> Tab.LIVE; PhoneTab.SPORTS -> Tab.SPORTS
-            PhoneTab.VOD -> if (vod.kind.value == Kind.SERIES) Tab.SERIES else Tab.MOVIES
+            PhoneTab.VOD -> Tab.VOD
         })
         hush()
     }
@@ -187,6 +187,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
         } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) }
 
         CompositionLocalProvider(LocalMenuCentred provides true) { Prompts(m, top, s, fromElsewhere) }
+        if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }) { guide = false; vod.setKind(it); app.selectTab(vodTab(it)) }
     }
 }
 
@@ -230,7 +231,7 @@ private fun BottomBar(tabs: List<PhoneTab>, tab: PhoneTab?, go: (PhoneTab) -> Un
             Column(Modifier.weight(1f).clip(RoundedCornerShape(21.dp)).background(if (on) c.accent.copy(alpha = .22f) else Color.Transparent).clickable { go(t) }.semantics { selected = on }.padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Glyph(t.icon, size = 24.dp, tint = if (on) c.accent else Color(0xFFB9C4C6))
-                Text(stringResource(t.label), fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color.White else Color(0xFFB9C4C6), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp))
+                Text(stringResource(t.label), fontSize = 11.sp, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color.White else Color(0xFFB9C4C6), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }

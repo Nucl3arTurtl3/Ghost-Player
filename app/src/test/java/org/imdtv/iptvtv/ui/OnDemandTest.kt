@@ -1,0 +1,152 @@
+package org.imdtv.iptvtv.ui
+
+import android.graphics.Bitmap
+import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.imdtv.iptvtv.IptvApp
+import org.imdtv.iptvtv.MainActivity
+import org.imdtv.iptvtv.R
+import org.imdtv.iptvtv.data.db.*
+import org.imdtv.iptvtv.data.model.Kind
+import org.imdtv.iptvtv.data.settings.ThemeId
+import org.imdtv.iptvtv.ui.live.LiveViewModel
+import org.imdtv.iptvtv.ui.vod.VodViewModel
+import org.imdtv.iptvtv.ui.xmb.XmbColumn
+import org.imdtv.iptvtv.ui.xmb.XmbState
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowLooper
+
+/** Videos on Demand in the real activity: the menus' one entry, "Movies or TV Shows?", and going from one to the other on the page. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = IptvApp::class, sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
+class OnDemandTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app: IptvApp = androidx.test.core.app.ApplicationProvider.getApplicationContext()
+    private lateinit var s: ActivityScenario<MainActivity>
+    private lateinit var vm: AppViewModel; private lateinit var live: LiveViewModel; private lateinit var vod: VodViewModel
+
+    @Before fun forgetTheLastTestsApp() = ViewModelProvider.AndroidViewModelFactory::class.java.declaredFields
+        .filter { it.type == ViewModelProvider.AndroidViewModelFactory::class.java }.forEach { it.isAccessible = true; it.set(null, null) }
+
+    private fun str(id: Int) = app.getString(id)
+    private fun pass(ms: Long) { ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS); Thread.sleep(20); rule.mainClock.advanceTimeBy(ms) }
+    private fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].joinToString("/") }
+    private fun wait(what: String, done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000 // GitHub's machine builds the release at the same time
+        while (!done()) { if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}, ${vm.tab.value}; it shows ${texts()}"); pass(20) }
+    }
+    private fun focus() = rule.onAllNodes(isFocused()).fetchSemanticsNodes().map { n -> "${n.config} ${n.children.map { it.config }}" }
+    private fun shown(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    private fun see(text: String) = wait("“$text”") { shown(hasText(text, substring = true)) }
+    private fun press(vararg codes: Int) = codes.forEach { code -> s.onActivity { it.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); it.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)) }; pass(100) }
+    private fun click(m: SemanticsMatcher) { wait(m.description) { shown(m) }; rule.onAllNodes(m).onLast().performClick(); pass(50) }
+    private fun click(text: String) = click(hasClickAction() and (hasText(text) or hasAnyDescendant(hasText(text))))
+    private fun chip(kind: Int) = hasClickAction() and hasText(str(kind)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)
+    /** A copy in build/ for a look. */
+    private fun picture(name: String) { pass(500); s.onActivity { a -> File("build/ondemand-$name.png").outputStream().use { out ->
+        val d = a.window.decorView; val b = Bitmap.createBitmap(d.width, d.height, Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); d.draw(c)
+        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let { v -> c.drawColor(0x99000000.toInt()); c.translate((d.width - v.width) / 2f, (d.height - v.height) / 2f); v.draw(c) }
+        b.compress(Bitmap.CompressFormat.PNG, 100, out)
+    } } }
+
+    private fun launch(mode: DeviceMode, theme: ThemeId = ThemeId.CELESTIAL_GLASS) {
+        runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
+        runBlocking {
+            val c = app.container
+            c.settings.settings.first(); c.settings.update { it.copy(theme = theme) }
+            val p = c.db.insertTestProvider(); c.providerRepository.setActive(p)
+            c.db.categoryDao().upsert(listOf(CategoryEntity(providerId = p, kind = Kind.LIVE, remoteId = "1", name = "News"), CategoryEntity(providerId = p, kind = Kind.MOVIE, remoteId = "2", name = "Action"), CategoryEntity(providerId = p, kind = Kind.SERIES, remoteId = "3", name = "Drama")))
+            val cats = c.db.categoryDao().allKinds(p).associate { it.kind to it.id }
+            c.db.channelDao().upsert((1..4).map { ChannelEntity(providerId = p, categoryId = cats[Kind.LIVE], remoteId = "$it", name = "Channel $it", logo = null, number = it, tvgId = "c$it", streamUrl = "http://h/$it") })
+            c.db.movieDao().upsert((1..5).map { MovieEntity(providerId = p, categoryId = cats[Kind.MOVIE], remoteId = "m$it", name = "Film $it", poster = null, year = 2021, rating = 7.5, streamUrl = "http://h/m$it") })
+            c.db.seriesDao().upsert((1..5).map { SeriesEntity(providerId = p, categoryId = cats[Kind.SERIES], remoteId = "s$it", name = "Show $it", poster = null, year = 2021, rating = 8.1) })
+        }
+        DeviceChoice.set(app, mode)
+        s = ActivityScenario.launch(MainActivity::class.java)
+        s.onActivity { a -> ViewModelProvider(a).let { vm = it[AppViewModel::class.java]; live = it[LiveViewModel::class.java]; vod = it[VodViewModel::class.java] } }
+        wait("started") { vm.stack.value.last() != Screen.Loading }
+    }
+    private fun back() { s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; pass(50) }
+    private fun on(kind: Kind, title: String) { wait("$kind") { vm.stack.value == listOf(Screen.Vod) && vod.kind.value == kind && vm.tab.value == vodTab(kind) }; see(title) }
+
+    /** The menu asks, the page has both, and the menu asks again next time. */
+    private fun asks(theme: ThemeId, entry: SemanticsMatcher) {
+        launch(DeviceMode.TV, theme); val name = theme.name.lowercase()
+        val from = vm.stack.value
+        click(entry); see(str(R.string.vod_ask)); assertEquals("not before it is known which", from, vm.stack.value); picture("$name-ask")
+        click(str(R.string.live_tab_series)); wait("the window closed") { !shown(hasText(str(R.string.vod_ask))) }
+        on(Kind.SERIES, if (theme == ThemeId.CELESTIAL_RETRO) "DRAMA" else "Drama"); picture("$name-shows")
+        if (theme != ThemeId.CELESTIAL_RETRO) see("Show 1")
+        click(chip(R.string.live_tab_movies)); on(Kind.MOVIE, if (theme == ThemeId.CELESTIAL_RETRO) "ACTION" else "Action"); picture("$name-movies")
+        if (theme == ThemeId.CELESTIAL_Q) return // its categories are open over the menu now
+        click(entry); see(str(R.string.vod_ask)); click(str(R.string.live_tab_movies)); on(Kind.MOVIE, if (theme == ThemeId.CELESTIAL_RETRO) "ACTION" else "Action")
+    }
+    private fun named(id: Int) = hasClickAction() and hasText(str(id), substring = true, ignoreCase = true)
+
+    @Test fun glass() = asks(ThemeId.CELESTIAL_GLASS, named(R.string.tab_vod))
+    @Test fun liquid() = asks(ThemeId.LIQUID_GLASS, named(R.string.tab_vod))
+    @Test fun plus() = asks(ThemeId.CELESTIAL_PLUS, named(R.string.tab_vod))
+    @Test fun teletext() = asks(ThemeId.TELETEXT, named(R.string.tab_vod))
+    @Test fun q() = asks(ThemeId.CELESTIAL_Q, named(R.string.tab_vod))
+    @Test fun retro() = asks(ThemeId.CELESTIAL_RETRO, named(R.string.tab_vod_short))
+    @Test fun friend() = asks(ThemeId.TV_FRIEND, hasClickAction() and (hasContentDescription(str(R.string.tab_vod)) or hasAnyDescendant(hasContentDescription(str(R.string.tab_vod)))))
+
+    /** Left and Right go through the blades without a question; the page has the choice. */
+    @Test fun xcube() {
+        launch(DeviceMode.TV, ThemeId.XCUBE_180); see("Channel 1")
+        s.onActivity { vm.selectTab(Tab.MOVIES) }; on(Kind.MOVIE, "Film 1"); see(str(R.string.tab_vod)); picture("xcube-movies")
+        click(chip(R.string.live_tab_series)); on(Kind.SERIES, "Show 1"); assertFalse(vm.askVod.value); picture("xcube-shows")
+    }
+
+    /** One column: Movies, TV Shows, then the chosen one's categories. */
+    @Test fun gamestation() {
+        launch(DeviceMode.TV, ThemeId.GAMESTATION); see("News")
+        s.onActivity { live.xmb = XmbState(column = XmbColumn.VOD) }; see("Movies  ✓"); see("Action"); picture("gamestation")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER); see("TV Shows  ✓"); see("Drama"); assertEquals(Kind.SERIES, vod.kind.value)
+        s.onActivity { live.xmb = XmbState(column = XmbColumn.VOD, item = 2) }; pass(50)
+        press(KeyEvent.KEYCODE_DPAD_CENTER); see("Show 1"); assertEquals("Drama", vod.gridCategory.value?.name); picture("gamestation-folder")
+    }
+
+    /** With a remote: the window has the focus, Back closes it and nothing moved; a remote's own Movies button doesn't ask. */
+    @Test fun withARemote() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        launch(DeviceMode.TV)
+        val from = vm.stack.value
+        s.onActivity { vm.selectTab(Tab.VOD) }; see(str(R.string.vod_ask))
+        wait("Movies has the focus") { shown(isFocused() and hasText(str(R.string.live_tab_movies))) }
+        s.onActivity { ShadowDialog.getLatestDialog().onBackPressed() }; wait("closed") { !shown(hasText(str(R.string.vod_ask))) }
+        assertEquals(from, vm.stack.value); assertFalse(vm.askVod.value)
+        s.onActivity { vm.selectTab(Tab.SERIES) }; on(Kind.SERIES, "Show 1"); assertFalse(vm.askVod.value)
+        s.onActivity { vm.selectTab(Tab.MOVIES) }; on(Kind.MOVIE, "Film 1")
+        // From a poster, Up reaches Movies | TV Shows.
+        press(KeyEvent.KEYCODE_DPAD_UP); wait("the choice has the focus, not ${focus()}") { shown(chip(R.string.live_tab_movies) and isFocused()) }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); wait("TV Shows has it") { shown(chip(R.string.live_tab_series) and isFocused()) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER); on(Kind.SERIES, "Show 1")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h780dp-port-xhdpi") fun onAPhone() {
+        launch(DeviceMode.PHONE)
+        val tab = hasClickAction() and hasText(str(R.string.tab_vod_short))
+        click(tab); see(str(R.string.vod_ask)); assertEquals(listOf(Screen.Home), vm.stack.value); picture("phone-ask")
+        click(str(R.string.live_tab_series)); on(Kind.SERIES, "Show 1"); see(str(R.string.tab_vod)); picture("phone-shows")
+        click(tab); see(str(R.string.vod_ask)); s.onActivity { ShadowDialog.getLatestDialog().onBackPressed() }; wait("closed") { !shown(hasText(str(R.string.vod_ask))) }
+        assertEquals(Kind.SERIES, vod.kind.value); back(); assertEquals(listOf(Screen.Home), vm.stack.value)
+    }
+}

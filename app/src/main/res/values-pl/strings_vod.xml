@@ -2,14 +2,10 @@
 <resources>
     <string name="vod_nav_search">Szukaj</string>
     <string name="vod_nav_live">Telewizja na żywo</string>
-    <string name="vod_nav_movies">Filmy</string>
-    <string name="vod_nav_series">Seriale</string>
     <string name="vod_nav_recordings">Nagrania</string>
     <string name="vod_nav_settings">Ustawienia</string>
     <string name="vod_retro_tab_search">SZUKAJ</string>
     <string name="vod_retro_tab_guide">PRZEWODNIK TV</string>
-    <string name="vod_retro_tab_movies">FILMY</string>
-    <string name="vod_retro_tab_series">SERIALE</string>
     <string name="vod_retro_tab_recordings">NAGRANIA</string>
     <string name="vod_retro_tab_settings">USTAWIENIA</string>
     <string name="vod_retro_more">WIĘCEJ…</string>
@@ -19,8 +15,6 @@
     <string name="vod_retro_to_view">", aby zobaczyć"</string>
     <string name="vod_xcube_blade_search">szukaj</string>
     <string name="vod_xcube_blade_live">telewizja na żywo</string>
-    <string name="vod_xcube_blade_movies">filmy</string>
-    <string name="vod_xcube_blade_series">seriale</string>
     <string name="vod_xcube_blade_recordings">nagrania</string>
     <string name="vod_xcube_blade_settings">ustawienia</string>
     <string name="vod_xcube_back">↩ Wstecz</string>
