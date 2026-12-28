@@ -4,6 +4,7 @@ import html, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
+COUNTER = "https://nucl3arturtl3.goatcounter.com/count"  # visits to the website, without cookies; the app is not counted
 SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
 
 def ic(name):
@@ -44,6 +45,7 @@ def page(f, title, desc, body):
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.className = "js"</script>
 <script src="site.js" defer></script>
+<script data-goatcounter="{COUNTER}" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -64,6 +66,7 @@ def page(f, title, desc, body):
     <div>
       <p>Ghost Cable TV is a player. It comes with no channels, films or playlists. The channels, films, teams and artwork in the pictures are made up.</p>
       <p>Free and open source under the <a href="{REPO}/blob/main/LICENSE">GPL-3.0 licence</a>. Based on <a href="https://github.com/majorleeevil/imd-tv">IMD TV</a> by majorleeevil. <a href="{REPO}">Source code</a> and <a href="{REPO}/blob/main/NOTICE">credits</a>.</p>
+      <p>This website counts visits with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>, without cookies. It doesn't count what you do in the app.</p>
     </div>
     <div class="links">
       {foot}
@@ -93,7 +96,7 @@ dial = "".join(f'<button type="button" aria-pressed="{str(k == 0).lower()}" data
 
 def get(): return f'''<div class="get2">
     <div><h3>{ic("ic_tab_live")}On your TV</h3><p>Type this code in the free Downloader app:</p><p class="code">{CODE}</p><p><a href="download.html">Show me step by step</a></p></div>
-    <div><h3>{ic("ic_ph_phone")}On your phone</h3><p>For Android phones and tablets.</p><div class="actions"><a class="btn" href="{APK}">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span></p></div>
+    <div><h3>{ic("ic_ph_phone")}On your phone</h3><p>For Android phones and tablets.</p><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span></p></div>
   </div>'''
 
 page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phones", "A free, open-source IPTV player for Android TV, Google TV, Fire TV and Android phones. Bring your own playlist.", f'''
@@ -162,7 +165,7 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
 <section><div class="wrap"><div class="get2" style="margin-top:0">
   <div><h3>{ic("ic_tab_live")}On your TV</h3><p class="code">{CODE}</p><p>Type this code in the Downloader app. It always gets the newest version.</p>
     <ol class="steps"><li>Install the free <strong>Downloader</strong> app by AFTVnews from your TV's app store.</li><li>Open it, type <strong>{CODE}</strong> and press <strong>Go</strong>.</li><li>Open the download. If your TV asks, allow installs from Downloader.</li><li>Open Ghost Cable TV and choose <strong>TV</strong>.</li></ol></div>
-  <div><h3>{ic("ic_ph_phone")}On your phone or tablet</h3><div class="actions"><a class="btn" href="{APK}">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span>Android only. There is no iPhone version.</p>
+  <div><h3>{ic("ic_ph_phone")}On your phone or tablet</h3><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span>Android only. There is no iPhone version.</p>
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
 </div></div></section>
 <section class="band"><div class="wrap duo"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
