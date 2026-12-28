@@ -47,7 +47,7 @@ The channels, films and artwork shown are made up for these pictures. The app co
 The code always gets the newest version. After that, the app tells you about updates itself.
 
 **Other ways:** open [aftv.news/8877900](http://aftv.news/8877900), or get the APK from the
-[latest release](https://github.com/StupidButtDragon/Ghost-Player/releases/latest). From a computer:
+[latest release](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest). From a computer:
 
 ```sh
 adb connect <TV address>

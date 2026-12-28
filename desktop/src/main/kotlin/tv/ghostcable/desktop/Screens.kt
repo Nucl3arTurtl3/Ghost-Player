@@ -526,6 +526,6 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     T("SportsHub works without one. With one, the smaller sports load faster and more fully.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 2)
     heading("About")
     T("Ghost Cable TV for Windows $VERSION (test version)"); Spacer(Modifier.height(4.dp))
-    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/StupidButtDragon/Ghost-Player. Plays video with VLC's engine by VideoLAN. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
-    Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/StupidButtDragon/Ghost-Player") }; Btn("Open the log folder", main = false) { runCatching { java.awt.Desktop.getDesktop().open(dataDir) } } }
+    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/Nucl3arTurtl3/Ghost-Player. Plays video with VLC's engine by VideoLAN. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
+    Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/Nucl3arTurtl3/Ghost-Player") }; Btn("Open the log folder", main = false) { runCatching { java.awt.Desktop.getDesktop().open(dataDir) } } }
 }

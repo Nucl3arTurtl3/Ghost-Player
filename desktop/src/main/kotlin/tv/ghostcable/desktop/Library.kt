@@ -118,7 +118,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
 
 /** A newer release of the Windows app, or null. Its releases are "windows-v…"; the plain "v…" ones are the Android app's. */
 data class NewVersion(val version: String, val page: String)
-suspend fun newerVersion(current: String = VERSION, api: String = "https://api.github.com/repos/StupidButtDragon/Ghost-Player/releases?per_page=30"): NewVersion? = withContext(Dispatchers.IO) {
+suspend fun newerVersion(current: String = VERSION, api: String = "https://api.github.com/repos/Nucl3arTurtl3/Ghost-Player/releases?per_page=30"): NewVersion? = withContext(Dispatchers.IO) {
     val body = http.newCall(Request.Builder().url(api).header("Accept", "application/vnd.github+json").build()).execute().use { r -> if (!r.isSuccessful) throw IOException("HTTP ${r.code}"); r.body!!.string() }
     fun parts(v: String) = v.split('.').map { it.toIntOrNull() ?: 0 }
     val order = Comparator<String> { a, b -> val x = parts(a); val y = parts(b); (0 until maxOf(x.size, y.size)).map { x.getOrElse(it) { 0 }.compareTo(y.getOrElse(it) { 0 }) }.firstOrNull { it != 0 } ?: 0 }
