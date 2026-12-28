@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Bem-vindo ao Ghost Cable TV</string>
     <string name="pl_welcome_expl">Adicione a sua lista de reprodução para começar a ver. Leia o código com o telemóvel ou introduza os dados com o comando.</string>
+    <string name="pl_no_links">A aplicação não inclui ligações de listas nem de canais. Adicione ou remova as contas que quiser.</string>
     <string name="pl_enter_remote">Introduzir com o comando</string>
     <string name="pl_loading_title">A carregar a sua lista de reprodução</string>
     <string name="pl_updating_title">A atualizar %1$s</string>

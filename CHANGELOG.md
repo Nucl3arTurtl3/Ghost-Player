@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.16.1
+
+- **Our GitHub name changed** to Nucl3arTurtl3, so the app now looks for updates there. Your playlists and settings stay as they are
+- **No hardcoded links:** the Welcome and Add Playlist screens now say that no playlist or channel links are built in, and that you can add or remove as many accounts as you want
+
 ## 1.16.0
 
 - **Fix Missing Guides:** one page lists every channel that has no TV guide, with the closest match and what it shows right now. **Match All** links the certain ones in one press, and you can undo it. Settings › TV Guide (EPG). On a phone: Settings › All Settings › TV Guide (EPG)

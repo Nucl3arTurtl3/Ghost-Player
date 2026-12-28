@@ -130,7 +130,7 @@ private fun Form(m: PhoneModels, f: SetupFields, editing: ProviderEntity?, first
                 }
                 if (state.keyAnyway) BigButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth(), primary = false) { m.app.save(f.type, f.url, f.user, editing?.password.orEmpty(), f.epg, f.agent, editing, f.name, f.off, keyChecked = true) }
                 if (first) BigButton(stringResource(R.string.phone_other_ways), Modifier.fillMaxWidth(), primary = false, onClick = onOtherWays)
-                if (editing == null) { ServicesHint(Modifier.fillMaxWidth().padding(top = 8.dp)); SupportCard() }
+                if (editing == null) { NoLinksHint(Modifier.fillMaxWidth().padding(top = 8.dp), TextAlign.Center); ServicesHint(Modifier.fillMaxWidth()); SupportCard() }
             }
         }
     }

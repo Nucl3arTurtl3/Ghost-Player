@@ -133,6 +133,11 @@ internal fun ServicesHint(modifier: Modifier = Modifier) {
     }, fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center, modifier = modifier)
 }
 
+/** The app is only a player: what it plays is up to whoever adds the accounts. */
+@Composable
+internal fun NoLinksHint(modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) =
+    Text(stringResource(R.string.pl_no_links), fontSize = 13.sp, lineHeight = 18.sp, color = LocalTheme.current.colors.muted, textAlign = align, modifier = modifier)
+
 /** First run: the phone's QR code, or on with the remote; or a backup (#37), or another box, instead. */
 @Composable
 fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Unit, onRestore: () -> Unit, onFollow: () -> Unit) {
@@ -140,9 +145,10 @@ fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Uni
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
     Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            GhostScene(Modifier.height(170.dp))
+            GhostScene(Modifier.height(136.dp))
             Text(stringResource(R.string.pl_welcome), style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text(stringResource(R.string.pl_welcome_expl), fontSize = 16.sp, color = LocalTheme.current.colors.muted)
+            NoLinksHint()
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(stringResource(R.string.pl_enter_remote), Modifier.focusRequester(first), onRemote)
                 PillButton(stringResource(R.string.pl_restore_backup), onClick = onRestore)
