@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Ține apăsat stânga pentru categorii  |  Ține apăsat dreapta pentru început"</string>
+    <string name="live_tap_left">"  Stânga pentru categorii  |  Ține apăsat dreapta pentru început"</string>
     <string name="live_press_select">Apasă SELECT pentru a vedea</string>
     <string name="live_rail_favourites">★ Favorite</string>
     <string name="live_rail_move_hint">Sus/Jos mută · OK plasează · Înapoi anulează</string>

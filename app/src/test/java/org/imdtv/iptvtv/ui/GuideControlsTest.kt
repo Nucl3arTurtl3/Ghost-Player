@@ -112,7 +112,8 @@ class GuideControlsTest {
         waitFocus("Channel 1")
         // The menu is still one step above the buttons.
         key(listOf(Key.DirectionUp, Key.DirectionUp)); assertTrue("the top menu", rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() && !onFocus("Now") && !onFocus("Channel 1"))
-        key(listOf(Key.DirectionDown, Key.DirectionDown)); waitFocus("Channel 1")
+        // From the menu: the categories beside the guide, then the guide.
+        key(listOf(Key.DirectionDown)); wait("the categories") { live.programmes.value.isNotEmpty() && onFocus("UK Entertainment") }; key(listOf(Key.DirectionRight)); waitFocus("Channel 1")
     }
 
     private fun aGuidesRowOpensEverythingAboutIt() {

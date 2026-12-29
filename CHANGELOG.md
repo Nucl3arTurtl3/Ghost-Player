@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.21.0
+
+- **The categories stay beside the guide:** on a TV, the category list is now always there on the left. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category and go back to the guide. This works in Ghost Glass, Liquid Glass and TV Friend; in the other themes the list still opens over the guide
+- **A rounder, taller list:** the categories are pill-shaped, like the menu and the buttons, and the open one stays marked. In Ghost Glass and Liquid Glass the list reaches from just under the menu to the bottom, so more categories fit
+- **One press of Left is enough:** you no longer need to hold it. On channels with catch-up, hold Left to go back in time
+- The tip about holding Up and Down no longer takes up room in that list. Holding them still jumps to the top, the bottom or the next playlist
+- Want the wider guide back? Turn off **Keep Categories on the Left** under Settings › Appearance › Live TV. To hold Left for the categories as before, turn off **Hold Left for Catch-Up** under Settings › Live TV
+- Everyone starts with both turned on after this update, also if you had turned them off before
+
 ## 1.20.0
 
 - **Your favorites are safer:** if your provider sends an empty or cut-short list, the app no longer removes the missing channels, movies and shows, or your favorites, lists and progress with them. A list that stays short for three days is accepted. If the short list is right, press Update again in the playlist's settings and it is taken at once

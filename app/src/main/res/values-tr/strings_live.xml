@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">çevrimdışı</string>
     <string name="live_press_left">"  Kategoriler için sola basılı tutun  |  En üste gitmek için sağa basılı tutun"</string>
+    <string name="live_tap_left">"  Kategoriler için sol  |  En üste gitmek için sağa basılı tutun"</string>
     <string name="live_press_select">Görüntülemek için SEÇ tuşuna basın</string>
     <string name="live_rail_favourites">★ Favoriler</string>
     <string name="live_rail_move_hint">Yukarı/Aşağı taşı · OK bırak · Geri iptal</string>

@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">sem ligação</string>
     <string name="live_press_left">"  Mantenha premida a esquerda para ver categorias  |  Mantenha premida a direita para ir ao topo"</string>
+    <string name="live_tap_left">"  Esquerda para ver categorias  |  Mantenha premida a direita para ir ao topo"</string>
     <string name="live_press_select">Prima SELECIONAR para ver</string>
     <string name="live_rail_favourites">★ Favoritos</string>
     <string name="live_rail_move_hint">Cima/Baixo mover · OK largar · Voltar cancelar</string>

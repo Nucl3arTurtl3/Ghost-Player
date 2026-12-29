@@ -45,6 +45,14 @@ class SettingsRepositoryTest {
         assertEquals(s, repo.settings.first())
     }
 
+    @Test fun categoriesStayOnTheLeftAfterTheUpdateUnlessSwitchedOffSince() = runTest {
+        // Saved along with everything else before 1.21, not chosen.
+        prefs.edit { p -> listOf("rail_docked", "left_hold_catch_up").forEach { p[androidx.datastore.preferences.core.booleanPreferencesKey(it)] = false } }
+        assertEquals(true to true, repo.settings.first().let { it.railDocked to it.leftHoldCatchUp })
+        repo.update { it.copy(railDocked = false, leftHoldCatchUp = false) }
+        assertEquals(false to false, repo.settings.first().let { it.railDocked to it.leftHoldCatchUp })
+    }
+
     @Test fun oldPlayerClockOnReadsUniversal() = runTest {
         prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("player_clock")] = true }
         assertEquals(PlayerClock.ALL, repo.settings.first().playerClock)

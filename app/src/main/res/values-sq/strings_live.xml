@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">joaktiv</string>
     <string name="live_press_left">"  Mbani majtas për kategoritë  |  Mbani djathtas për në krye"</string>
+    <string name="live_tap_left">"  Majtas për kategoritë  |  Mbani djathtas për në krye"</string>
     <string name="live_press_select">Shtypni SELECT për të parë</string>
     <string name="live_rail_favourites">★ Të preferuarat</string>
     <string name="live_rail_move_hint">Lart/Poshtë zhvendos · OK lësho · Prapa anulo</string>

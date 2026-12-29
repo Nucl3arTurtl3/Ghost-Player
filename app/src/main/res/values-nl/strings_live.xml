@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Houd links ingedrukt voor categorieën  |  Houd rechts ingedrukt voor bovenaan"</string>
+    <string name="live_tap_left">"  Links voor categorieën  |  Houd rechts ingedrukt voor bovenaan"</string>
     <string name="live_press_select">Druk op SELECT om te bekijken</string>
     <string name="live_rail_favourites">★ Favorieten</string>
     <string name="live_rail_move_hint">Omhoog/Omlaag verplaatsen · OK neerzetten · Terug annuleren</string>

@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">εκτός σύνδεσης</string>
     <string name="live_press_left">"  Κρατήστε πατημένο το αριστερά για κατηγορίες  |  Κρατήστε πατημένο το δεξιά για την κορυφή"</string>
+    <string name="live_tap_left">"  Αριστερά για κατηγορίες  |  Κρατήστε πατημένο το δεξιά για την κορυφή"</string>
     <string name="live_press_select">Πατήστε SELECT για προβολή</string>
     <string name="live_rail_favourites">★ Αγαπημένα</string>
     <string name="live_rail_move_hint">Πάνω/Κάτω μετακίνηση · OK απόθεση · Πίσω ακύρωση</string>

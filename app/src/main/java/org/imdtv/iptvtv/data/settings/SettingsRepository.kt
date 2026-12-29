@@ -114,7 +114,8 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val remoteButtons = stringPreferencesKey("remote_buttons")
     private val numberButtons = booleanPreferencesKey("number_buttons_for_channels")
     private val updateSpeed = stringPreferencesKey("update_speed")
-    private val leftHoldCatchUp = booleanPreferencesKey("left_hold_catch_up")
+    // 1.21 turned these two on for everyone. All settings are saved together, so the old names hold "off" for people who never chose it.
+    private val leftHoldCatchUp = booleanPreferencesKey("left_hold_catch_up_121")
     private val wrapChannelList = booleanPreferencesKey("wrap_channel_list")
     private val reminderSwitch = booleanPreferencesKey("reminder_switch")
     private val epgOnPlaylist = booleanPreferencesKey("epg_update_on_playlist_change")
@@ -165,7 +166,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val markPlaying = booleanPreferencesKey("mark_playing")
     private val playlistInPlayer = booleanPreferencesKey("playlist_in_player")
     private val playlistInGuide = booleanPreferencesKey("playlist_in_guide")
-    private val railDocked = booleanPreferencesKey("rail_docked")
+    private val railDocked = booleanPreferencesKey("rail_docked_121")
     private val autoHideMenu = booleanPreferencesKey("auto_hide_menu")
     private val railOpenOnFocus = booleanPreferencesKey("rail_open_on_focus")
     private val autoplayNext = booleanPreferencesKey("autoplay_next_episode")

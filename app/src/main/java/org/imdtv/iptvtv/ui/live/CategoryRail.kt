@@ -119,11 +119,11 @@ internal fun Rail(
         Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else 260.dp).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut)
             // Docked beside the grid it takes the grid's look (#101): Liquid's plain glass panel, or Glass's cell colour.
             // Celestial Glass and TV Friend: a little darker than the guide, so it reads as the category list.
-            .then(if (inColumn) Modifier else if (docked) { if (LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) Modifier.background(RAIL_SHADE, RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(4.dp)) // the light edge the guide's cells have (user, 15 Dec)
-                else if (LocalGlassBackdrop.current != null) Modifier.glass(blur = false) else Modifier.background(LocalTheme.current.colors.cellDim, RoundedCornerShape(4.dp)).background(RAIL_SHADE, RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(4.dp)) } // the guide cells' faint edge
+            .then(if (inColumn) Modifier else if (docked) { if (LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) Modifier.background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) // the light edge the guide's cells have (user, 15 Dec)
+                else if (LocalGlassBackdrop.current != null) Modifier.glass(RAIL_PANEL, blur = false) else Modifier.background(LocalTheme.current.colors.cellDim, RAIL_PANEL).background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) } // the guide cells' faint edge
                 else if (LocalGlassBackdrop.current != null) Modifier.glass(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
                 else Modifier.shadow(30.dp).background(LocalTheme.current.colors.panel))
-            .padding(horizontal = if (inColumn) 0.dp else 20.dp, vertical = if (inColumn) 0.dp else if (docked) 12.dp else 35.dp)
+            .padding(horizontal = if (inColumn) 0.dp else if (docked) 12.dp else 20.dp, vertical = if (inColumn) 0.dp else if (docked) 12.dp else 35.dp)
             .onPreviewKeyEvent { e ->
                 val down = e.type == KeyEventType.KeyDown
                 if (move != null) {
@@ -155,7 +155,7 @@ internal fun Rail(
                 modifier = Modifier.weight(1f))
             AppLogo(Modifier.height(22.dp))
         }
-        if (move == null && org.imdtv.iptvtv.ui.LocalRailHoldJump.current && org.imdtv.iptvtv.ui.LocalShowNavHints.current) Text(stringResource(if (org.imdtv.iptvtv.ui.LocalRailHoldSides.current) R.string.live_rail_jump_hint_sides else R.string.live_rail_jump_hint), fontSize = 11.sp, color = LocalTheme.current.colors.muted,
+        if (move == null && !docked && org.imdtv.iptvtv.ui.LocalRailHoldJump.current && org.imdtv.iptvtv.ui.LocalShowNavHints.current) Text(stringResource(if (org.imdtv.iptvtv.ui.LocalRailHoldSides.current) R.string.live_rail_jump_hint_sides else R.string.live_rail_jump_hint), fontSize = 11.sp, color = LocalTheme.current.colors.muted,
             modifier = Modifier.padding(bottom = 8.dp))
         if (move != null) Text(stringResource(R.string.live_rail_move_hint), fontSize = 11.sp, color = LocalTheme.current.colors.muted,
             modifier = Modifier.padding(bottom = 8.dp))
@@ -180,9 +180,10 @@ internal fun Rail(
                         .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onPick(rc.entry); true } else false },
                 ) { f ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
-                            .background(if (isMoving) Color(0xFFE5A00D) else if (f) LocalTheme.current.colors.focus else Color.Transparent)
-                            .padding(horizontal = 11.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().clip(railRowShape())
+                            // Docked, the open category keeps a soft pill while focus is in the guide, as the menu's open tab does.
+                            .background(if (isMoving) Color(0xFFE5A00D) else if (f) LocalTheme.current.colors.focus else if (docked && rc.entry.key == selectedKey) Color(0x1FFFFFFF) else Color.Transparent)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
                         val fg = if (f || isMoving) LocalTheme.current.colors.onFocus else Color.White
                         Text((if (isMoving) "↕ " else "") + rc.entry.titleText(), fontSize = 14.sp, color = fg, maxLines = 1,
@@ -296,8 +297,8 @@ internal fun SectionRowBox(title: String, trailing: String, header: Boolean, nes
     FocusBox(onClick = onClick, modifier = Modifier.padding(top = if (header) 10.dp else 0.dp)
         .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onClick(); true } else false }) { f ->
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(if (f) focusBg else Color.Transparent)
-                .padding(start = if (nested) 25.dp else 11.dp, end = 11.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().clip(railRowShape()).background(if (f) focusBg else Color.Transparent)
+                .padding(start = if (nested) 28.dp else 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fg = if (f) focusFg else Color.White
@@ -312,5 +313,15 @@ internal fun SectionRowBox(title: String, trailing: String, header: Boolean, nes
 /** The entry's title in the current language: app-defined titles come from resources, category and group names as they are. */
 @Composable
 fun RailEntry.titleText(): String = if (titleRes != 0) stringResource(titleRes) else title
+
+/** The docked list's panel: the menu bar's rounding. */
+private val RAIL_PANEL = RoundedCornerShape(22.dp)
+
+/** Category rows are pills, like the menu and the guide's buttons, in the themes that have those; the others keep their own look. */
+@Composable
+internal fun railRowShape() = when (LocalTheme.current.id) {
+    org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND -> RoundedCornerShape(50)
+    else -> RoundedCornerShape(5.dp)
+}
 
 private val RAIL_SHADE = Color.Black.copy(alpha = .14f)

@@ -114,6 +114,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Hold left for categories  |  Hold right to jump to top"</string>
+    <string name="live_tap_left">"  Left for categories  |  Hold right to jump to top"</string>
     <string name="live_press_select">Press SELECT to view</string>
     <string name="live_rail_favourites">★ Favourites</string>
     <string name="live_rail_move_hint">Up/Down move · OK drop · Back cancel</string>

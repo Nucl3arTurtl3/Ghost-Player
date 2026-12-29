@@ -15,6 +15,7 @@ import org.imdtv.iptvtv.IptvApp
 import org.imdtv.iptvtv.MainActivity
 import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.db.*
+import org.imdtv.iptvtv.data.settings.HeaderSize
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.data.settings.ThemeId
 import org.imdtv.iptvtv.ui.live.LiveViewModel
@@ -204,4 +205,35 @@ class OnDemandTest {
         wait("Retry Now") { shown(hasText(str(R.string.err_retry))) }; rule.onAllNodes(hasText(str(R.string.err_retry))).onLast().performTouchInput { click() }
         wait("tries again") { vm.player.player.playbackState == androidx.media3.common.Player.STATE_BUFFERING }
     }
+
+    /** Categories beside the guide without asking for them, and one press of Left to get into them, also on a catch-up channel. */
+    private fun categoriesStay(theme: ThemeId) {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false) // a remote, not a finger
+        launch(DeviceMode.TV, theme)
+        runBlocking { val c = app.container; val p = c.providerRepository.activeProviderId.first()!!
+            c.db.categoryDao().upsert(listOf(CategoryEntity(providerId = p, kind = Kind.LIVE, remoteId = "9", name = "Sports")))
+            val cat = c.db.categoryDao().byRemoteIds(p, Kind.LIVE).single { it.remoteId == "9" }.id
+            c.db.channelDao().upsert((5..7).map { ChannelEntity(providerId = p, categoryId = cat, remoteId = "$it", name = "Match $it", logo = null, number = it, tvgId = "c$it", streamUrl = "http://h/$it") })
+            c.db.channelDao().upsert(c.db.channelDao().byProvider(p).map { it.copy(archiveDays = 3) })
+            // Enough to fill the list, and a programme with a long title and description beside it.
+            c.db.categoryDao().upsert(listOf("Movies", "Kids", "Documentaries", "Canada", "UK Entertainment", "Music", "French", "Local", "Hockey", "Football", "Weather", "A category with a very long name indeed").mapIndexed { i, n -> CategoryEntity(providerId = p, kind = Kind.LIVE, remoteId = "2$i", name = n) })
+            c.db.channelDao().upsert(c.db.categoryDao().allKinds(p).filter { it.remoteId.length == 2 }.map { ChannelEntity(providerId = p, categoryId = it.id, remoteId = "9" + it.remoteId, name = "In " + it.name, logo = null, number = 90, tvgId = null, streamUrl = "http://h/9") })
+            val src = c.db.epgDao().insertSource(EpgSourceEntity(providerId = p, url = "http://g/e.xml", priority = 0, name = "G", lastStatus = "OK", lastFetched = System.currentTimeMillis()))
+            val chs = c.db.channelDao().shownForGuide(p).filter { it.tvgId != null }; c.db.epgDao().upsertLinks(chs.map { EpgLinkEntity(it.id, src, it.tvgId!!, manual = true) })
+            val h = 3_600_000L; val from = System.currentTimeMillis() / h * h - h
+            c.db.programmeDao().insertAll(chs.flatMap { ch -> (0 until 6).map { i -> ProgrammeEntity(sourceId = src, epgChannelKey = ProgrammeEntity.key(src, ch.tvgId!!), start = from + i * h, stop = from + (i + 1) * h, title = "The Evening News and Everything After It", desc = "Two reporters follow a story from the harbour to the hills. ".repeat(5), episodeNum = null, icon = null) } }) }
+        s.onActivity { vm.selectTab(Tab.LIVE) }; wait("the categories") { (live.rail.value?.size ?: 0) > 10 }
+        val row = { t: String -> isFocused() and (hasText(t) or hasAnyDescendant(hasText(t))) }
+        wait("News is chosen in the list") { live.entry.value?.title == "News" || run { live.rail.value?.firstOrNull { it.entry.title == "News" }?.let { r -> s.onActivity { live.select(r.entry) } }; false } }; see("Channel 1"); pass(1000)
+        picture("beside-${theme.name.lowercase()}")
+        press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in the categories") { shown(row("News")) }; assertFalse("not back in time", live.inPast.value)
+        press(KeyEvent.KEYCODE_DPAD_DOWN); wait("on Sports") { shown(row("Sports")) }; picture("beside-in-${theme.name.lowercase()}")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); see("Match 5"); wait("back in the guide") { !shown(row("Sports")) }; assertTrue("the list is still there", shown(hasText("News")))
+        if (theme != ThemeId.TV_FRIEND) for (z in listOf(HeaderSize.MEDIUM, HeaderSize.SMALL)) {
+            runBlocking { app.container.settings.update { it.withHeader(z).copy(previewFade = z == HeaderSize.MEDIUM) } }; pass(800); picture("beside-${theme.name.lowercase()}-${z.name.lowercase()}")
+        }
+    }
+    @Test fun categoriesStayInGhostGlass() = categoriesStay(ThemeId.CELESTIAL_GLASS)
+    @Test fun categoriesStayInLiquidGlass() = categoriesStay(ThemeId.LIQUID_GLASS)
+    @Test fun categoriesStayInTvFriend() = categoriesStay(ThemeId.TV_FRIEND)
 }

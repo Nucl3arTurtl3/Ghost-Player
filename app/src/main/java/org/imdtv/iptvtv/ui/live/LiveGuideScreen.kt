@@ -67,10 +67,12 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
     val rows = settings.guideRows // already counts the header size (AppSettings.withHeader)
     // Liquid's framed preview, also Glass's when Preview fade is off: 16:9, as tall as the hero panel.
     val boxed = backdrop != null || !settings.previewFade
-    val boxH = 232.dp - shift
-    // #101: the category list docked on the left of the grid, which moves right to make room.
+    val heroH = 232.dp - shift
+    // #101: the category list docked on the left of the grid, which moves right to make room. The list reaches up to the
+    // menu, so the programme's details sit beside it too, and the framed preview is no bigger than leaves them room.
     val docked = settings.railDocked
-    val gridStart = if (docked) 24.dp + 260.dp + 8.dp else 24.dp
+    val gridStart = if (docked) 24.dp + 260.dp + 12.dp else 24.dp
+    val boxH = if (docked) minOf(heroH, 176.dp) else heroH
     Box(Modifier.fillMaxSize().onSizeChanged { screen = Size(it.width.toFloat(), it.height.toFloat()) }.drawWithCache {
         // The Chromecast GPU is the bottleneck: rasterise the full-screen gradients once, then just blit them.
         val img = backdrop?.sharp ?: backgroundBitmap(colors, this, size, Offset.Zero, size)
@@ -92,10 +94,10 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         val previewW = if (boxed) boxH * 16 / 9 + 30.dp else (300.dp - shift) * 53 / 30
         // Celestial Glass with the faded preview: Sky Glass style, text across ~60% of the screen over the faded video.
         val sky = backdrop == null && !boxed
-        GuideHero(vm, Modifier.padding(start = 24.dp, top = 80.dp)
-            .then(if (sky) Modifier.width(575.dp) else if (settings.headerSize == HeaderSize.LARGE) Modifier.width(450.dp) else Modifier.padding(end = previewW + 24.dp).fillMaxWidth())
+        GuideHero(vm, Modifier.padding(start = gridStart, top = 80.dp)
+            .then(if (sky) Modifier.width(if (docked) 430.dp else 575.dp) else if (settings.headerSize == HeaderSize.LARGE && !docked) Modifier.width(450.dp) else Modifier.padding(end = previewW + if (docked) 12.dp else 24.dp).fillMaxWidth())
             // Liquid Glass: a fixed-size panel, so moving focus doesn't re-rasterise it for each description length.
-            .then(if (backdrop != null) Modifier.height(232.dp - shift) else Modifier).glass().padding(inset), settings.headerSize, sky)
+            .then(if (backdrop != null) Modifier.height(heroH) else Modifier).glass().padding(inset), settings.headerSize, sky || docked) // docked: one column of text, there is no room for two
 
         if (rail?.isEmpty() == true) {
             Text(stringResource(if (vm.hasChannels.collectAsState().value) R.string.live_all_hidden else R.string.live_no_channels), fontSize = 16.sp,
@@ -120,7 +122,7 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         val grid = (if (backdrop != null) LIQUID_GRID else GLASS_GRID).copy(gap = if (rows > 5) 2.dp else 4.dp).let { if (docked) it.copy(windowMin = 90) else it }
         GuideGrid(vm, state, grid, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = rows,
             modifier = Modifier.backOpensRail(vm, state).padding(start = gridStart, top = gridTop, bottom = 12.dp).fillMaxSize().glass(blur = false).padding(inset)) // no backdrop patch on the grid: the performance gate (ledger)
-        if (docked) CategoryRail(vm, state, menuFocus, Modifier.padding(start = 24.dp, top = gridTop - 24.dp, bottom = 12.dp), docked = true)
+        if (docked) CategoryRail(vm, state, menuFocus, Modifier.padding(start = 24.dp, top = 80.dp, bottom = 12.dp), docked = true)
         else if (state.railOpen) CategoryRail(vm, state, menuFocus)
         GuideMenus(vm, state)
     }

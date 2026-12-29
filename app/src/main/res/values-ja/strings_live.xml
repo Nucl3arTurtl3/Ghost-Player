@@ -113,6 +113,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">オフライン</string>
     <string name="live_press_left">"  左長押しでカテゴリ  |  右長押しで先頭へ"</string>
+    <string name="live_tap_left">"  左でカテゴリ  |  右長押しで先頭へ"</string>
     <string name="live_press_select">選択で表示</string>
     <string name="live_rail_favourites">★ お気に入り</string>
     <string name="live_rail_move_hint">上下で移動 · OKで確定 · 戻るでキャンセル</string>

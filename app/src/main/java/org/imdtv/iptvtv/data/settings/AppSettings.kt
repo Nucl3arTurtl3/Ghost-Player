@@ -280,8 +280,8 @@ data class AppSettings(
     /** #105 / #106: the playlist's name in the player overlay / the guide's header (off by default). */
     val playlistInPlayer: Boolean = false,
     val playlistInGuide: Boolean = false,
-    /** #101: Celestial Glass / Liquid Glass keep the category list on the left of the guide (off by default). */
-    val railDocked: Boolean = false,
+    /** #101: Celestial Glass / Liquid Glass keep the category list on the left of the guide. */
+    val railDocked: Boolean = true,
     /** The menu (top bar or TV Friend's side menu) fades out until focus moves onto it, like an auto-hiding taskbar. */
     val autoHideMenu: Boolean = false,
     /** #146: moving onto a category in the list shows its channels in the guide straight away, without OK. */
@@ -479,7 +479,7 @@ data class AppSettings(
     /** Background updates' share of the box (user, 18 Dec): Low as before; High finishes sooner but playback may stutter. */
     val updateSpeed: UpdateSpeed = UpdateSpeed.LOW,
     /** #230: Left in the guide always opens the categories; holding it goes back in time on a catch-up channel. */
-    val leftHoldCatchUp: Boolean = false,
+    val leftHoldCatchUp: Boolean = true,
     /** Guide: a fresh Up on the first channel goes to the last, Down on the last to the first. Off: Up there still reaches the top menu. */
     val wrapChannelList: Boolean = false,
     /** A reminder nobody answered switches to its channel when the programme starts. */

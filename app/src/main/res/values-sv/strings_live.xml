@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Håll vänster för kategorier  |  Håll höger för att gå till toppen"</string>
+    <string name="live_tap_left">"  Vänster för kategorier  |  Håll höger för att gå till toppen"</string>
     <string name="live_press_select">Tryck på SELECT för att visa</string>
     <string name="live_rail_favourites">★ Favoriter</string>
     <string name="live_rail_move_hint">Upp/Ned flyttar · OK släpper · Tillbaka avbryter</string>

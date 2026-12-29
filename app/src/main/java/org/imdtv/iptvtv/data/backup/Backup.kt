@@ -283,7 +283,8 @@ data class BSettings(
     val markPlaying: Boolean = DEFAULTS.markPlaying,
     val playlistInPlayer: Boolean = DEFAULTS.playlistInPlayer,
     val playlistInGuide: Boolean = DEFAULTS.playlistInGuide,
-    val railDocked: Boolean = DEFAULTS.railDocked,
+    // Backups from before 1.21 say "off" under the old names without anyone having chosen it.
+    @kotlinx.serialization.SerialName("railDocked121") val railDocked: Boolean = DEFAULTS.railDocked,
     val multiPip: Boolean = DEFAULTS.multiPip,
     val multiFrame: Boolean = DEFAULTS.multiFrame,
     val autoplayNext: Boolean = DEFAULTS.autoplayNext,
@@ -306,7 +307,7 @@ data class BSettings(
     val mergeBy: String = DEFAULTS.mergeBy.name,
     val playerEngine: String = DEFAULTS.playerEngine.name,
     val updateSpeed: String = DEFAULTS.updateSpeed.name,
-    val leftHoldCatchUp: Boolean = DEFAULTS.leftHoldCatchUp,
+    @kotlinx.serialization.SerialName("leftHoldCatchUp121") val leftHoldCatchUp: Boolean = DEFAULTS.leftHoldCatchUp,
     val wrapChannelList: Boolean = DEFAULTS.wrapChannelList,
     val reminderSwitch: Boolean = DEFAULTS.reminderSwitch,
     val stillWatching: Int = DEFAULTS.stillWatching,

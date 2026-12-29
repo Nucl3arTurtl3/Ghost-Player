@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Przytrzymaj w lewo, aby zobaczyć kategorie  |  Przytrzymaj w prawo, aby wrócić na górę"</string>
+    <string name="live_tap_left">"  W lewo, aby zobaczyć kategorie  |  Przytrzymaj w prawo, aby wrócić na górę"</string>
     <string name="live_press_select">Naciśnij SELECT, aby zobaczyć</string>
     <string name="live_rail_favourites">★ Ulubione</string>
     <string name="live_rail_move_hint">Góra/Dół przenosi · OK upuszcza · Wstecz anuluje</string>
