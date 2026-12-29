@@ -6,7 +6,7 @@ The section for a version becomes its release notes, which the app shows after u
 
 The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted into ours.
 
-- **Big playlists load much faster:** channels, movies and TV shows are saved in large groups instead of one by one, and what didn't change is left alone. Your favorites stay protected from cut-short lists, as before
+- **Big playlists update faster:** saving an update to a very large playlist took less than half the time in our test. How much you notice depends on your device and your provider. Your favorites stay protected from cut-short lists, as before
 - **Simple Mode:** only what's needed to watch, for someone who finds the app too much. It hides SportsHub, Recordings, Multi-Watch and most menus and settings. Turn it on or off under Settings › App
 - **Ghost Stream, a new theme:** Ghost Glass with the picture of the highlighted show at the top, and the channel you're watching in a small window at the bottom right
 - **Channel Tiles:** big channel tiles instead of the guide in the glass themes. Settings › Appearance › Live TV
