@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.19.0
+
+- **The TV guide stays loaded:** what the guide has shown is kept in memory until the guide is updated. Changing category, moving through the hours or coming back to the guide no longer loads it again
+- On a phone, the guide stays on screen while an update runs, instead of emptying first
+- **Update the guide only when you want:** Settings › TV Guide (EPG) › Update Every has a new choice, **Only when I update it**. The app then never downloads the guide again by itself, so remember to update it before it runs out. "Update on App Start" still works if you turn it on
+
 ## 1.18.0
 
 - **Videos on Demand:** Movies and Series are now one place in the menu. Pick **Videos on Demand** (on a phone: **On Demand**) and a window asks what you want to watch: **Movies** or **TV Shows**

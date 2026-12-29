@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Alla länder</string>
     <string name="home_row_soon">Börjar snart</string>
     <string name="home_row_tonight">Ikväll</string>
+    <string name="set_a_update_by_hand">Bara när jag uppdaterar</string>
+    <string name="set_a_update_by_hand_note">Utan uppdatering tar guiden slut efter några dagar</string>
 </resources>

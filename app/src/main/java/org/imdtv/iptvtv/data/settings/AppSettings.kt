@@ -82,6 +82,9 @@ fun withUserGuides(old: List<GuideKind>): List<GuideKind> = when {
 }
 
 val EPG_INTERVALS = listOf(6, 12, 24, 48)
+/** The TV guide only: downloaded when the user asks for it, never by itself. */
+const val GUIDE_BY_HAND = 0
+val GUIDE_INTERVALS = EPG_INTERVALS + GUIDE_BY_HAND
 val START_EARLY = listOf(0, 1, 2, 5, 10)
 val END_LATE = listOf(0, 2, 5, 10, 15, 30)
 
@@ -532,7 +535,7 @@ data class AppSettings(
     }
 
     fun clamped() = copy(
-        epgUpdateIntervalHours = epgUpdateIntervalHours.takeIf { it in EPG_INTERVALS } ?: 12,
+        epgUpdateIntervalHours = epgUpdateIntervalHours.takeIf { it in GUIDE_INTERVALS } ?: 12,
         playlistUpdateHours = playlistUpdateHours.takeIf { it in EPG_INTERVALS } ?: 24,
         serverUpdateHours = serverUpdateHours.takeIf { it in EPG_INTERVALS } ?: 24,
         epgDaysToKeep = epgDaysToKeep.coerceIn(1, 14),

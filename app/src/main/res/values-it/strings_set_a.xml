@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Tutti i paesi</string>
     <string name="home_row_soon">Tra poco</string>
     <string name="home_row_tonight">Stasera</string>
+    <string name="set_a_update_by_hand">Solo quando la aggiorno io</string>
+    <string name="set_a_update_by_hand_note">Senza aggiornamento la guida finisce dopo alcuni giorni</string>
 </resources>

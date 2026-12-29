@@ -134,6 +134,8 @@ class AppContainer(context: Context) {
     val parental by lazy { org.imdtv.iptvtv.data.parental.ParentalGate(settings, kids = { profiles.kidsInUse() }) }
     val epgImporter: EpgImporter by lazy { EpgImporter(db, iptvHttp, XmltvParser(), wanted = { epgMatcher.wanted(it) }, httpFor = { p -> p?.let(::httpFor) ?: iptvHttp }) }
     val epgMatcher: EpgMatcher by lazy { EpgMatcher(db, settings = { settings.settings.first() }, ownUrls = { providerRepository.playlistGuideUrls(it) }) }
+    /** The TV guide as read so far, for as long as the app runs. */
+    val guideCache = org.imdtv.iptvtv.data.repo.GuideCache()
     val epgShare: EpgShareSources by lazy {
         // The TV language's countries (user, 2026-11-11): English → UK, US, CA, AU, IE, NZ (~22 MB), not every shown country (~32 MB).
         EpgShareSources(db, countries = { countriesOfLanguage(tvLanguage()) }) { url ->
@@ -281,7 +283,7 @@ class AppContainer(context: Context) {
 
     /** Series and keyword recordings (#219). */
     val recordRules: org.imdtv.iptvtv.recording.RecordRules by lazy {
-        val guide = org.imdtv.iptvtv.data.repo.GuideRepository(db)
+        val guide = org.imdtv.iptvtv.data.repo.GuideRepository(db, org.imdtv.iptvtv.data.repo.GuideCache(0)) // in the background: nothing to keep
         suspend fun strip(providerId: Long) = settings.settings.first().let {
             org.imdtv.iptvtv.data.catalogue.channelStrip(db.providerDao().get(providerId)?.nameStrip, it.removeNameSymbols, it.capitaliseNames) }
         org.imdtv.iptvtv.recording.RecordRules(db, recordings, recordingOn = { settings.settings.first().recordingOn },

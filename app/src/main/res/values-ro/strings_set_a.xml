@@ -459,4 +459,6 @@
     <string name="set_a_auto_guide_all">Toate țările</string>
     <string name="home_row_soon">Începe în curând</string>
     <string name="home_row_tonight">Diseară</string>
+    <string name="set_a_update_by_hand">Doar când îl actualizez eu</string>
+    <string name="set_a_update_by_hand_note">Fără actualizare, ghidul se termină după câteva zile</string>
 </resources>

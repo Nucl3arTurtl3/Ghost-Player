@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Alle Länder</string>
     <string name="home_row_soon">Beginnt bald</string>
     <string name="home_row_tonight">Heute Abend</string>
+    <string name="set_a_update_by_hand">Nur wenn ich aktualisiere</string>
+    <string name="set_a_update_by_hand_note">Ohne Aktualisierung endet der Guide nach einigen Tagen</string>
 </resources>

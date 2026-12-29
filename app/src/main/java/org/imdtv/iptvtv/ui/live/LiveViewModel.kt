@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -79,7 +80,7 @@ data class GuidePos(val channelId: Long?, val index: Int, val offset: Int)
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveViewModel(app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
-    private val guide = GuideRepository(c.db) { ch ->
+    private val guide = GuideRepository(c.db, c.guideCache) { ch ->
         val s = c.settings.settings.first() // not the properties below: this can run while the view model is still being built
         val name = ch.displayName(org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(ch.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames))
         if (nameGuideKey(ch) in s.nameGuideChannels) nameGuideTitle(name) else if (s.nameGuideAuto) eventTitle(name) else null
@@ -202,6 +203,17 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             guide.programmes(ch, from, w + WINDOW)
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Goes up whenever the guide may have changed (an update, another guide for a channel): what is on screen then reads again. */
+    val guideStamp: StateFlow<Int> = kotlinx.coroutines.flow.merge(c.db.epgDao().observeGuideVersion().distinctUntilChanged(), guideBump,
+        org.imdtv.iptvtv.work.EpgRefreshWorker.updating(app).distinctUntilChanged()).scan(0) { n, _ -> n + 1 }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    private val guidePages = LinkedHashMap<Long, androidx.compose.runtime.snapshots.SnapshotStateMap<Long, Pair<Int, List<GuideProgramme>>>>()
+    /** The phone guide's rows (channel to [guideStamp] and programmes) for the day starting at [from], kept while other pages are open. */
+    fun guidePage(from: Long) = guidePages.getOrPut(from) {
+        if (guidePages.size >= 4) guidePages.remove(guidePages.keys.first())
+        androidx.compose.runtime.mutableStateMapOf()
+    }
 
     val focused = MutableStateFlow<ChannelEntity?>(null)
 

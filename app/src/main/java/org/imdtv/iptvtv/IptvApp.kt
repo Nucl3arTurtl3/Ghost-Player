@@ -34,6 +34,12 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         }
     }
 
+    /** The box is about to close apps for memory: the guide can be read again. Merely leaving the screen keeps it. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION") if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_MODERATE) if (::container.isInitialized) container.guideCache.clear()
+    }
+
     /** Coil's loader with one change: Plex image links get their server's token back (saved with PASS_TOKEN, see PlexSource). */
     override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this).callFactory {
         val direct = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->

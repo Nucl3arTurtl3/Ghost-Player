@@ -80,7 +80,8 @@ internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, on
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Pair<ChannelEntity, GuideProgramme>?>(null) }
     var menu by remember { mutableStateOf<ChannelEntity?>(null) }
-    val cache = remember(day, updating) { mutableStateMapOf<Long, List<GuideProgramme>>() }
+    val cache = remember(from) { live.guidePage(from) }
+    val stamp by live.guideStamp.collectAsState()
     val rows = rememberLazyListState()
     val width = (((to - from) / MIN) * DP_MIN).dp
     Column(Modifier.fillMaxSize()) {
@@ -110,8 +111,12 @@ internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, on
                 if (channels.isEmpty()) Quiet(stringResource(R.string.live_no_channels))
                 LazyColumn(state = rows, contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     items(channels, key = { it.id }) { ch ->
-                        LaunchedEffect(ch.id, cache) { if (ch.id !in cache) { delay(60); cache[ch.id] = live.programmesBetween(listOf(ch), from, to)[ch.id].orEmpty() } } // flung past: not looked up
-                        val progs = cache[ch.id]
+                        LaunchedEffect(ch.id, cache, stamp) {
+                            if (cache[ch.id]?.first == stamp) return@LaunchedEffect
+                            delay(60) // flung past: not looked up
+                            cache[ch.id] = stamp to live.programmesBetween(listOf(ch), from, to)[ch.id].orEmpty() // the old row stays until then
+                        }
+                        val progs = cache[ch.id]?.second
                         Row(Modifier.height(LINE)) {
                             Column(Modifier.width(LEFT).fillMaxHeight().padding(start = 6.dp, end = 4.dp).clip(RoundedCornerShape(10.dp)).background(VEIL).tap({ menu = ch }) { onFull(ch) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 ChannelLogo(ch, logos, Modifier.size(52.dp, 30.dp), 9.sp)

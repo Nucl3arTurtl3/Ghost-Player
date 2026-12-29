@@ -83,4 +83,56 @@ class GuideRepositoryTest {
         assertEquals("Mine", rows[a.id]?.single()?.title)
         assertEquals("Theirs", rows[o.id]?.single()?.title)
     }
+
+    /** Rows are taken from the table behind the cache's back: what still shows was kept in memory. */
+    @Test
+    fun guideStaysLoadedUntilItIsUpdated() = runTest {
+        val s = db.epgDao().insertSource(EpgSourceEntity(providerId = p, url = "u", priority = 0))
+        val a = channel("a")
+        db.epgDao().upsertLinks(listOf(EpgLinkEntity(a.id, s, "x", manual = true)))
+        prog(s, "x", 0, 60, "One"); prog(s, "x", 60, 120, "Two")
+        val guide = GuideRepository(db)
+        suspend fun titles(from: Long, to: Long) = guide.programmes(listOf(a), from * min, to * min)[a.id].orEmpty().map { it.title }
+        assertEquals(listOf("One", "Two"), titles(0, 120))
+        db.programmeDao().deleteAll()
+        assertEquals(listOf("One", "Two"), titles(0, 120))
+        assertEquals(listOf("Two"), titles(70, 110)) // a part of it
+        // An update: the new generation, not what was kept.
+        db.programmeDao().insertAll(listOf(ProgrammeEntity(sourceId = s, epgChannelKey = ProgrammeEntity.key(s, "x"), start = 0, stop = 120 * min, title = "New", desc = null, episodeNum = null, icon = null, gen = 1)))
+        db.epgDao().setGenBlocking(s, 1, 5L)
+        assertEquals(listOf("New"), titles(0, 120))
+        // Clear guide data.
+        org.imdtv.iptvtv.data.epg.clearGuide(db)
+        assertEquals(emptyList<String>(), titles(0, 120))
+    }
+
+    @Test
+    fun movingThroughTheGuideAddsToWhatIsKept() = runTest {
+        val s = db.epgDao().insertSource(EpgSourceEntity(providerId = p, url = "u", priority = 0))
+        val a = channel("a")
+        db.epgDao().upsertLinks(listOf(EpgLinkEntity(a.id, s, "x", manual = false)))
+        for (i in 0L until 48) prog(s, "x", i * 45, i * 45 + 45, "P$i") // not on the half-hours: some lie across every seam
+        val guide = GuideRepository(db)
+        for (from in listOf(600L, 630L, 780L, 570L, 300L, 1500L, 0L, 600L)) {
+            val rows = guide.programmes(listOf(a), from * min, (from + 150) * min)[a.id]!!
+            assertEquals((0L until 48).filter { it * 45 + 45 > from && it * 45 < from + 150 }.map { "P$it" }, rows.map { it.title })
+        }
+        val all = guide.programmes(listOf(a), 0, 2160 * min)[a.id]!!
+        assertEquals(48, all.size)
+    }
+
+    @Test
+    fun aFullCacheStillAnswersAndReadsOnlyWhatItLacks() = runTest {
+        fun row(k: String, i: Long) = ProgrammeEntity(id = k.hashCode() * 100L + i, sourceId = 1, epgChannelKey = k, start = i * 10, stop = i * 10 + 10, title = "$k$i", desc = null, episodeNum = null, icon = null)
+        val reads = ArrayList<List<String>>()
+        val read: suspend (List<String>, Long, Long) -> List<ProgrammeEntity> = { keys, from, to -> reads += keys; keys.flatMap { k -> (0L until 5).map { row(k, it) } }.filter { it.stop > from && it.start < to } }
+        val cache = GuideCache(maxRows = 12) // two channels of 5 (6 each)
+        val three = listOf("a", "b", "c").associateWith { 0 }
+        assertEquals(setOf(5), cache.window(three, 0, 50, read).values.map { it.size }.toSet())
+        assertEquals(3, cache.window(three, 0, 50, read).size)
+        assertEquals(2, reads.size); assertEquals(3, reads[0].size)
+        assertEquals(1, reads[1].size) // the one that had to go
+        cache.clear(); cache.window(three, 0, 50, read)
+        assertEquals(3, reads.last().size)
+    }
 }

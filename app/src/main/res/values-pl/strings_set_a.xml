@@ -470,4 +470,6 @@
     <string name="set_a_auto_guide_all">Wszystkie kraje</string>
     <string name="home_row_soon">Wkrótce</string>
     <string name="home_row_tonight">Dziś wieczorem</string>
+    <string name="set_a_update_by_hand">Tylko przy ręcznej aktualizacji</string>
+    <string name="set_a_update_by_hand_note">Bez aktualizacji przewodnik skończy się po kilku dniach</string>
 </resources>

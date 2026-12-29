@@ -52,7 +52,7 @@ import org.imdtv.iptvtv.data.epg.OFFSET_STEPS
 import org.imdtv.iptvtv.data.epg.formatOffset
 import org.imdtv.iptvtv.data.epg.offsetOf
 import androidx.compose.foundation.layout.width
-import org.imdtv.iptvtv.data.settings.EPG_INTERVALS
+import org.imdtv.iptvtv.data.settings.GUIDE_INTERVALS
 
 /**
  * A choice from [values] in a ▾ menu. It was a ‹ › stepper on Left/Right, but then Left never left the row: at the bottom of
@@ -144,7 +144,9 @@ fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier
         SettingRow(stringResource(R.string.epg_playlists), stringResource(R.string.epg_playlists_expl), "›", sourcesOpener) { onOpenSources() }
     SettingsHeading(R.string.epg_settings)
     if (active != null && sources.isNotEmpty()) GuideOffsetRow(vm, active.id, sources)
-    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), EPG_INTERVALS, s.epgUpdateIntervalHours, { pluralStringResource(R.plurals.set_a_hours, it, it) }, default = AppSettings().epgUpdateIntervalHours) { h ->
+    val byHandNote = stringResource(R.string.set_a_update_by_hand_note)
+    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), GUIDE_INTERVALS, s.epgUpdateIntervalHours,
+        { if (it == org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND) stringResource(R.string.set_a_update_by_hand) else pluralStringResource(R.plurals.set_a_hours, it, it) }, note = { if (it == org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND) byHandNote else null }, default = AppSettings().epgUpdateIntervalHours) { h ->
         vm.update { it.copy(epgUpdateIntervalHours = h) }
     }
     StepperRow(stringResource(R.string.set_a_days_keep), stringResource(R.string.set_a_days_keep_expl), (1..14).toList(), s.epgDaysToKeep, { "$it" }) { n ->

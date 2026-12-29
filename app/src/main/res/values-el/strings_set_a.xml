@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Όλες οι χώρες</string>
     <string name="home_row_soon">Ξεκινούν σύντομα</string>
     <string name="home_row_tonight">Απόψε</string>
+    <string name="set_a_update_by_hand">Μόνο όταν το ενημερώνω εγώ</string>
+    <string name="set_a_update_by_hand_note">Ο οδηγός τελειώνει μετά από μερικές ημέρες αν δεν τον ενημερώσετε</string>
 </resources>

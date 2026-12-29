@@ -449,4 +449,6 @@
     <string name="set_a_auto_guide_all">Të gjitha vendet</string>
     <string name="home_row_soon">Fillon së shpejti</string>
     <string name="home_row_tonight">Sonte</string>
+    <string name="set_a_update_by_hand">Vetëm kur e përditësoj unë</string>
+    <string name="set_a_update_by_hand_note">Pa përditësim, guida mbaron pas disa ditësh</string>
 </resources>

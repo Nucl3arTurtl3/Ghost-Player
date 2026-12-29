@@ -130,6 +130,8 @@ class SettingsRepositoryTest {
         repo.update { it.copy(epgDaysToKeep = 30, epgPastDays = -1, epgUpdateIntervalHours = 5) }
         val s = repo.settings.first()
         assertEquals(14, s.epgDaysToKeep); assertEquals(0, s.epgPastDays); assertEquals(12, s.epgUpdateIntervalHours)
+        repo.update { it.copy(epgUpdateIntervalHours = 0, playlistUpdateHours = 0) } // by hand: the guide only
+        repo.settings.first().let { assertEquals(0, it.epgUpdateIntervalHours); assertEquals(24, it.playlistUpdateHours) }
     }
 
     @Test fun clearingLastChannel() = runTest {

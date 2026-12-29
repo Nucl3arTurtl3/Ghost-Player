@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Tüm ülkeler</string>
     <string name="home_row_soon">Birazdan başlıyor</string>
     <string name="home_row_tonight">Bu akşam</string>
+    <string name="set_a_update_by_hand">Yalnızca ben güncellediğimde</string>
+    <string name="set_a_update_by_hand_note">Güncellemezseniz rehber birkaç gün sonra biter</string>
 </resources>

@@ -190,6 +190,7 @@ class ExtrasTest {
         val src = db.epgDao().linksFor(db.channelDao().shownForGuide(provider()).map { it.id }).first().sourceId
         fun prog(n: Int, title: String) = ProgrammeEntity(sourceId = src, epgChannelKey = ProgrammeEntity.key(src, "c$n"), start = now - 20 * min, stop = now + 15 * min, title = title, desc = null, episodeNum = null, icon = null)
         db.programmeDao().insertAll(listOf(prog(3, "Football: Leeds v Hull"), prog(4, "Championship - Hull City vs Leeds United")))
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.epgDao().setLastFetchedBlocking(src, now) } // as an import does: the guide on screen is kept until then
     }
     @Test fun thisGameOnATv() {
         launch(DeviceMode.TV); games(); play(2); pass(500)

@@ -448,4 +448,6 @@
     <string name="set_a_auto_guide_all">Alle landen</string>
     <string name="home_row_soon">Begint binnenkort</string>
     <string name="home_row_tonight">Vanavond</string>
+    <string name="set_a_update_by_hand">Alleen als ik zelf bijwerk</string>
+    <string name="set_a_update_by_hand_note">Zonder bijwerken houdt de gids na een paar dagen op</string>
 </resources>

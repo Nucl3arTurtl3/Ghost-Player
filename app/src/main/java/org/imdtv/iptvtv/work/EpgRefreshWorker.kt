@@ -22,6 +22,7 @@ import org.imdtv.iptvtv.data.epg.EpgImporter
 import org.imdtv.iptvtv.data.epg.epgErrorStatus
 import org.imdtv.iptvtv.data.epg.epgOkStatus
 import org.imdtv.iptvtv.data.epg.selectSources
+import org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND
 import org.imdtv.iptvtv.data.settings.GuideKind
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -104,7 +105,7 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val m = c.epgMatcher.rematch(p.id, mode)
             Log.i(EpgImporter.TAG, "Provider ${p.id}: ${m.matched} matched (${m.borrowed} borrowed), ${m.unmatched} unmatched in ${System.currentTimeMillis() - t} ms")
         }
-        if (active != null) runCatching { planEarly(c, active, settings.epgUpdateIntervalHours, early) }
+        if (active != null && settings.epgUpdateIntervalHours != GUIDE_BY_HAND) runCatching { planEarly(c, active, settings.epgUpdateIntervalHours, early) }
             .onFailure { if (it is CancellationException) throw it; Log.w(EpgImporter.TAG, "early guide update not planned", it) }
         runCatching { c.recordRules.apply() }.onFailure { if (it is CancellationException) throw it; Log.w(EpgImporter.TAG, "recording rules failed", it) }
         val again = if (overdueOnly) retryOverdue(failed, runAttemptCount) else shouldRetry(attempted, failed)
@@ -165,8 +166,8 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
         /** A restarted run skips a source imported since its [firstStart]; null = this is its first attempt (or that isn't known). */
         fun importedThisRun(lastFetched: Long?, firstStart: Long?) = lastFetched != null && firstStart != null && lastFetched >= firstStart
 
-        /** Past its interval. The hour's grace leaves a guide that is just due to the periodic run. */
-        fun overdue(lastFetched: Long?, now: Long, intervalHours: Int) = lastFetched == null || now - lastFetched > TimeUnit.HOURS.toMillis(intervalHours + 1L)
+        /** Past its interval, or never fetched yet. The hour's grace leaves a guide that is just due to the periodic run. */
+        fun overdue(lastFetched: Long?, now: Long, intervalHours: Int) = lastFetched == null || intervalHours != GUIDE_BY_HAND && now - lastFetched > TimeUnit.HOURS.toMillis(intervalHours + 1L)
 
         /** About a quarter of an hour of tries; then the next return to the app. */
         fun retryOverdue(failed: Int, attempt: Int) = failed > 0 && attempt < 4
@@ -198,6 +199,10 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         /** UPDATE keeps the period's timing but applies a changed interval. */
         fun schedule(context: Context, intervalHours: Int) {
+            if (intervalHours == GUIDE_BY_HAND) {
+                WorkManager.getInstance(context).run { cancelUniqueWork("epg-refresh"); cancelUniqueWork(NAME_EARLY) }
+                return
+            }
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "epg-refresh", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<EpgRefreshWorker>(intervalHours.toLong(), TimeUnit.HOURS).setConstraints(network).build(),

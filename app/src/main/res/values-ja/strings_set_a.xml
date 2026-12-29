@@ -374,4 +374,6 @@
     <string name="set_a_offset_minutes">分</string>
     <string name="set_a_sources_yours">独自のソース</string>
     <string name="set_a_sources_open">オープンソース</string>
+    <string name="set_a_update_by_hand">自分で更新したときだけ</string>
+    <string name="set_a_update_by_hand_note">更新しないと、数日で番組表がなくなります</string>
 </resources>
