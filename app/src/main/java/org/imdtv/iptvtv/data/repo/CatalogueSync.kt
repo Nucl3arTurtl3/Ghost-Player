@@ -225,13 +225,16 @@ class CatalogueSync(
         val short = guard?.keeps(Kind.LIVE, existing.size, unique.size) == true
         val c = db.withTransaction { syncCategories(providerId, Kind.LIVE, allCats, keepOld = short) }
         val fresh = ArrayList<ChannelEntity>(); val changed = ArrayList<ChannelFromProvider>()
+        val radioCats = allCats.filter { org.imdtv.iptvtv.data.catalogue.RadioMarks.isCategory(it.name) }.mapTo(HashSet()) { it.remoteId }
         unique.forEach { ch ->
-            val catId = c.idByRemote[resolve(ch.categoryRemoteId)]
+            val cat = resolve(ch.categoryRemoteId)
+            val catId = c.idByRemote[cat]
+            val radio = ch.radio || cat in radioCats
             val old = existing[ch.remoteId]
             if (old == null) fresh += ChannelEntity(providerId = providerId, categoryId = catId, remoteId = ch.remoteId, name = ch.name,
-                logo = ch.logo, number = ch.number, tvgId = ch.tvgId, streamUrl = ch.streamUrl, drmType = ch.drm?.type, drmKey = ch.drm?.key, archiveDays = ch.archiveDays, catchupSource = ch.catchupSource)
-            else ChannelFromProvider(old.id, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, catId, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource).let { n ->
-                if (n != ChannelFromProvider(old.id, old.name, old.logo, old.number, old.tvgId, old.streamUrl, old.categoryId, old.drmType, old.drmKey, old.archiveDays, old.catchupSource)) changed += n
+                logo = ch.logo, number = ch.number, tvgId = ch.tvgId, streamUrl = ch.streamUrl, drmType = ch.drm?.type, drmKey = ch.drm?.key, archiveDays = ch.archiveDays, catchupSource = ch.catchupSource, radio = radio)
+            else ChannelFromProvider(old.id, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, catId, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource, radio).let { n ->
+                if (n != ChannelFromProvider(old.id, old.name, old.logo, old.number, old.tvgId, old.streamUrl, old.categoryId, old.drmType, old.drmKey, old.archiveDays, old.catchupSource, old.radio)) changed += n
             }
         }
         val writes = fresh.size + changed.size

@@ -20,6 +20,11 @@ A playlist's own VPN is adapted from VesperTV too: the WireGuard engine (wiregua
 files (data/vpn/WireGuardConfig.kt), changed in December 2026. The engine is built with wireguard-go (https://git.zx2c4.com/wireguard-go, MIT
 License), gVisor's network stack (https://gvisor.dev, Apache License 2.0) and the Go libraries (BSD License); their licences are in
 app/src/main/assets/licenses/wireguard.txt, which is part of the app. "WireGuard" is a registered trademark of Jason A. Donenfeld.
+
+Finding the radio stations of a playlist, tidying up song titles and the tests for both are from OpenTV
+(https://github.com/opentvproject/opentv), Copyright (C) 2026 The OpenTV Contributors, licensed under the GNU General Public License, version 3 or later;
+the Radio pages follow its example.
+
 The player's error messages, their slow retries and the limits for "too much for this device" are adapted from Nyx Player
 (https://github.com/kunai974/nyx-player), Copyright (C) kunai974 and contributors, licensed under the GNU General Public License, version 3 or later;
 rewritten in Kotlin and changed in December 2026 (player/PlayProblem.kt, res/values/strings_trouble.xml). Keeping favourites when a provider's list

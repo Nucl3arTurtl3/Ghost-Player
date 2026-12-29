@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">Alle zenders</string>
+    <string name="radio_find">Zoek een zender</string>
+    <string name="radio_prev">Vorige zender</string>
+    <string name="radio_next">Volgende zender</string>
+    <string name="radio_hint">OK speelt een zender, nog eens OK opent hem. Houd OK ingedrukt om hem aan je favorieten toe te voegen.</string>
+</resources>

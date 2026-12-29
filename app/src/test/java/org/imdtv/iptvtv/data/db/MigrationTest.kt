@@ -235,4 +235,18 @@ class MigrationTest {
             db.query("SELECT count(*) FROM kids_category").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         }
     }
+
+    @Test fun v41ToV42KnowsTheStationsByTheirCategory() {
+        fun row(db: androidx.sqlite.db.SupportSQLiteDatabase, table: String, vararg set: Pair<String, String>) {
+            val cols = db.query("PRAGMA table_info($table)").use { c -> buildList { while (c.moveToNext()) add(Triple(c.getString(1), c.getString(2), c.getInt(3) == 1 && c.isNull(4))) } }
+            val m = cols.filter { it.third }.associate { it.first to if (it.second == "INTEGER") "1" else "'x'" } + set
+            db.execSQL("INSERT INTO $table (${m.keys.joinToString()}) VALUES (${m.values.joinToString()})")
+        }
+        helper.createDatabase(DB, 41).use { db ->
+            row(db, "provider", "id" to "1")
+            row(db, "category", "id" to "1", "kind" to "'LIVE'", "remoteId" to "'a'", "name" to "'UK | Radio'"); row(db, "category", "id" to "2", "kind" to "'LIVE'", "remoteId" to "'b'", "name" to "'TV & Radio'")
+            for (i in 1..2) row(db, "channel", "id" to "$i", "categoryId" to "$i", "remoteId" to "'$i'")
+        }
+        helper.runMigrationsAndValidate(DB, 42, true).use { db -> db.query("SELECT radio FROM channel ORDER BY id").use { c -> assertEquals(listOf(1, 0), buildList { while (c.moveToNext()) add(c.getInt(0)) }) } }
+    }
 }

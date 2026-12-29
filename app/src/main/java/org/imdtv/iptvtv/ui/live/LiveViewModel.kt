@@ -3,6 +3,7 @@ package org.imdtv.iptvtv.ui.live
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
+import org.imdtv.iptvtv.data.catalogue.cleaned
 import org.imdtv.iptvtv.ui.hasCatchUp
 import org.imdtv.iptvtv.data.settings.encodeChannelDelays
 import org.imdtv.iptvtv.R
@@ -251,7 +252,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         player.giveUp = {
             val ch = previewed.value
             if (ch == null || player.currentUrl != previewedUrl.value) false
-            else if (ch.mergeHead && backup == null && org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource)) { tune(ch, ask = false, again = true); true }
+            else if (ch.mergeHead && backup == null && org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource)) { tune(ch, ask = false, again = true, radio = player.onRadio); true }
             else tryBackup(ch)
         }
     }
@@ -278,12 +279,13 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             if (previewed.value?.id != ch.id || player.currentUrl != url) return@launch
             if (next == null || p == null) {
                 // None of them played: back to the channel itself, whose own error then shows.
-                if (backup != null) tune(ch, ask = false, again = true) else player.nothingElse()
+                if (backup != null) tune(ch, ask = false, again = true, radio = player.onRadio) else player.nothingElse()
                 return@launch
             }
             triedCopies += next.id; triedAt = android.os.SystemClock.elapsedRealtime(); backup = next
             android.util.Log.i("Live", "channel ${ch.id} won't play, trying its copy ${next.id} of playlist ${p.id}")
             android.widget.Toast.makeText(getApplication(), R.string.backup_trying, android.widget.Toast.LENGTH_LONG).show()
+            if (player.onRadio) player.station.value = next.streamUrl
             previewedUrl.value = next.streamUrl; playingSource = next.id
             player.play(next.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
             player.fewerRetries()
@@ -584,7 +586,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     fun preview(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null) = tune(ch, ask, key, source)
 
     /** [again]: not picked anew, so the copies already tried stay tried. */
-    private fun tune(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null, again: Boolean = false) {
+    private fun tune(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null, again: Boolean = false,
+                     /** Picked as radio: it plays on over the other pages. On a phone every station is; a TV may only have scrolled past it. */ radio: Boolean = ch.radio && org.imdtv.iptvtv.ui.AppViewModel.phone) {
         backup = null
         if (!again) triedCopies.clear()
         previewed.value = ch
@@ -596,7 +599,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             val until = on?.stop ?: (System.currentTimeMillis() + 3_600_000L)
             if (!c.parental.allow(locked, "c${ch.id}", until, ask = false)) {
                 // Not unlocked yet: stop first, so the locked channel (still playing after the app reopens on it) isn't seen behind the PIN dialog.
-                player.stop()
+                player.stop(); radioPaused.value = null
                 if (!ask || !c.parental.allow(locked, "c${ch.id}", until, ask = true)) {
                     if (previewed.value?.id == ch.id) { previewed.value = null; lockedChannel.value = ch }
                     return@launch
@@ -612,8 +615,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             // Merged channels play their best source (Settings › Channels › Merge by); others play themselves at once.
             val src = source ?: if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.httpFor(p), ch,
                 settings.value.mergeBy, p.userAgent, p.login()) else ch
-            if (previewed.value?.id == ch.id) { previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch)) }
-            saveLast(ch, key)
+            if (previewed.value?.id == ch.id) { player.station.value = src.streamUrl.takeIf { radio }; previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch)) }
+            if (!radio) saveLast(ch, key) // the app opens on television
         }
     }
 
@@ -653,9 +656,57 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
                 if (!settings.value.parentalOn || previewJob?.isActive == true) return@collect
                 val on = onNow(ch)
                 if (allowedOn == ch.id to on?.start) return@collect
-                if (lockedNow(ch, on)) preview(ch) else allowedOn = ch.id to on?.start
+                if (lockedNow(ch, on)) tune(ch, radio = player.onRadio) else allowedOn = ch.id to on?.start
             }
         }
+    }
+
+    // --- Radio ---
+
+    /** The active playlist's radio stations, category by category. */
+    val stations: StateFlow<List<ChannelEntity>> = providerId.flatMapLatest { c.db.channelDao().observeStations(it) }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Their categories, in order. */
+    val stationGroups: StateFlow<List<CategoryEntity>> = combine(stations, providerId.flatMapLatest { c.db.categoryDao().observeVisible(it, Kind.LIVE) }, provider) { s: List<ChannelEntity>, cats: List<CategoryEntity>, p: ProviderEntity? ->
+        val strip = org.imdtv.iptvtv.data.catalogue.parseStripList(p?.categoryStrip.orEmpty())
+        s.mapTo(HashSet()) { it.categoryId }.let { used -> cats.filter { it.id in used }.map { it.cleaned(strip) } } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** A paused station lets go of its stream (the provider counts it), and joins it again live. */
+    val radioPaused = MutableStateFlow<ChannelEntity?>(null)
+    /** The station on the radio, playing or paused. */
+    val station: StateFlow<ChannelEntity?> = combine(combine(previewed, previewedUrl, ::Pair), player.playingUrl, player.station, radioPaused) { (ch, u), url, radio, paused ->
+        if (url == null) paused else ch?.takeIf { u == url && url == radio } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The song, when the station says it. */
+    val song: StateFlow<String?> = combine(player.song, station, strip) { s, ch, strip -> if (s == null || ch == null) null else org.imdtv.iptvtv.player.songTitle(s.first, s.second, ch.displayName(strip)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** Why the station doesn't play; null = it does. */
+    val stationError = MutableStateFlow<String?>(null)
+    init {
+        viewModelScope.launch { player.playingUrl.collect { stationError.value = null; if (it != null) radioPaused.value = null } } // something else plays: that was that
+        viewModelScope.launch { player.errors.collect { e -> stationError.value = e?.let { org.imdtv.iptvtv.player.playErrorText(getApplication(), it) } } }
+    }
+
+    /** Radio's open category, and the station it was left on. */
+    var stationGroup by androidx.compose.runtime.mutableStateOf("all")
+    var stationFocus: Long? = null
+    /** The list the station was picked from: next and previous go through it. */
+    private var stationList: List<Long> = emptyList()
+    fun playStation(ch: ChannelEntity, from: List<ChannelEntity>? = null) {
+        from?.let { l -> stationList = l.map { it.id } }
+        tune(ch, key = null, radio = true)
+    }
+    fun pauseStation() { station.value?.let { radioPaused.value = it; player.stop() } }
+    fun resumeStation() { radioPaused.value?.let { playStation(it) } }
+    fun stopStation() { radioPaused.value = null; if (player.onRadio) player.stop() }
+    fun stepStation(dir: Int) {
+        val all = stations.value
+        val list = stationList.ifEmpty { all.map { it.id } }
+        zap(list, station.value?.id ?: return, dir)?.let { id -> all.find { it.id == id } }?.let { playStation(it) }
+    }
+    /** What the guide has on [list] now. */
+    suspend fun onAir(list: List<ChannelEntity>): Map<Long, GuideProgramme> {
+        val n = System.currentTimeMillis()
+        return guide.programmes(list, n, n + 1).mapNotNull { (id, l) -> l.firstOrNull { it.start <= n && n < it.stop }?.let { id to it } }.toMap()
     }
 
     /** Recently watched channels of the active playlist, newest first (spec §4.2). */

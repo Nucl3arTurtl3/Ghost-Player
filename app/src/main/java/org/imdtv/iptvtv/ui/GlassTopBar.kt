@@ -82,7 +82,7 @@ fun GlassTopBar(
             Modifier.align(Alignment.Center).onFocusChanged { if (!it.hasFocus) focusedTab = null }.focusProperties { enter = { selectedFocus ?: FocusRequester.Default } }.focusGroup()
                 .then(if (liquid) Modifier.glass(RoundedCornerShape(22.dp)) else Modifier.background(Color(0x1AFFFFFF), RoundedCornerShape(22.dp)))
                 .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (tabs.size > 7) 1.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { t ->
@@ -94,7 +94,7 @@ fun GlassTopBar(
                     Row(
                         Modifier.clip(RoundedCornerShape(15.dp))
                             .background(when { f -> Color.White; t == selected -> Color(0x1FFFFFFF); else -> Color.Transparent })
-                            .padding(horizontal = if (iconOnly) 9.dp else 13.dp, vertical = 5.dp),
+                            .padding(horizontal = if (iconOnly) 9.dp else if (tabs.size > 7) 9.dp else 13.dp /* all of them on: clear of the logo and the clock */, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (style != TopMenuStyle.NAME) Icon(painterResource(t.icon), contentDescription = if (iconOnly) name else null, tint = fg, modifier = Modifier.size(14.dp))

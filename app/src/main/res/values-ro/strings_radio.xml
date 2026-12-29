@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">Toate posturile</string>
+    <string name="radio_find">Caută un post</string>
+    <string name="radio_prev">Postul anterior</string>
+    <string name="radio_next">Postul următor</string>
+    <string name="radio_hint">OK pornește un post, încă un OK îl deschide. Ține apăsat OK pentru a-l adăuga la favorite.</string>
+</resources>

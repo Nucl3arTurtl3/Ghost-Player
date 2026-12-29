@@ -93,7 +93,7 @@ import org.imdtv.iptvtv.ui.vod.detailKey
 
 /** The side menu's entries (Sky Q's order); the tabs reuse the other themes' names. */
 enum class QItem(@StringRes val label: Int) {
-    HOME(R.string.q_menu_home), GUIDE(R.string.q_menu_guide), RECORDINGS(R.string.live_tab_recordings), CATCHUP(R.string.q_menu_catchup),
+    HOME(R.string.q_menu_home), GUIDE(R.string.q_menu_guide), RADIO(R.string.radio_title), RECORDINGS(R.string.live_tab_recordings), CATCHUP(R.string.q_menu_catchup),
     VOD(R.string.tab_vod), SEARCH(R.string.live_tab_search), SPORTS(R.string.live_tab_sports),
     SETTINGS(R.string.live_tab_settings),
 }

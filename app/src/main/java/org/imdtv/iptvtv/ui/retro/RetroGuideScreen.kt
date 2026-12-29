@@ -52,7 +52,7 @@ fun RetroGuideScreen(vm: LiveViewModel, onFullScreen: (ChannelEntity) -> Unit) {
     val now by vm.now.collectAsState()
     val colors = LocalTheme.current.colors
     // No preview in Retro: coming back from full screen must not leave the stream playing unseen.
-    LaunchedEffect(Unit) { vm.player.stop() }
+    LaunchedEffect(Unit) { vm.player.hush() }
     Box(Modifier.fillMaxSize().drawWithCache {
         val img = retroSky(colors, this, size)
         onDrawBehind { drawImage(img) }

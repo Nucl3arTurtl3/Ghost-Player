@@ -175,7 +175,7 @@ fun XmbScreen(
             else -> Unit
         }
         // Nothing plays unseen once the Live folder is left.
-        if (x.column != XmbColumn.LIVE) live.player.stop()
+        if (x.column != XmbColumn.LIVE) live.player.hush()
     }
     // Lists that shrank (hidden channels, a sync) never leave focus on nothing; a gone folder closes.
     LaunchedEffect(items.size, folderCount) { if (items.isNotEmpty()) live.xmb = live.xmb.clamp(items.size, folderCount) }

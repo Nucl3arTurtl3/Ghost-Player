@@ -13,10 +13,10 @@ class TopMenuTest {
     @Test fun emptyMeansDefault() = assertEquals(DEFAULT_TOP_ORDER, topMenuOrder(emptyList()))
 
     @Test fun resolvesOldAndNewKeys() =
-        assertEquals(listOf(HOME, SETTINGS, LIVE, VOD, RECORDINGS, SPORTS, SEARCH), topMenuOrder(listOf("SETTINGS", "GONE", "LIVE")))
+        assertEquals(listOf(HOME, SETTINGS, LIVE, RADIO, VOD, RECORDINGS, SPORTS, SEARCH), topMenuOrder(listOf("SETTINGS", "GONE", "LIVE")))
 
     @Test fun homeJoinsASavedOrderFirst() =
-        assertEquals(listOf(HOME, SETTINGS, LIVE, VOD, RECORDINGS, SPORTS, SEARCH), topMenuOrder(listOf("SETTINGS", "LIVE", "MOVIES", "SERIES", "RECORDINGS", "SPORTS", "SEARCH")))
+        assertEquals(listOf(HOME, SETTINGS, LIVE, RADIO, VOD, RECORDINGS, SPORTS, SEARCH), topMenuOrder(listOf("SETTINGS", "LIVE", "MOVIES", "SERIES", "RECORDINGS", "SPORTS", "SEARCH")))
 
     @Test fun homeAndSettingsNeverHideLiveCan() =
         assertEquals(listOf(HOME, SETTINGS), topMenuTabs(emptyList(), Tab.entries.map { it.name }.toSet(), Tab.entries))
@@ -30,7 +30,7 @@ class TopMenuTest {
     }
 
     @Test fun moveTabSwapsWithTheTabAtThatPosition() {
-        assertEquals(listOf("HOME", "VOD", "LIVE"), moveTab(emptyList(), VOD, 1).take(3))
+        assertEquals(listOf("HOME", "RADIO", "LIVE"), moveTab(emptyList(), RADIO, 1).take(3))
         val toFirst = moveTab(emptyList(), SETTINGS, 0)
         assertEquals("SETTINGS", toFirst.first()); assertEquals("HOME", toFirst.last())
         assertEquals(defaultKeys, moveTab(emptyList(), HOME, 0))

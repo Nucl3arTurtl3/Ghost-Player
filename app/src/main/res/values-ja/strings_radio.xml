@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">ラジオ</string>
+    <string name="radio_all">すべての放送局</string>
+    <string name="radio_find">放送局を探す</string>
+    <string name="radio_prev">前の放送局</string>
+    <string name="radio_next">次の放送局</string>
+    <string name="radio_hint">OKで再生、もう一度OKで開きます。OKを長押しするとお気に入りに追加します。</string>
+</resources>

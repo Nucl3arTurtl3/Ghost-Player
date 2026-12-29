@@ -6,6 +6,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 **No links are hardcoded.** Add or remove as many different accounts as you want.
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
+- **Radio:** your playlist's stations in their own place, playing on while you look around, and on a phone with the screen off
 - **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
 - **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
@@ -143,6 +144,8 @@ Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts)
 The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it, and so is the WireGuard VPN for a playlist.
 
 The plain error messages with Retry now, the warning when a video is too much for the device, and keeping favorites safe from a provider's bad list are adapted from or follow [Nyx Player](https://github.com/kunai974/nyx-player) by kunai974, GPL-3.0-or-later.
+
+Radio follows [OpenTV](https://github.com/opentvproject/opentv) by the OpenTV Contributors, GPL-3.0-or-later; how stations are recognized and song titles are tidied up comes from it.
 
 The ideas for sound with the phone locked, Multi-Watch on a phone and choosing the download folder come from OwnTV Mobile; no code was copied for them.
 

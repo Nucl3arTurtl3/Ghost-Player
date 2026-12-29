@@ -133,6 +133,8 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val mergeHead: Boolean = false,
     /** Hold OK on a channel › Enable Parental Lock: playing it needs the PIN. */
     @ColumnInfo(defaultValue = "0") val parentalLock: Boolean = false,
+    /** A radio station: listed in Radio too ([org.imdtv.iptvtv.data.catalogue.RadioMarks]). */
+    @ColumnInfo(defaultValue = "0") val radio: Boolean = false,
 ) {
     fun drm(): org.imdtv.iptvtv.data.source.Drm? = drmType?.let { org.imdtv.iptvtv.data.source.Drm(it, drmKey) }
 }

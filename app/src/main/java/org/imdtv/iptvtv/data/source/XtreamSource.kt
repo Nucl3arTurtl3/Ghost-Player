@@ -175,6 +175,7 @@ class XtreamSource(
                 streamUrl = streamUrl("live", "$id.$liveExt"),
                 // Archive on with no length (#75): offered for a week, as for an M3U channel that doesn't say.
                 archiveDays = if (s.tvArchive == 1) s.tvArchiveDuration?.takeIf { it > 0 } ?: 7 else null,
+                radio = org.imdtv.iptvtv.data.catalogue.RadioMarks.isStream(s.streamType),
             )
         }
 

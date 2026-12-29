@@ -49,8 +49,8 @@ interface SoundHost {
 }
 
 /** Whether what plays goes on when the app leaves the screen. [closedPip]: its small window was closed with ✕, which means stop. */
-internal fun keepsSound(phone: Boolean, setting: Boolean, chosen: Boolean, inPlayer: Boolean, playing: Boolean, leaving: Boolean, closedPip: Boolean): Boolean =
-    phone && (setting || chosen) && inPlayer && playing && !leaving && !closedPip
+internal fun keepsSound(phone: Boolean, setting: Boolean, chosen: Boolean, inPlayer: Boolean, playing: Boolean, leaving: Boolean, closedPip: Boolean, /** Radio always does, from any page. */ radio: Boolean = false): Boolean =
+    phone && (radio || (setting || chosen) && inPlayer) && playing && !leaving && !closedPip
 
 /** Between the activity, which knows what plays, and [PlaybackService], which keeps it playing. */
 object BackgroundSound {

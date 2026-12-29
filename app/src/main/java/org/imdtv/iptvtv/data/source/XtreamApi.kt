@@ -89,6 +89,7 @@ data class XLiveStream(
     @SerialName("category_id") val categoryId: LString = null,
     @SerialName("tv_archive") val tvArchive: LInt = null,
     @SerialName("tv_archive_duration") val tvArchiveDuration: LInt = null,
+    /** "live", "created_live" or "radio_streams". */ @SerialName("stream_type") val streamType: LString = null,
 )
 
 @Serializable

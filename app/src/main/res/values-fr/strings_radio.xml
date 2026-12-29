@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">Toutes les stations</string>
+    <string name="radio_find">Chercher une station</string>
+    <string name="radio_prev">Station précédente</string>
+    <string name="radio_next">Station suivante</string>
+    <string name="radio_hint">OK lance une station, OK à nouveau l\'ouvre. Maintenez OK pour l\'ajouter aux favoris.</string>
+</resources>

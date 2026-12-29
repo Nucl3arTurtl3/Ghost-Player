@@ -65,6 +65,7 @@ fun keepOrFirst(current: org.imdtv.iptvtv.data.db.CategoryEntity?, list: List<or
 
 enum class Tab(val label: String, @androidx.annotation.DrawableRes val icon: Int, @androidx.annotation.StringRes val labelRes: Int) {
     SEARCH("Search", R.drawable.ic_tab_search, R.string.live_tab_search), LIVE("Live", R.drawable.ic_tab_live, R.string.live_tab_live),
+    /** Only with stations in the playlist ([radioTabOn]). */ RADIO("Radio", R.drawable.ic_tab_radio, R.string.radio_title),
     /** The menus' one entry for films and series; picking it asks which ([AppViewModel.askVod]). The open page is MOVIES or SERIES, never VOD. */
     VOD("Videos on Demand", R.drawable.ic_tab_movies, R.string.tab_vod), MOVIES("Movies", R.drawable.ic_tab_movies, R.string.live_tab_movies),
     SERIES("Series", R.drawable.ic_tab_series, R.string.live_tab_series), RECORDINGS("Recordings", R.drawable.ic_tab_recordings, R.string.live_tab_recordings),
@@ -83,8 +84,11 @@ fun vodTab(k: org.imdtv.iptvtv.data.model.Kind) = if (k == org.imdtv.iptvtv.data
 /** Show Videos on Demand (#95), kept in step with the setting by MainActivity. */
 var vodTabsOn by androidx.compose.runtime.mutableStateOf(true)
 
+/** The playlist has radio stations, kept in step by MainActivity. */
+var radioTabOn by androidx.compose.runtime.mutableStateOf(false)
+
 fun visibleTabs(recordingOn: Boolean, sportsOn: Boolean = false): List<Tab> =
-    Tab.entries.filter { it == it.menu && it != Tab.HOME && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || it != Tab.VOD) }
+    Tab.entries.filter { it == it.menu && it != Tab.HOME && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || it != Tab.VOD) && (radioTabOn || it != Tab.RADIO) }
 
 /** A D-pad focusable, OK-clickable box that tells its content whether it has focus. */
 @Composable

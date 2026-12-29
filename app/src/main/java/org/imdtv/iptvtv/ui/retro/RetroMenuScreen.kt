@@ -61,7 +61,7 @@ import org.imdtv.iptvtv.ui.theme.LocalTheme
 import org.imdtv.iptvtv.ui.theme.ThemeColors
 import org.imdtv.iptvtv.ui.vod.VodViewModel
 
-private val RETRO_TABS = listOf(Tab.SEARCH to R.string.vod_retro_tab_search, Tab.LIVE to R.string.vod_retro_tab_guide, Tab.VOD to R.string.tab_vod_short,
+private val RETRO_TABS = listOf(Tab.SEARCH to R.string.vod_retro_tab_search, Tab.LIVE to R.string.vod_retro_tab_guide, Tab.RADIO to R.string.radio_title, Tab.VOD to R.string.tab_vod_short,
     Tab.RECORDINGS to R.string.vod_retro_tab_recordings, Tab.SETTINGS to R.string.vod_retro_tab_settings)
 
 /** One bar's title and what picking it opens. */
@@ -116,7 +116,7 @@ fun RetroMenuScreen(
         runCatching { bars[focusRow.coerceAtMost((pg.items.size - 1).coerceAtLeast(0))].requestFocus() }
     }
     // Launching into the last channel and pressing Back lands here: nothing should keep playing unseen.
-    LaunchedEffect(Unit) { live.player.stop() }
+    LaunchedEffect(Unit) { live.player.hush() }
     fun turn(to: Int) { page = to; focusRow = 0; refocus++ }
     BackHandler(enabled = pg.page > 0) { turn(pg.page - 1) }
 

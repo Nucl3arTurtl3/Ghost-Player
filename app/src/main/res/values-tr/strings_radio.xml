@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radyo</string>
+    <string name="radio_all">Tüm istasyonlar</string>
+    <string name="radio_find">İstasyon bul</string>
+    <string name="radio_prev">Önceki istasyon</string>
+    <string name="radio_next">Sonraki istasyon</string>
+    <string name="radio_hint">OK istasyonu çalar, tekrar OK açar. Favorilere eklemek için OK tuşunu basılı tutun.</string>
+</resources>

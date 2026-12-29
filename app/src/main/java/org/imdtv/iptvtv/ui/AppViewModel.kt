@@ -61,6 +61,8 @@ sealed interface Screen {
     data class Player(val title: String, val live: Boolean, val recordingId: Long? = null) : Screen
     data object Recordings : Screen
     data object Sports : Screen
+    data object Radio : Screen
+    /** The station that plays, over any page. */ data object Station : Screen
     data class SportsMatch(val game: org.imdtv.iptvtv.data.sports.Game) : Screen
     /** #65: up to four live channels at once (AppViewModel.multi). */
     data object MultiWatch : Screen
@@ -73,7 +75,7 @@ enum class RootBack { FOCUS_MENU, SHOW_HINT, EXIT }
  * With [confirmExit] off, Back at a root exits at once.
  */
 fun rootBack(top: Screen, menuFocused: Boolean, hintShowing: Boolean, confirmExit: Boolean) = when {
-    !confirmExit || (top != Screen.Live && top != Screen.Home && top != Screen.Vod && top != Screen.Search && top != Screen.Recordings && top != Screen.Sports) -> RootBack.EXIT
+    !confirmExit || (top != Screen.Live && top != Screen.Home && top != Screen.Vod && top != Screen.Search && top != Screen.Recordings && top != Screen.Sports && top != Screen.Radio) -> RootBack.EXIT
     !menuFocused -> RootBack.FOCUS_MENU
     !hintShowing -> RootBack.SHOW_HINT
     else -> RootBack.EXIT
@@ -244,9 +246,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (pickingMulti && t != Tab.LIVE) { pickingMulti = false; dropTiles() } // gave up adding: the hidden tiles stop
         if (t == Tab.SETTINGS) { push(Screen.Settings()); return }
         // The live preview shouldn't keep playing behind Movies/Series (Home shows it too); Celestial Q shows it in its left column on every page (Sky Q).
-        if (t != Tab.LIVE && t != Tab.HOME && settings.value.theme != org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) player.stop()
+        if (t != Tab.LIVE && t != Tab.HOME && settings.value.theme != org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) player.hush()
         tab.value = t
-        stack.value = listOf(when (t) { Tab.HOME -> Screen.Home; Tab.LIVE -> Screen.Live; Tab.SEARCH -> Screen.Search; Tab.RECORDINGS -> Screen.Recordings; Tab.SPORTS -> Screen.Sports; else -> Screen.Vod })
+        stack.value = listOf(when (t) { Tab.HOME -> Screen.Home; Tab.LIVE -> Screen.Live; Tab.SEARCH -> Screen.Search; Tab.RECORDINGS -> Screen.Recordings; Tab.SPORTS -> Screen.Sports; Tab.RADIO -> Screen.Radio; else -> Screen.Vod })
     }
 
     fun addPlaylist() { resetForm(); push(Screen.Setup()) }
@@ -270,6 +272,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** #71: the next episode took over the full-screen player. */
     fun retitlePlayer(title: String) { (stack.value.last() as? Screen.Player)?.let { stack.value = stack.value.dropLast(1) + it.copy(title = title) } }
 
+    fun openStation() { if (stack.value.last() != Screen.Station) push(Screen.Station) }
     fun openMatch(g: org.imdtv.iptvtv.data.sports.Game) = push(Screen.SportsMatch(g))
     /** #144: channel search over the match page, so Back returns to it. */
     fun openSearch() = push(Screen.Search)
@@ -280,8 +283,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (stack.value.last() == Screen.MultiWatch) back()
         while (stack.value.last() is Screen.Player && back()) Unit
         if (stack.value.last() == Screen.OnSoon) return
-        soonFromPreview = stack.value.last() == Screen.Live && player.playingUrl.value != null
-        player.stop() // the guide's preview: this page has none to show it in
+        soonFromPreview = stack.value.last() == Screen.Live && player.playingUrl.value != null && !player.onRadio
+        player.hush() // the guide's preview: this page has none to show it in
         push(Screen.OnSoon)
     }
     /** The guide On Soon was opened from had a channel in its preview: it comes back with it. */
@@ -387,7 +390,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stack.value = stack.value.dropLast(1)
         if (top == Screen.MultiWatch) { multiPickerOpen = false; dropTiles(); player.toForeground() } // the stream it paused
         // A channel played from search: there is no preview to return to.
-        if (top is Screen.Player && (stack.value.last() == Screen.Search || stack.value.last() == Screen.OnSoon)) player.stop()
+        if (top is Screen.Player && (stack.value.last() == Screen.Search || stack.value.last() == Screen.OnSoon)) player.hush()
         if (top == Screen.OnSoon && stack.value.last() == Screen.Live && soonFromPreview) resumeLive()
         // Catch-up opened from live full screen: back to the live stream.
         if (top is Screen.Player && !top.live && (stack.value.last() as? Screen.Player)?.live == true) resumeLive()

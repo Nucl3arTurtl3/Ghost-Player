@@ -83,4 +83,10 @@ class M3uSourceTest {
         assertEquals("append|?utc={utc}", ch[0].catchupSource)
         assertEquals(7, ch[1].archiveDays)
     }
+
+    @Test fun aStationIsLiveWhateverItsAddressLooksLike() = runTest {
+        server.enqueue(MockResponse().setBody("#EXTM3U\n#EXTINF:-1 radio=\"true\" group-title=\"Music\",Harbour FM\nhttp://h/live/harbour.mp4\n#EXTINF:-1 group-title=\"UK\",BBC One\nhttp://h/1"))
+        val src = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), "UA/1")
+        assertEquals(listOf("Harbour FM" to true, "BBC One" to false), src.liveChannels().map { it.name to it.radio })
+    }
 }

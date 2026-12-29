@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">Alla stationer</string>
+    <string name="radio_find">Hitta en station</string>
+    <string name="radio_prev">Föregående station</string>
+    <string name="radio_next">Nästa station</string>
+    <string name="radio_hint">OK spelar en station, OK igen öppnar den. Håll in OK för att lägga till den i favoriterna.</string>
+</resources>

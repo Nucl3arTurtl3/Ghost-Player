@@ -4,7 +4,8 @@
 https://github.com/ahXN00/OwnTV 28d4e7a32b5741f97b2a4667f7371ec7d629ce94
 https://github.com/ahXN00/OwnTV_Core 2912f096a787e78bd8ed07020719f8c542ab2926
 https://github.com/ahXN00/OwnTV_Mobile 24b3c40c9626d179013febec9e8d5f49741a934a
-https://github.com/Amitk2108/tiviate 3306280227f9b0b6183b1344accf7c0d84b4e45f extra
+https://github.com/Amitk2108/tiviate 2708829338461c0a70658b7b0a2c81626fab81d3 extra
 https://github.com/NoXqc/VesperTV d3358bba2c296188f39fe235c2dbf68a2b0e3dd3
-https://github.com/4gray/iptvnator 5f3d5b13b7c583187885a4914325b452db57e2c5 extra
+https://github.com/4gray/iptvnator c87a09e3fb5d93be06886b7e99bab174d3271cd9 extra
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
+https://github.com/opentvproject/opentv 8cda56486e3505a8c09b538e54463116cf2ac378 extra

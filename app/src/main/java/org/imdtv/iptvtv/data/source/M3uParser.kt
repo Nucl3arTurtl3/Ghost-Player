@@ -99,6 +99,7 @@ object M3uParser {
     }
 
     fun classify(e: M3uEntry): Kind {
+        if (org.imdtv.iptvtv.data.catalogue.RadioMarks.isMarked(e.attrs["radio"])) return Kind.LIVE
         val path = e.url.substringBefore('|').substringBefore('?').substringBefore('#')
         val lower = path.lowercase()
         // #225: Stalker playlists turned into M3U link films as ".../movie.php?...&type=movie".

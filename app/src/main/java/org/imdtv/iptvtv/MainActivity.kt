@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -153,6 +155,7 @@ class MainActivity : ComponentActivity() {
                 app.player.shiftPlace = place
             }
         }
+        if (phone) radioOnPhone()
         // Another profile: every screen starts afresh with its favourites and history.
         lifecycleScope.launch { app.restart.collect { viewModelStore.clear(); recreate() } }
         // Cold start only: not on coming back, a language change or the crash screen.
@@ -197,6 +200,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.SideEffect { org.imdtv.iptvtv.ui.catchUpOn = catchUp }
             val vodTabs = app.settings.collectAsState().value.vodTabs
             androidx.compose.runtime.SideEffect { org.imdtv.iptvtv.ui.vodTabsOn = vodTabs }
+            if (!crashScreen) { val radio = live.stations.collectAsState().value.isNotEmpty(); androidx.compose.runtime.SideEffect { org.imdtv.iptvtv.ui.radioTabOn = radio } }
             MaterialTheme(colorScheme = darkColorScheme()) {
             // Celestial Glass and Liquid Glass: every TV Text in Inter (the website's font). Inside MaterialTheme, which
             // otherwise sets its own sans-serif text style over anything provided outside it.
@@ -204,7 +208,7 @@ class MainActivity : ComponentActivity() {
                 fontFamily = org.imdtv.iptvtv.ui.theme.themeFont(themeId) ?: androidx.tv.material3.LocalTextStyle.current.fontFamily)) {
                 if (phone) {
                     org.imdtv.iptvtv.ui.phone.PhoneApp(remember { org.imdtv.iptvtv.ui.phone.PhoneModels(app, live, vod, settingsVm, searchVm, sportsVm, (application as IptvApp).container) }, this@MainActivity,
-                        inPip = inPip, canPip = canPip, onPip = ::enterPip, onSound = ::soundOnly, onTvLayout = { useLayout(org.imdtv.iptvtv.ui.DeviceMode.TV) }, onExit = { exiting = true; finishAndRemoveTask() })
+                        inPip = inPip, canPip = canPip, onPip = ::enterPip, onSound = ::soundOnly, onTvLayout = { useLayout(org.imdtv.iptvtv.ui.DeviceMode.TV) }, onExit = { if (live.station.value == null || !moveTaskToBack(true)) { exiting = true; finishAndRemoveTask() } })
                     return@CompositionLocalProvider
                 }
                 val stack by app.stack.collectAsState()
@@ -248,7 +252,8 @@ class MainActivity : ComponentActivity() {
                 }
                 // The live guide with a channel playing (Retro: only inside its guide): where Back, hold Back and the timeout apply.
                 val previewingId by live.previewingId.collectAsState()
-                val inGuide = top == Screen.Live && tab == Tab.LIVE && previewingId != null &&
+                val onAir by live.station.collectAsState() // the radio is no picture to go back to
+                val inGuide = top == Screen.Live && tab == Tab.LIVE && previewingId != null && onAir == null &&
                     (settings.theme != ThemeId.CELESTIAL_RETRO || live.retroGuideOpen) && !(settings.theme == ThemeId.CELESTIAL_Q && live.qHome)
                 val guideToFull = {
                     live.previewing?.let { playing ->
@@ -299,9 +304,9 @@ class MainActivity : ComponentActivity() {
                 // Moving through a menu (Open Tabs on Highlight, Xcube's blades) opens the kind looked at last; only OK on Videos on Demand asks.
                 val passTab = { t: Tab -> selectTab(if (t == Tab.VOD) org.imdtv.iptvtv.ui.vodTab(vod.kind.value) else t) }
                 // TV Friend keeps its menu down the left on every tabbed page; the top line keeps only the clock and ping.
-                val friendSide = settings.theme == ThemeId.TV_FRIEND && (top == Screen.Home || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports)
+                val friendSide = settings.theme == ThemeId.TV_FRIEND && (top == Screen.Home || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports || top == Screen.Radio)
                 // Celestial Q: its left column (menu, clock, ping) beside every tabbed page.
-                val qSide = settings.theme == ThemeId.CELESTIAL_Q && (top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports)
+                val qSide = settings.theme == ThemeId.CELESTIAL_Q && (top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports || top == Screen.Radio)
                 val navScope = androidx.compose.runtime.rememberCoroutineScope()
                 // Open Tabs on Highlight: the new page would take focus into its content; hand it back to the bar's tab for a few frames.
                 val highlightOpen = { t: Tab ->
@@ -342,14 +347,14 @@ class MainActivity : ComponentActivity() {
                     val catchUp = qRail.orEmpty().any { it.entry == org.imdtv.iptvtv.data.repo.RailEntry.CatchUp }
                     val tabs = org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn, settings.sportsTab)
                     val items = QItem.entries.filter { when (it) {
-                        QItem.RECORDINGS -> Tab.RECORDINGS in tabs; QItem.CATCHUP -> catchUp; QItem.VOD -> Tab.VOD in tabs; QItem.SPORTS -> Tab.SPORTS in tabs
+                        QItem.RECORDINGS -> Tab.RECORDINGS in tabs; QItem.CATCHUP -> catchUp; QItem.VOD -> Tab.VOD in tabs; QItem.SPORTS -> Tab.SPORTS in tabs; QItem.RADIO -> Tab.RADIO in tabs
                         else -> true
                     } }
                     val selected = when {
                         top == Screen.Live && live.qHome -> QItem.HOME
                         top == Screen.Live && qEntry == org.imdtv.iptvtv.data.repo.RailEntry.CatchUp -> QItem.CATCHUP
                         tab == Tab.RECORDINGS -> QItem.RECORDINGS; tab.menu == Tab.VOD -> QItem.VOD
-                        tab == Tab.SEARCH -> QItem.SEARCH; tab == Tab.SPORTS -> QItem.SPORTS
+                        tab == Tab.SEARCH -> QItem.SEARCH; tab == Tab.SPORTS -> QItem.SPORTS; tab == Tab.RADIO -> QItem.RADIO
                         else -> QItem.GUIDE
                     }
                     org.imdtv.iptvtv.ui.celestialq.QNav(items, selected, onPick = { q ->
@@ -365,7 +370,7 @@ class MainActivity : ComponentActivity() {
                             }
                             QItem.CATCHUP -> { live.qHome = false; live.select(org.imdtv.iptvtv.data.repo.RailEntry.CatchUp); selectTab(Tab.LIVE) }
                             QItem.RECORDINGS -> selectTab(Tab.RECORDINGS); QItem.VOD -> selectTab(Tab.VOD)
-                            QItem.SEARCH -> selectTab(Tab.SEARCH); QItem.SPORTS -> selectTab(Tab.SPORTS); QItem.SETTINGS -> selectTab(Tab.SETTINGS)
+                            QItem.SEARCH -> selectTab(Tab.SEARCH); QItem.SPORTS -> selectTab(Tab.SPORTS); QItem.RADIO -> selectTab(Tab.RADIO); QItem.SETTINGS -> selectTab(Tab.SETTINGS)
                         }
                     }, menuFocus, { menuFocused = it }, pingMs)
                 }
@@ -378,6 +383,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(settings.homeOn) { if (!settings.homeOn && tab == Tab.HOME) selectTab(Tab.LIVE) }
                 LaunchedEffect(settings.sportsTab) { if (!settings.sportsTab && tab == Tab.SPORTS) selectTab(Tab.LIVE) }
                 LaunchedEffect(settings.vodTabs) { if (!settings.vodTabs && (tab == Tab.MOVIES || tab == Tab.SERIES)) selectTab(Tab.LIVE) }
+                LaunchedEffect(org.imdtv.iptvtv.ui.radioTabOn) { if (!org.imdtv.iptvtv.ui.radioTabOn && tab == Tab.RADIO) selectTab(Tab.LIVE) }
                 val retroMenu = @androidx.compose.runtime.Composable { t: Tab ->
                     RetroMenuScreen(t, live, vod, selectTab,
                         recordings = if (settings.recordingOn) { { org.imdtv.iptvtv.recording.RecordingsScreen(null, app::playRecording, textColor = LocalTheme.current.colors.panel) } } else null,
@@ -471,6 +477,9 @@ class MainActivity : ComponentActivity() {
                         }
                         // SportsHub (#26): one Glass layout for every theme for now; full size where the theme has no top nav.
                         Screen.Sports -> org.imdtv.iptvtv.ui.sports.SportsScreen(sportsVm, live, nav, { ch -> sportsVm.returning = true; full(ch) }, { g -> sportsVm.returning = true; app.openMatch(g) }, colPreview = qSide)
+                        // Every theme's one page for the radio, as SportsHub.
+                        Screen.Radio -> org.imdtv.iptvtv.ui.radio.RadioScreen(live, nav, onOpen = app::openStation)
+                        Screen.Station -> org.imdtv.iptvtv.ui.radio.StationScreen(live) { if (app.stack.value.last() == Screen.Station) app.back() }
                         is Screen.SportsMatch -> org.imdtv.iptvtv.ui.sports.MatchScreen(sportsVm, live, top.game, full, onFind = { searchVm.query.value = ""; app.openSearch() })
                         is Screen.Detail -> VodDetailScreen(vod, top.item, onStart = { version, url, title, episode, startMs ->
                             // Network shares (smb://) need the app's own player.
@@ -490,7 +499,7 @@ class MainActivity : ComponentActivity() {
                     // Xcube 180: Live, Movies, Series and Settings are blades inside one frame (spec §6A.7).
                     if (themeId == ThemeId.XCUBE_180 && (top == Screen.Live || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top is Screen.Settings)) {
                         XcubeFrame(if (top is Screen.Settings) Tab.SETTINGS else tab.menu, onBlade = passTab, cardFocus = menuFocus,
-                            onCardFocused = { menuFocused = it }, tabs = org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn)) { card -> screens(card) }
+                            onCardFocused = { menuFocused = it }, tabs = org.imdtv.iptvtv.ui.visibleTabs(settings.recordingOn) - Tab.RADIO) { card -> screens(card) }
                     } else if (qSide) org.imdtv.iptvtv.ui.celestialq.QFrame(qNav, live) { screens(null) }
                     else if (friendSide) Box(Modifier.fillMaxSize().background(LocalTheme.current.colors.bg.first())) {
                         // Menu hidden until used: the page slides left into its space, and back when the menu is used (user, 15 Dec).
@@ -535,6 +544,23 @@ class MainActivity : ComponentActivity() {
                                 listOfNotNull(item?.year?.toString(), genre, item?.rating?.takeIf { it > 0 }?.let { "★ %.1f".format(it) },
                                     item?.let { playlistNames[it.providerId] }).joinToString(" · ")
                             }) } }
+                    // Radio: the screen stays on (Android's screensaver would close the app, and the sound with it), and goes dark by itself.
+                    val radioOn = onAir != null && top !is Screen.Player && top != Screen.MultiWatch
+                    if (radioOn && live.radioPaused.collectAsState().value == null) {
+                        androidx.compose.runtime.DisposableEffect(Unit) {
+                            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            lastKey[0] = android.os.SystemClock.uptimeMillis()
+                            onDispose { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); app.player.screenOff.value = false }
+                        }
+                        val dark by app.player.screenOff.collectAsState()
+                        LaunchedEffect(dark) { lastKey[0] = android.os.SystemClock.uptimeMillis(); while (!dark) { // the press that lit it never got as far as the page
+                            val left = lastKey[0] + RADIO_REST_MS - android.os.SystemClock.uptimeMillis()
+                            if (left <= 0) { app.player.screenOff.value = true; break }
+                            delay(left)
+                        } }
+                    }
+                    if (radioOn && top != Screen.Station && top != Screen.Live && top !is Screen.Setup && top != Screen.Loading && top != Screen.Profiles)
+                        org.imdtv.iptvtv.ui.radio.RadioNote(live, Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 14.dp))
                     // Connection questions and recording notices, over every screen.
                     org.imdtv.iptvtv.recording.PromptHost((application as IptvApp).container.recordings) {
                         if ((app.stack.value.last() as? Screen.Player)?.live == true) app.back()
@@ -566,6 +592,7 @@ class MainActivity : ComponentActivity() {
                     org.imdtv.iptvtv.ui.ParentalPrompt((application as IptvApp).container.parental, settings)
                     org.imdtv.iptvtv.data.update.UpdatePrompt((application as IptvApp).container.updater, (application as IptvApp).container.background)
                     org.imdtv.iptvtv.data.update.WhatsNewPrompt((application as IptvApp).container.updater)
+                    if (radioOn && app.player.screenOff.collectAsState().value) org.imdtv.iptvtv.ui.radio.RadioRest(live)
                     if (exitHint) org.imdtv.iptvtv.ui.InfoBar(
                         buildAnnotatedString {
                             val hint = androidx.compose.ui.res.stringResource(org.imdtv.iptvtv.R.string.live_exit_hint, "\u0000")
@@ -615,7 +642,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Only from the player: leaving a list means leaving the app.
-        if (phone && !crashScreen && !soundChosen && app.stack.value.last() is Screen.Player && app.player.player.isPlaying) enterPip()
+        if (phone && !crashScreen && !soundChosen && live.station.value == null && app.stack.value.last() is Screen.Player && app.player.player.isPlaying) enterPip()
     }
 
     /** The player's "Sound Only": out of the app, whatever the setting says. */
@@ -627,27 +654,46 @@ class MainActivity : ComponentActivity() {
         private val screen get() = app.stack.value.last() as? Screen.Player
         private val p get() = app.player.player
         private val ch get() = this@MainActivity.live.focused.value?.takeIf { live }
-        override val live get() = screen?.live == true
-        override val title get() = ch?.displayName(this@MainActivity.live.strip.value) ?: screen?.title.orEmpty()
-        override val line get() = ch?.let { org.imdtv.iptvtv.ui.home.onNow(this@MainActivity.live.programmes.value, it, System.currentTimeMillis())?.title }
-        override val loaded get() = app.player.playingUrl.value != null
-        override val playing get() = p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED
+        /** The radio is what plays, whatever page is open. */ private val radio get() = this@MainActivity.live.station.value
+        override val live get() = radio != null || screen?.live == true
+        override val title get() = radio?.displayName(this@MainActivity.live.strip.value) ?: ch?.displayName(this@MainActivity.live.strip.value) ?: screen?.title.orEmpty()
+        override val line get() = if (radio != null) this@MainActivity.live.run { stationError.value ?: song.value } ?: radioShow else ch?.let { org.imdtv.iptvtv.ui.home.onNow(this@MainActivity.live.programmes.value, it, System.currentTimeMillis())?.title }
+        override val loaded get() = radio != null || app.player.playingUrl.value != null
+        override val playing get() = this@MainActivity.live.radioPaused.value == null && p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED
         override val position get() = p.currentPosition
         override val length get() = p.duration.takeIf { it > 0 } ?: 0
         override fun play(on: Boolean) {
+            if (radio != null) return this@MainActivity.live.run { if (on) resumeStation() else pauseStation() }
             if (live && app.player.shifting.value) app.player.shiftPause(!on)
             else { if (on && p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0); p.playWhenReady = on }
         }
-        override fun step(dir: Int) { if (live) this@MainActivity.live.zapBy(dir) else seek(position + dir * app.player.skipMs(dir, 10_000)) }
+        override fun step(dir: Int) { if (radio != null) this@MainActivity.live.stepStation(dir) else if (live) this@MainActivity.live.zapBy(dir) else seek(position + dir * app.player.skipMs(dir, 10_000)) }
         override fun seek(to: Long) = p.seekTo(to.coerceIn(0, length.takeIf { it > 0 } ?: Long.MAX_VALUE))
-        override fun stop() { app.player.toBackground(); (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) } }
+        override fun stop() { if (radio != null) this@MainActivity.live.stopStation() else app.player.toBackground(); (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) } }
+    }
+
+    /** What the guide has on the station, for the lock screen of a station that doesn't say its songs. */
+    private var radioShow: String? = null
+
+    /** On a phone the radio has its buttons on the lock screen from the start, and goes silent for a call. */
+    private fun radioOnPhone() {
+        lifecycleScope.launch {
+            live.station.map { it != null }.distinctUntilChanged().collectLatest { on ->
+                if (on) { if (org.imdtv.iptvtv.player.BackgroundSound.host !== sound) org.imdtv.iptvtv.player.BackgroundSound.begin(this@MainActivity, sound) }
+                else { delay(1_500); if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) org.imdtv.iptvtv.player.BackgroundSound.end() } // between two stations there is none for a moment
+            }
+        }
+        lifecycleScope.launch { live.station.combine(live.now) { ch, _ -> ch }.collectLatest { ch -> radioShow = null; radioShow = ch?.let { live.onAir(listOf(it))[it.id]?.title } } }
     }
 
     /** True: it plays on without the screen. */
     private fun playsOn(): Boolean {
+        val radio = live.station.value != null
+        // Already running, or paused on the lock screen: nothing to start.
+        if (phone && radio && org.imdtv.iptvtv.player.BackgroundSound.host === sound && !exiting && !isFinishing) return true
         val awake = getSystemService(android.os.PowerManager::class.java).isInteractive
         return org.imdtv.iptvtv.player.keepsSound(phone, app.settings.value.backgroundSound, soundChosen, inPlayer = app.stack.value.last() is Screen.Player, playing = sound.playing && sound.loaded,
-            leaving = exiting || isFinishing || isChangingConfigurations, closedPip = inPip && awake) && org.imdtv.iptvtv.player.BackgroundSound.begin(this, sound)
+            leaving = exiting || isFinishing || isChangingConfigurations, closedPip = inPip && awake, radio = radio) && org.imdtv.iptvtv.player.BackgroundSound.begin(this, sound)
     }
 
     override fun onPictureInPictureModeChanged(on: Boolean, newConfig: android.content.res.Configuration) {
@@ -674,9 +720,27 @@ class MainActivity : ComponentActivity() {
         if (!crashScreen) {
             if (down) vod.someoneHere()
             if (wake.key(event, app.player)) return true
+            if (radioKey(event)) return true
         }
         if (remoteButton(event)) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    /** The remote's play, pause, stop, next and previous work the radio from any page. */
+    private fun radioKey(event: android.view.KeyEvent): Boolean {
+        if (phone || live.station.value == null || app.stack.value.last().let { it is Screen.Player || it == Screen.MultiWatch }) return false
+        val paused = live.radioPaused.value != null
+        val act: () -> Unit = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_HEADSETHOOK -> if (paused) live::resumeStation else live::pauseStation
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> live::resumeStation
+            android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> live::pauseStation
+            android.view.KeyEvent.KEYCODE_MEDIA_STOP -> live::stopStation
+            android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> { { live.stepStation(1) } }
+            android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { { live.stepStation(-1) } }
+            else -> return false
+        }
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) act()
+        return true
     }
 
     private val wake = org.imdtv.iptvtv.ui.WakePress()
@@ -720,6 +784,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        /** The radio on a TV: the page goes dark after this long without a key. */ const val RADIO_REST_MS = 3 * 60_000L
         /** This process has opened the app before. */ var opened = false
         /** Activities alive in this process: a quick reopen after exiting keeps the process. */ var alive = 0
     }
@@ -730,7 +795,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         // The page behind the sound is gone, and the player with it.
-        if (!crashScreen && org.imdtv.iptvtv.player.BackgroundSound.host === sound) { sound.stop(); org.imdtv.iptvtv.player.BackgroundSound.end() }
+        if (!crashScreen && org.imdtv.iptvtv.player.BackgroundSound.host === sound && !(isChangingConfigurations && live.station.value != null)) { sound.stop(); org.imdtv.iptvtv.player.BackgroundSound.end() }
         alive--
         if (!exiting) return
         val c = (application as IptvApp).container
@@ -761,7 +826,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         soundChosen = false
-        org.imdtv.iptvtv.player.BackgroundSound.end()
+        if (crashScreen || !phone || live.station.value == null) org.imdtv.iptvtv.player.BackgroundSound.end()
         if (crashScreen) return
         // TV boxes keep the app alive for days: check on every return to it, at most once an hour.
         lifecycleScope.launch { (application as IptvApp).container.updater.check() }

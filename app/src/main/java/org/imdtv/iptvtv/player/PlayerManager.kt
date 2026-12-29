@@ -309,7 +309,7 @@ class PlayerManager(private val context: Context) {
 
     private val handler = Handler(Looper.getMainLooper())
     private var url: String? = null
-        set(v) { field = v; _playingUrl.value = v }
+        set(v) { field = v; _playingUrl.value = v; song.value = null }
     private val _playingUrl = MutableStateFlow<String?>(null)
     /** The stream loaded now; null once stopped (including while the app is in the background). */
     val playingUrl: StateFlow<String?> = _playingUrl
@@ -372,6 +372,9 @@ class PlayerManager(private val context: Context) {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) = onPlayingChanged(isPlaying)
+
+            // A station's song: ICY lines and the ID3 tags in HLS both end up here.
+            override fun onMediaMetadataChanged(m: androidx.media3.common.MediaMetadata) { song.value = (m.artist to m.title).takeIf { !vod && (it.first != null || it.second != null) } }
 
             override fun onTracksChanged(tracks: Tracks) {
                 // Tracks there are, but this box plays none of them: libmpv decodes almost anything.
@@ -846,7 +849,7 @@ class PlayerManager(private val context: Context) {
         // #50: a live .ts whose PMT declares no captions (IPTV restreams drop it) got no caption track; HLS already gets CC1.
         val factory = if (vod) DefaultMediaSourceFactory(sources)
             else DefaultMediaSourceFactory(sources,
-                GuardedExtractors(LIVE_CAPTIONS))
+                GuardedExtractors(LIVE_CAPTIONS, sound = onRadio))
         spec?.let { factory.setDrmSessionManagerProvider(drmSessions(it, http)) }
         // Its own retry only reads the ended buffer's error again (3 s lost on each refused channel): scheduleRetry() opens a new one.
         if (shift is Timeshift) factory.setLoadErrorHandlingPolicy(object : androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
@@ -1175,6 +1178,16 @@ class PlayerManager(private val context: Context) {
         resume = null
         reload(r.url, r.userAgent, r.login, r.vod, r.drm, r.positionMs, r.lengthMs, r.vpn)
     }
+
+    /** The link last started as radio: it plays on while the app shows other pages. */
+    val station = MutableStateFlow<String?>(null)
+    /** Who sings and what, as the stream says it. */
+    val song = MutableStateFlow<Pair<CharSequence?, CharSequence?>?>(null)
+    /** Radio is playing. */
+    val onRadio: Boolean get() = url != null && url == station.value
+
+    /** A page that has no picture opens: what plays stops, unless it is radio. */
+    fun hush() { if (!onRadio) stop() }
 
     /** Called before every stop (Back, the app leaving the screen, a tab change) while the stream is still loaded. */
     var beforeStop: () -> Unit = {}

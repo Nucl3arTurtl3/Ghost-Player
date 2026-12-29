@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Ραδιόφωνο</string>
+    <string name="radio_all">Όλοι οι σταθμοί</string>
+    <string name="radio_find">Βρες σταθμό</string>
+    <string name="radio_prev">Προηγούμενος σταθμός</string>
+    <string name="radio_next">Επόμενος σταθμός</string>
+    <string name="radio_hint">Το OK παίζει έναν σταθμό, ξανά OK τον ανοίγει. Κράτα πατημένο το OK για να μπει στα αγαπημένα.</string>
+</resources>

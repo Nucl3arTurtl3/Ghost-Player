@@ -119,6 +119,7 @@ class M3uSource(
             drm = it.drm,
             archiveDays = M3uParser.catchUp(it).first,
             catchupSource = M3uParser.catchUp(it).second,
+            radio = org.imdtv.iptvtv.data.catalogue.RadioMarks.isMarked(it.attrs["radio"]),
         )
     }
 

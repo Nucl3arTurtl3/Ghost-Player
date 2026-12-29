@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.22.0
+
+- **Radio has its own place in the menu:** if your playlist has radio stations, **Radio** shows next to Live on a TV and at the bottom on a phone. Your favorites come first, then the stations by category, with what's on now. No stations in your playlist? Then the button stays away
+- **The radio plays on:** look around the app, in the guide, Movies or SportsHub, and the station keeps playing, with a small bar that says what you hear. A channel, movie or show you start takes over
+- **On a phone, also with the screen off or in another app:** pause, stop and change station from the lock screen or your headphones. It goes quiet for a phone call and comes back after. You don't need to turn on Background Sound for this
+- **A page for the station:** a big logo, the song that is playing if the station sends it, the show from the guide, next and previous, favorites and the sleep timer
+- **On a TV:** OK plays a station, OK again opens its page, and holding OK adds it to your favorites. The remote's play, pause and next buttons work on every page. After three minutes without a press the screen goes dark and the radio plays on. Standby stops it
+- Stations are found by your provider's own mark, or by a category that is plainly radio, in many languages. They also stay in the Live guide. In Gamestation and Xcube 360 that is where they are
+- Fixed: SportsHub was hard to read in the Retro theme, with white letters on a pale page
+
 ## 1.21.0
 
 - **The categories stay beside the guide:** on a TV, the category list is now always there on the left. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category and go back to the guide. This works in Ghost Glass, Liquid Glass and TV Friend; in the other themes the list still opens over the guide

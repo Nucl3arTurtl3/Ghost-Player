@@ -158,6 +158,12 @@ abstract class ChannelDao {
               WHERE ch.providerId = :providerId AND ch.hidden = 0 AND (c.id IS NULL OR c.hidden = 0)""")
     abstract suspend fun shownForGuide(providerId: Long): List<ChannelEntity>
 
+    /** Radio: the shown stations of [providerId], category by category in the guide's order. */
+    @Query("""SELECT ch.* FROM channel ch LEFT JOIN category c ON c.id = ch.categoryId
+              WHERE ch.providerId = :providerId AND ch.radio = 1 AND ch.hidden = 0 AND ch.mergedInto IS NULL AND (c.id IS NULL OR c.hidden = 0) AND $SEEN
+              ORDER BY c.sortOrder, c.name, ch.categoryId, ch.sortOrder IS NULL, ch.sortOrder, coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number), coalesce(ch.customName, ch.name)""")
+    abstract fun observeStations(providerId: Long): Flow<List<ChannelEntity>>
+
     /** Home › Sport On Now: channels of [providerId]'s visible, unlocked live categories named like "Sport" (from the naijaping fork). */
     @Query("""SELECT ch.* FROM channel ch JOIN category c ON c.id = ch.categoryId
               WHERE ch.providerId = :providerId AND c.kind = 'LIVE' AND c.hidden = 0 AND c.blocked = 0 AND c.parentalLock = 0 AND lower(c.name) LIKE '%sport%'
@@ -750,7 +756,7 @@ abstract class RecentDao {
 }
 
 data class ChannelFromProvider(val id: Long, val name: String, val logo: String?, val number: Int?, val tvgId: String?, val streamUrl: String, val categoryId: Long?,
-                               val drmType: String? = null, val drmKey: String? = null, val archiveDays: Int? = null, val catchupSource: String? = null)
+                               val drmType: String? = null, val drmKey: String? = null, val archiveDays: Int? = null, val catchupSource: String? = null, val radio: Boolean = false)
 data class MovieFromProvider(val id: Long, val name: String, val poster: String?, val year: Int?, val rating: Double?, val streamUrl: String?, val categoryId: Long?, val addedAt: Long)
 data class SeriesFromProvider(val id: Long, val name: String, val poster: String?, val year: Int?, val rating: Double?, val categoryId: Long?, val addedAt: Long)
 

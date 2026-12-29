@@ -443,4 +443,15 @@ class CatalogueSyncTest {
         assertEquals(emptyMap<Long, String>(), renumbered(mapOf(1L to i("1", "News")), listOf(i("8", "News"), i("9", "News"))))
         assertEquals(mapOf(3L to "9"), renumbered(old, listOf(i("1", "PPV 1: Free"), i("2", "PPV 2"), i("9", "news "))))
     }
+
+    /** Marked by the playlist, or in a category that says so; a playlist that changes its mind is followed. */
+    @Test fun radioStationsAreKnown() = runTest {
+        val p = db.insertTestProvider()
+        val cats = listOf(live("5", "UK | Radio"), live("6", "News"))
+        sync.sync(p, FakeSource(liveCats = cats, channels = listOf(channel("a", "Harbour FM").copy(categoryRemoteId = "5"), channel("b", "Talk").copy(categoryRemoteId = "6", radio = true), channel("c", "BBC News").copy(categoryRemoteId = "6"))))
+        assertEquals(listOf("Harbour FM", "Talk"), db.channelDao().observeStations(p).first().map { it.name }.sorted())
+        db.categoryDao().update(liveCat(p, "5").copy(hidden = true)); assertEquals(listOf("Talk"), db.channelDao().observeStations(p).first().map { it.name })
+        sync.sync(p, FakeSource(liveCats = cats, channels = listOf(channel("a", "Harbour FM").copy(categoryRemoteId = "6"), channel("b", "Talk").copy(categoryRemoteId = "6"))))
+        assertEquals(emptyList<String>(), db.channelDao().observeStations(p).first().map { it.name })
+    }
 }

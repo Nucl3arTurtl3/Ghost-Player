@@ -97,6 +97,7 @@ import org.imdtv.iptvtv.ui.dayDate
 import org.imdtv.iptvtv.ui.live.LiveViewModel
 import org.imdtv.iptvtv.ui.live.Preview
 import org.imdtv.iptvtv.ui.live.PreviewEdge
+import androidx.compose.ui.graphics.luminance
 import org.imdtv.iptvtv.ui.live.backgroundBitmap
 import org.imdtv.iptvtv.ui.settings.SwitchRow
 import org.imdtv.iptvtv.ui.theme.LocalGlassBackdrop
@@ -134,10 +135,13 @@ internal fun regionName(r: org.imdtv.iptvtv.data.sports.Region) = when (r) {
 private fun country(code: String): String =
     java.util.Locale("", code).getDisplayCountry(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 
+/** These pages write in white: on Retro's pale sky that couldn't be read, so they take its dark blue. */
+internal fun onDark(c: org.imdtv.iptvtv.ui.theme.ThemeColors) = if (c.bg.first().luminance() > .5f) c.copy(bg = listOf(c.vodBg, c.vodCard)) else c
+
 /** Celestial Glass's background (cached bitmap, like the guide) or Liquid's backdrop. */
 @Composable
 internal fun Modifier.sportsBackground(onScreen: (Size) -> Unit = {}): Modifier {
-    val colors = LocalTheme.current.colors
+    val colors = onDark(LocalTheme.current.colors)
     val backdrop = LocalGlassBackdrop.current
     return fillMaxSize().onSizeChanged { onScreen(Size(it.width.toFloat(), it.height.toFloat())) }.drawWithCache {
         val img = backdrop?.sharp ?: backgroundBitmap(colors, this, size, Offset.Zero, size)
@@ -428,7 +432,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
         }
         // Preview pane: the channel showing the game, else its score card. OK = full screen.
         val tv = pane?.tv?.takeIf { it.liveAt(System.currentTimeMillis()) }
-        LaunchedEffect(tv?.ch?.id) { if (tv != null) live.preview(tv.ch, ask = false) else if (!colPreview) live.player.stop() } // Q: the column's picture carries on
+        LaunchedEffect(tv?.ch?.id) { if (tv != null) live.preview(tv.ch, ask = false) else if (!colPreview) live.player.hush() } // Q: the column's picture carries on
         val fade = s.sportsPreviewFade && LocalGlassBackdrop.current == null // Liquid: framed, like its guide
         val multiFocus = remember { FocusRequester() }
         LaunchedEffect(toPane, pane?.game?.id) { if (toPane != null && pane?.game?.id == toPane) { toPane = null; runCatching { paneFocus.requestFocus() } } }
@@ -508,7 +512,7 @@ private fun PanelFade(screen: Size) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }.drawWithCache {
         val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
-        val bg = backgroundBitmap(colors, this, size, origin, screen)
+        val bg = backgroundBitmap(onDark(colors), this, size, origin, screen)
         fun edge(brush: androidx.compose.ui.graphics.Brush): androidx.compose.ui.graphics.ImageBitmap {
             val img = androidx.compose.ui.graphics.ImageBitmap(w, h)
             androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), size) {

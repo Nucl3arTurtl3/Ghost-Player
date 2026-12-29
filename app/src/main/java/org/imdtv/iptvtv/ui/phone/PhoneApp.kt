@@ -60,16 +60,18 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 /** The bottom bar. The guide is a page of its own here; everywhere else in the app it is part of Live. */
 internal enum class PhoneTab(val icon: Int, val label: Int) {
     HOME(R.drawable.ic_tab_home, R.string.live_tab_home), LIVE(R.drawable.ic_tab_live, R.string.live_tab_live), GUIDE(R.drawable.ic_ph_guide, R.string.live_tv_guide),
+    RADIO(R.drawable.ic_tab_radio, R.string.radio_title),
     VOD(R.drawable.ic_tab_movies, R.string.tab_vod_short), SPORTS(R.drawable.ic_tab_sports, R.string.phone_tab_sports),
 }
 
-internal fun phoneTabs(vod: Boolean, sports: Boolean) = PhoneTab.entries.filter { (it != PhoneTab.VOD || vod) && (it != PhoneTab.SPORTS || sports) }
+internal fun phoneTabs(vod: Boolean, sports: Boolean, radio: Boolean = false) = PhoneTab.entries.filter { (it != PhoneTab.RADIO || radio) && (it != PhoneTab.VOD || vod) && (it != PhoneTab.SPORTS || sports) }
 
 /** The bottom bar's page for the screen underneath everything ([root]); null: it isn't one of them. */
 internal fun phoneTab(root: Screen, guide: Boolean): PhoneTab? = when (root) {
     Screen.Home -> PhoneTab.HOME
     Screen.Live -> if (guide) PhoneTab.GUIDE else PhoneTab.LIVE
     Screen.Vod -> PhoneTab.VOD
+    Screen.Radio -> PhoneTab.RADIO
     Screen.Sports -> PhoneTab.SPORTS
     else -> null
 }
@@ -104,12 +106,12 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
     }
     SideEffect { app.resumeLive = { live.focused.value?.let(live::preview) } }
 
-    // Only the Live page shows what's playing: anywhere else a stream would go on unseen, using data.
-    fun hush() { if (app.stack.value.none { it is Screen.Player } && (app.stack.value.last() != Screen.Live || guide)) app.player.stop() }
+    // Only the Live page shows what's playing: anywhere else a stream would go on unseen, using data. Radio is there to go on.
+    fun hush() { if (app.stack.value.none { it is Screen.Player } && (app.stack.value.last() != Screen.Live || guide)) app.player.hush() }
     val go = { t: PhoneTab ->
         if (t != PhoneTab.VOD) guide = t == PhoneTab.GUIDE // Videos on Demand asks first: the page stays until then
         app.selectTab(when (t) {
-            PhoneTab.HOME -> Tab.HOME; PhoneTab.LIVE, PhoneTab.GUIDE -> Tab.LIVE; PhoneTab.SPORTS -> Tab.SPORTS
+            PhoneTab.HOME -> Tab.HOME; PhoneTab.LIVE, PhoneTab.GUIDE -> Tab.LIVE; PhoneTab.SPORTS -> Tab.SPORTS; PhoneTab.RADIO -> Tab.RADIO
             PhoneTab.VOD -> Tab.VOD
         })
         hush()
@@ -127,7 +129,8 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
             app.playFullScreen(ch.displayName(live.strip.value), live = true)
         }
     }
-    val tabs = phoneTabs(s.vodTabs, s.sportsTab)
+    val stations by live.stations.collectAsState()
+    val tabs = phoneTabs(s.vodTabs, s.sportsTab, stations.isNotEmpty())
     val tab = phoneTab(stack.first(), guide)
     LaunchedEffect(tabs, tab) { if (tab != null && tab !in tabs) go(PhoneTab.LIVE) }
     val grid by vod.gridCategory.collectAsState()
@@ -163,6 +166,8 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                         if (guide) PhoneGuide(live, onFull = full, onSearch = app::openSearch, onSoon = app::openSoon)
                         else PhoneLive(live, onFull = full, onPreviewFull = previewFull, onSearch = app::openSearch, onAdd = app::addPlaylist, playing = top !is Screen.Player)
                     }
+                    Screen.Radio -> Box(sides) { PhoneRadio(live, onOpen = app::openStation, onFull = full) }
+                    Screen.Station -> Box(sides) { PhoneStation(live) { if (app.stack.value.last() == Screen.Station) app.back() } }
                     Screen.Vod -> Box(sides) { PhoneVod(vod, onOpen = app::open, onSearch = app::openSearch, onDownloads = app::openDownloads) }
                     is Screen.Actor -> Box(sides) { PhoneActor(vod, shown.id, shown.name, onBack = { app.back() }, onOpen = app::open) }
                     Screen.Downloads -> Box(sides) { PhoneDownloads(vod, onBack = { app.back(); hush() }) { app.playFullScreen(it, live = false) } }
@@ -182,7 +187,11 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
         val bar = tab != null && stack.last { it !is Screen.Player } == stack.first()
         // The page under the player isn't drawn: two views would fight over the one picture.
         if (top !is Screen.Player) Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { page(bar) }
+            // Not where the picture, the station itself or other streams are; Live has its own place for what plays.
+            val radio = live.station.collectAsState().value != null && top != Screen.Station && top != Screen.MultiWatch && top != Screen.Loading && top != Screen.Profiles && top !is Screen.Setup && tvSettings == null &&
+                !(top == Screen.Live && !guide && live.radioPaused.collectAsState().value == null)
+            Box(Modifier.weight(1f)) { page(bar || radio) }
+            if (radio) org.imdtv.iptvtv.ui.phone.RadioBar(live, if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 8.dp), app::openStation)
             if (bar) BottomBar(tabs, tab, go)
         } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) }
 
@@ -228,7 +237,8 @@ private fun BottomBar(tabs: List<PhoneTab>, tab: PhoneTab?, go: (PhoneTab) -> Un
         .clip(RoundedCornerShape(26.dp)).background(Color(0xF0101A1D)).border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(26.dp)).padding(5.dp)) {
         tabs.forEach { t ->
             val on = t == tab
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(21.dp)).background(if (on) c.accent.copy(alpha = .22f) else Color.Transparent).clickable { go(t) }.semantics { selected = on }.padding(vertical = 7.dp),
+            // Six: the longer names get more of the room.
+            Column(Modifier.weight(if (tabs.size > 5) 6f + stringResource(t.label).length else 1f).clip(RoundedCornerShape(21.dp)).background(if (on) c.accent.copy(alpha = .22f) else Color.Transparent).clickable { go(t) }.semantics { selected = on }.padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Glyph(t.icon, size = 24.dp, tint = if (on) c.accent else Color(0xFFB9C4C6))
                 Text(stringResource(t.label), fontSize = 11.sp, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color.White else Color(0xFFB9C4C6), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
