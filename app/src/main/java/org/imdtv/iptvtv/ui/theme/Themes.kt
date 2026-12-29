@@ -6,6 +6,7 @@ import org.imdtv.iptvtv.data.settings.ThemeId
 import org.imdtv.iptvtv.data.settings.ThemeColour
 import org.imdtv.iptvtv.data.settings.CustomColours
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 /** One theme's colours (spec §6A.2). bg = background gradient stops; vod* = Movies/Series screens. */
 data class ThemeColors(
@@ -31,7 +32,7 @@ fun colorsOf(id: ThemeId, colour: ThemeColour = ThemeColour.DEFAULT, dark: Boole
     if (colour == ThemeColour.DEFAULT && !dark) return base
     return when (id) {
         // Celestial Glass: cells, panel and VOD colours follow the chosen gradient the way the default blue's do.
-        ThemeId.CELESTIAL_GLASS -> {
+        ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM -> {
             val (d, m, l) = colour.glass.mapIndexed { i, c -> themeStop(c, dark, if (i == 0) DARK_PULL_DEEPEST else DARK_PULL) }
             base.copy(bg = listOf(d, m, l), cell = lerp(l, Color.White, .08f).copy(alpha = .55f), cellDim = l.copy(alpha = .35f),
                 panel = lerp(d, Color.Black, .25f).copy(alpha = .94f), onFocus = d, vodBg = lerp(d, Color.Black, .1f), vodCard = lerp(d, m, .35f))
@@ -51,6 +52,11 @@ fun colorsOf(id: ThemeId, colour: ThemeColour = ThemeColour.DEFAULT, dark: Boole
             val (d, m) = (if (colour == ThemeColour.DEFAULT) listOf(0xFF0B2A5A, 0xFF0E5C8C) else colour.glass.take(2)).map { themeStop(it, dark) }
             base.copy(bg = listOf(d, m), panel = d.copy(alpha = .94f), onFocus = d, vodBg = d)
         }
+        // Dark only (Discord, 23 Dec): its colours are its own. The rows are drawn at 35% alpha, so they keep more of their blue.
+        ThemeId.CELESTIAL_Q -> {
+            fun dim(c: Color, pull: Float = DARK_PULL) = if (dark) lerp(c, Color.Black, pull) else c
+            base.copy(bg = base.bg.map { dim(it) }, panel = dim(base.panel), cellDim = dim(base.cellDim, .4f), onFocus = dim(base.onFocus, .5f), vodBg = dim(base.vodBg), vodCard = dim(base.vodCard, .6f))
+        }
         else -> base
     }
 }
@@ -61,7 +67,7 @@ private fun withCustom(id: ThemeId, base: ThemeColors, c: CustomColours, dark: B
     c.background?.let { argb ->
         val b = themeStop(argb, dark)
         t = when (id) {
-            ThemeId.CELESTIAL_GLASS -> {
+            ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM -> {
                 val d = lerp(b, Color.Black, .55f); val l = lerp(b, Color.White, .15f)
                 t.copy(bg = listOf(d, b, l), cell = lerp(l, Color.White, .08f).copy(alpha = .55f), cellDim = l.copy(alpha = .35f),
                     panel = lerp(d, Color.Black, .25f).copy(alpha = .94f), vodBg = lerp(d, Color.Black, .1f), vodCard = lerp(d, b, .35f))
@@ -77,6 +83,9 @@ private fun withCustom(id: ThemeId, base: ThemeColors, c: CustomColours, dark: B
     return t
 }
 
+/** Behind the pop-up menus: navy, or the darkest of the page's own colours once those were changed (Reddit, 25 Dec: always blue). */
+fun Theme.menuColor(): Color = if (colors.bg == baseColors(id).bg) Color(0xFF101A3A) else lerp(colors.bg.minBy { it.luminance() }, Color.Black, .4f)
+
 /** TV Friend from a Celestial-style gradient (dark, mid, light): a flat page between dark and mid, rows lighter towards light. */
 private fun friend(t: ThemeColors, d: Color, m: Color, l: Color): ThemeColors {
     val page = lerp(d, m, .4f)
@@ -88,7 +97,7 @@ private fun friend(t: ThemeColors, d: Color, m: Color, l: Color): ThemeColors {
 
 private fun baseColors(id: ThemeId): ThemeColors = when (id) {
     // Ghost Cable's look, from the badge: dark gunmetal, spectral teal light.
-    ThemeId.CELESTIAL_GLASS -> ThemeColors(
+    ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM -> ThemeColors(
         bg = listOf(Color(0xFF040A0C), Color(0xFF0A2228), Color(0xFF12454C)),
         panel = Color(0xF0050C0E), cell = Color(0x8C1F5058), cellDim = Color(0x59173F46),
         focus = Color(0xFF7FF5EF), onFocus = Color(0xFF040A0C), accent = Color(0xFF3FE6DF),
@@ -159,8 +168,8 @@ fun themeOf(id: ThemeId, colour: ThemeColour = ThemeColour.DEFAULT, dark: Boolea
 val LocalTheme = staticCompositionLocalOf { themeOf(ThemeId.CELESTIAL_GLASS) }
 
 /** Celestial Glass, Liquid Glass and TV Friend use Inter (the website's font), Teletext the Bedstead teletext font; the others keep the TV's default font. */
-fun themeFont(id: ThemeId): androidx.compose.ui.text.font.FontFamily? = when (id) {
-    ThemeId.CELESTIAL_GLASS, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q -> Inter
+fun themeFont(id: ThemeId, chosen: String = ""): androidx.compose.ui.text.font.FontFamily? = if (chosen == "DOSIS" && id != ThemeId.TELETEXT) Dosis else when (id) {
+    ThemeId.CELESTIAL_GLASS, ThemeId.CELESTIAL_STREAM, ThemeId.LIQUID_GLASS, ThemeId.TV_FRIEND, ThemeId.CELESTIAL_Q -> Inter
     ThemeId.TELETEXT -> Bedstead
     else -> null
 }
@@ -168,9 +177,13 @@ fun themeFont(id: ThemeId): androidx.compose.ui.text.font.FontFamily? = when (id
 /** Bedstead (public domain), a copy of the SAA5050 teletext character set. */
 val Bedstead = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(org.imdtv.iptvtv.R.font.bedstead))
 
-/** Inter, one variable font file at the weights the app uses. */
+/** One variable font [file] at the weights the app uses. */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Inter = androidx.compose.ui.text.font.FontFamily(listOf(400, 500, 600, 700, 800).map { w ->
-    androidx.compose.ui.text.font.Font(org.imdtv.iptvtv.R.font.inter, androidx.compose.ui.text.font.FontWeight(w),
+private fun variable(file: Int) = androidx.compose.ui.text.font.FontFamily(listOf(400, 500, 600, 700, 800).map { w ->
+    androidx.compose.ui.text.font.Font(file, androidx.compose.ui.text.font.FontWeight(w),
         variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
 })
+
+val Inter = variable(org.imdtv.iptvtv.R.font.inter)
+/** Close to the lettering of a well-known satellite box (SIL Open Font License, see NOTICE). */
+val Dosis = variable(org.imdtv.iptvtv.R.font.dosis)

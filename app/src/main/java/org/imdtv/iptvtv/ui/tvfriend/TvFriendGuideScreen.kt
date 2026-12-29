@@ -83,11 +83,12 @@ fun TvFriendGuideScreen(vm: LiveViewModel, sideNav: @Composable (Modifier) -> Un
             modifier = Modifier.padding(start = start, top = 14.dp).size(PREVIEW_H * 16 / 9, PREVIEW_H))
         // Fixed height and clipped: a logo, title, times and description never reach the date or the grid.
         FriendHero(vm, Modifier.padding(start = start + PREVIEW_H * 16 / 9 + 20.dp, top = 18.dp, end = 32.dp).height(HERO_H).clipToBounds())
-        Clock(vm, pingMs, !docked, Modifier.padding(start = start, top = 198.dp).width(PREVIEW_H * 16 / 9 + 12.dp + // no wider than the preview: the programme sits beside it
-            if (vm.settings.collectAsState().value.playlistInGuide) 60.dp else 0.dp)) // the name needs more; the programme's text ends above this line
+        val clockW = PREVIEW_H * 16 / 9 + 12.dp + // no wider than the preview: the programme sits beside it
+            if (vm.settings.collectAsState().value.playlistInGuide) 60.dp else 0.dp // the name needs more; the programme's text ends above this line
+        Clock(vm, pingMs, !docked, Modifier.padding(start = start, top = 198.dp).width(clockW))
         // The other themes' hint, top right above the times (user, 15 Dec: TV Friend had none).
-        if (org.imdtv.iptvtv.ui.LocalShowNavHints.current) Text(stringResource(if (vm.settings.collectAsState().value.leftHoldCatchUp) org.imdtv.iptvtv.R.string.live_tap_left else org.imdtv.iptvtv.R.string.live_press_left).trim(), fontSize = 12.sp, color = colors.muted, maxLines = 1,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 203.dp, end = 40.dp)) // in from the edge: overscan cut "top" off (user, 15 Dec)
+        if (org.imdtv.iptvtv.ui.LocalShowNavHints.current) Text(org.imdtv.iptvtv.ui.live.leftHint().trim(), fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.TopEnd).padding(start = start + clockW + 12.dp, top = 203.dp, end = 40.dp)) // ends at the clock's line (Greek ran over it); in from the edge: overscan cut "top" off (user, 15 Dec)
         GuideGrid(vm, state, TV_FRIEND_GRID, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = 7,
             modifier = Modifier.backOpensRail(vm, state).padding(start = gridStart, top = 222.dp, bottom = 8.dp, end = 12.dp).fillMaxSize())
         // heldFocus: closing the list refocuses the guide row unless a layout holds focus elsewhere.

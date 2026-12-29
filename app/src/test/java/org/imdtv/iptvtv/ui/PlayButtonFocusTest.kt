@@ -31,7 +31,7 @@ class PlayButtonFocusTest {
         rule.setContent {
             mode = LocalInputModeManager.current
             Row {
-                PlayButtons(if (loaded) "Resume" else "Play", play, onFromStart = if (loaded) ({}) else null) {}
+                PlayButtons(if (loaded) "Resume" else "Play", play, onFromStart = if (loaded) ({}) else null, onExternal = null) {}
                 Btn("Favourite") {}
             }
         }

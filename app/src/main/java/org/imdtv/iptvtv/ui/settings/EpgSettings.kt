@@ -287,6 +287,7 @@ fun EpgMorePage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester
         if (order.firstOrNull() == GuideKind.OPEN_SOURCE && s.guideOrder.firstOrNull() != GuideKind.OPEN_SOURCE) osPrompt = true
         vm.setGuideOrder(order)
     }
+    if (GuideKind.OPEN_SOURCE in s.guideOrder) SwitchRow(stringResource(R.string.set_a_open_all), stringResource(R.string.set_a_open_all_expl), s.openGuidesAll) { on -> vm.update { it.copy(openGuidesAll = on) }; if (on) vm.refreshGuide() }
     // The menu title stops at 2 lines: the explanation goes in the body.
     if (osPrompt) org.imdtv.iptvtv.ui.MenuFrame(stringResource(R.string.set_a_guide_open_source), { osPrompt = false }) { f ->
         Text(stringResource(R.string.set_a_os_prompt), fontSize = 14.sp, color = Color.White, modifier = Modifier.padding(bottom = 10.dp))

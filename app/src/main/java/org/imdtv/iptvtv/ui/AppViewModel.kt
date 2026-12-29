@@ -9,6 +9,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,6 +35,7 @@ import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.data.db.ProviderType
 import org.imdtv.iptvtv.data.model.StreamFormat
 import org.imdtv.iptvtv.data.source.XtreamAuthException
+import org.imdtv.iptvtv.ui.live.vodOf
 import org.imdtv.iptvtv.ui.vod.VodItem
 import org.imdtv.iptvtv.ui.vod.item
 import org.imdtv.iptvtv.data.model.Kind
@@ -80,6 +83,9 @@ fun rootBack(top: Screen, menuFocused: Boolean, hintShowing: Boolean, confirmExi
     !hintShowing -> RootBack.SHOW_HINT
     else -> RootBack.EXIT
 }
+
+/** Double Back to Exit: [now] comes quickly enough after [last], as a double click does; a menu closed with one Back and a page with the next must not count. */
+fun isDoubleBack(last: Long, now: Long) = last > 0 && now - last <= 400
 
 /** The screens at launch; the Player's title is filled in once the channel has loaded. */
 fun startStack(hasProvider: Boolean, s: AppSettings, lastChannelExists: Boolean, /** A phone opens on Home, never on a channel playing by itself. */ phone: Boolean = false): List<Screen> = when {
@@ -136,6 +142,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             EpgRefreshWorker.runNow(getApplication(), automatic = true, backlogOnly = !c.settings.settings.first().epgUpdateOnStart)
         }
         viewModelScope.launch {
+            // #262: open-source guides are kept for the playlist in use only, so one switched to had none until the next update.
+            val asked = HashSet<Long>() // shortcut: once a run of the app, as a country without such a guide never gets one
+            c.providerRepository.activeProviderId.drop(1).filterNotNull().collect { id ->
+                if (org.imdtv.iptvtv.data.settings.GuideKind.OPEN_SOURCE in c.settings.settings.first().guideOrder && c.db.providerDao().get(id)?.type?.mediaServer == false &&
+                    c.db.epgDao().sources(id).none { it.origin == org.imdtv.iptvtv.data.db.ORIGIN_EPGSHARE } && asked.add(id)) EpgRefreshWorker.runNow(getApplication(), automatic = true)
+            }
+        }
+        viewModelScope.launch {
             c.watchNext
             val link = homeCard.also { homeCard = null }
             c.profiles.settle()
@@ -187,8 +201,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             hasProvider = active != null
             // A home screen card (#67): its channel plays, whatever Last channel on start says.
             val s = c.settings.settings.first().let { if (link == org.imdtv.iptvtv.home.WatchNext.LIVE) it.copy(lastChannelOnStart = true) else it }
+                .let { if (link == null) onFavourite(it) else it }
             // Must belong to the active playlist: the id may be left over from one since switched or deleted.
-            val last = s.lastLiveChannelId?.let { c.db.channelDao().get(it) }?.takeIf { it.providerId == active }
+            val last = s.lastLiveChannelId?.let { c.db.channelDao().getMerged(it) }?.takeIf { it.providerId == active }
             val start = startStack(hasProvider, s, last != null, phone)
             if (start.last() is Screen.Player && last != null) {
                 startChannel.value = last
@@ -203,14 +218,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (item != null && hasProvider) { tab.value = if (kind == Kind.MOVIE) Tab.MOVIES else Tab.SERIES; stack.value = listOf(Screen.Vod, Screen.Detail(item)) }
     }
 
+    /** #268: "First favourite" as the channel on start: it becomes the last channel, watched in Favourites, so channel up and down go through those. */
+    private suspend fun onFavourite(s: AppSettings): AppSettings {
+        if (!s.lastChannelOnStart || !s.startOnFavourite) return s
+        val active = c.providerRepository.activeProviderId.first() ?: return s
+        val fav = org.imdtv.iptvtv.data.repo.RailEntry.Favourites
+        val list = c.db.channelDao().observeFavourites(active, s.favouritesPerPlaylist).first()
+        val first = org.imdtv.iptvtv.data.repo.ChannelSort.sorted(list, org.imdtv.iptvtv.data.repo.ChannelSort.observe(c.db, c.settings, active, fav).first(), emptyList())
+            .firstOrNull { it.providerId == active } ?: return s // no favourites: the last channel
+        c.settings.update { it.copy(lastLiveChannelId = first.id, lastLiveEntryKey = fav.key) }
+        return c.settings.settings.first()
+    }
+
     /** #228: back after a while away (the TV switched off) on the guide or Home: "Last channel on start" plays it full screen, as a fresh start would. */
     fun lastChannelAfterAway() {
         val top = stack.value.last()
         if (top != Screen.Live && top != Screen.Home) return
         viewModelScope.launch {
-            val s = c.settings.settings.first()
+            val s = c.settings.settings.first().let { onFavourite(it) }
             if (!s.lastChannelOnStart) return@launch
-            val last = s.lastLiveChannelId?.let { c.db.channelDao().get(it) }?.takeIf { it.providerId == c.providerRepository.activeProviderId.first() } ?: return@launch
+            val last = s.lastLiveChannelId?.let { c.db.channelDao().getMerged(it) }?.takeIf { it.providerId == c.providerRepository.activeProviderId.first() } ?: return@launch
             if (stack.value.last() != top) return@launch
             startChannel.value = last
             stack.value = stack.value + Screen.Player(last.displayName(org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(last.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames)), live = true)
@@ -246,7 +273,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (pickingMulti && t != Tab.LIVE) { pickingMulti = false; dropTiles() } // gave up adding: the hidden tiles stop
         if (t == Tab.SETTINGS) { push(Screen.Settings()); return }
         // The live preview shouldn't keep playing behind Movies/Series (Home shows it too); Celestial Q shows it in its left column on every page (Sky Q).
-        if (t != Tab.LIVE && t != Tab.HOME && settings.value.theme != org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) player.hush()
+        // Home has no picture for catch-up left playing in the guide: it went on unseen there, with sound and its saved place moving.
+        if (t != Tab.LIVE && (t != Tab.HOME || catchUpInPreview()) && settings.value.theme != org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) player.hush()
         tab.value = t
         stack.value = listOf(when (t) { Tab.HOME -> Screen.Home; Tab.LIVE -> Screen.Live; Tab.SEARCH -> Screen.Search; Tab.RECORDINGS -> Screen.Recordings; Tab.SPORTS -> Screen.Sports; Tab.RADIO -> Screen.Radio; else -> Screen.Vod })
     }
@@ -321,11 +349,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (multi.value.isEmpty() && stack.value.last() == Screen.MultiWatch && !multiPickerOpen) back() // the panel open: still choosing
     }
 
+    /** Watch full screen on a film's or episode's tile: its page, whose Play carries on; false = a channel. */
+    fun openTile(ch: org.imdtv.iptvtv.data.db.ChannelEntity): Boolean {
+        val (kind, id) = with(ch.vodOf() ?: return false) { first to second }
+        viewModelScope.launch { (if (kind == Kind.MOVIE) c.db.movieDao().byIds(listOf(id)).firstOrNull()?.item() else c.db.seriesDao().byIds(listOf(id)).firstOrNull()?.item())?.let(::open) }
+        return true
+    }
+
     /** #81: [ch] takes the main picture. */
     fun makeMultiMain(ch: org.imdtv.iptvtv.data.db.ChannelEntity) { multi.value = listOf(ch) + multi.value.filter { it.id != ch.id } }
 
+    fun setMultiAddTile(on: Boolean) { viewModelScope.launch { c.settings.update { it.copy(multiAddTile = on) } } }
     fun setMultiFrame(on: Boolean) { viewModelScope.launch { c.settings.update { it.copy(multiFrame = on) } } }
-    fun setMultiPip(on: Boolean) { viewModelScope.launch { c.settings.update { it.copy(multiPip = on) } } }
+    fun setMultiLayout(l: org.imdtv.iptvtv.data.settings.MultiLayout) { viewModelScope.launch { c.settings.update { it.copy(multiLayout = l) } } }
 
     /** 1.3: Multi-Watch's channel panel is open (Home's card, the "+ Add a channel" tile, a tile's Add channel). */
     var multiPickerOpen by androidx.compose.runtime.mutableStateOf(false)
@@ -471,7 +507,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val countries = c.db.categoryDao().countryCounts(id)
                 currentCoroutineContext().ensureActive() // cancelled at the very end: removed, not half kept
-                c.providerRepository.setActive(id)
+                if (c.db.channelDao().count(id) > 0) c.providerRepository.setActive(id) // a films-only one leaves Live TV on the playlist in use
                 hasProvider = true
                 EpgRefreshWorker.runNow(getApplication())
                 // Loaded through a certificate Android refused (LenientTls): said once, here, so the user knows what they accepted.
@@ -609,7 +645,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 show { it.copy(busy = false, load = null, result = r) }
                 // Not waited for (seconds on a big playlist, with every line ticked), and its failure isn't the edit's.
                 viewModelScope.launch {
-                    try { c.epgMatcher.rematch(new.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("AppViewModel", "Guide match after an edit failed", e) }
+                    if (!guide || !new.enabled) try { c.epgMatcher.rematch(new.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("AppViewModel", "Guide match after an edit failed", e) }
                     if (guide) EpgRefreshWorker.runNow(getApplication())
                 }
             } catch (e: Exception) {

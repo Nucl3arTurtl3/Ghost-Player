@@ -51,8 +51,8 @@ class PlayerManagerTest {
 
     @Test
     fun attachMovesTheSamePlayerBetweenViews() {
-        val a = PlayerView(context)
-        val b = PlayerView(context)
+        val a = PlayerView(context).apply { useController = false }
+        val b = PlayerView(context).apply { useController = false }
         manager.play("http://x/1.ts", null)
         val item = manager.player.currentMediaItem
         manager.attach(a)
@@ -60,6 +60,23 @@ class PlayerManagerTest {
         assertNull(a.player)
         assertSame(manager.player, b.player)
         assertSame(item, manager.player.currentMediaItem)
+    }
+
+    /** Discord, 23 Dec: the film's own buttons kept Media3's 5 and 15 s whatever Settings said. */
+    @Test
+    fun theControlsSkipByTheSettingsAmounts() {
+        val v = PlayerView(context)
+        manager.attach(v)
+        assertEquals(manager.player.seekBackIncrement, v.player!!.seekBackIncrement)
+        manager.skipBackMs = 10_000; manager.skipForwardMs = 60_000
+        assertEquals(10_000L, v.player!!.seekBackIncrement)
+        assertEquals(60_000L, v.player!!.seekForwardIncrement)
+    }
+
+    @Test
+    fun aBurstIsWhatArrivedFasterThanTimePassed() {
+        assertEquals(20_000L, shiftBurst(playhead = 100_000, loadedMs = 25_000, now = 105_000))
+        assertEquals(0L, shiftBurst(playhead = 100_000, loadedMs = 2_000, now = 105_000))
     }
 
     @Test
@@ -81,6 +98,18 @@ class PlayerManagerTest {
         assertNull(manager.player.currentMediaItem)
         manager.toForeground()
         assertEquals("http://x/1.ts", manager.player.currentMediaItem?.localConfiguration?.uri.toString())
+    }
+
+    @Test
+    fun aPausedFilmComesBackPausedAndLiveComesBackPlaying() {
+        manager.play("http://x/1.mkv", null, vod = true)
+        manager.player.playWhenReady = false
+        manager.toBackground(); manager.toForeground()
+        assertFalse(manager.player.playWhenReady)
+        manager.play("http://x/2.ts", null)
+        manager.player.playWhenReady = false
+        manager.toBackground(); manager.toForeground()
+        assertTrue(manager.player.playWhenReady)
     }
 
     @Test
@@ -300,6 +329,29 @@ class PlayerManagerTest {
         repeat(4) { manager.streamError(lost(java.net.ConnectException())) } // the retries, then the last word
         assertEquals(1, asked)
         assertTrue(shown.isEmpty())
+        wait(0)
+    }
+
+    @Test
+    fun aMergedChannelLeavesAnAddressThatIsGoneAtOnceButRetriesABusyOne() = retrying({ "http://x/1.ts" }) { _, _, wait ->
+        var asked = 0
+        manager.giveUp = { asked++; true }
+        fun answered(code: Int) = lost(androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException(code, null, null, emptyMap(), androidx.media3.datasource.DataSpec(android.net.Uri.EMPTY), ByteArray(0)))
+        manager.streamError(answered(503))
+        assertEquals(0, asked)
+        manager.streamError(answered(404))
+        assertEquals(1, asked)
+        wait(0)
+    }
+
+    @Test
+    fun aMergedChannelKeepsItsBestSourceWhileThereIsNoNetwork() = retrying({ throw java.net.ConnectException() }) { _, _, wait ->
+        var asked = 0
+        manager.giveUp = { asked++; true }
+        val net = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(android.net.ConnectivityManager::class.java)
+        org.robolectric.Shadows.shadowOf(net).setDefaultNetworkActive(false); org.robolectric.Shadows.shadowOf(net).setActiveNetworkInfo(null)
+        repeat(4) { manager.streamError(lost(java.net.ConnectException())) }
+        assertEquals(0, asked)
         wait(0)
     }
 

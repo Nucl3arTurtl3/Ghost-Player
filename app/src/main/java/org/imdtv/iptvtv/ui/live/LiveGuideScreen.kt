@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawWithCache
 import androidx.tv.material3.Text
 import org.imdtv.iptvtv.ui.Spinner
@@ -66,7 +68,10 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
     val gridTop = (if (backdrop != null) 342.dp else 312.dp) - shift
     val rows = settings.guideRows // already counts the header size (AppSettings.withHeader)
     // Liquid's framed preview, also Glass's when Preview fade is off: 16:9, as tall as the hero panel.
-    val boxed = backdrop != null || !settings.previewFade
+    // Celestial Stream: the highlighted programme's picture where Celestial Glass has the faded player, which is small, bottom right.
+    val stream = LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM
+    val smallPlayer = stream && state.previewing && vm.player.playingUrl.collectAsState().value != null
+    val boxed = backdrop != null || !settings.previewFade && !stream
     val heroH = 232.dp - shift
     // #101: the category list docked on the left of the grid, which moves right to make room. The list reaches up to the
     // menu, so the programme's details sit beside it too, and the framed preview is no bigger than leaves them room.
@@ -78,7 +83,8 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         val img = backdrop?.sharp ?: backgroundBitmap(colors, this, size, Offset.Zero, size)
         onDrawBehind { drawImage(img) }
     }) {
-        Preview(vm, visible = state.previewing, screen = screen,
+        if (stream) ProgrammePicture(vm, screen, Modifier.align(Alignment.TopEnd).size((300.dp - shift) * 53 / 30, 300.dp - shift))
+        else Preview(vm, visible = state.previewing, screen = screen,
             edge = if (boxed) PreviewEdge.RIM else PreviewEdge.FADE, // rounded like the rest of the glass themes
             // Boxed: a smaller framed preview clear of the description panel; top and height match the hero panel,
             // so the nav pill never overlaps it. Fade: full corner preview, shrunk with the header.
@@ -120,8 +126,9 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         // Glass and Liquid: the grid runs off the right edge and stops 12dp above the bottom, so the last row's border shows; GuideGrid splits it into 5–9 whole rows.
         // #187: docked, the list takes ~290dp, so a 1½-hour window (scrolling an hour on) keeps the highlighted programme on screen.
         val grid = (if (backdrop != null) LIQUID_GRID else GLASS_GRID).copy(gap = if (rows > 5) 2.dp else 4.dp).let { if (docked) it.copy(windowMin = 90) else it }
-        GuideGrid(vm, state, grid, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = rows,
+        GuideGrid(vm, state, grid, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = rows, covered = if (smallPlayer && vm.cursor.collectAsState().value != null) SMALL_PLAYER_TOP - 12.dp else 0.dp, // only a later programme can be under it
             modifier = Modifier.backOpensRail(vm, state).padding(start = gridStart, top = gridTop, bottom = 12.dp).fillMaxSize().glass(blur = false).padding(inset)) // no backdrop patch on the grid: the performance gate (ledger)
+        if (smallPlayer) SmallPlayer(vm, screen, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 27.dp)) // TV-safe: at 16 dp a set that crops the picture cut its right side (user, 29 Dec)
         if (docked) CategoryRail(vm, state, menuFocus, Modifier.padding(start = 24.dp, top = 80.dp, bottom = 12.dp), docked = true)
         else if (state.railOpen) CategoryRail(vm, state, menuFocus)
         GuideMenus(vm, state)
@@ -198,8 +205,70 @@ internal fun dayLabel(t: Long, now: Long): String = org.imdtv.iptvtv.ui.dayDate(
     else -> d
 } }
 
+/** Celestial Stream: the highlighted programme's picture from the guide, else its channel's logo, faded into the page. */
+@Composable
+private fun ProgrammePicture(vm: LiveViewModel, screen: Size, modifier: Modifier) {
+    val channels by vm.channels.collectAsState()
+    val programmes by vm.programmes.collectAsState()
+    val now by vm.now.collectAsState()
+    val focused by vm.focused.collectAsState()
+    val cursor by vm.cursor.collectAsState()
+    val logoSource by vm.logoSource.collectAsState()
+    val ch = channels.find { it.id == focused?.id } ?: focused ?: return
+    val at = Timeline.cursorAt(cursor, now, vm.inPast.collectAsState().value)
+    val url = heroProgrammes(vm, focused, programmes, channels).firstOrNull { it.start <= at && at < it.stop }?.icon
+    // Loaded once the highlight rests, so scrolling the guide doesn't decode a picture for every row.
+    val shown by androidx.compose.runtime.produceState<Pair<ChannelEntity, String?>?>(null, ch.id, url) { value = null; kotlinx.coroutines.delay(250); value = ch to url }
+    var failed by remember(url) { mutableStateOf(false) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        shown?.let { (c, pic) ->
+            if (pic != null && !failed) coil.compose.AsyncImage(coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(pic).crossfade(true).build(), null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -.4f), // a tall poster: nearer its top, where faces are
+                onError = { failed = true }, modifier = Modifier.fillMaxSize())
+            else org.imdtv.iptvtv.ui.ChannelLogo(c, logoSource, Modifier.align(Alignment.CenterEnd).padding(top = 60.dp, end = 60.dp).size(200.dp, 120.dp), fallback = {})
+        }
+        PictureFade(screen, origin)
+    }
+}
+
+/** The small player's top edge from the bottom of the screen: 27 + the hint (20 + 3) + 127. */
+private val SMALL_PLAYER_TOP = 177.dp
+
+/** Celestial Stream: the channel playing, small over the guide's bottom right corner, and how to get back to it full screen. */
+@Composable
+private fun SmallPlayer(vm: LiveViewModel, screen: Size, modifier: Modifier) {
+    androidx.compose.foundation.layout.Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // Black behind it: a 4:3 channel gets bars, not the guide's rows showing at its sides.
+        Preview(vm, visible = true, screen = screen, edge = PreviewEdge.NONE, liveTop = 6.dp, liveEnd = 6.dp,
+            modifier = Modifier.size(226.dp, 127.dp).background(Color.Black).border(1.dp, Color(0x66FFFFFF)))
+        if (org.imdtv.iptvtv.ui.LocalShowNavHints.current) {
+            val hint = returnHint(vm.settings.collectAsState().value)
+            val text = stringResource(when (hint) { ReturnHint.BACK -> R.string.live_return_press; ReturnHint.HOLD_BACK -> R.string.live_return_hold; ReturnHint.OK -> R.string.live_return_ok }, "\u0000")
+            Row(Modifier.padding(top = 3.dp).clip(RoundedCornerShape(10.dp)).background(LocalTheme.current.colors.panel).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text.substringBefore('\u0000').trim(), fontSize = 10.sp, color = Color.White, maxLines = 1)
+                Text(if (hint == ReturnHint.OK) "OK" else stringResource(R.string.live_return_key_back), fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 4.dp).border(1.dp, Color(0xB3FFFFFF), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                Text(text.substringAfter('\u0000').trim(), fontSize = 10.sp, color = Color.White, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The key that takes the guide back to the channel playing full screen, as Settings has it (MainActivity's Back handling). */
+internal enum class ReturnHint { BACK, HOLD_BACK, OK }
+internal fun returnHint(s: org.imdtv.iptvtv.data.settings.AppSettings) = when { s.backToFullScreen -> ReturnHint.BACK; s.holdBackOther -> ReturnHint.HOLD_BACK; else -> ReturnHint.OK }
+
 /** The guide status line for [EpgRefreshWorker.waiting]. */
 @Composable
 fun guideWaitText(waiting: Long): String =
     if (waiting == org.imdtv.iptvtv.work.EpgRefreshWorker.WAITING_FOR_NETWORK) stringResource(R.string.live_guide_waiting)
     else stringResource(R.string.live_guide_retry, android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(java.util.Date(waiting)))
+
+/** What Left and Right do in the guide, as Settings has them: Hold Left for Catch-Up swaps the tap and the hold. */
+@Composable
+internal fun leftHint(): String {
+    val c = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container
+    val s by c.settings.settings.collectAsState(null)
+    return stringResource(if (s?.leftHoldCatchUp == true && s?.catchUpOn == true) R.string.live_press_left_catch_up else R.string.live_press_left)
+}

@@ -6,8 +6,10 @@ import java.util.Locale
 /** NFKC (small-letter tags ᴴᴰ ³⁸⁴⁰ᴾ become HD 3840P) then lower case. Accents stay: `tele` doesn't find `Télé`. */
 fun foldForSearch(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
 
+private val SPACES = Regex("\\s+")
+
 /** Folded words of the query; empty for a blank query (which searches nothing). */
-fun queryWords(q: String): List<String> = foldForSearch(q).split(Regex("\\s+")).filter { it.isNotEmpty() }
+fun queryWords(q: String): List<String> = foldForSearch(q).split(SPACES).filter { it.isNotEmpty() }
 
 /** Every word appears somewhere in [folded], in any order. */
 fun matchesAll(folded: String, words: List<String>): Boolean = words.all { it in folded }

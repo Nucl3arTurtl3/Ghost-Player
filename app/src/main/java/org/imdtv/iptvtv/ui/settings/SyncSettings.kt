@@ -34,6 +34,7 @@ import org.imdtv.iptvtv.data.sync.FoundBox
 import org.imdtv.iptvtv.data.sync.PAIR_MS
 import org.imdtv.iptvtv.data.sync.SyncManager
 import org.imdtv.iptvtv.data.sync.SyncRole
+import org.imdtv.iptvtv.data.sync.SyncVia
 import org.imdtv.iptvtv.data.update.ScrollText
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
@@ -76,6 +77,8 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
     var removing by remember { mutableStateOf<FollowerBox?>(null) }
     var listing by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<FoundBox?>(null) }
+    var syncCode by remember { mutableStateOf<String?>(null) } // just made, shown once
+    val account = driveAccount()
     val masterRow = remember { FocusRequester() }
     // Rows below come and go; focus parks on a row that is always there first, or it falls to the group list.
     fun parkFirst() = runCatching { first.requestFocus() }
@@ -93,19 +96,33 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
             Modifier.focusRequester(first)) { r ->
             if (r == SyncRole.OFF) { listing = false; chosen = null; scope.launch { sync.setRole(r) } } else limits = r
         }
+        // Still there after signing out of Google Drive, to go back to the home network.
+        if (state.role != SyncRole.OFF && (account != null || state.via.drive)) ChoiceRow(stringResource(R.string.sync_via), stringResource(when (state.via) {
+                SyncVia.LOCAL -> R.string.sync_via_local_expl; SyncVia.DRIVE -> R.string.sync_via_drive_expl; SyncVia.BOTH -> R.string.sync_via_both_expl
+            }), listOf(SyncVia.LOCAL, SyncVia.DRIVE, SyncVia.BOTH), state.via, {
+                when (it) { SyncVia.LOCAL -> stringResource(R.string.sync_via_local); SyncVia.DRIVE -> org.imdtv.iptvtv.data.backup.GoogleDrive.NAME; SyncVia.BOTH -> stringResource(R.string.backup_to_both) }
+            }) { v -> listing = false; chosen = null; scope.launch { sync.setVia(v) } }
+        if (state.role == SyncRole.MASTER && state.via.drive) {
+            if (state.followers.isNotEmpty()) SettingRow(stringResource(R.string.set_b_sync_now), problem ?: stringResource(R.string.sync_drive_now_expl), null, busy = pulling) { if (!pulling) scope.launch { sync.syncNow() } }
+            if (account != null) SettingRow(stringResource(R.string.sync_code_add), stringResource(R.string.sync_code_add_expl), null) { scope.launch { syncCode = sync.addByCode() } }
+        }
         if (state.role == SyncRole.MASTER) {
             Text(stringResource(R.string.set_b_followers), fontSize = 16.sp, color = Color.White, modifier = Modifier.padding(top = 8.dp))
             state.followers.forEach { f ->
                 SettingRow(f.name, f.lastSynced?.let { stringResource(R.string.set_b_last_synced, whenText(it)) } ?: stringResource(R.string.set_b_not_synced), stringResource(R.string.set_b_remove)) { removing = f }
             }
-            if (state.followers.isEmpty()) Text(stringResource(R.string.set_b_no_followers), fontSize = 14.sp, color = muted)
+            if (state.followers.isEmpty() && state.via.local) Text(stringResource(R.string.set_b_no_followers), fontSize = 14.sp, color = muted)
         }
         if (state.role == SyncRole.FOLLOWER) {
             // #166: the last good sync stays shown under a problem.
             SettingRow(stringResource(R.string.set_b_master), listOfNotNull(problem, m?.lastSynced?.let { stringResource(R.string.set_b_last_synced, whenText(it)) }).joinToString("\n").ifEmpty { if (m != null) stringResource(R.string.set_b_not_synced) else stringResource(R.string.set_b_not_paired) },
-                (m?.name ?: stringResource(R.string.set_b_choose_box)) + (if (listing) " ▾" else " ›"), Modifier.focusRequester(masterRow)) {
+                if (state.via.local) (m?.name ?: stringResource(R.string.set_b_choose_box)) + (if (listing) " ▾" else " ›") else m?.name, Modifier.focusRequester(masterRow)) {
                 if (listing) { chosen = null }
-                listing = !listing
+                listing = !listing && state.via.local
+            }
+            if (m == null && state.via.drive && account != null) EditRow(stringResource(R.string.sync_code_enter), stringResource(R.string.sync_code_enter_expl), stringResource(R.string.set_b_not_set), "", saveLabel = stringResource(R.string.set_b_pair)) { typed ->
+                parkMaster(); listing = false // this row goes once paired
+                scope.launch { val name = sync.pairByCode(typed); vm.notice(if (name != null) ctx.getString(R.string.set_b_paired, name) else ctx.getString(R.string.sync_code_bad)) }
             }
             if (listing) {
                 val found by remember(listing) { if (listing) sync.browse() else flowOf(emptyList()) }.collectAsState(initial = emptyList())
@@ -133,10 +150,20 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
         }
     }
 
+    syncCode?.let { c ->
+        MenuFrame(stringResource(R.string.sync_code_add), onDismiss = { syncCode = null }) { f ->
+            Text(c.chunked(4).joinToString("-"), fontSize = 24.sp, color = Color.White, modifier = Modifier.padding(bottom = 14.dp))
+            ScrollText(stringResource(R.string.sync_code_steps), Modifier.padding(bottom = 10.dp))
+            MenuItem(stringResource(R.string.set_b_ok), Modifier.focusRequester(f)) { syncCode = null }
+        }
+    }
     limits?.let { r ->
         MenuFrame(stringResource(R.string.set_b_before_sync), onDismiss = { limits = null }) { f ->
-            ScrollText(stringResource(R.string.set_b_sync_limits), Modifier.focusRequester(f).padding(bottom = 10.dp))
-            MenuItem(stringResource(R.string.set_b_turn_on), Modifier) { limits = null; setup = r; parkFirst(); listing = false; chosen = null; scope.launch { sync.setRole(r) } }
+            val limitsText = stringResource(R.string.set_b_sync_limits)
+            // Through Google Drive, the points about both being on and about "this network" (1, 2 and 5) don't hold: how it works then takes their place.
+            ScrollText(if (!state.via.drive) limitsText else (listOf("• " + stringResource(if (state.via.local) R.string.sync_via_both_expl else R.string.sync_via_drive_expl)) + limitsText.lines().slice(2..3)).joinToString("\n"),
+                Modifier.focusRequester(f).padding(bottom = 10.dp))
+            MenuItem(stringResource(R.string.set_b_turn_on), Modifier) { limits = null; setup = r.takeIf { state.via.local }; parkFirst(); listing = false; chosen = null; scope.launch { sync.setRole(r) } }
             MenuItem(stringResource(R.string.set_b_cancel), Modifier) { limits = null }
         }
     }

@@ -6,10 +6,12 @@ import org.imdtv.iptvtv.data.db.AppDatabase
 import org.imdtv.iptvtv.data.model.Kind
 
 class CategoryRepository(private val db: AppDatabase) {
-    /** "Match TV language": shows that language's categories (and ones with none detected), hides the rest; null shows all. */
-    suspend fun matchLanguage(providerId: Long, language: String?) = db.withTransaction {
+    /** "Match TV language": shows that language's categories (and ones with none detected), hides the rest; [on] false shows all.
+     *  [keepHidden]: [language]'s categories hidden by hand stay so (the playlists other than the one in use). */
+    suspend fun matchLanguage(providerId: Long, language: String, on: Boolean = true, keepHidden: Boolean = false) = db.withTransaction {
         val changed = db.categoryDao().allKinds(providerId).mapNotNull { c ->
-            val hide = language != null && !matchesLanguage(c.country, language)
+            val match = matchesLanguage(c.country, language)
+            val hide = if (match) keepHidden && c.hidden else on
             if (c.hidden != hide) c.copy(hidden = hide) else null
         }
         db.categoryDao().update(changed)

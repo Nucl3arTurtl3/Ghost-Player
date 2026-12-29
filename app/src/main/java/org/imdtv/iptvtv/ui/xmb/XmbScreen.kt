@@ -87,9 +87,9 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 private val CLOCK get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " H:mm")
 private val CLOCK12 get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " " + org.imdtv.iptvtv.ui.clock12Pattern(), Locale.UK)
 private val ICONS = mapOf(XmbColumn.SETTINGS to R.drawable.ic_tab_settings, XmbColumn.SEARCH to R.drawable.ic_tab_search, XmbColumn.LIVE to R.drawable.ic_tab_live,
-    XmbColumn.VOD to R.drawable.ic_tab_movies, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings)
+    XmbColumn.VOD to R.drawable.ic_tab_movies, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings, XmbColumn.SPORTS to R.drawable.ic_tab_sports)
 private val LABELS = mapOf(XmbColumn.SETTINGS to R.string.vod_nav_settings, XmbColumn.SEARCH to R.string.vod_nav_search, XmbColumn.LIVE to R.string.vod_nav_live,
-    XmbColumn.VOD to R.string.tab_vod, XmbColumn.RECORDINGS to R.string.vod_nav_recordings)
+    XmbColumn.VOD to R.string.tab_vod, XmbColumn.RECORDINGS to R.string.vod_nav_recordings, XmbColumn.SPORTS to R.string.live_tab_sports)
 /** Videos on Demand starts with Movies and TV Shows to choose from; the chosen one's categories follow. */
 private val KINDS = listOf(Kind.MOVIE to R.string.live_tab_movies, Kind.SERIES to R.string.live_tab_series)
 private val ROW_Y = 150.dp      // icon row, about a third down
@@ -109,11 +109,13 @@ fun XmbScreen(
     onSettings: (SettingsGroup) -> Unit, focus: FocusRequester, onFocused: (Boolean) -> Unit,
     search: SearchViewModel, onSearchChannel: (ChannelEntity) -> Unit,
     onPlayRecording: (org.imdtv.iptvtv.recording.RecordingEntity) -> Unit = {},
+    onSports: () -> Unit = {}, pingMs: Int? = null,
 ) {
     val recordingOn by live.recordingOn.collectAsState()
-    val columns = org.imdtv.iptvtv.ui.xmb.xmbColumns(recordingOn)
-    // Six columns need a little less room each to fit the screen.
-    val colW = if (columns.size > 5) 135.dp else COL_W
+    val columns = org.imdtv.iptvtv.ui.xmb.xmbColumns(recordingOn, live.settings.collectAsState().value.sportsTab)
+    // Six or seven columns need a little less room each to fit the screen.
+    val colW = if (columns.size > 6) 115.dp else if (columns.size > 5) 135.dp else COL_W
+    LaunchedEffect(columns) { if (live.xmb.column == XmbColumn.SPORTS && XmbColumn.SPORTS !in columns) live.xmb = XmbState(column = XmbColumn.LIVE) }
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp
     val recordings = org.imdtv.iptvtv.recording.rememberRecordingRows().orEmpty()
     var recordingMenu by remember { mutableStateOf<org.imdtv.iptvtv.recording.RecordingEntity?>(null) }
@@ -156,6 +158,7 @@ fun XmbScreen(
         XmbColumn.SETTINGS -> org.imdtv.iptvtv.ui.settings.settingsGroups(home = false).map { androidx.compose.ui.res.stringResource(it.labelRes) }
         XmbColumn.LIVE -> rail.orEmpty().map { it.entry.titleText() }
         XmbColumn.RECORDINGS -> recordings.map { r -> listOf(r.title, recordingStatus(app, r)).filter { it.isNotEmpty() }.joinToString(" · ") }
+        XmbColumn.SPORTS -> listOf(stringResource(R.string.vod_xmb_open_sports))
         XmbColumn.SEARCH -> listOf(if (query.isEmpty()) searchPlaceholder else searchLabel) + searchSections.mapIndexed { i, t ->
             val c = searchCounts?.get(i)
             if (c == null) t else stringResource(R.string.vod_xmb_search_section, t, c)
@@ -212,6 +215,7 @@ fun XmbScreen(
     val click = {
         when {
             !inFolder && x.column == XmbColumn.SETTINGS -> org.imdtv.iptvtv.ui.settings.settingsGroups(home = false).getOrNull(x.item)?.let(onSettings)
+            x.column == XmbColumn.SPORTS -> onSports()
             !inFolder && x.column == XmbColumn.RECORDINGS -> recordingMenu = recordings.getOrNull(x.item)
             !inFolder && x.column == XmbColumn.SEARCH && x.item == 0 -> { editing = true }
             onVodBar -> { editing = true }
@@ -256,20 +260,24 @@ fun XmbScreen(
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = click)
             .focusable(),
     ) {
-        Text((if (use24Hour) CLOCK else CLOCK12).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())), fontSize = 13.sp, color = Color.White,
+        Text((if (use24Hour) CLOCK else CLOCK12).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())) + pingMs?.let { "   " + org.imdtv.iptvtv.ui.pingLabel(it) }.orEmpty(), maxLines = 1, fontSize = 13.sp, color = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 30.dp)
                 .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(3.dp)).padding(horizontal = 18.dp, vertical = 4.dp).width(160.dp))
+
+        // The last columns' names ran off the right edge: the row slides left to give them room.
+        val rawX = COL_X + colW * columns.indexOf(x.column).coerceAtLeast(0) + 20.dp
+        val slide by androidx.compose.animation.core.animateDpAsState((rawX + (if (x.column == XmbColumn.SPORTS) 180.dp else 330.dp) - 940.dp).coerceAtLeast(0.dp), label = "xmbSlide")
 
         // Icon row: hidden while a folder is open (its category moves left instead).
         if (!inFolder) columns.forEachIndexed { i, c ->
             val sel = c == x.column
-            Column(Modifier.offset(x = COL_X + colW * i, y = ROW_Y - 30.dp).width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.offset(x = COL_X + colW * i - slide, y = ROW_Y - 30.dp).width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(ICONS.getValue(c)), null, tint = Color.White.copy(alpha = if (sel) 1f else .55f), modifier = Modifier.size(if (sel) 46.dp else 36.dp))
                 if (sel) Text(stringResource(LABELS.getValue(c)), fontSize = 13.sp, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
-        val colX = COL_X + colW * columns.indexOf(x.column).coerceAtLeast(0) + 20.dp
+        val colX = rawX - slide
         if (!inFolder) {
             // Items of the selected column; the focused one just under the icon row, earlier ones above it.
             items.forEachIndexed { i, title ->
@@ -277,8 +285,8 @@ fun XmbScreen(
                 if (d < -2 || d > 6) return@forEachIndexed
                 if (editing && x.column == XmbColumn.SEARCH && i == 0) return@forEachIndexed // the field is drawn there instead
                 val y = if (d < 0) ROW_Y - 60.dp + ITEM_H * (d + 1) - 30.dp else FOCUS_Y + ITEM_H * d + if (d > 0) 14.dp else 0.dp
-                XmbItem(title, d == 0, Modifier.offset(x = colX, y = y).width(500.dp),
-                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0) && !(x.column == XmbColumn.VOD && i < KINDS.size))
+                XmbItem(title, d == 0, Modifier.offset(x = colX, y = y).width(minOf(500.dp, 940.dp - colX)),
+                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SPORTS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0) && !(x.column == XmbColumn.VOD && i < KINDS.size))
             }
             if (items.isEmpty() && x.column == XmbColumn.RECORDINGS) {
                 Text(stringResource(R.string.vod_xmb_no_recordings), fontSize = 15.sp, color = Color.White, modifier = Modifier.offset(x = colX - 200.dp, y = FOCUS_Y))

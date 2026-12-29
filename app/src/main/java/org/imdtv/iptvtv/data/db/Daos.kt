@@ -34,6 +34,7 @@ private const val CATCH_UP_FROM = """FROM channel ch LEFT JOIN channel h ON h.id
 
 data class CategoryCount(val categoryId: Long?, val n: Int)
 data class GroupCount(val groupId: Long, val n: Int)
+data class CrossMerge(val memberProvider: Long, val member: String, val headProvider: Long, val head: String)
 data class RemoteRow(val id: Long, val remoteId: String)
 /** A stored title's remote id and its category's remote id (a media-server library). */
 data class CategoryItem(val cat: String, val remoteId: String)
@@ -58,6 +59,15 @@ abstract class ProviderDao {
     @Query("SELECT id FROM provider ORDER BY name") abstract suspend fun ids(): List<Long>
     /** Playlists that can have live TV (not Plex, Jellyfin, Emby, Stremio or a network share), by name. */
     @Query("SELECT id FROM provider WHERE type NOT IN ('PLEX', 'JELLYFIN', 'STREMIO', 'EMBY', 'SMB') ORDER BY name") abstract suspend fun liveIds(): List<Long>
+    /** Those of [liveIds] with Live TV switched on, the ones in use first. */
+    @Query("""SELECT id FROM provider WHERE type NOT IN ('PLEX', 'JELLYFIN', 'STREMIO', 'EMBY', 'SMB') AND instr(',' || contentOff || ',', ',LIVE,') = 0
+              ORDER BY enabled DESC, name""") abstract suspend fun liveOnIds(): List<Long>
+    /** Playlists with Live TV switched off, or no channel in them. */
+    @Query("""SELECT id FROM provider WHERE instr(',' || contentOff || ',', ',LIVE,') > 0
+              OR NOT EXISTS (SELECT 1 FROM channel WHERE providerId = provider.id) ORDER BY id""") abstract fun observeNoLive(): Flow<List<Long>>
+    /** Playlists with a movie, or a series, in them. */
+    @Query("SELECT id FROM provider WHERE EXISTS (SELECT 1 FROM movie WHERE providerId = provider.id)") abstract fun observeWithMovies(): Flow<List<Long>>
+    @Query("SELECT id FROM provider WHERE EXISTS (SELECT 1 FROM series WHERE providerId = provider.id)") abstract fun observeWithSeries(): Flow<List<Long>>
     /** Rows whose login is still plain text (saved before encryption), as stored. */
     suspend fun unsealed(): List<ProviderEntity> = allRaw().filter { !Secrets.isEncrypted(it.url) }
     @Query("UPDATE provider SET nameStrip = :s WHERE id = :id") abstract suspend fun setNameStrip(id: Long, s: String)
@@ -165,11 +175,12 @@ abstract class ChannelDao {
     abstract fun observeStations(providerId: Long): Flow<List<ChannelEntity>>
 
     /** Home › Sport On Now: channels of [providerId]'s visible, unlocked live categories named like "Sport" (from the naijaping fork). */
+    /** Home › Sport On Now: the shown, unlocked channels of [categories]. */
     @Query("""SELECT ch.* FROM channel ch JOIN category c ON c.id = ch.categoryId
-              WHERE ch.providerId = :providerId AND c.kind = 'LIVE' AND c.hidden = 0 AND c.blocked = 0 AND c.parentalLock = 0 AND lower(c.name) LIKE '%sport%'
+              WHERE c.id IN (:categories) AND c.hidden = 0 AND c.blocked = 0 AND c.parentalLock = 0
                 AND ch.hidden = 0 AND ch.mergedInto IS NULL AND ch.parentalLock = 0
               ORDER BY coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number) LIMIT :limit""")
-    abstract suspend fun sportChannels(providerId: Long, limit: Int): List<ChannelEntity>
+    abstract suspend fun sportChannels(categories: List<Long>, limit: Int): List<ChannelEntity>
 
     /** Automatic Backup Channel: channels in use whose name has [word], beside [id]; hidden and locked ones left out. */
     @Query("""SELECT ch.* FROM channel ch JOIN provider p ON p.id = ch.providerId LEFT JOIN category c ON c.id = ch.categoryId
@@ -185,6 +196,12 @@ abstract class ChannelDao {
            ORDER BY sortOrder IS NULL, sortOrder, coalesce(customNumber, number) IS NULL, coalesce(customNumber, number), coalesce(customName, name)"""
     )
     abstract fun observeByCategory(categoryId: Long): Flow<List<ChannelEntity>>
+
+    /** #252: every channel of the categories shown, in the category list's order. */
+    @Query("""SELECT ch.* FROM channel ch JOIN category k ON k.id = ch.categoryId
+              WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND k.hidden = 0
+              ORDER BY k.sortOrder, k.name, ch.sortOrder IS NULL, ch.sortOrder, coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number), coalesce(ch.customName, ch.name) LIMIT :limit""")
+    abstract fun observeAllShown(providerId: Long, limit: Int): Flow<List<ChannelEntity>>
 
     /** The channels with catch-up, of the categories shown, or in Favourites or your own categories (#75). A merged copy
      *  with catch-up stands in for the channel it's merged into when that one has none, and is shown wherever that one is. */
@@ -208,6 +225,12 @@ abstract class ChannelDao {
 
     @Query("SELECT * FROM channel WHERE id = :id") abstract suspend fun get(id: Long): ChannelEntity?
     @Query("SELECT * FROM channel WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<ChannelEntity>
+    /** [id], or the channel it has since been merged into: a saved channel must play the merged one's best source (#277). */
+    open suspend fun getMerged(id: Long): ChannelEntity? {
+        var ch = get(id) ?: return null
+        val seen = hashSetOf(ch.id)
+        while (true) ch = ch.mergedInto?.takeIf(seen::add)?.let { get(it) } ?: return ch
+    }
 
     /** Search: visible channels in visible (or no) categories, slim rows. Those a child may not see are marked, not left out: recording rules look at them too. */
     @Query(
@@ -245,6 +268,10 @@ abstract class ChannelDao {
     abstract suspend fun byStreamUrl(providerId: Long, url: String): ChannelEntity?
 
     @Upsert abstract suspend fun upsert(list: List<ChannelEntity>)
+    /** As the movies' one. */
+    @Query("""SELECT id, remoteId, movedFrom, name, logo, number, tvgId, streamUrl, categoryId, drmType, drmKey, archiveDays, catchupSource, radio FROM channel
+              WHERE +providerId = :providerId AND id > :after ORDER BY id LIMIT :limit""")
+    abstract suspend fun stored(providerId: Long, after: Long, limit: Int): List<StoredChannel>
     /** Provider columns only, so a sync never writes back a stale copy of the user's own columns. */
     @Update(entity = ChannelEntity::class) abstract suspend fun updateFromProvider(list: List<ChannelFromProvider>)
     /** The provider numbered it anew. */
@@ -291,6 +318,10 @@ abstract class ChannelDao {
     @Query("UPDATE channel SET customName = :name WHERE id = :id") abstract suspend fun setCustomName(id: Long, name: String?)
     @Query("UPDATE channel SET customNumber = :n WHERE id = :id") abstract suspend fun setCustomNumber(id: Long, n: Int?)
     @Query("UPDATE channel SET parentalLock = :on WHERE id = :id") abstract suspend fun setParentalLock(id: Long, on: Boolean)
+    /** #211: into another category, keeping the first one it came from; [clearMove] puts it back there (if it still exists). */
+    @Query("UPDATE channel SET movedFrom = coalesce(movedFrom, categoryId, 0), categoryId = :cat, sortOrder = NULL WHERE id = :id") abstract suspend fun moveToCategory(id: Long, cat: Long)
+    @Query("UPDATE channel SET categoryId = (SELECT id FROM category WHERE id = movedFrom), movedFrom = NULL, sortOrder = NULL WHERE id = :id AND movedFrom IS NOT NULL") abstract suspend fun clearMove(id: Long)
+    @Query("UPDATE channel SET categoryId = (SELECT id FROM category WHERE id = movedFrom), movedFrom = NULL, sortOrder = NULL WHERE providerId = :p AND movedFrom IS NOT NULL") abstract suspend fun clearMoves(p: Long)
     /** Other channels of the playlist already showing number [n]. */
     @Query("SELECT * FROM channel WHERE providerId = :p AND id != :id AND coalesce(customNumber, number) = :n")
     abstract suspend fun numberHolders(p: Long, id: Long, n: Int): List<ChannelEntity>
@@ -307,6 +338,10 @@ abstract class ChannelDao {
     }
     @Query("UPDATE channel SET epgOffsetMinutes = :minutes WHERE id = :id") abstract suspend fun setEpgOffset(id: Long, minutes: Int?)
 
+    /** #217: merged channels without catch-up of their own that a copy merged into them has, and its days. */
+    @Query("""SELECT m.mergedInto AS categoryId, max(m.archiveDays) AS n FROM channel m JOIN channel h ON h.id = m.mergedInto
+              WHERE h.archiveDays IS NULL AND m.archiveDays IS NOT NULL AND m.hidden = 0 GROUP BY m.mergedInto""")
+    abstract fun observeMergedArchive(): Flow<List<CategoryCount>>
     /** Merge: channels played through [id] (its sources other than itself). */
     @Query("SELECT * FROM channel WHERE mergedInto = :id") abstract suspend fun mergedInto(id: Long): List<ChannelEntity>
     @Query("UPDATE channel SET mergedInto = :into, mergedAuto = :auto WHERE id IN (:ids)")
@@ -314,7 +349,7 @@ abstract class ChannelDao {
     @Query("UPDATE channel SET mergeHead = :head WHERE id IN (:ids)") abstract suspend fun setMergeHead(ids: List<Long>, head: Boolean)
     /** Heads flagged right again: a channel is a head exactly when another is merged into it. */
     @Query("""UPDATE channel SET mergeHead = NOT mergeHead WHERE providerId = :p
-              AND mergeHead != (id IN (SELECT mergedInto FROM channel WHERE providerId = :p AND mergedInto IS NOT NULL))""")
+              AND mergeHead != (id IN (SELECT mergedInto FROM channel WHERE mergedInto IS NOT NULL))""")
     abstract suspend fun refreshMergeHeads(p: Long)
     @Query("UPDATE channel SET mergedInto = NULL, mergedAuto = 0 WHERE providerId = :p AND mergedAuto = 1") abstract suspend fun clearAutoMerges(p: Long): Int
     /** Sync follower: drops what the user set per channel, before the master's is applied. Only rows that have any. */
@@ -329,6 +364,13 @@ abstract class ChannelDao {
     abstract fun observeMergeCounts(categoryId: Long): Flow<List<MergeCount>>
     /** Channels deleted by a sync: anything merged into them shows again. */
     @Query("UPDATE channel SET mergedInto = NULL, mergedAuto = 0 WHERE mergedInto IN (:ids)") abstract suspend fun unmergeFrom(ids: List<Long>)
+
+    /** A playlist about to be removed: other playlists' channels merged into its own show again. */
+    @Query("UPDATE channel SET mergedInto = NULL, mergedAuto = 0 WHERE providerId != :p AND mergedInto IN (SELECT id FROM channel WHERE providerId = :p)") abstract suspend fun unmergeFromProvider(p: Long)
+    /** Hand merges between playlists: a channel and the one of another playlist it plays through. */
+    @Query("""SELECT m.providerId AS memberProvider, m.remoteId AS member, h.providerId AS headProvider, h.remoteId AS head
+              FROM channel m JOIN channel h ON h.id = m.mergedInto WHERE m.providerId != h.providerId""")
+    abstract suspend fun crossMerges(): List<CrossMerge>
 
     @Query("DELETE FROM channel WHERE providerId = :providerId") abstract suspend fun deleteForProvider(providerId: Long)
     @Query("DELETE FROM channel WHERE id IN (:ids)")
@@ -347,9 +389,13 @@ abstract class ChannelDao {
 @Dao
 abstract class MovieDao {
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
+    suspend fun titles(providerIds: List<Long>): List<TitleRow> = allTitles { titles(providerIds, it, TITLES_PAGE) }
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM movie m JOIN category c ON c.id = m.categoryId
-              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
-    abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
+              WHERE +m.providerId IN (:providerIds) AND m.id > :after AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.id LIMIT :limit""")
+    protected abstract suspend fun titles(providerIds: List<Long>, after: Long, limit: Int): List<TitleRow>
+    /** For a sync, [limit] at a time by id: read in one go, Android runs a big list's query again for every 2 MB of it (156,000 films took 27 s). */
+    @Query("SELECT id, remoteId, name, poster, year, rating, streamUrl, categoryId, addedAt FROM movie WHERE +providerId = :providerId AND id > :after ORDER BY id LIMIT :limit")
+    abstract suspend fun stored(providerId: Long, after: Long, limit: Int): List<StoredMovie>
     @Update(entity = MovieEntity::class) abstract suspend fun updateFromProvider(list: List<MovieFromProvider>)
     /** The provider numbered it anew. */
     @Query("UPDATE movie SET remoteId = :remoteId WHERE id = :id") abstract suspend fun setRemoteId(id: Long, remoteId: String)
@@ -404,9 +450,13 @@ abstract class MovieDao {
 @Dao
 abstract class SeriesDao {
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
+    suspend fun titles(providerIds: List<Long>): List<TitleRow> = allTitles { titles(providerIds, it, TITLES_PAGE) }
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM series m JOIN category c ON c.id = m.categoryId
-              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
-    abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
+              WHERE +m.providerId IN (:providerIds) AND m.id > :after AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.id LIMIT :limit""")
+    protected abstract suspend fun titles(providerIds: List<Long>, after: Long, limit: Int): List<TitleRow>
+    /** As the movies' one. */
+    @Query("SELECT id, remoteId, name, poster, year, rating, categoryId, addedAt FROM series WHERE +providerId = :providerId AND id > :after ORDER BY id LIMIT :limit")
+    abstract suspend fun stored(providerId: Long, after: Long, limit: Int): List<StoredSeries>
     @Update(entity = SeriesEntity::class) abstract suspend fun updateFromProvider(list: List<SeriesFromProvider>)
     /** The provider numbered it anew. */
     @Query("UPDATE series SET remoteId = :remoteId WHERE id = :id") abstract suspend fun setRemoteId(id: Long, remoteId: String)
@@ -566,6 +616,7 @@ interface EpgDao {
     suspend fun links(providerId: Long): List<EpgLinkEntity>
     @Query("SELECT * FROM epg_link WHERE channelId = :channelId") suspend fun link(channelId: Long): EpgLinkEntity?
     @Query("DELETE FROM epg_link WHERE channelId = :id") suspend fun deleteLink(id: Long)
+    @Query("DELETE FROM epg_link WHERE channelId IN (:ids)") suspend fun deleteLinks(ids: List<Long>)
     @Query("DELETE FROM epg_link WHERE manual = 1 AND channelId IN (SELECT id FROM channel WHERE providerId = :providerId)")
     suspend fun deleteManualLinks(providerId: Long)
     /** What the guides call the channels [providerId]'s are linked to. */
@@ -583,8 +634,6 @@ interface EpgDao {
     // Offsets are in it so a changed source offset re-reads the guide without a refresh.
     @Query("SELECT coalesce((SELECT max(lastFetched) FROM epg_source), 0) + (SELECT count(*) FROM epg_link) + (SELECT coalesce(sum(offsetMinutes), 0) FROM epg_source)")
     fun observeGuideVersion(): Flow<Long>
-    @Query("DELETE FROM epg_link WHERE manual = 0 AND channelId IN (SELECT id FROM channel WHERE providerId = :providerId)")
-    suspend fun deleteAutoLinks(providerId: Long)
     @Query("DELETE FROM epg_link WHERE manual = 0") suspend fun deleteAllAutoLinks()
     @Query("DELETE FROM epg_channel") suspend fun deleteAllChannels()
     @Query("UPDATE epg_source SET lastStatus = :status WHERE id = :id") suspend fun setStatus(id: Long, status: String?)
@@ -604,6 +653,8 @@ interface RuleDao {
 @Dao
 abstract class ProgressDao {
     @Upsert abstract suspend fun upsert(p: ProgressEntity)
+    @Upsert abstract suspend fun upsertAll(p: List<ProgressEntity>)
+    @Query("SELECT * FROM progress") abstract suspend fun everything(): List<ProgressEntity>
     /** App behaviour › Clear watch history (#126). */
     @Query("DELETE FROM progress") abstract suspend fun deleteAll()
     @Query("DELETE FROM progress WHERE providerId = :providerId") abstract suspend fun deleteForProvider(providerId: Long)
@@ -676,6 +727,7 @@ abstract class CustomGroupDao {
     @Query("DELETE FROM custom_group WHERE providerId = :p") abstract suspend fun deleteForProvider(p: Long)
     @Query("SELECT * FROM custom_group WHERE providerId = :providerId ORDER BY sortOrder, name")
     abstract fun observe(providerId: Long): Flow<List<CustomGroupEntity>>
+    @Query("SELECT * FROM custom_group ORDER BY sortOrder, name") abstract fun observeAllGroups(): Flow<List<CustomGroupEntity>>
     /** #132: [providerId]'s groups and those of every other playlist in use. */
     @Query("SELECT g.* FROM custom_group g JOIN provider p ON p.id = g.providerId WHERE g.providerId = :providerId OR p.enabled = 1 ORDER BY g.sortOrder, g.name")
     abstract fun observeGlobal(providerId: Long): Flow<List<CustomGroupEntity>>
@@ -755,6 +807,10 @@ abstract class RecentDao {
     abstract fun observe(providerId: Long): Flow<List<ChannelEntity>>
 }
 
+/** A stored row as a sync compares it. */
+data class StoredChannel(val remoteId: String, val movedFrom: Long?, @androidx.room.Embedded val row: ChannelFromProvider)
+data class StoredMovie(val remoteId: String, @androidx.room.Embedded val row: MovieFromProvider)
+data class StoredSeries(val remoteId: String, @androidx.room.Embedded val row: SeriesFromProvider)
 data class ChannelFromProvider(val id: Long, val name: String, val logo: String?, val number: Int?, val tvgId: String?, val streamUrl: String, val categoryId: Long?,
                                val drmType: String? = null, val drmKey: String? = null, val archiveDays: Int? = null, val catchupSource: String? = null, val radio: Boolean = false)
 data class MovieFromProvider(val id: Long, val name: String, val poster: String?, val year: Int?, val rating: Double?, val streamUrl: String?, val categoryId: Long?, val addedAt: Long)
@@ -769,5 +825,12 @@ abstract class ReminderDao {
     @Delete abstract suspend fun delete(rows: List<ReminderEntity>)
 }
 
+private const val TITLES_PAGE = 8_000
+/** A big list in pages, then newest first: read in one go, Android runs the query (and its sort) again for every 2 MB of it. */
+private suspend fun allTitles(page: suspend (after: Long) -> List<TitleRow>): List<TitleRow> {
+    val all = ArrayList<TitleRow>()
+    do { val l = page(all.lastOrNull()?.id ?: 0); all += l } while (l.size == TITLES_PAGE)
+    return all.sortedByDescending { it.addedAt }
+}
 /** Automatic library: what it needs of a movie or series. */
 data class TitleRow(val id: Long, val providerId: Long, val name: String, val year: Int?, val addedAt: Long)

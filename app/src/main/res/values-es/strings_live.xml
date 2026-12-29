@@ -97,7 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">sin conexión</string>
     <string name="live_press_left">"  Mantén pulsado izquierda para ver categorías  |  Mantén pulsado derecha para ir arriba"</string>
-    <string name="live_tap_left">"  Izquierda para ver categorías  |  Mantén pulsado derecha para ir arriba"</string>
+    <string name="live_press_left_catch_up">"  Izquierda para ver categorías  |  Mantén pulsado izquierda para programas anteriores  |  Mantén pulsado derecha para ir arriba"</string>
     <string name="live_press_select">Pulsa SELECT para ver</string>
     <string name="live_rail_favourites">★ Favoritos</string>
     <string name="live_rail_move_hint">Arriba/Abajo mover · OK soltar · Atrás cancelar</string>
@@ -111,7 +111,7 @@
     <string name="live_genre_music">Toda la música</string>
     <string name="live_genre_religion">Todo religión</string>
     <string name="live_genre_shopping">Todo compras</string>
-    <string name="live_row_move_hint">Arriba/Abajo para mover · OK para soltar · Atrás para cancelar</string>
+    <string name="live_row_move_hint">Arriba/Abajo para mover · Mantén Derecha para ir arriba del todo · OK para soltar · Atrás para cancelar</string>
     <string name="live_save">Guardar</string>
     <string name="live_tab_live">Directo</string>
     <string name="live_tab_movies">Películas</string>
@@ -165,8 +165,8 @@
     <string name="crash_copy">Copiar</string>
     <string name="crash_open_anyway">Abrir de todos modos</string>
     <string name="live_picker_now">Ahora: %1$s</string>
-    <string name="multi_layout_pip">Diseño: imagen en imagen</string>
-    <string name="multi_layout_grid">Diseño: mosaico</string>
+    <string name="multi_layout_pip">Imagen en imagen</string>
+    <string name="multi_layout_grid">Mosaico</string>
     <string name="multi_make_main">Poner como imagen principal</string>
     <string name="live_paused">En pausa</string>
     <string name="live_shift_pause">Pausa</string>

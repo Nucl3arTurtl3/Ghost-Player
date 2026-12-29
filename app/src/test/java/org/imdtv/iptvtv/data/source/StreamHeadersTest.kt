@@ -24,4 +24,11 @@ class StreamHeadersTest {
         assertEquals(mapOf("User-Agent" to "playlist"), streamRequest("http://h/1.ts", "playlist", null, "").headers)
         assertEquals(emptyMap<String, String>(), streamRequest("http://h/1.ts", null, null, "").headers)
     }
+
+    @Test fun theManifestTypeIsReadButNeverSent() {
+        val r = streamRequest("http://h/play|x-manifest-type=mpd&Referer=r", "ua", null, "")
+        assertEquals("mpd", r.manifestType)
+        assertEquals(mapOf("Referer" to "r", "User-Agent" to "ua"), r.headers)
+        assertEquals(null, streamRequest("http://h/play", "ua", null, "").manifestType)
+    }
 }

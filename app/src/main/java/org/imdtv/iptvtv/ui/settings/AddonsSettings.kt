@@ -29,6 +29,7 @@ fun AddonsRows(vm: SettingsViewModel, first: FocusRequester) {
     val builtIn = org.imdtv.iptvtv.BuildConfig.TMDB_KEY.isNotEmpty()
     SwitchRow(stringResource(R.string.addons_tmdb_on), stringResource(if (builtIn) R.string.key_tmdb_on_expl else R.string.addons_tmdb_on_expl), s.tmdbOn, Modifier.focusRequester(first)) { on -> update { it.copy(tmdbOn = on) } }
     if (!s.tmdbOn) return
+    SwitchRow(stringResource(R.string.addons_tmdb_details), stringResource(R.string.addons_tmdb_details_expl), s.tmdbDetails) { on -> update { it.copy(tmdbDetails = on) } }
     // With a key built in, the user's own is an override; without one, it's needed.
     if (builtIn) SwitchRow(stringResource(R.string.key_override), stringResource(R.string.key_override_tmdb_expl), s.tmdbOwn) { on -> update { it.copy(tmdbOwn = on) } }
     if (!builtIn || s.tmdbOwn) KeyRows("tmdbkey", R.string.addons_tmdb_key, R.string.addons_tmdb_key_expl, s.tmdbKey) { k -> update { it.copy(tmdbKey = k, tmdbOwn = true) } }

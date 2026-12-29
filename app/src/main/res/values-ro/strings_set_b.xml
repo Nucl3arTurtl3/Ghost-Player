@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Unde se salvează copiile; OK pentru a alege</string>
     <string name="set_b_downloads">Descărcări</string>
     <string name="set_b_restore">Restaurează</string>
-    <string name="set_b_restore_expl">Alege o copie din Descărcări sau de pe un stick USB</string>
+    <string name="set_b_restore_expl">Alege una dintre copiile salvate</string>
     <string name="set_b_no_backups">Nicio copie în Descărcări, în folderul de backup sau pe stickurile USB</string>
     <string name="set_b_browse_backup">Caută o copie de rezervă…</string>
     <string name="set_b_browse_backup_expl">Găsește un fișier de backup în orice folder</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Redă automat episodul următor</string>
     <string name="set_b_autoplay_next_expl">Când se termină un episod, începe următorul</string>
     <string name="set_b_external_player">Player extern</string>
-    <string name="set_b_external_player_expl">Deschide filmele și serialele în altă aplicație video. Canale live: ține apăsat OK › Player extern. Poziția nu se salvează</string>
+    <string name="set_b_external_player_expl">Adaugă un buton ↗ lângă Redare și Player extern la apăsarea lungă pe OK, pentru a deschide filme, episoade și canale live în altă aplicație video. Poziția nu se salvează</string>
     <string name="set_b_timeshift">Pauză și derulare în direct</string>
     <string name="set_b_timeshift_expl">Păstrează canalul urmărit în memoria acestui dispozitiv (circa 4 GB pe oră în HD), ca să poți pune pauză și să revii. Funcționează cu canale MPEG-TS (.ts) și HLS (.m3u8), de la următorul canal deschis. Păstrează mai puțin sau nimic când spațiul e aproape plin.</string>
     <string name="set_b_timeshift_min">%1$d min</string>

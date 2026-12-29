@@ -27,6 +27,8 @@ sealed interface RailEntry {
     data object Recent : RailEntry { override val key = "recent"; override val title = "Recently watched"; override val titleRes = org.imdtv.iptvtv.R.string.live_rail_recent }
     /** Every channel with catch-up (#75), whatever its category. */
     data object CatchUp : RailEntry { override val key = "catchup"; override val title = "Catch-up"; override val titleRes = org.imdtv.iptvtv.R.string.live_menu_catchup }
+    /** #252: every channel of the categories shown (Settings › Categories, off to begin with). */
+    data object All : RailEntry { override val key = "all"; override val title = "All channels"; override val titleRes = org.imdtv.iptvtv.R.string.live_rail_all }
     data class Custom(val group: CustomGroupEntity) : RailEntry {
         override val key get() = "g${group.id}"
         override val title get() = group.name
@@ -53,12 +55,12 @@ class RailRepository(private val db: AppDatabase, /** #190 Favourites per playli
      * Top user categories, Favourites, Recently watched, Catch-up, normal user categories, visible provider categories, bottom
      * user categories (each set in sortOrder, then name); empty entries are left out.
      */
-    fun rail(providerId: Long, globalGroups: Boolean = false): Flow<List<RailItem>> = combine(
+    fun rail(providerId: Long, globalGroups: Boolean = false, /** With All channels. */ all: Boolean = false): Flow<List<RailItem>> = combine(
         db.providerDao().observe(providerId).map { parseStripList(it?.categoryStrip.orEmpty()) }.distinctUntilChanged(),
-        railRaw(providerId, globalGroups),
+        railRaw(providerId, globalGroups, all),
     ) { strip, items -> items.map { i -> (i.entry as? RailEntry.Provider)?.let { RailItem(RailEntry.Provider(it.category.cleaned(strip)), i.count) } ?: i } }
 
-    private fun railRaw(providerId: Long, globalGroups: Boolean): Flow<List<RailItem>> = combine(
+    private fun railRaw(providerId: Long, globalGroups: Boolean, all: Boolean): Flow<List<RailItem>> = combine(
         combine(favourites(providerId), db.recentDao().observe(providerId), db.channelDao().observeCatchUpCount(providerId).distinctUntilChanged(), ::Triple),
         if (globalGroups) db.customGroupDao().observeGlobal(providerId) else db.customGroupDao().observe(providerId),
         if (globalGroups) db.customGroupDao().observeCountsAll() else db.customGroupDao().observeCounts(providerId),
@@ -73,6 +75,7 @@ class RailRepository(private val db: AppDatabase, /** #190 Favourites per playli
             add(RailItem(RailEntry.Favourites, favs.size))
             add(RailItem(RailEntry.Recent, recents.size))
             add(RailItem(RailEntry.CatchUp, catchUp))
+            if (all) add(RailItem(RailEntry.All, minOf(ALL_LIMIT, cats.sumOf { cn[it.id] ?: 0 })))
             groupsAt(GroupPlacement.NORMAL)
             cats.forEach { add(RailItem(RailEntry.Provider(it), cn[it.id] ?: 0)) }
             groupsAt(GroupPlacement.BOTTOM)
@@ -93,6 +96,7 @@ class RailRepository(private val db: AppDatabase, /** #190 Favourites per playli
         RailEntry.Favourites -> favourites(providerId)
         RailEntry.Recent -> db.recentDao().observe(providerId)
         RailEntry.CatchUp -> db.channelDao().observeCatchUp(providerId)
+        RailEntry.All -> db.channelDao().observeAllShown(providerId, ALL_LIMIT)
         is RailEntry.Custom -> db.customGroupDao().observeChannels(entry.group.id)
         is RailEntry.Provider -> db.channelDao().observeByCategory(entry.category.id)
         is RailEntry.Genres -> if (entry.channelIds != null) inOrder(entry.channelIds)
@@ -100,6 +104,9 @@ class RailRepository(private val db: AppDatabase, /** #190 Favourites per playli
             else combine(entry.categoryIds.map { db.channelDao().observeByCategory(it) }) { it.toList().flatten() }
     }
 }
+
+/** shortcut: All channels stops here, as the guide holds a list's programmes in memory; page them if a playlist this big needs it. */
+private const val ALL_LIMIT = 5_000
 
 /** #136: the playlist's categories in A–Z order; your categories, Favourites, Recents and Catch-up keep their places. */
 fun providerCategoriesAz(items: List<RailItem>): List<RailItem> {

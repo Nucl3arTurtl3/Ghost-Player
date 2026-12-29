@@ -79,17 +79,16 @@ data class XCategory(
     @SerialName("category_name") val categoryName: LString = null,
 )
 
-@Serializable
 data class XLiveStream(
-    val num: LInt = null,
-    val name: LString = null,
-    @SerialName("stream_id") val streamId: LString = null,
-    @SerialName("stream_icon") val streamIcon: LString = null,
-    @SerialName("epg_channel_id") val epgChannelId: LString = null,
-    @SerialName("category_id") val categoryId: LString = null,
-    @SerialName("tv_archive") val tvArchive: LInt = null,
-    @SerialName("tv_archive_duration") val tvArchiveDuration: LInt = null,
-    /** "live", "created_live" or "radio_streams". */ @SerialName("stream_type") val streamType: LString = null,
+    val num: Int? = null,
+    val name: String? = null,
+    val streamId: String? = null,
+    val streamIcon: String? = null,
+    val epgChannelId: String? = null,
+    val categoryId: String? = null,
+    val tvArchive: Int? = null,
+    val tvArchiveDuration: Int? = null,
+    /** "live", "created_live" or "radio_streams". */ val streamType: String? = null,
 )
 
 @Serializable
@@ -102,17 +101,6 @@ data class XVodStream(
     @SerialName("category_id") val categoryId: LString = null,
     @SerialName("container_extension") val containerExtension: LString = null,
     /** Unix seconds. */ val added: LString = null,
-)
-
-@Serializable
-data class XSeries(
-    @SerialName("series_id") val seriesId: LString = null,
-    val name: LString = null,
-    val cover: LString = null,
-    val rating: LDouble = null,
-    val releaseDate: LString = null,
-    @SerialName("category_id") val categoryId: LString = null,
-    /** Unix seconds. */ @SerialName("last_modified") val lastModified: LString = null,
 )
 
 /** Free-form sections (`info`, `episodes`) are kept as JSON: providers send `[]` where an object is expected. */
@@ -195,4 +183,8 @@ internal fun firstUrl(e: JsonElement?): String? = when (e) {
 internal fun JsonElement?.asObjectOrNull(): JsonObject? = this as? JsonObject
 
 /** Leading 4-digit year of "2019-04-01" / "2019". */
-internal fun yearOf(s: String?): Int? = s?.let { Regex("""^\s*(\d{4})""").find(it)?.groupValues?.get(1)?.toInt() }
+// No Regex: this runs for every series of a big list, and compiling one each time took 13 s for 52,000.
+internal fun yearOf(s: String?): Int? = s?.trimStart()?.take(4)?.takeIf { y -> y.length == 4 && y.all { it in '0'..'9' } }?.toInt()
+
+/** toDoubleOrNull without its big Regex (4 s for 156,000 ratings on a TV box). */
+internal fun quickDouble(s: String): Double? = if (s.isNotEmpty() && (s[0] in '0'..'9' || s[0] in "-+.")) try { s.toDouble() } catch (e: NumberFormatException) { null } else null

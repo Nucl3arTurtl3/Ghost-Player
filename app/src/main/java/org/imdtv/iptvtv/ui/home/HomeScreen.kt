@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.catalogue.displayName
 import org.imdtv.iptvtv.data.db.ChannelEntity
@@ -65,6 +66,7 @@ import org.imdtv.iptvtv.ui.live.backgroundBitmap
 import org.imdtv.iptvtv.ui.theme.LocalGlassBackdrop
 import org.imdtv.iptvtv.ui.theme.LocalTheme
 import org.imdtv.iptvtv.ui.theme.glass
+import org.imdtv.iptvtv.ui.onLongOk
 import org.imdtv.iptvtv.ui.vod.Poster
 import org.imdtv.iptvtv.ui.vod.VodItem
 import org.imdtv.iptvtv.ui.vod.detailKey
@@ -73,6 +75,8 @@ import org.imdtv.iptvtv.ui.vod.progressFraction
 
 private const val HOUR = 3_600_000L
 private val NOT_EVENT = Regex("""(?i)\b(highlights?|hlts|review|replay|rewind|classics?|preview|reaction)\b""")
+/** What event channels show between events (#263): "Next game: Arsenal v Spurs". */
+private val FILLER = Regex("""(?i)\b(next (?:game|match|event|fixture|broadcast)|(?:up|on) next|coming up|upcoming|no (?:live )?(?:events?|games?|match(?:es)?))\b""")
 private val LIVE_MARK = Regex("""(?i)^\W*live\b|\blive\s*[:|-]""")
 private val FIXTURE = Regex("""(?i)\S\s+(?:v|vs\.?|versus)\s+\S""")
 
@@ -81,7 +85,8 @@ private val FIXTURE = Regex("""(?i)\S\s+(?:v|vs\.?|versus)\s+\S""")
  * ("Arsenal v Spurs"), or a game SportsHub has in progress. Highlights, reviews and replays never.
  */
 internal fun isSportEvent(p: GuideProgramme, playing: List<org.imdtv.iptvtv.data.sports.Game>): Boolean {
-    if (NOT_EVENT.containsMatchIn(p.title)) return false
+    if (NOT_EVENT.containsMatchIn(p.title) || FILLER.containsMatchIn(p.title)) return false
+    if (FILLER.find(p.desc.orEmpty())?.range?.first.let { it != null && it < 5 }) return false
     if (LIVE_MARK.containsMatchIn(p.title) || FIXTURE.containsMatchIn(p.title)) return true
     // Short titles ("MNF", "FNF") carry the fixture in the description instead.
     val d = p.desc.orEmpty()
@@ -95,7 +100,36 @@ internal fun sportOnNow(channels: List<ChannelEntity>, progs: Map<Long, List<Gui
     if (progs == null) return emptyList()
     // Saved states go stale: started, not finished, within 4 hours.
     val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * HOUR }
-    return channels.asSequence().mapNotNull { ch -> onNow(progs, ch, now)?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20).toList()
+    return channels.asSequence().mapNotNull { ch -> onNow(progs, ch, now)?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }
+        // The same event on a channel's HD, FHD and 4K copies: one card.
+        .distinctBy { (ch, p) -> org.imdtv.iptvtv.data.repo.mergeKey(ch.name).ifEmpty { ch.name } to p.title }.take(20).toList()
+}
+
+private val LIVE_WORD = Regex("""\blive\b""")
+/** A title as compared between channels: "Live: Arsenal v Spurs" = "LIVE Arsenal vs Spurs". */
+private fun eventKey(title: String) = org.imdtv.iptvtv.data.sports.normTeam(LIVE_WORD.replace(title.lowercase(), " ")).replace(" vs ", " v ")
+
+/** #279: [b] shows the event [a] does: the same game in progress, the same fixture, or the same title and description. */
+internal fun sameEvent(a: GuideProgramme, b: GuideProgramme, playing: List<org.imdtv.iptvtv.data.sports.Game>): Boolean {
+    if (!isSportEvent(b, playing)) return false
+    // A title alone can be any event ("Live Golf"), unless it names the fixture.
+    if (eventKey(a.title) == eventKey(b.title) && (FIXTURE.containsMatchIn(a.title) || !a.desc.isNullOrBlank() && a.desc == b.desc)) return true
+    // 0 = the only fixture named: a goals show lists many. The title first, as the description may name the game again.
+    fun names(p: GuideProgramme, g: org.imdtv.iptvtv.data.sports.Game) = listOf(p.title, p.desc.orEmpty()).any { org.imdtv.iptvtv.data.sports.gameMatch(it, g.home, g.away) == 0 }
+    return playing.any { names(a, it) && names(b, it) }
+}
+
+/**
+ * #279: the UHD channels among [rows] to watch [p] on instead of the channel [id] called [name]: its own UHD versions, then any
+ * showing the same event by the guide ([onNow]) or, without one, by their name ("UHD EVENT 01: Arsenal v Spurs").
+ */
+internal fun uhdEvents(id: Long, name: String, p: GuideProgramme, rows: List<org.imdtv.iptvtv.data.db.PopularRow>, onNow: (Long) -> GuideProgramme?,
+                       playing: List<org.imdtv.iptvtv.data.sports.Game>, strip: List<String> = emptyList()): List<Long> {
+    if (org.imdtv.iptvtv.data.repo.qualityRank(name) == 4) return emptyList()
+    val same = rows.filter { it.id != id && org.imdtv.iptvtv.data.repo.qualityRank(it.name) == 4 }.filter { r ->
+        sameEvent(p, onNow(r.id) ?: GuideProgramme(org.imdtv.iptvtv.data.repo.nameGuideTitle(org.imdtv.iptvtv.data.repo.baseName(r.name)), null, null, p.start, p.stop), playing)
+    }.map { it.id }
+    return (org.imdtv.iptvtv.data.repo.uhdOf(id, name, rows, strip) + same).distinct()
 }
 
 /** The programme on [ch] at [now], from now-and-next [progs]. */
@@ -104,7 +138,8 @@ internal fun onNow(progs: Map<Long, List<GuideProgramme>>, ch: ChannelEntity, no
 /** Each of [channels]' first programme of 20 minutes or more starting from [from] until [until], soonest first. */
 internal fun startingIn(progs: Map<Long, List<GuideProgramme>>, channels: List<ChannelEntity>, from: Long, until: Long): List<GuideHit> =
     channels.distinctBy { it.id }.mapNotNull { ch -> progs[ch.id]?.firstOrNull { it.start in from until until && it.stop - it.start >= 20 * 60_000L && !it.fromName }?.let { GuideHit(ch, it) } }
-        .sortedBy { it.p.start }.take(20)
+        // Two copies of a channel (HD and 4K, or two playlists) at the same time: one card, whatever their guides call the programme.
+        .sortedBy { it.p.start }.distinctBy { org.imdtv.iptvtv.data.repo.mergeKey(it.ch.name).ifEmpty { it.ch.name } to it.p.start }.take(20)
 
 /** This evening, 7 pm to midnight where the TV is. */
 internal fun evening(now: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Pair<Long, Long> =
@@ -135,6 +170,8 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val favourites by live.favouriteChannels.collectAsState()
     val recents by live.recents.collectAsState()
     val progs by live.homeProgrammes.collectAsState()
+    val upcoming by live.homeUpcoming.collectAsState()
+    val catchUp by live.catchUpLeft.collectAsState()
     val now by live.now.collectAsState()
     val strip by live.strip.collectAsState()
     val logoSource by live.logoSource.collectAsState()
@@ -147,26 +184,43 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val sportNow by live.homeSportNow.collectAsState()
     // shortcut: saved games only (SportsHub's full poll made the app crawl); a game shows here once SportsHub has fetched it.
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), sportOn, settings.sportsTab) { if (sportOn && settings.sportsTab) value = sports.savedToday() }
+    val playing = remember(games, now) { games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * HOUR } } // for the UHD versions of an event
     val sport = remember(sportOn, sportChannels, sportNow, games, now) { if (sportOn) sportOnNow(sportChannels, sportNow, games, now) else emptyList() }
 
     val rows = remember(movies, series, fresh, later, named, saved, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
         movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { HomeRow("movies", R.string.home_row_movies, posters = it) },
         series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { HomeRow("series", R.string.home_row_series, posters = it) },
+        catchUp.takeIf { it.isNotEmpty() && "catchup" !in hidden }?.let { l -> HomeRow("catchup", R.string.home_row_catchup, channels = l.map { (ch, e) -> ch to e.programme }) },
         fresh.takeIf { it.isNotEmpty() && "newep" !in hidden }?.let { HomeRow("newep", R.string.newep_row, posters = it) },
         later.takeIf { it.isNotEmpty() && "watchlist" !in hidden }?.let { HomeRow("watchlist", R.string.watchlist_title, posters = it.take(30)) },
         saved.takeIf { it.isNotEmpty() && "downloads" !in hidden }?.let { HomeRow("downloads", R.string.dl_title, posters = it.take(30)) },
         favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, channels = l.map { it to onNow(progs, it, now) }) },
         sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, channels = l) },
         // From the guide already loaded for these two rows' channels.
-        startingIn(progs, favourites + recents, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, channels = l.map { it.ch to it.p }, later = true) },
-        evening(now).let { (from, until) -> startingIn(progs, favourites + recents, maxOf(from, now + HOUR), until) }.takeIf { it.isNotEmpty() && "tonight" !in hidden }
+        startingIn(progs, upcoming, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, channels = l.map { it.ch to it.p }, later = true) },
+        evening(now).let { (from, until) -> startingIn(progs, upcoming, maxOf(from, now + HOUR), until) }.takeIf { it.isNotEmpty() && "tonight" !in hidden }
             ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, channels = l.map { it.ch to it.p }, later = true) },
         recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, channels = l.map { it to onNow(progs, it, now) }) },
     ).let { it + if ("lists" in hidden) emptyList() else named.filter { l -> l.items.isNotEmpty() }.map { l -> HomeRow("list${l.id}", R.string.lists_title, l.name, "lists", posters = l.items.take(30)) } }.let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.sort) } } }
-    val multi = "multiview" !in hidden
+    val multi = "multiview" !in hidden && !org.imdtv.iptvtv.ui.simpleMode
     // OK on a programme still to come offers Record and Remind me, as in the guide.
     val menus = remember(live) { org.imdtv.iptvtv.ui.live.GuideState(live, 0, androidx.compose.foundation.lazy.LazyListState(), false, previews = false) }
     org.imdtv.iptvtv.ui.live.GuideMenus(live, menus)
+
+    var drop by remember { mutableStateOf<VodItem?>(null) }
+    drop?.let { org.imdtv.iptvtv.ui.vod.ContinueMenu(vod, it) { drop = null } }
+
+    var forget by remember { mutableStateOf<org.imdtv.iptvtv.data.repo.CatchUpLeft?>(null) }
+    forget?.let { e -> org.imdtv.iptvtv.ui.ContextMenu(e.title, listOf(stringResource(R.string.vod_remove_continue) to { live.forgetCatchUp(e); forget = null })) { forget = null } }
+
+    // #279: the Sport On Now card highlighted, and the UHD channels showing its event once it has rested there.
+    var sportCard by remember { mutableStateOf<Pair<ChannelEntity, GuideProgramme>?>(null) }
+    var uhd by remember { mutableStateOf<List<ChannelEntity>>(emptyList()) }
+    LaunchedEffect(sportCard?.first?.id, sportCard?.second?.title, playing.isEmpty()) { uhd = emptyList(); sportCard?.let { (ch, p) -> delay(500); uhd = live.uhdFor(ch, p, playing) } }
+    var uhdPick by remember { mutableStateOf<List<ChannelEntity>?>(null) }
+    uhdPick?.let { l -> org.imdtv.iptvtv.ui.ContextMenu(stringResource(R.string.live_menu_uhd), l.map { v -> v.displayName(strip) to { uhdPick = null; onFullScreen(v) } }) { uhdPick = null } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     // What the top shows: the card highlighted, else the channel in the preview.
     var hero by remember { mutableStateOf<Any?>(null) }
@@ -176,7 +230,7 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     (hero as? ChannelEntity)?.let { ch -> if (settings.autoplayOnScroll) LaunchedEffect(ch.id) { delay(1_000); if (previewingId != ch.id && !live.player.onRadio) live.preview(ch) } }
 
     // Back from a details page or full screen lands on the card opened; a fresh Home on the first card.
-    val keyOf = { r: HomeRow, i: Int -> r.key + ":" + (r.channels.getOrNull(i)?.first?.id ?: r.posters.getOrNull(i)?.id) }
+    val keyOf = { r: HomeRow, i: Int -> r.key + ":" + (r.channels.getOrNull(i)?.first?.id ?: r.posters.getOrNull(i)?.id) + if (r.key == "catchup") "@" + r.channels.getOrNull(i)?.second?.start else "" } // a channel can have several
     val back = remember { live.homeKey }
     val first = remember { FocusRequester() }
     val target = back?.takeIf { k -> rows.any { r -> (0 until maxOf(r.channels.size, r.posters.size)).any { keyOf(r, it) == k } } || k == "onsoon" || (k == "multiview" && multi) }
@@ -210,7 +264,8 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
         Preview(live, visible = previewingId != null && live.station.collectAsState().value == null, screen = screen, edge = if (backdrop != null) PreviewEdge.RIM else PreviewEdge.FADE, flatBg = colors.bg.first().takeIf { friend },
             modifier = Modifier.align(Alignment.TopEnd).then(if (backdrop != null) Modifier.padding(top = 80.dp, end = 30.dp).size(352.dp, 198.dp) else Modifier.size(530.dp, 300.dp)))
         Box(Modifier.padding(start = start, top = 22.dp).offset(x = if (friend) (-14).dp else 0.dp)) { nav() } // the clock's own inset, so it lines up with the text below
-        HomeHero(hero, heroCh, progs + sportNow.orEmpty(), now, strip, vod, Modifier.padding(start = start, top = 84.dp).width(if (friend) 456.dp else 520.dp))
+        HomeHero(hero, heroCh, progs + sportNow.orEmpty(), now, strip, vod, Modifier.padding(start = start, top = 84.dp).width(if (friend) 456.dp else 520.dp),
+            hint = if (uhd.isNotEmpty() && hero == sportCard?.first && org.imdtv.iptvtv.ui.LocalShowNavHints.current) stringResource(R.string.home_uhd_hint) else null)
 
         LazyColumn(Modifier.padding(top = 260.dp).fillMaxSize(), col, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (settled && rows.isEmpty()) item("empty") {
@@ -223,14 +278,28 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
                     val firstCard = (0 until size).firstOrNull { keyOf(r, it) == target } ?: 0
                     LazyRow(state = rememberLazyListState(firstCard), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(start = start, end = 48.dp, top = 6.dp, bottom = 6.dp)) {
-                        if (r.posters.isNotEmpty()) items(r.posters.size, key = { r.posters[it].id }) { i ->
+                        // By place: one taken out of Continue Watching leaves the focus on the next, not thrown up to the menu.
+                        if (r.posters.isNotEmpty()) items(r.posters.size, key = { it }) { i ->
                             val item = r.posters[i]
-                            Poster(item, if (keyOf(r, i) == target) Modifier.focusRequester(first) else Modifier, progress = progressFraction(item, progress), height = 150.dp,
+                            Poster(item, (if (keyOf(r, i) == target) Modifier.focusRequester(first) else Modifier).onLongOk { drop = item }, progress = progressFraction(item, progress), height = 150.dp,
                                 onFocused = { hero = item }, onClick = { live.homeKey = keyOf(r, i); onOpen(item) })
+                        } else if (r.key == "catchup") items(r.channels.size, key = { it }) { i -> // by place, as the posters
+                            val (ch, p) = r.channels[i]
+                            val e = catchUp.getOrNull(i)?.second
+                            ChannelCard(ch, p, now, (p?.let { org.imdtv.iptvtv.ui.dayDate(it.start) + " " + clockTime(it.start) + " · " }).orEmpty() + ch.displayName(strip), logoSource,
+                                (if (keyOf(r, i) == target) Modifier.focusRequester(first) else Modifier).onLongOk { forget = e }, progress = e?.let { (it.positionMs.toFloat() / (it.stop - it.start).coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                onFocused = { hero = p?.let { GuideHit(ch, it) }; sportCard = null }) { live.homeKey = keyOf(r, i); e?.let { live.playCatchUp(ch, it.programme, it.positionMs) } }
                         } else items(r.channels.size, key = { r.channels[it].first.id }) { i ->
                             val (ch, p) = r.channels[i]
-                            ChannelCard(ch, p, now, (if (r.later && p != null) clockTime(p.start) + " · " else "") + ch.displayName(strip), logoSource, if (keyOf(r, i) == target) Modifier.focusRequester(first) else Modifier,
-                                onFocused = { hero = if (r.later && p != null) GuideHit(ch, p) else ch }) {
+                            ChannelCard(ch, p, now, (if (r.later && p != null) clockTime(p.start) + " · " else "") + ch.displayName(strip), logoSource, (if (keyOf(r, i) == target) Modifier.focusRequester(first) else Modifier)
+                                // Hold OK: the event in UHD; with no UHD channel showing it, as OK.
+                                .then(if (r.key == "sport" && p != null) Modifier.onLongOk { live.homeKey = keyOf(r, i); scope.launch {
+                                    val l = uhd.takeIf { it.isNotEmpty() && sportCard?.first?.id == ch.id } ?: live.uhdFor(ch, p, playing)
+                                    // Said out loud: opening the usual channel looked like the hold had stopped working (beta, 28 Dec).
+                                    if (l.isEmpty() && org.imdtv.iptvtv.data.repo.qualityRank(ch.name) != 4) android.widget.Toast.makeText(context, R.string.home_uhd_none, android.widget.Toast.LENGTH_LONG).show()
+                                    if (l.size > 1) uhdPick = l else onFullScreen(l.firstOrNull() ?: ch)
+                                } } else Modifier),
+                                onFocused = { hero = if (r.later && p != null) GuideHit(ch, p) else ch; sportCard = if (r.key == "sport" && p != null) ch to p else null }) {
                                 live.homeKey = keyOf(r, i)
                                 if (r.later && p != null) menus.menu = org.imdtv.iptvtv.ui.live.GuideMenu.Programme(ch, p) else onFullScreen(ch)
                             }
@@ -276,7 +345,7 @@ private fun RowTitle(text: String, start: androidx.compose.ui.unit.Dp) =
 
 /** The top left: channel, programme, time left and description; or a movie or series' name and plot. As many lines as fit above the rows, then it scrolls. */
 @Composable
-private fun HomeHero(hero: Any?, ch: ChannelEntity?, progs: Map<Long, List<GuideProgramme>>, now: Long, strip: List<String>, vod: VodViewModel, modifier: Modifier) {
+private fun HomeHero(hero: Any?, ch: ChannelEntity?, progs: Map<Long, List<GuideProgramme>>, now: Long, strip: List<String>, vod: VodViewModel, modifier: Modifier, hint: String?) {
     val details by vod.details.collectAsState()
     Column(modifier) {
         when {
@@ -294,7 +363,8 @@ private fun HomeHero(hero: Any?, ch: ChannelEntity?, progs: Map<Long, List<Guide
                 Text(ch.displayName(strip), fontSize = 14.sp, color = LocalTheme.current.colors.muted, maxLines = 1)
                 Text(p?.title ?: ch.displayName(strip), fontSize = 26.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 p?.let { Text(stringResource(R.string.live_overlay_min_left, ((it.stop - now) / 60_000).toInt().coerceAtLeast(0)), fontSize = 13.sp, color = Color.White.copy(alpha = .8f), modifier = Modifier.padding(top = 4.dp)) }
-                p?.desc?.let { org.imdtv.iptvtv.ui.ScrollingText(it, fontSize = 13.sp, lineHeight = 18.sp, color = Color.White.copy(alpha = .85f), maxLines = 5, modifier = Modifier.padding(top = 8.dp)) }
+                hint?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 4.dp)) }
+                p?.desc?.let { org.imdtv.iptvtv.ui.ScrollingText(it, fontSize = 13.sp, lineHeight = 18.sp, color = Color.White.copy(alpha = .85f), maxLines = if (hint != null) 4 else 5, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
     }
@@ -303,7 +373,7 @@ private fun HomeHero(hero: Any?, ch: ChannelEntity?, progs: Map<Long, List<Guide
 /** A channel on Home: its logo on a glass tile, then its name, the programme on now and how far through it is. */
 @Composable
 private fun ChannelCard(ch: ChannelEntity, p: GuideProgramme?, now: Long, name: String, logoSource: List<org.imdtv.iptvtv.data.settings.LogoKind>, modifier: Modifier,
-                        onFocused: () -> Unit, onClick: () -> Unit) {
+                        /** Catch-up: how much was watched; null = how far through it is now. */ progress: Float? = null, onFocused: () -> Unit, onClick: () -> Unit) {
     FocusBox(onClick = onClick, onFocused = onFocused, modifier = modifier) { f ->
         Column(Modifier.width(196.dp)) {
             Box(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)).glass(RoundedCornerShape(10.dp)).background(Color(0x26FFFFFF))
@@ -321,7 +391,7 @@ private fun ChannelCard(ch: ChannelEntity, p: GuideProgramme?, now: Long, name: 
             Text(name, fontSize = 11.sp, color = LocalTheme.current.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             p?.takeIf { it.start <= now }?.let {
                 Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33FFFFFF))) {
-                    Box(Modifier.fillMaxWidth(progressOf(it, now)).fillMaxHeight().background(Color.White))
+                    Box(Modifier.fillMaxWidth(progress ?: progressOf(it, now)).fillMaxHeight().background(Color.White))
                 }
             }
         }

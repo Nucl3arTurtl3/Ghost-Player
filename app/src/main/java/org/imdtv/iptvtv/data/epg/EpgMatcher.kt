@@ -133,11 +133,15 @@ class EpgMatcher(
         links += borrowed
         db.withTransaction {
             // A manual link made while matching ran wins over the automatic one computed for that channel.
-            val manualNow = epg.links(providerId).filter { it.manual }.mapTo(HashSet()) { it.channelId }
+            val (manualLinksNow, autoLinks) = epg.links(providerId).partition { it.manual }
+            val manualNow = manualLinksNow.mapTo(HashSet()) { it.channelId }
             // A playlist sync during the match can replace channels: skip links to ids gone since (FK crash, 1.3.0).
             val exists = db.channelDao().remoteIds(providerId).mapTo(HashSet()) { it.id }
-            epg.deleteAutoLinks(providerId)
-            links.filter { it.channelId !in manualNow && it.channelId in exists }.chunked(500).forEach { epg.upsertLinks(it) }
+            // Only what changed: most runs change little, and writing 47k links took 20 s.
+            val want = links.filter { it.channelId !in manualNow && it.channelId in exists }.associateBy { it.channelId }
+            val have = autoLinks.associateBy { it.channelId }
+            (have.keys - want.keys).chunked(900).forEach { epg.deleteLinks(it) }
+            want.values.filter { have[it.channelId] != it }.chunked(500).forEach { epg.upsertLinks(it) }
             epg.refreshEpgLogos(providerId)
         }
         phase("write")
@@ -169,13 +173,24 @@ class EpgMatcher(
         if (shown.isEmpty()) return { rows -> Wanted(rows.mapTo(HashSet()) { it.first }) } // channels not loaded yet: keep everything
         // Also the names their guides have for them, as [rematch] looks pictures up by those too.
         val keys = (shown.map { it.name } + db.epgDao().linkedGuideNames(providerId)).distinct().map { NameKeys(it, normaliser) }
-        val direct = (shown.mapNotNull { it.tvgId?.trim()?.takeIf(String::isNotEmpty) } + db.epgDao().links(providerId).filter { it.manual }.map { it.xmltvId }).mapTo(HashSet()) { it.lowercase() }
+        val links = db.epgDao().links(providerId)
+        val direct = (shown.mapNotNull { it.tvgId?.trim()?.takeIf(String::isNotEmpty) } + links.filter { it.manual }.map { it.xmltvId }).mapTo(HashSet()) { it.lowercase() }
         val missing = missing(providerId)
         val countries = db.categoryDao().allKinds(providerId).associate { it.id to it.country }
+        // What the last match linked shown channels to (borrowed and fill links too): matching sees every guide channel, so a
+        // link it made that the names below miss lost its titles (1.3, 22 Dec: 118 channels with a guide, 150+ on 1.2.1).
+        val shownIds = shown.mapTo(HashSet()) { it.id }
+        val linked = links.filter { it.channelId in shownIds }.flatMapTo(HashSet()) { listOfNotNull(it.xmltvId, it.fillXmltvId) }
         return { rows ->
             val index = indexOf(0, rows, normaliser)
             val ids = rows.mapTo(HashSet()) { it.first }.filterTo(HashSet()) { it.lowercase() in direct }.also { out ->
                 for (k in keys) { (nameId(k, index) ?: k.compact?.let { index.near.find(it) })?.let(out::add); out += shortIds(k, index) }
+                val missed = rows.filter { it.first in linked && it.first !in out }.distinctBy { it.first }
+                if (missed.isNotEmpty()) {
+                    missed.mapTo(out) { it.first }
+                    runCatching { android.util.Log.i(EpgImporter.TAG, "guide filter: ${missed.size} linked channels kept that names missed, e.g. " +
+                        missed.take(8).joinToString { "${it.first} (${it.second})" }) }
+                }
             }
             // Fix missing guides says what its suggestions have on now, so those are stored too.
             val near = HashSet<String>()

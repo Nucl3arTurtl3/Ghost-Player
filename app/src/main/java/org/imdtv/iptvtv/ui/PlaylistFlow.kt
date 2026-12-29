@@ -234,6 +234,7 @@ private fun count(n: Int): String = String.format(LocalConfiguration.current.loc
 /** One line on each theme for first run's theme page. */
 private fun themeDescRes(t: org.imdtv.iptvtv.data.settings.ThemeId) = when (t) {
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS -> R.string.pl_theme_desc_celestial_glass
+    org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM -> R.string.pl_theme_desc_celestial_stream
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q -> R.string.pl_theme_desc_celestial_q
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_PLUS -> R.string.pl_theme_desc_celestial_plus
     org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_RETRO -> R.string.pl_theme_desc_celestial_retro

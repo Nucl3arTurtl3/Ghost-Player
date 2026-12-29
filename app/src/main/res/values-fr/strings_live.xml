@@ -97,7 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">hors ligne</string>
     <string name="live_press_left">"  Maintenez gauche pour les catégories  |  Maintenez droite pour revenir en haut"</string>
-    <string name="live_tap_left">"  Gauche pour les catégories  |  Maintenez droite pour revenir en haut"</string>
+    <string name="live_press_left_catch_up">"  Gauche pour les catégories  |  Maintenez gauche pour le rattrapage  |  Maintenez droite pour revenir en haut"</string>
     <string name="live_press_select">Appuyez sur SELECT pour afficher</string>
     <string name="live_rail_favourites">★ Favoris</string>
     <string name="live_rail_move_hint">Haut/Bas déplacer · OK déposer · Retour annuler</string>
@@ -111,7 +111,7 @@
     <string name="live_genre_music">Toute la musique</string>
     <string name="live_genre_religion">Toute la religion</string>
     <string name="live_genre_shopping">Tout le shopping</string>
-    <string name="live_row_move_hint">Haut/Bas pour déplacer · OK pour déposer · Retour pour annuler</string>
+    <string name="live_row_move_hint">Haut/Bas pour déplacer · Maintenez Droite pour aller tout en haut · OK pour déposer · Retour pour annuler</string>
     <string name="live_save">Enregistrer</string>
     <string name="live_tab_live">Direct</string>
     <string name="live_tab_movies">Films</string>
@@ -165,8 +165,8 @@
     <string name="crash_copy">Copier</string>
     <string name="crash_open_anyway">Ouvrir quand même</string>
     <string name="live_picker_now">En ce moment : %1$s</string>
-    <string name="multi_layout_pip">Disposition : image dans l\'image</string>
-    <string name="multi_layout_grid">Disposition : mosaïque</string>
+    <string name="multi_layout_pip">Image dans l\'image</string>
+    <string name="multi_layout_grid">Mosaïque</string>
     <string name="multi_make_main">Mettre en image principale</string>
     <string name="live_paused">En pause</string>
     <string name="live_shift_pause">Pause</string>

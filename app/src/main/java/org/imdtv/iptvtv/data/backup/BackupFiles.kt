@@ -17,8 +17,23 @@ import java.time.LocalDate
 
 fun backupFileName(date: LocalDate) = "iptv-backup-$date.json"
 
-/** Saves to Download/ on a USB volume if one is mounted, else internal Downloads. Returns where, for the message. */
-/** Saves to [folder] when one is set and readable with all files access; otherwise to Downloads / a USB stick. */
+/** Backups on the network share: a folder of their own inside the recordings one, so the two don't mix. */
+fun backupShare(s: org.imdtv.iptvtv.recording.SmbSettings) =
+    org.imdtv.iptvtv.recording.SmbStore(s.copy(folder = listOf(s.folder.trim('/', '\\'), "Ghost Cable TV Backups").filter { it.isNotEmpty() }.joinToString("/")))
+
+suspend fun writeBackupToShare(context: Context, json: String, s: org.imdtv.iptvtv.recording.SmbSettings): String = withContext(Dispatchers.IO) {
+    val (location, out) = backupShare(s).create(backupFileName(LocalDate.now()))
+    out.use { it.write(json.toByteArray()) }
+    context.getString(R.string.set_b_saved_to, location.substringAfterLast('/'), location.substringBeforeLast('/'))
+}
+
+/** Newest first. Throws when the share can't be read. */
+suspend fun listShareBackups(s: org.imdtv.iptvtv.recording.SmbSettings): List<SharedFile> = withContext(Dispatchers.IO) {
+    val store = backupShare(s)
+    store.listJson().map { (name, size, at) -> SharedFile(name, Uri.parse(Uri.encode(store.locationOf(name), ":/")), s.server, size, at) }.sortedByDescending { it.modified }
+}
+
+/** Saves to [folder] when one is set and readable with all files access; otherwise to Downloads / a USB stick. Returns where, for the message. */
 suspend fun writeBackup(context: Context, json: String, folder: String? = null): String = withContext(Dispatchers.IO) {
     val name = backupFileName(LocalDate.now())
     val dir = folder?.let(::File)?.takeIf { hasAllFilesAccess() && (it.isDirectory || it.mkdirs()) }

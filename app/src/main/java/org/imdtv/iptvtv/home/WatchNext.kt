@@ -50,7 +50,7 @@ class WatchNext(private val context: Context, private val db: AppDatabase, priva
     private suspend fun cards(s: AppSettings, rows: List<ProgressEntity>): List<Card> {
         if (s.parentalOn) return emptyList() // locked channels and films would show on the home screen
         val out = ArrayList<Card>()
-        if (s.homeLive) s.lastLiveChannelId?.let { db.channelDao().get(it) }?.let { ch ->
+        if (s.homeLive) s.lastLiveChannelId?.let { db.channelDao().getMerged(it) }?.let { ch ->
             if (ch.id != liveId) { liveId = ch.id; liveAt = System.currentTimeMillis() }
             val name = ch.displayName(channelStrip(db.providerDao().get(ch.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames))
             val logo = shownLogo(ch, s.logoOrder)

@@ -20,6 +20,12 @@ class HomeLaterTest {
         assertEquals(listOf("first", "later"), startingIn(progs, listOf(ch(1), ch(2), ch(3), ch(1)), 10 * min, 60 * min).map { it.p.title })
     }
 
+    @Test fun aChannelsCopiesAtOneTimeAreOneCard() {
+        val progs = mapOf(1L to listOf(p("The Polar Express", 20)), 2L to listOf(p("The Polar Express (2004)", 20)), 3L to listOf(p("The Polar Express", 20)))
+        val names = listOf(ch(1).copy(name = "ITV 1 HD"), ch(2).copy(name = "ITV 1 4K"), ch(3).copy(name = "ITV 2"))
+        assertEquals(listOf(1L, 3L), startingIn(progs, names, 10 * min, 60 * min).map { it.ch.id })
+    }
+
     @Test fun eveningIsTheTvsOwn() {
         val z = ZoneId.of("Europe/London")
         fun at(h: Int, d: Int = 10) = ZonedDateTime.of(2026, 6, d, h, 0, 0, 0, z).toInstant().toEpochMilli()

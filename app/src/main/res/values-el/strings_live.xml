@@ -97,7 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">εκτός σύνδεσης</string>
     <string name="live_press_left">"  Κρατήστε πατημένο το αριστερά για κατηγορίες  |  Κρατήστε πατημένο το δεξιά για την κορυφή"</string>
-    <string name="live_tap_left">"  Αριστερά για κατηγορίες  |  Κρατήστε πατημένο το δεξιά για την κορυφή"</string>
+    <string name="live_press_left_catch_up">"  Αριστερά για κατηγορίες  |  Κρατήστε πατημένο το αριστερά για catch-up  |  Κρατήστε πατημένο το δεξιά για την κορυφή"</string>
     <string name="live_press_select">Πατήστε SELECT για προβολή</string>
     <string name="live_rail_favourites">★ Αγαπημένα</string>
     <string name="live_rail_move_hint">Πάνω/Κάτω μετακίνηση · OK απόθεση · Πίσω ακύρωση</string>
@@ -111,7 +111,7 @@
     <string name="live_genre_music">Όλη η μουσική</string>
     <string name="live_genre_religion">Όλα τα θρησκευτικά</string>
     <string name="live_genre_shopping">Όλα τα αγορών</string>
-    <string name="live_row_move_hint">Πάνω/Κάτω για μετακίνηση · OK για απόθεση · Πίσω για ακύρωση</string>
+    <string name="live_row_move_hint">Πάνω/Κάτω για μετακίνηση · Κρατήστε Δεξιά για την κορυφή · OK για απόθεση · Πίσω για ακύρωση</string>
     <string name="live_save">Αποθήκευση</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Ταινίες</string>
@@ -165,8 +165,8 @@
     <string name="crash_copy">Αντιγραφή</string>
     <string name="crash_open_anyway">Άνοιγμα ούτως ή άλλως</string>
     <string name="live_picker_now">Τώρα: %1$s</string>
-    <string name="multi_layout_pip">Διάταξη: εικόνα μέσα σε εικόνα</string>
-    <string name="multi_layout_grid">Διάταξη: πλακίδια</string>
+    <string name="multi_layout_pip">Εικόνα μέσα σε εικόνα</string>
+    <string name="multi_layout_grid">Πλακίδια</string>
     <string name="multi_make_main">Ορισμός ως κύρια εικόνα</string>
     <string name="live_paused">Σε παύση</string>
     <string name="live_shift_pause">Παύση</string>

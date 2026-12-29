@@ -35,6 +35,20 @@ class EspnClientTest {
         assertTrue(agents.all { it!!.startsWith("Ghost Cable TV/") })
     }
 
+    /** Reddit, 23 Dec: Arsenal's Champions League defeat was in the Premier League table's last five. */
+    @Test fun lastFiveAreTheLeaguesOwnThisSeason() = runBlocking {
+        val now = java.time.YearMonth.now()
+        // One a month for team 1 (W D L, then last season's W); a put-off game counts for nothing, whatever ESPN's own form says.
+        fun game(m: Long, day: Int, a: Int, b: Int, season: Int = 2026, done: Boolean = true) = """{"id":"$m$day","date":"${now.minusMonths(m)}-0${day}T15:00Z","season":{"year":$season},
+            "status":{"type":{"state":"post","completed":$done}},"competitions":[{"competitors":[{"id":"1","score":"$a","form":"LLLLL"},{"id":"2","score":"$b","form":"LLLLL"}]}]}"""
+        answer = { url ->
+            val m = (0L..9L).first { url.endsWith("dates=" + now.minusMonths(it).toString().replace("-", "")) }
+            """{"events":[${when (m) { 0L -> game(0, 1, 2, 1) + "," + game(0, 2, 0, 0, done = false); 1L -> game(1, 1, 1, 1) + "," + game(1, 2, 0, 3); 2L -> game(2, 1, 4, 0, season = 2025); else -> "" }}]}"""
+        }
+        assertEquals(mapOf("1" to "DLW", "2" to "DWL"), espn.lastFive(pl, setOf("1", "2")))
+        assertEquals(3, asked.size) // stops at last season
+    }
+
     @Test fun emptyDaysAheadAreOneRequestPerSportsDbLeague() = runBlocking {
         for (d in 1L..4L) espn.day(listOf(leagueById("darts/4554")!!), LocalDate.now().plusDays(d))
         assertEquals(1, asked.size)

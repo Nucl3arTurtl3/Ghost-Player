@@ -351,9 +351,9 @@
     <string name="set_a_catchup_offset">Catch-Up Time Offset</string>
     <string name="set_a_catchup_offset_expl">Moves the times catch-up asks this playlist for, when its catch-up plays the wrong part of a programme</string>
     <string name="set_a_time_offset_all">Time Offset: All Guides</string>
-    <string name="set_a_time_offset_all_expl">Sets every guide below to the same offset. A channel with its own offset keeps it</string>
+    <string name="set_a_time_offset_all_expl">Sets all of this playlist\'s guides to the same offset. A channel with its own offset keeps it</string>
     <string name="set_a_logo_size">Channel Logo Size</string>
-    <string name="set_a_logo_size_expl">Logo in the guide header and full-screen info. A Medium header shows each size a little smaller; a Small header stays at Medium</string>
+    <string name="set_a_logo_size_expl">Logo in the guide header and full-screen info. A Medium header shows each size a little smaller; a Small header stays at Medium. Small also makes the guide\'s logos smaller</string>
     <string name="set_a_categories_az">Categories A–Z</string>
     <string name="set_a_categories_az_expl">The playlist\'s categories in the TV guide in alphabetical order. Your categories, Favourites and Recently Watched stay where they are</string>
     <string name="set_a_clock_colon">Colon in Times</string>
@@ -387,11 +387,11 @@
     <string name="set_a_sources_open">Open-source</string>
     <string name="set_a_capitalise">Capitalise Names</string>
     <string name="set_a_capitalise_expl">Channel names written all in capitals show as “Sky Movies Action”; initials such as BBC, ITV and HD stay in capitals</string>
-    <string name="set_a_move_up">Move Up</string>
-    <string name="set_a_move_down">Move Down</string>
-    <string name="set_a_move_playlist_expl">Number %1$d of %2$d in the playlists list, the categories list and search</string>
+    <string name="set_a_hold_to_move">hold OK to move</string>
     <string name="set_a_fav_per_playlist">Favourites per Playlist</string>
     <string name="set_a_fav_per_playlist_expl">Favourites show only the favourites of the playlist in use, not those of every playlist</string>
+    <string name="set_a_info_bar">Info Bar Stays For</string>
+    <string name="set_a_info_bar_expl">How long the channel info stays on screen in full-screen live TV, after OK or a channel change</string>
     <string name="set_a_overlay_recents">Recent Channels in Info Bar</string>
     <string name="set_a_overlay_recents_expl">The recently watched channel cards in the info bar over full-screen live TV</string>
     <string name="set_a_category_counts">Channel Count in Categories</string>

@@ -2,6 +2,25 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.23.0
+
+The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted into ours.
+
+- **Big playlists load much faster:** channels, movies and TV shows are saved in large groups instead of one by one, and what didn't change is left alone. Your favorites stay protected from cut-short lists, as before
+- **Simple Mode:** only what's needed to watch, for someone who finds the app too much. It hides SportsHub, Recordings, Multi-Watch and most menus and settings. Turn it on or off under Settings › App
+- **Ghost Stream, a new theme:** Ghost Glass with the picture of the highlighted show at the top, and the channel you're watching in a small window at the bottom right
+- **Channel Tiles:** big channel tiles instead of the guide in the glass themes. Settings › Appearance › Live TV
+- **Watch in UHD:** hold OK on a channel to open its UHD version, or for a game, a UHD channel that shows the same game
+- **Movies and episodes in Multi-Watch:** add them next to your live channels. New layouts too: above and below each other, or one large with the others beside it
+- **Continue Watching for catch-up** on the Home page
+- **Find an actor's movies and shows** by typing the name in Search. This needs TMDB to be turned on
+- **Sort it your way:** move a channel to another category, merge the same channel from different playlists by hand, sort by channel number, add an All Channels category, or give each playlist its own color
+- **Unwatched Favorites:** a category in Movies and TV Shows with the favorites you haven't finished
+- **Your remote:** Back can go to the last channel, two quick presses of Back can close the app, and Left and Right skip in movies while the controls are hidden. Settings › Remote Control
+- **More choices:** another font, the title's own logo on movie pages, an audio language for movies and shows, no dark box behind subtitles, only the games you follow in SportsHub, backups to your network drive, and no update messages
+- **External Player** is now an extra button next to Play instead of taking its place, also on phones
+- Many fixes from the original app, for playback, recordings, the guide and encrypted channels
+
 ## 1.22.0
 
 - **Radio has its own place in the menu:** if your playlist has radio stations, **Radio** shows next to Live on a TV and at the bottom on a phone. Your favorites come first, then the stations by category, with what's on now. No stations in your playlist? Then the button stays away

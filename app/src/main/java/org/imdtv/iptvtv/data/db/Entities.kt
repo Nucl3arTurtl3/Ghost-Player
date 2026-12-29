@@ -18,7 +18,7 @@ enum class ProviderType {
 enum class GroupPlacement { TOP, NORMAL, BOTTOM }
 
 /** Sort by (issue #9): the playlist's order (the default), A–Z, or the order the user made (Move, Sort A–Z once). */
-enum class SortBy { PLAYLIST, AZ, MANUAL }
+enum class SortBy { PLAYLIST, AZ, /** By the numbers shown, changed ones included (Playlist goes by the playlist's own). */ NUMBER, MANUAL }
 
 enum class NameRuleType { BUILTIN, FIND_REPLACE, REGEX }
 
@@ -135,6 +135,8 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val parentalLock: Boolean = false,
     /** A radio station: listed in Radio too ([org.imdtv.iptvtv.data.catalogue.RadioMarks]). */
     @ColumnInfo(defaultValue = "0") val radio: Boolean = false,
+    /** #211: the user moved it to another of the playlist's categories ([categoryId]); this is the one it came from. Null = not moved. */
+    val movedFrom: Long? = null,
 ) {
     fun drm(): org.imdtv.iptvtv.data.source.Drm? = drmType?.let { org.imdtv.iptvtv.data.source.Drm(it, drmKey) }
 }

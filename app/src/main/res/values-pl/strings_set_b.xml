@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Gdzie zapisywane są kopie; OK, aby wybrać</string>
     <string name="set_b_downloads">Pobrane</string>
     <string name="set_b_restore">Przywróć</string>
-    <string name="set_b_restore_expl">Wybierz kopię z Pobranych lub z pamięci USB</string>
+    <string name="set_b_restore_expl">Wybierz jedną z zapisanych kopii</string>
     <string name="set_b_no_backups">Brak kopii w Pobranych, folderze kopii ani na pamięciach USB</string>
     <string name="set_b_browse_backup">Znajdź kopię…</string>
     <string name="set_b_browse_backup_expl">Znajdź plik kopii w dowolnym folderze</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Automatycznie odtwarzaj następny odcinek</string>
     <string name="set_b_autoplay_next_expl">Po zakończeniu odcinka zaczyna się następny</string>
     <string name="set_b_external_player">Zewnętrzny odtwarzacz</string>
-    <string name="set_b_external_player_expl">Otwieraj filmy i seriale w innej aplikacji wideo. Kanały na żywo: przytrzymaj OK › Zewnętrzny odtwarzacz. Miejsce oglądania nie jest zapisywane</string>
+    <string name="set_b_external_player_expl">Dodaje przycisk ↗ obok Odtwórz oraz Zewnętrzny odtwarzacz po przytrzymaniu OK, aby otwierać filmy, odcinki i kanały na żywo w innej aplikacji wideo. Miejsce oglądania nie jest zapisywane</string>
     <string name="set_b_timeshift">Pauza i przewijanie na żywo</string>
     <string name="set_b_timeshift_expl">Zapisuje oglądany kanał w pamięci urządzenia (około 4 GB na godzinę w HD), aby można było wstrzymać i cofnąć. Działa z kanałami MPEG-TS (.ts) i HLS (.m3u8), od następnego otwartego kanału. Gdy brakuje miejsca, zapisuje mniej lub nic.</string>
     <string name="set_b_timeshift_min">%1$d min</string>

@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Πού αποθηκεύονται τα αντίγραφα· OK για επιλογή</string>
     <string name="set_b_downloads">Λήψεις</string>
     <string name="set_b_restore">Επαναφορά</string>
-    <string name="set_b_restore_expl">Επιλέξτε αντίγραφο από τις Λήψεις ή από USB</string>
+    <string name="set_b_restore_expl">Επιλέξτε ένα από τα αποθηκευμένα αντίγραφα</string>
     <string name="set_b_no_backups">Δεν υπάρχουν αντίγραφα στις Λήψεις, στον φάκελο αντιγράφων ή σε USB</string>
     <string name="set_b_browse_backup">Αναζήτηση αντιγράφου…</string>
     <string name="set_b_browse_backup_expl">Εύρεση αρχείου αντιγράφου σε οποιονδήποτε φάκελο</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Αυτόματη αναπαραγωγή επόμενου επεισοδίου</string>
     <string name="set_b_autoplay_next_expl">Όταν τελειώνει ένα επεισόδιο, ξεκινά το επόμενο</string>
     <string name="set_b_external_player">Εξωτερικό πρόγραμμα αναπαραγωγής</string>
-    <string name="set_b_external_player_expl">Άνοιγμα ταινιών και σειρών σε άλλη εφαρμογή βίντεο. Ζωντανά κανάλια: κρατήστε OK › Εξωτερικό πρόγραμμα αναπαραγωγής. Το σημείο που μείνατε δεν αποθηκεύεται</string>
+    <string name="set_b_external_player_expl">Προσθέτει κουμπί ↗ δίπλα στην Αναπαραγωγή, και Εξωτερικό πρόγραμμα αναπαραγωγής κρατώντας OK, για άνοιγμα ταινιών, επεισοδίων και καναλιών σε άλλη εφαρμογή βίντεο. Το σημείο που μείνατε δεν αποθηκεύεται</string>
     <string name="set_b_timeshift">Παύση και επιστροφή ζωντανά</string>
     <string name="set_b_timeshift_expl">Κρατά το κανάλι που βλέπετε στον χώρο αποθήκευσης της συσκευής (περίπου 4 GB την ώρα σε HD), για παύση και επιστροφή. Λειτουργεί σε κανάλια MPEG-TS (.ts) και HLS (.m3u8), από το επόμενο κανάλι που θα ανοίξετε. Κρατά λιγότερα ή τίποτα όταν ο χώρος είναι σχεδόν γεμάτος.</string>
     <string name="set_b_timeshift_min">%1$d λεπτά</string>

@@ -13,14 +13,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
@@ -31,6 +38,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.imdtv.iptvtv.ui.onLongOk
+import org.imdtv.iptvtv.ui.onSwipe
 import org.imdtv.iptvtv.ui.use24Hour
 
 private val time get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.clock12Pattern(), Locale.UK)
@@ -55,9 +64,33 @@ fun PlaylistGroupRows(vm: SettingsViewModel, first: Modifier, openers: MutableMa
     SettingRow(stringResource(R.string.set_a_add_playlist), stringResource(R.string.set_a_add_playlist_expl), null, first, onClick = onAdd)
     PlaylistUpdateRow(vm)
     SettingsHeading(R.string.set_h_your_playlists)
-    providers.filter { it.type !in SERVER_TYPES }.forEach { p -> // media servers live under Media servers
-        SettingRow(p.name, stringResource(if (p.id == activeId) R.string.set_a_playlist_row_in_use else R.string.set_a_playlist_row, p.typeLabel(), updatedLabel(p.lastSync)), "›",
-            Modifier.focusRequester(openers.getOrPut(p.id) { FocusRequester() })) { onOpen(p.id) }
+    val saved = providers.filter { it.type !in SERVER_TYPES } // media servers live under Media servers
+    // Hold OK picks a playlist up (user, 29 Dec), as on Your Categories: this page's order leads until it's dropped.
+    var moving by remember { mutableStateOf<Long?>(null) }
+    var order by remember { mutableStateOf<List<Long>?>(null) }
+    val rows = order?.let { o -> saved.sortedBy { o.indexOf(it.id) } } ?: saved
+    fun drop() { moving = null; order?.let(vm::savePlaylistOrder) }
+    fun step(id: Long, by: Int) { val ids = rows.map { it.id }; val i = ids.indexOf(id); val j = i + by
+        if (i >= 0 && j in ids.indices) order = ids.toMutableList().apply { add(j, removeAt(i)) } }
+    BackHandler(enabled = moving != null) { moving = null; order = null } // cancel: back where it was
+    LaunchedEffect(saved) { if (moving == null) order = null }
+    rows.forEach { p ->
+        key(p.id) {
+            val isMoving = moving == p.id
+            val about = stringResource(if (p.id == activeId) R.string.set_a_playlist_row_in_use else R.string.set_a_playlist_row, p.typeLabel(), updatedLabel(p.lastSync))
+            SettingRow((if (isMoving) "↕ " else "") + p.name,
+                if (isMoving) stringResource(R.string.set_a_move_hint) else if (rows.size > 1) about + " · " + stringResource(R.string.set_a_hold_to_move) else about, if (isMoving) null else "›",
+                // canFocus reads `moving` itself: the captured isMoving is stale when the lambda re-runs, which dropped focus.
+                Modifier.focusRequester(openers.getOrPut(p.id) { FocusRequester() }).focusProperties { canFocus = moving == null || moving == p.id }
+                    .onLongOk { if (moving == null && rows.size > 1) { order = rows.map { it.id }; moving = p.id } }
+                    .onSwipe(horizontal = false, enabled = isMoving) { _, dy -> step(p.id, dy) }
+                    .onPreviewKeyEvent { e ->
+                        if (!isMoving) return@onPreviewKeyEvent false
+                        val d = when (e.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; Key.DirectionLeft, Key.DirectionRight -> 0; else -> return@onPreviewKeyEvent false }
+                        if (d != 0 && e.type == KeyEventType.KeyDown) step(p.id, d)
+                        true
+                    }, moving = isMoving) { if (moving != null) drop() else onOpen(p.id) } // touch: any tap drops
+        }
     }
 }
 
@@ -68,6 +101,9 @@ fun PlaylistUpdateRow(vm: SettingsViewModel) {
     ChoiceRow(stringResource(R.string.set_a_update_playlists_every), stringResource(R.string.set_a_update_playlists_every_expl), org.imdtv.iptvtv.data.settings.EPG_INTERVALS,
         s.playlistUpdateHours, { androidx.compose.ui.res.pluralStringResource(R.plurals.set_a_hours, it, it) }, default = org.imdtv.iptvtv.data.settings.AppSettings().playlistUpdateHours) { h ->
         vm.update { it.copy(playlistUpdateHours = h) }
+    }
+    SwitchRow(stringResource(R.string.set_a_update_on_start), stringResource(R.string.set_a_update_playlists_on_start_expl), s.playlistUpdateOnStart) { on ->
+        vm.update { it.copy(playlistUpdateOnStart = on) }
     }
 }
 
@@ -119,13 +155,6 @@ fun PlaylistPage(
         }
         if (p.type == org.imdtv.iptvtv.data.db.ProviderType.XTREAM) AccountRow(vm, p)
         if (!plex) VpnRow(vm.vpns, p.vpnId) { vm.setVpn(id, it) } // media servers are at home, or signed in elsewhere
-        // #176: the playlists' order in Settings, the categories list and All/Search.
-        val order = providers.filter { !it.type.mediaServer }.map { it.id }
-        if (!plex && order.size > 1) {
-            val at = order.indexOf(id)
-            SettingRow(stringResource(R.string.set_a_move_up), stringResource(R.string.set_a_move_playlist_expl, at + 1, order.size), null, enabled = at > 0) { vm.movePlaylist(id, -1) }
-            SettingRow(stringResource(R.string.set_a_move_down), stringResource(R.string.set_a_move_playlist_expl, at + 1, order.size), null, enabled = at < order.size - 1) { vm.movePlaylist(id, 1) }
-        }
         SettingRow(stringResource(if (plex) R.string.set_a_update_server else R.string.set_a_update_playlist), update[id] ?: updatedLabel(p.lastSync), null) { vm.updatePlaylist(id) }
         listOf(org.imdtv.iptvtv.data.model.Kind.LIVE to R.string.set_a_kind_live, org.imdtv.iptvtv.data.model.Kind.MOVIE to R.string.set_a_kind_movies, org.imdtv.iptvtv.data.model.Kind.SERIES to R.string.set_a_kind_series).filter { !plex || it.first != org.imdtv.iptvtv.data.model.Kind.LIVE }.forEach { (kind, labelRes) ->
             val on = p.loads(kind)
@@ -133,6 +162,14 @@ fun PlaylistPage(
             // Greyed out and shown off while the playlist is switched off; the saved switches come back with it.
             SwitchRow(label, if (on) stringResource(if (plex) R.string.set_a_load_from_server else R.string.set_a_load_from_playlist, label) else stringResource(if (plex) R.string.set_a_not_loaded_from_server else R.string.set_a_not_loaded_from_playlist), on && p.enabled,
                 enabled = p.enabled) { vm.setLoads(p, kind, it) }
+        }
+        // #183: the same time offsets as TV guide › EPG sources, where people look for them too.
+        if (!plex && p.loads(org.imdtv.iptvtv.data.model.Kind.LIVE)) {
+            val sources by remember(id) { vm.sources(id) }.collectAsState(emptyList())
+            OffsetEntryRow(vm, stringResource(R.string.set_a_catchup_offset), stringResource(R.string.set_a_catchup_offset_expl), p.catchUpOffsetMinutes) { vm.setCatchUpOffset(id, it) }
+            if (sources.size == 1) OffsetEntryRow(vm, stringResource(R.string.set_a_time_offset, sourceLabel(sources[0])), sources[0].lastStatus ?: stringResource(R.string.set_a_not_updated_yet), sources[0].offsetMinutes) { vm.setOffset(sources[0].id, it) }
+            else if (sources.size > 1) OffsetEntryRow(vm, stringResource(R.string.set_a_time_offset_all), stringResource(R.string.set_a_time_offset_all_expl),
+                sources.map { it.offsetMinutes }.distinct().singleOrNull() ?: 0) { vm.setOffsetAll(id, it) }
         }
         SettingRow(
             stringResource(if (plex) R.string.set_a_delete_server else R.string.set_a_delete_playlist),

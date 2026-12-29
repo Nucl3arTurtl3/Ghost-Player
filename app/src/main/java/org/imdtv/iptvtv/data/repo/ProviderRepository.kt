@@ -49,11 +49,13 @@ class ProviderRepository(
      * A stored id whose playlist is gone (a crash between delete and the switch) reads as the first playlist left.
      * A media server is active only when there is no IPTV playlist: 0.7.0's Movies rail switched to Plex, which emptied
      * Live TV and moved the open-source guide sync onto it; this also repairs boxes left that way.
+     * The same for one with Live TV switched off, or without a channel in it, beside one that has some (#251: a films-only playlist left Live TV empty).
      */
-    val activeProviderId: Flow<Long?> = prefs.data.map { it[activeKey] }.distinctUntilChanged().map { id ->
-        val ids = db.providerDao().liveIds().ifEmpty { db.providerDao().ids() }
+    val activeProviderId: Flow<Long?> = kotlinx.coroutines.flow.combine(prefs.data.map { it[activeKey] }.distinctUntilChanged(), db.providerDao().observeNoLive().distinctUntilChanged(), ::Pair).map { (id, noLive) ->
+        val on = db.providerDao().liveOnIds()
+        val ids = (on - noLive.toSet()).ifEmpty { on }.ifEmpty { db.providerDao().liveIds() }.ifEmpty { db.providerDao().ids() }
         id?.takeIf { it in ids } ?: ids.firstOrNull()
-    }
+    }.distinctUntilChanged()
 
     /** [active], then the other playlists switched on with [k] loaded, by name: what All and Search cover. */
     suspend fun inUse(active: Long, k: Kind): List<Long> =
@@ -122,10 +124,12 @@ class ProviderRepository(
             db.progressDao().deleteForProvider(id)
             // Items before categories: the provider's cascade deleted categories first, which set every movie's and
             // channel's category to null (a write per row) just before deleting those rows anyway. Twice the work.
+            db.channelDao().unmergeFromProvider(id)
             db.channelDao().deleteForProvider(id)
             db.movieDao().deleteForProvider(id)
             db.seriesDao().deleteForProvider(id)
             db.providerDao().get(id)?.let { db.providerDao().delete(it) }
+            db.providerDao().ids().forEach { db.channelDao().refreshMergeHeads(it) } // one of its channels may have been merged into another playlist's
         }
         // One that is switched on, a playlist before a media server (as switching the one in use off does).
         val next = db.providerDao().all().let { all -> (all.filter { it.enabled }.minByOrNull { it.type.mediaServer } ?: all.firstOrNull())?.id }

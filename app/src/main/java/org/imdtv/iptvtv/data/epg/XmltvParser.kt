@@ -24,7 +24,21 @@ object XmltvTime {
     private val FORMAT = Regex("""^\s*(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*(?:([+-])(\d{2}):?(\d{2}))?""")
 
     /** `yyyyMMddHHmm[ss][ ±HHMM]` → epoch millis; a missing offset means UTC. */
-    fun parse(s: String): Long? {
+    fun parse(s: String): Long? = usual(s) ?: any(s)
+
+    /** "20261226010000 +0000", as nearly every guide writes it: without the regex, which ran twice for each of 100,000+ programmes. */
+    private fun usual(s: String): Long? {
+        if (s.length != 20 || s[14] != ' ' || s[15] != '+' && s[15] != '-') return null
+        for (i in s.indices) if (i != 14 && i != 15 && s[i] !in '0'..'9') return null
+        fun n(from: Int, to: Int): Int { var v = 0; for (i in from until to) v = v * 10 + (s[i] - '0'); return v }
+        val (month, day, hour) = Triple(n(4, 6), n(6, 8), n(8, 10))
+        if (month !in 1..12 || day !in 1..java.time.YearMonth.of(n(0, 4), month).lengthOfMonth() || hour > 23 || n(10, 12) > 59 || n(12, 14) > 59 || n(16, 18) > 17 || n(18, 20) > 59) return null // the long way decides
+        val local = java.time.LocalDate.of(n(0, 4), month, day).toEpochDay() * 86_400 + hour * 3600 + n(10, 12) * 60 + n(12, 14)
+        val offset = n(16, 18) * 3600 + n(18, 20) * 60
+        return (if (s[15] == '-') local + offset else local - offset) * 1000
+    }
+
+    private fun any(s: String): Long? {
         val m = FORMAT.find(s) ?: return null
         val g = m.groupValues
         return try {
@@ -102,7 +116,7 @@ class XmltvParser {
             when (name) {
                 "rating" -> children(p) { v -> if (v == "value") org.imdtv.iptvtv.data.parental.ageOf(p.nextText()).let { a -> if (age == null) age = a } else skip(p) }
                 "category" -> p.nextText().trim().let { if (it.isNotEmpty()) categories = categories + it }
-                "title" -> p.nextText().replace(SPACES, " ").trim().let { if (title == null) title = it } // a line break in a title hides the rest in a one-line cell
+                "title" -> collapseSpaces(p.nextText()).let { if (title == null) title = it } // a line break in a title hides the rest in a one-line cell
                 "desc" -> p.nextText().trim().let { if (desc == null && it.isNotEmpty()) desc = it }
                 "sub-title" -> p.nextText().trim().let { if (subTitle == null && it.isNotEmpty()) subTitle = it }
                 "episode-num" -> {
@@ -142,4 +156,3 @@ class XmltvParser {
     }
 }
 
-private val SPACES = Regex("\\s+")

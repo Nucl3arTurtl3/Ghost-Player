@@ -20,6 +20,7 @@ class StalkerSourceTest {
     private val server = MockWebServer()
     private var tokens = 0
     private var expireOnce = false
+    private var dropOnce = false // cut one page off half way
     private var busy = 0 // answer this many requests after the login with 429 first (#161)
     private var profile = """{"js":{"id":"77","name":"box","status":0}}"""
     private var allChannels = """{"js":{"data":[
@@ -47,6 +48,7 @@ class StalkerSourceTest {
                 if (action == "handshake") return js("""{"js":{"token":"T${++tokens}"}}""")
                 if (request.getHeader("Authorization") != "Bearer T$tokens") return MockResponse().setResponseCode(401)
                 if (busy > 0 && action != "get_profile") { busy--; return MockResponse().setResponseCode(429).setHeader("Retry-After", "1") }
+                if (dropOnce && action == "get_ordered_list") { dropOnce = false; return MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY).setBody("x".repeat(100)) }
                 if (expireOnce && action != "get_profile") { expireOnce = false; return js("Authorization failed.") }
                 val type = u.queryParameter("type")
                 return js(when ("$type/$action") {
@@ -218,6 +220,18 @@ class StalkerSourceTest {
     @Test fun pagesStillComeInFullAfterTooManyRequests() = runTest {
         val s = source(); s.liveCategories(); busy = 3
         assertEquals(listOf("Film A", "Film B"), s.movies().map { it.name })
+    }
+
+    /** Discord, 21-24 Dec: one lost page of thousands lost every film. */
+    @Test fun aDroppedPageIsAskedAgain() = runTest {
+        val s = source(); s.liveCategories(); dropOnce = true
+        assertEquals(listOf("Film A", "Film B"), s.movies().map { it.name })
+    }
+
+    @Test fun aFilmWithoutCmdPlaysByItsId() {
+        fun row(json: String) = kotlinx.serialization.json.Json.parseToJsonElement(json) as kotlinx.serialization.json.JsonObject
+        assertEquals("/media/12.mpg", vodCmd(row("""{"id":12,"name":"F"}""")))
+        assertEquals("abc", vodCmd(row("""{"id":12,"cmd":"abc"}""")))
     }
 
     @Test fun noPortalIsExplained() = runTest {

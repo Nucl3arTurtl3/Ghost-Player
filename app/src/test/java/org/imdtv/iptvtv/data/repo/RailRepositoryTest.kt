@@ -55,6 +55,36 @@ class RailRepositoryTest {
         assertEquals(listOf(1, 1, 1), rail.map { it.count })
     }
 
+    /** Reddit, 25 Dec: with Favourites per Playlist on, another playlist's Favourites showed only after switching to it. */
+    @Test
+    fun otherPlaylistsListTheirOwnFavourites() = runTest {
+        val a = db.insertTestProvider(); val b = db.insertTestProvider()
+        fav(a, ch(a, cat(a, "a1", 0), "x"), 1)
+        val c = cat(b, "b1", 0); fav(b, ch(b, c, "y"), 1); ch(b, c, "z")
+        suspend fun ids(title: String?) = otherPlaylists(db, kotlinx.coroutines.flow.flowOf(a), kotlinx.coroutines.flow.flowOf(Kind.LIVE), favourites = kotlinx.coroutines.flow.flowOf(title))
+            .first().single().categories.map { it.first.id to it.second }
+        assertEquals(listOf(favouritesId(b) to 1, c to 2), ids("Favourites"))
+        assertEquals(listOf(c to 2), ids(null))
+        assertEquals(listOf("fav", "c$c"), listOf(railKeyOf(favouritesId(b)), railKeyOf(c)))
+    }
+
+    /** #252 */
+    @Test
+    fun allChannelsAreThoseOfTheShownCategoriesInOrder() = runTest {
+        val p = db.insertTestProvider()
+        val c2 = cat(p, "z", 0); val c1 = cat(p, "a", 1); val gone = cat(p, "g", 2, hidden = true)
+        ch(p, c1, "3"); ch(p, c2, "2"); ch(p, c2, "1"); ch(p, c2, "h", hidden = true); ch(p, gone, "x")
+        assertEquals(3, repo.rail(p, all = true).first().single { it.entry == RailEntry.All }.count)
+        assertEquals(listOf("1", "2", "3"), repo.channels(p, RailEntry.All).first().map { it.name })
+    }
+
+    @Test
+    fun sortByNumberGoesByTheNumbersShown() {
+        fun c(id: Long, n: Int?, custom: Int?) = ChannelEntity(id = id, providerId = 1, categoryId = 1, remoteId = "$id", name = "$id", logo = null, number = n, customNumber = custom, tvgId = null, streamUrl = "")
+        val l = listOf(c(1, 5, null), c(2, 9, 1), c(3, null, null), c(4, 3, null))
+        assertEquals(listOf(2L, 4L, 1L, 3L), ChannelSort.sorted(l, org.imdtv.iptvtv.data.db.SortBy.NUMBER, emptyList()).map { it.id })
+    }
+
     @Test
     fun globalGroupsShowOtherPlaylistsGroupsWithTheirChannels() = runTest {
         val p1 = db.insertTestProvider("one")

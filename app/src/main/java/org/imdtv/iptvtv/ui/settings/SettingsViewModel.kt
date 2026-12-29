@@ -110,6 +110,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private fun str(@androidx.annotation.StringRes id: Int, vararg a: Any): String = getApplication<Application>().getString(id, *a)
     fun notice(text: String) { c.recordings.prompt.value = org.imdtv.iptvtv.recording.Prompt.Notice(text) }
 
+    /** Your live categories' names, of every playlist (Settings › Home). */
+    val liveGroups: StateFlow<List<String>> = c.db.customGroupDao().observeAllGroups().map { l -> l.map { it.name }.distinct() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val guideUpdating: StateFlow<Boolean> = EpgRefreshWorker.updating(app).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** #162: the running guide update's stage, for "Update now" and the guide's status line. */
@@ -246,7 +248,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun clearGuideData() { viewModelScope.launch { clearGuide(c.db) } }
 
     /** #126: Recently watched channels and Continue watching (resume points, watched ticks), every playlist. */
-    fun clearWatchHistory() { viewModelScope.launch { c.db.recentDao().deleteAll(); c.db.progressDao().deleteAll() } }
+    fun clearWatchHistory() { viewModelScope.launch { c.db.recentDao().deleteAll(); c.db.progressDao().deleteAll(); c.trakt.cleared() } }
 
     /** The playlist page Edit was opened from; Settings reopens it when it comes back. */
     var playlistToReopen: Long? = null
@@ -284,14 +286,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** #176: [id] one place up ([by] -1) or down among the playlists (media servers are listed apart, so left out). */
-    fun movePlaylist(id: Long, by: Int) {
-        val ids = providers.value.filter { !it.type.mediaServer }.map { it.id }.toMutableList()
-        val i = ids.indexOf(id); val j = i + by
-        if (i < 0 || j !in ids.indices) return
-        java.util.Collections.swap(ids, i, j)
-        update { it.copy(playlistOrder = ids.joinToString(",")) }
-    }
+    /** #176: the playlists in the user's order (media servers are listed apart, so left out). */
+    fun savePlaylistOrder(ids: List<Long>) = update { it.copy(playlistOrder = ids.joinToString(",")) }
     val vpns get() = c.vpns
     /** The playlist goes through VPN [vpn] from now (empty = none). What plays stops: it may be on the old way. */
     fun setVpn(id: Long, vpn: String) {
@@ -312,10 +308,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val r = c.providerRepository.syncNow(id, acceptShort = id in short) { show(it) }
-                c.epgMatcher.rematch(id)
-                if (settings.value.epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(getApplication())
                 if (r.kept > 0) short += id else short -= id
                 show(if (r.kept > 0) str(R.string.sync_kept) else r.summary())
+                // The guide refresh matches the channels itself (100 s on a big playlist, so not twice); it leaves out switched-off playlists.
+                if (settings.value.epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(getApplication())
+                if (r.channelsChanged && !(settings.value.epgUpdateOnPlaylistChange && c.db.providerDao().get(id)?.enabled == true)) c.epgMatcher.rematch(id)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 show(str(R.string.set_b_update_failed, e.message ?: e::class.simpleName ?: ""))
@@ -405,7 +402,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** On: show only the TV's language (and categories with none detected); new categories at sync follow it. Off: show all. */
     fun setMatchTvLanguage(on: Boolean) = launchFor { p ->
         c.settings.update { it.copy(matchTvLanguage = on) }
-        categoryRepo.matchLanguage(p, if (on) tvLanguage else null)
+        // #278: every playlist, as updates already do; only the one in use changed.
+        c.db.providerDao().ids().forEach { categoryRepo.matchLanguage(it, tvLanguage, on, keepHidden = it != p) }
     }
 
     fun setCountriesShown(countries: List<String?>, shown: Boolean) = launchFor { p ->
@@ -567,19 +565,45 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         if (restoreRunning.value) return
         backupStatus.value = str(R.string.set_b_saving)
         viewModelScope.launch {
-            backupStatus.value = try { writeBackup(getApplication(), kotlinx.coroutines.withContext(Dispatchers.Default) { encodeBackup(c.backup.create(withLogins)) }, settings.value.backupFolder) }
-            catch (e: Exception) { str(R.string.set_b_backup_save_failed, e.message ?: e::class.simpleName ?: "") }
+            suspend fun tried(save: suspend () -> String) = try { save() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { str(R.string.set_b_backup_save_failed, restoreMessage(e)) }
+            backupStatus.value = tried {
+                val json = kotlinx.coroutines.withContext(Dispatchers.Default) { encodeBackup(c.backup.create(withLogins)) }
+                // Save Backups To, or the usual place (the share or else this box) without Google Drive; one failing doesn't stop the other.
+                val to = settings.value.backupTo
+                val d = c.drive?.takeIf { it.account.value != null }
+                val usual = if (d != null && !to.folder) null
+                    else tried { backupSmb()?.let { org.imdtv.iptvtv.data.backup.writeBackupToShare(getApplication(), json, it) } ?: writeBackup(getApplication(), json, settings.value.backupFolder) }
+                val drive = d?.takeIf { to.drive }?.let { tried { str(R.string.set_b_saved_to, it.save(json), org.imdtv.iptvtv.data.backup.GoogleDrive.NAME) } }
+                listOfNotNull(usual, drive).joinToString("\n")
+            }
         }
     }
 
-    fun refreshBackups() { viewModelScope.launch { backupFiles.value = listBackups(getApplication(), settings.value.backupFolder) } }
+    /** The share backups go to; null = this box (or the share isn't filled in yet). */
+    private fun backupSmb() = c.smbSettings(settings.value).takeIf { settings.value.backupNas && it.complete }
+
+    /** Google Drive's first, then the share's, then this box's own. */
+    fun refreshBackups() { viewModelScope.launch {
+        val here = listBackups(getApplication(), settings.value.backupFolder)
+        backupFiles.value = here
+        suspend fun add(list: suspend () -> List<SharedFile>) = try { backupFiles.value = list() + backupFiles.value }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { backupStatus.value = str(R.string.vod_rec_test_failed, restoreMessage(e)) }
+        backupSmb()?.let { add { org.imdtv.iptvtv.data.backup.listShareBackups(it) } }
+        c.drive?.takeIf { it.account.value != null }?.let { add { it.list() } }
+    } }
     fun setBackupFolder(path: String?) = update { it.copy(backupFolder = path) }
 
     /** An unreadable or newer file only shows its message; nothing changes. */
     fun openBackup(f: SharedFile) {
         viewModelScope.launch {
             try {
-                val text = readBackup(getApplication(), f.uri)
+                val text = if (f.uri.scheme == "smb") kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    org.imdtv.iptvtv.data.backup.backupShare(c.smbSettings(settings.value)).readText(android.net.Uri.decode(f.uri.toString())) }
+                else if (f.uri.scheme == org.imdtv.iptvtv.data.backup.GoogleDrive.SCHEME) c.drive!!.read(f.uri)
+                else readBackup(getApplication(), f.uri)
                 val backup = kotlinx.coroutines.withContext(Dispatchers.Default) { decodeBackup(text) }
                 restoreLogins.clear()
                 pendingRestore.value = backup
@@ -587,6 +611,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: BackupException) {
                 backupStatus.value = e.localized(getApplication())
             } catch (e: java.io.IOException) {
+                backupStatus.value = str(R.string.set_b_backup_unreadable)
+            } catch (e: com.hierynomus.smbj.common.SMBRuntimeException) { // not an IOException: the file went from the share, or the login changed
                 backupStatus.value = str(R.string.set_b_backup_unreadable)
             }
         }

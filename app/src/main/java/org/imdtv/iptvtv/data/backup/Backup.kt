@@ -28,8 +28,12 @@ class BackupException(message: String, @androidx.annotation.StringRes val resId:
 
 /** Backup file (spec §7). Holds no username or password unless Include Playlist Login Details was ticked; enums are stored by name so unknown ones read as defaults. */
 @Serializable
-data class Backup(val version: Int = BACKUP_VERSION, val playlists: List<BPlaylist>, val settings: BSettings,
-                  /** Everyone who watches here, the main profile first; empty with no or one profile, and in older backups. */ val profiles: List<BProfile> = emptyList())
+data class Backup(val version: Int = BACKUP_VERSION, val playlists: List<BPlaylist>, @Serializable(with = NamedSettings::class) val settings: BSettings,
+                  /** Everyone who watches here, the main profile first; empty with no or one profile, and in older backups. */ val profiles: List<BProfile> = emptyList(),
+    /** Channels merged across playlists (older backups have none). */
+    val crossMerges: List<BCrossMerge> = emptyList(),
+    /** #289: places in [playlists] in the user's order; empty = never changed, or an older backup. */
+    val playlistOrder: List<Int> = emptyList())
 
 /** [pin] is a hash. The one [inUse] has its favourites, history and settings in the backup's own lists. */
 @Serializable
@@ -47,6 +51,10 @@ data class BOwnItems(val playlist: Int, val favourites: List<BFavourite>, val pr
 /** A named list's titles of one playlist, last added first. */
 @Serializable
 data class BTitleList(val name: String, val items: List<BFavourite>)
+
+/** [member] of playlist number [from] plays through [head] of playlist number [to] (places in [Backup.playlists], remote ids). */
+@Serializable
+data class BCrossMerge(val from: Int, val member: String, val to: Int, val head: String)
 
 @Serializable
 data class BPlaylist(
@@ -79,6 +87,8 @@ data class BPlaylist(
     val channelNumbers: List<BChannelNumber> = emptyList(),
     /** Channels with Parental Lock on, by remote id (older backups have none). */
     val lockedChannels: List<String> = emptyList(),
+    /** Channels moved to another of the playlist's categories (#211; older backups have none). */
+    val movedChannels: List<BMove> = emptyList(),
     /** Channels hidden one by one, by remote id (older backups have none; a sync follower kept showing them, #22). */
     val hiddenChannels: List<String> = emptyList(),
     /** Renamed channels and channels with their own guide offset (older backups have none). */
@@ -113,6 +123,9 @@ data class BGuideLink(val channel: String, val source: String, val xmltvId: Stri
 /** [member] plays through [head]; both remote ids. */
 @Serializable
 data class BMerge(val member: String, val head: String)
+
+@Serializable
+data class BMove(val channel: String, val category: String)
 
 @Serializable
 data class BChannelNumber(val channel: String, val number: Int)
@@ -205,6 +218,7 @@ data class BSettings(
     val sports: List<String> = DEFAULTS.sports.toList(),
     val sportsSport: String = DEFAULTS.sportsSport,
     val sportsLeagues: List<String> = emptyList(),
+    val homeSportCats: List<String> = emptyList(),
     val sportsTeams: List<String> = emptyList(),
     val sportsPreviewFade: Boolean = DEFAULTS.sportsPreviewFade,
     val sportsTeamResults: Boolean = DEFAULTS.sportsTeamResults,
@@ -254,8 +268,11 @@ data class BSettings(
     val catchUpOn: Boolean = DEFAULTS.catchUpOn,
     val holdBackOther: Boolean = DEFAULTS.holdBackOther,
     val holdBackToPlaying: Boolean = DEFAULTS.holdBackToPlaying,
-    val guideTimeoutMin: Int = DEFAULTS.guideTimeoutMin,
+    /** Up to 1.3.1, and for a follower that still has it; read only when [guideTimeoutSec] is absent. */
+    val guideTimeoutMin: Int = 0,
+    val guideTimeoutSec: Int? = null,
     val descScrollSec: Int = DEFAULTS.descScrollSec,
+    val infoBarSec: Int = DEFAULTS.infoBarSec,
     val favouritesSortBy: String? = null,
     val showRecent: Boolean = DEFAULTS.showRecent,
     val showLiveBadge: Boolean = DEFAULTS.showLiveBadge,
@@ -269,6 +286,12 @@ data class BSettings(
     val autoGuide: Boolean = DEFAULTS.autoGuide, val autoGuideCountry: String = DEFAULTS.autoGuideCountry,
     val onlineSubs: String = DEFAULTS.onlineSubs,
     val globalGroups: Boolean = DEFAULTS.globalGroups,
+    val groupsAbovePlaylists: Boolean = DEFAULTS.groupsAbovePlaylists,
+    val subtitleBackground: Boolean = DEFAULTS.subtitleBackground,
+    /** #289. Null in older backups: this box's own stay. A sync follower always keeps its own. */
+    val timeshiftMinutes: Int? = null,
+    val bufferSeconds: Int? = null,
+    val audioDelayMs: Int? = null,
     val favouritesPerPlaylist: Boolean = DEFAULTS.favouritesPerPlaylist,
     val customColours: String = DEFAULTS.customColours,
     val railOtherPlaylists: Boolean = DEFAULTS.railOtherPlaylists,
@@ -285,8 +308,12 @@ data class BSettings(
     val playlistInGuide: Boolean = DEFAULTS.playlistInGuide,
     // Backups from before 1.21 say "off" under the old names without anyone having chosen it.
     @kotlinx.serialization.SerialName("railDocked121") val railDocked: Boolean = DEFAULTS.railDocked,
-    val multiPip: Boolean = DEFAULTS.multiPip,
+    /** Up to 1.3: tiles or picture in picture; still written for those versions. */ val multiPip: Boolean = false,
+    val multiLayout: String? = null,
     val multiFrame: Boolean = DEFAULTS.multiFrame,
+    val multiAddTile: Boolean = DEFAULTS.multiAddTile,
+    val playlistUpdateOnStart: Boolean = DEFAULTS.playlistUpdateOnStart,
+    val vodAudioLanguage: String? = DEFAULTS.vodAudioLanguage,
     val autoplayNext: Boolean = DEFAULTS.autoplayNext,
     val upNextPopup: Boolean = DEFAULTS.upNextPopup,
     val askQuality: Boolean = DEFAULTS.askQuality,
@@ -315,7 +342,48 @@ data class BSettings(
     val downloadWifiOnly: Boolean = DEFAULTS.downloadWifiOnly,
     val backgroundSound: Boolean = DEFAULTS.backgroundSound,
     val backupChannel: Boolean = DEFAULTS.backupChannel,
+    val voiceSearch: Boolean = DEFAULTS.voiceSearch,
+    val logoEven: Boolean = DEFAULTS.logoEven,
+    val logoLeft: Boolean = DEFAULTS.logoLeft,
+    val openGuidesAll: Boolean = DEFAULTS.openGuidesAll,
+    val vodUnwatchedFavs: Boolean = DEFAULTS.vodUnwatchedFavs,
+    val tmdbDetails: Boolean = DEFAULTS.tmdbDetails,
+    val backupNas: Boolean = DEFAULTS.backupNas,
+    val backupTo: String = DEFAULTS.backupTo.name,
+    val upToPreview: Boolean = DEFAULTS.upToPreview,
+    val backLastChannel: Boolean = DEFAULTS.backLastChannel,
+    val arrowsSkip: Boolean = DEFAULTS.arrowsSkip,
+    val playerTags: Boolean = DEFAULTS.playerTags,
+    val playerDescription: Boolean = DEFAULTS.playerDescription,
+    val whatsNewOn: Boolean = DEFAULTS.whatsNewOn,
+    val channelTiles: Boolean = DEFAULTS.channelTiles,
+    val simpleMode: Boolean = DEFAULTS.simpleMode,
+    val playlistColours: Boolean = DEFAULTS.playlistColours,
+    val homeChannels: String = DEFAULTS.homeChannels,
+    val appFont: String = DEFAULTS.appFont,
+    val askFromStart: Boolean = DEFAULTS.askFromStart,
+    val doubleBackExit: Boolean = DEFAULTS.doubleBackExit,
+    val updateCheck: Boolean = DEFAULTS.updateCheck,
+    val numberPerCategory: Boolean = DEFAULTS.numberPerCategory,
+    val continueFirst: Boolean = DEFAULTS.continueFirst,
+    val continueWide: Boolean = DEFAULTS.continueWide,
+    val allChannels: Boolean = DEFAULTS.allChannels,
+    val sportsFollowedOnly: Boolean = DEFAULTS.sportsFollowedOnly,
+    val startOnFavourite: Boolean = DEFAULTS.startOnFavourite,
+    /** The settings the file or the sync master named ([NamedSettings]); null = made here, so all of them. Never written. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val named: List<String>? = null,
 ) {
+    /** These settings, with [now]'s for the ones an older version didn't know. */
+    fun over(now: AppSettings): BSettings {
+        if (named == null) return this
+        val mine = backupJson.encodeToJsonElement(serializer(), of(now)).jsonObject
+        val theirs = backupJson.encodeToJsonElement(serializer(), this).jsonObject.filterKeys { it in named }
+        // Named only under its old name: ours under the new one would win.
+        val renamed = RENAMED.filter { (old, new) -> old in named && new !in named }.map { it.second }
+        return backupJson.decodeFromJsonElement(serializer(), kotlinx.serialization.json.JsonObject(mine - renamed.toSet() + theirs))
+    }
+
     fun toAppSettings(lastLiveChannelId: Long?): AppSettings {
         val d = AppSettings()
         return AppSettings(
@@ -331,7 +399,7 @@ data class BSettings(
             playerClock = PlayerClock.entries.find { it.name == playerClockMode } ?: if (playerClock) PlayerClock.ALL else PlayerClock.OFF,
             showDate = showDate, themeLooks = themeLooks, guidesOff = guidesOff.toSet(), topMenuOrder = topMenuOrder, topMenuNames = topMenuNames, topMenuHidden = topMenuHidden.toSet(),
             topMenuStyle = org.imdtv.iptvtv.data.settings.TopMenuStyle.entries.find { it.name == topMenuStyle } ?: d.topMenuStyle,
-            topMenuDim = org.imdtv.iptvtv.data.settings.TopMenuDim.entries.find { it.name == topMenuDim } ?: d.topMenuDim, topMenuOpenOnHighlight = topMenuOpenOnHighlight, homeHidden = homeHidden.toSet(), homeOn = homeOn, homeOrder = homeOrder, logoCountries = logoCountries?.toSet(), liveSubtitlesOn = liveSubtitlesOn, showRecent = showRecent, showOverlayRecents = showOverlayRecents, showLiveBadge = showLiveBadge, showCatchUpCategory = showCatchUpCategory, showNavHints = showNavHints, showCategoryCounts = showCategoryCounts, railHoldJump = railHoldJump, railHoldSides = railHoldSides, genreGroups = genreGroups, autoGuide = autoGuide, autoGuideCountry = autoGuideCountry, onlineSubs = onlineSubs, globalGroups = globalGroups, favouritesPerPlaylist = favouritesPerPlaylist, customColours = customColours, railOtherPlaylists = railOtherPlaylists, autoHideMenu = autoHideMenu, railOpenOnFocus = railOpenOnFocus, dateFormat = dateFormat?.let { n -> DateFormat.entries.find { it.name == n } } ?: if (dateMonthFirst) DateFormat.MD else DateFormat.DM, clock12Colon = clock12Colon, categoriesAz = categoriesAz, channelWidth = org.imdtv.iptvtv.data.settings.ChannelWidth.entries.find { it.name == channelWidth } ?: if (wideGuideNames) org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE else d.channelWidth, markPlaying = markPlaying, playlistInPlayer = playlistInPlayer, playlistInGuide = playlistInGuide, railDocked = railDocked, multiPip = multiPip, multiFrame = multiFrame, autoplayNext = autoplayNext, upNextPopup = upNextPopup, askQuality = askQuality, onePoster = onePoster, skipIntro = org.imdtv.iptvtv.data.addons.SkipMode.entries.find { it.name == skipIntro } ?: d.skipIntro, askProfile = askProfile, externalPlayer = externalPlayer,
+            topMenuDim = org.imdtv.iptvtv.data.settings.TopMenuDim.entries.find { it.name == topMenuDim } ?: d.topMenuDim, topMenuOpenOnHighlight = topMenuOpenOnHighlight, homeHidden = homeHidden.toSet(), homeOn = homeOn, homeOrder = homeOrder, logoCountries = logoCountries?.toSet(), liveSubtitlesOn = liveSubtitlesOn, showRecent = showRecent, showOverlayRecents = showOverlayRecents, showLiveBadge = showLiveBadge, showCatchUpCategory = showCatchUpCategory, showNavHints = showNavHints, showCategoryCounts = showCategoryCounts, railHoldJump = railHoldJump, railHoldSides = railHoldSides, genreGroups = genreGroups, autoGuide = autoGuide, autoGuideCountry = autoGuideCountry, onlineSubs = onlineSubs, globalGroups = globalGroups, groupsAbovePlaylists = groupsAbovePlaylists, subtitleBackground = subtitleBackground, favouritesPerPlaylist = favouritesPerPlaylist, customColours = customColours, railOtherPlaylists = railOtherPlaylists, autoHideMenu = autoHideMenu, railOpenOnFocus = railOpenOnFocus, dateFormat = dateFormat?.let { n -> DateFormat.entries.find { it.name == n } } ?: if (dateMonthFirst) DateFormat.MD else DateFormat.DM, clock12Colon = clock12Colon, categoriesAz = categoriesAz, channelWidth = org.imdtv.iptvtv.data.settings.ChannelWidth.entries.find { it.name == channelWidth } ?: if (wideGuideNames) org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE else d.channelWidth, markPlaying = markPlaying, playlistInPlayer = playlistInPlayer, playlistInGuide = playlistInGuide, railDocked = railDocked, multiLayout = org.imdtv.iptvtv.data.settings.MultiLayout.entries.find { it.name == multiLayout } ?: if (multiPip) org.imdtv.iptvtv.data.settings.MultiLayout.PIP else d.multiLayout, multiFrame = multiFrame, autoplayNext = autoplayNext, upNextPopup = upNextPopup, askQuality = askQuality, onePoster = onePoster, skipIntro = org.imdtv.iptvtv.data.addons.SkipMode.entries.find { it.name == skipIntro } ?: d.skipIntro, askProfile = askProfile, externalPlayer = externalPlayer,
             videoAspect = org.imdtv.iptvtv.data.settings.VideoAspect.entries.find { it.name == videoAspect } ?: org.imdtv.iptvtv.data.settings.VideoAspect.AUTO,
             vodTwoRows = vodTwoRows,
             logoSize = org.imdtv.iptvtv.data.settings.LogoSize.entries.find { it.name == logoSize } ?: org.imdtv.iptvtv.data.settings.LogoSize.MEDIUM,
@@ -344,7 +412,7 @@ data class BSettings(
             ageLimit = org.imdtv.iptvtv.data.parental.AgeLimit.entries.find { it.name == ageLimit } ?: org.imdtv.iptvtv.data.parental.AgeLimit.A12,
             unlockFor = org.imdtv.iptvtv.data.parental.UnlockFor.entries.find { it.name == unlockFor } ?: org.imdtv.iptvtv.data.parental.UnlockFor.APP,
             lockUnrated = lockUnrated, lockSettings = lockSettings,
-            catchUpOn = catchUpOn, holdBackOther = holdBackOther, holdBackToPlaying = holdBackToPlaying, guideTimeoutMin = guideTimeoutMin, descScrollSec = descScrollSec, favouritesSortBy = favouritesSortBy?.let { n -> org.imdtv.iptvtv.data.db.SortBy.entries.find { it.name == n } },
+            catchUpOn = catchUpOn, holdBackOther = holdBackOther, holdBackToPlaying = holdBackToPlaying, guideTimeoutSec = guideTimeoutSec ?: (guideTimeoutMin * 60), descScrollSec = descScrollSec, infoBarSec = infoBarSec, favouritesSortBy = favouritesSortBy?.let { n -> org.imdtv.iptvtv.data.db.SortBy.entries.find { it.name == n } },
             headerSize = HeaderSize.entries.find { it.name == headerSize } ?: d.headerSize, previewFade = previewFade, themeDark = themeDark,
             removeNameSymbols = removeNameSymbols, capitaliseNames = capitaliseNames, mergeChannels = mergeChannels, mergeAcross = mergeAcross,
             mergeBy = org.imdtv.iptvtv.data.settings.MergeBy.entries.find { it.name == mergeBy } ?: d.mergeBy,
@@ -353,6 +421,12 @@ data class BSettings(
             epgUpdateOnStart = epgUpdateOnStart,
             updateSpeed = org.imdtv.iptvtv.data.settings.UpdateSpeed.entries.find { it.name == updateSpeed } ?: d.updateSpeed,
             leftHoldCatchUp = leftHoldCatchUp, wrapChannelList = wrapChannelList, reminderSwitch = reminderSwitch,
+            voiceSearch = voiceSearch,
+            logoEven = logoEven, logoLeft = logoLeft, openGuidesAll = openGuidesAll, vodUnwatchedFavs = vodUnwatchedFavs, tmdbDetails = tmdbDetails,
+            backupNas = backupNas,
+            backupTo = org.imdtv.iptvtv.data.settings.BackupTo.entries.find { it.name == backupTo } ?: d.backupTo,
+            upToPreview = upToPreview, backLastChannel = backLastChannel,
+            arrowsSkip = arrowsSkip, playerTags = playerTags, playerDescription = playerDescription, whatsNewOn = whatsNewOn, channelTiles = channelTiles, simpleMode = simpleMode, playlistColours = playlistColours, homeChannels = homeChannels, appFont = appFont, askFromStart = askFromStart, doubleBackExit = doubleBackExit, updateCheck = updateCheck, numberPerCategory = numberPerCategory, continueFirst = continueFirst, continueWide = continueWide, allChannels = allChannels, sportsFollowedOnly = sportsFollowedOnly, startOnFavourite = startOnFavourite,
             epgUpdateOnPlaylistChange = epgUpdateOnPlaylistChange,
             epgDaysToKeep = epgDaysToKeep,
             epgPastDays = epgPastDays,
@@ -376,8 +450,8 @@ data class BSettings(
             endLateMin = endLateMin,
             keepAwake = keepAwake,
             smbServer = smbServer, smbShare = smbShare, smbFolder = smbFolder, smbUser = smbUser,
-            playlistUpdateHours = playlistUpdateHours, serverUpdateHours = serverUpdateHours ?: playlistUpdateHours, serverUpdateOnStart = serverUpdateOnStart, remoteButtons = remoteButtons, numberButtonsForChannels = numberButtonsForChannels,
-            sportsTab = sportsTab, vodTabs = vodTabs, vodAllOneList = vodAllOneList, vodTidyTitles = vodTidyTitles, vodRecentlyAdded = vodRecentlyAdded, vodTrending = vodTrending, vodAutoLibrary = vodAutoLibrary, vodAutoLibraryAll = vodAutoLibraryAll, spoilerFree = spoilerFree, okFullScreen = okFullScreen, sportsReminders = sportsReminders, sportsAlerts = sportsAlerts, matchFrameRate = matchFrameRate, skipForwardS = skipForwardS, skipBackS = skipBackS, mediaKeysSkip = mediaKeysSkip, homeLive = homeLive, homeVod = homeVod, nameGuideAuto = nameGuideAuto, sports = sports.toSet(), sportsSport = sportsSport, sportsLeagues = sportsLeagues.toSet(),
+            playlistUpdateHours = playlistUpdateHours, serverUpdateHours = serverUpdateHours ?: playlistUpdateHours, serverUpdateOnStart = serverUpdateOnStart, multiAddTile = multiAddTile, playlistUpdateOnStart = playlistUpdateOnStart, vodAudioLanguage = vodAudioLanguage, remoteButtons = remoteButtons, numberButtonsForChannels = numberButtonsForChannels,
+            sportsTab = sportsTab, vodTabs = vodTabs, vodAllOneList = vodAllOneList, vodTidyTitles = vodTidyTitles, vodRecentlyAdded = vodRecentlyAdded, vodTrending = vodTrending, vodAutoLibrary = vodAutoLibrary, vodAutoLibraryAll = vodAutoLibraryAll, spoilerFree = spoilerFree, okFullScreen = okFullScreen, sportsReminders = sportsReminders, sportsAlerts = sportsAlerts, matchFrameRate = matchFrameRate, skipForwardS = skipForwardS, skipBackS = skipBackS, mediaKeysSkip = mediaKeysSkip, homeLive = homeLive, homeVod = homeVod, nameGuideAuto = nameGuideAuto, sports = sports.toSet(), sportsSport = sportsSport, sportsLeagues = sportsLeagues.toSet(), homeSportCats = homeSportCats.toSet(),
             sportsTeams = sportsTeams.toSet(), sportsPreviewFade = sportsPreviewFade, sportsTeamResults = sportsTeamResults, sportsFocusPreview = sportsFocusPreview,
         ).clamped()
     }
@@ -390,15 +464,31 @@ data class BSettings(
             s.borrowSiblingGuide, s.hideHeaderChannels, s.showDateTime, s.showPing, s.subtitlesOn, s.subtitleLanguage,
             guideRows = s.guideRows, multiLineGuide = s.multiLineGuide,
             zapLeftRight = s.zapLeftRight, dpadKeys = s.dpadKeys, backToFullScreen = s.backToFullScreen, backToCategories = s.backToCategories, showChannelNumbers = s.showChannelNumbers, clock24h = s.clock24h,
-            playerClockMode = s.playerClock.name, showDate = s.showDate, themeLooks = s.themeLooks, guidesOff = s.guidesOff.toList(), topMenuOrder = s.topMenuOrder, topMenuNames = s.topMenuNames, topMenuHidden = s.topMenuHidden.toList(), topMenuStyle = s.topMenuStyle.name, topMenuDim = s.topMenuDim.name, topMenuOpenOnHighlight = s.topMenuOpenOnHighlight, homeHidden = s.homeHidden.toList(), homeOn = s.homeOn, homeOrder = s.homeOrder, logoCountries = s.logoCountries?.toList(), liveSubtitlesOn = s.liveSubtitlesOn, showRecent = s.showRecent, showOverlayRecents = s.showOverlayRecents, showLiveBadge = s.showLiveBadge, showCatchUpCategory = s.showCatchUpCategory, showNavHints = s.showNavHints, showCategoryCounts = s.showCategoryCounts, railHoldJump = s.railHoldJump, railHoldSides = s.railHoldSides, genreGroups = s.genreGroups, autoGuide = s.autoGuide, autoGuideCountry = s.autoGuideCountry, onlineSubs = s.onlineSubs, globalGroups = s.globalGroups, favouritesPerPlaylist = s.favouritesPerPlaylist, customColours = s.customColours, railOtherPlaylists = s.railOtherPlaylists, autoHideMenu = s.autoHideMenu, railOpenOnFocus = s.railOpenOnFocus, dateMonthFirst = s.dateFormat.monthFirst, dateFormat = s.dateFormat.name, clock12Colon = s.clock12Colon, categoriesAz = s.categoriesAz, wideGuideNames = s.channelWidth == org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE, channelWidth = s.channelWidth.name, markPlaying = s.markPlaying, playlistInPlayer = s.playlistInPlayer, playlistInGuide = s.playlistInGuide, railDocked = s.railDocked, multiPip = s.multiPip, multiFrame = s.multiFrame, autoplayNext = s.autoplayNext, upNextPopup = s.upNextPopup, askQuality = s.askQuality, onePoster = s.onePoster, skipIntro = s.skipIntro.name, askProfile = s.askProfile, externalPlayer = s.externalPlayer, videoAspect = s.videoAspect.name, vodTwoRows = s.vodTwoRows, titleSize = s.titleSize.name, logoSize = s.logoSize.name, vodTitleSize = s.vodTitleSize.name, epgTextSize = s.epgTextSize.name, guideDisplay = s.guideDisplay.name, vodSort = s.vodSort.name, parentalOn = s.parentalOn, parentalPin = s.parentalPin, parentalWord = s.parentalWord, ageLimit = s.ageLimit.name, unlockFor = s.unlockFor.name, lockUnrated = s.lockUnrated, lockSettings = s.lockSettings, catchUpOn = s.catchUpOn, holdBackOther = s.holdBackOther, holdBackToPlaying = s.holdBackToPlaying, guideTimeoutMin = s.guideTimeoutMin, descScrollSec = s.descScrollSec, favouritesSortBy = s.favouritesSortBy?.name,
-            stillWatching = s.stillWatching, newEpisodeAlerts = s.newEpisodeAlerts, downloadWifiOnly = s.downloadWifiOnly, backgroundSound = s.backgroundSound, backupChannel = s.backupChannel, playerEngine = s.playerEngine.name, updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
+            playerClockMode = s.playerClock.name, showDate = s.showDate, themeLooks = s.themeLooks, guidesOff = s.guidesOff.toList(), topMenuOrder = s.topMenuOrder, topMenuNames = s.topMenuNames, topMenuHidden = s.topMenuHidden.toList(), topMenuStyle = s.topMenuStyle.name, topMenuDim = s.topMenuDim.name, topMenuOpenOnHighlight = s.topMenuOpenOnHighlight, homeHidden = s.homeHidden.toList(), homeOn = s.homeOn, homeOrder = s.homeOrder, logoCountries = s.logoCountries?.toList(), liveSubtitlesOn = s.liveSubtitlesOn, showRecent = s.showRecent, showOverlayRecents = s.showOverlayRecents, showLiveBadge = s.showLiveBadge, showCatchUpCategory = s.showCatchUpCategory, showNavHints = s.showNavHints, showCategoryCounts = s.showCategoryCounts, railHoldJump = s.railHoldJump, railHoldSides = s.railHoldSides, genreGroups = s.genreGroups, autoGuide = s.autoGuide, autoGuideCountry = s.autoGuideCountry, onlineSubs = s.onlineSubs, globalGroups = s.globalGroups, groupsAbovePlaylists = s.groupsAbovePlaylists, subtitleBackground = s.subtitleBackground, timeshiftMinutes = s.timeshiftMinutes, bufferSeconds = s.bufferSeconds, audioDelayMs = s.audioDelayMs, favouritesPerPlaylist = s.favouritesPerPlaylist, customColours = s.customColours, railOtherPlaylists = s.railOtherPlaylists, autoHideMenu = s.autoHideMenu, railOpenOnFocus = s.railOpenOnFocus, dateMonthFirst = s.dateFormat.monthFirst, dateFormat = s.dateFormat.name, clock12Colon = s.clock12Colon, categoriesAz = s.categoriesAz, wideGuideNames = s.channelWidth == org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE, channelWidth = s.channelWidth.name, markPlaying = s.markPlaying, playlistInPlayer = s.playlistInPlayer, playlistInGuide = s.playlistInGuide, railDocked = s.railDocked, multiPip = s.multiLayout == org.imdtv.iptvtv.data.settings.MultiLayout.PIP, multiLayout = s.multiLayout.name, multiFrame = s.multiFrame, autoplayNext = s.autoplayNext, upNextPopup = s.upNextPopup, askQuality = s.askQuality, onePoster = s.onePoster, skipIntro = s.skipIntro.name, askProfile = s.askProfile, externalPlayer = s.externalPlayer, videoAspect = s.videoAspect.name, vodTwoRows = s.vodTwoRows, titleSize = s.titleSize.name, logoSize = s.logoSize.name, vodTitleSize = s.vodTitleSize.name, epgTextSize = s.epgTextSize.name, guideDisplay = s.guideDisplay.name, vodSort = s.vodSort.name, parentalOn = s.parentalOn, parentalPin = s.parentalPin, parentalWord = s.parentalWord, ageLimit = s.ageLimit.name, unlockFor = s.unlockFor.name, lockUnrated = s.lockUnrated, lockSettings = s.lockSettings, catchUpOn = s.catchUpOn, holdBackOther = s.holdBackOther, holdBackToPlaying = s.holdBackToPlaying, guideTimeoutMin = (s.guideTimeoutSec + 59) / 60, guideTimeoutSec = s.guideTimeoutSec, descScrollSec = s.descScrollSec, infoBarSec = s.infoBarSec, favouritesSortBy = s.favouritesSortBy?.name,
+            stillWatching = s.stillWatching, newEpisodeAlerts = s.newEpisodeAlerts, downloadWifiOnly = s.downloadWifiOnly, backgroundSound = s.backgroundSound, backupChannel = s.backupChannel, playerEngine = s.playerEngine.name, updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch,
+            voiceSearch = s.voiceSearch,
+            logoEven = s.logoEven, logoLeft = s.logoLeft, openGuidesAll = s.openGuidesAll, vodUnwatchedFavs = s.vodUnwatchedFavs, tmdbDetails = s.tmdbDetails,
+            backupNas = s.backupNas,
+            backupTo = s.backupTo.name,
+            upToPreview = s.upToPreview, backLastChannel = s.backLastChannel,
+            arrowsSkip = s.arrowsSkip, playerTags = s.playerTags, playerDescription = s.playerDescription, whatsNewOn = s.whatsNewOn, channelTiles = s.channelTiles, simpleMode = s.simpleMode, playlistColours = s.playlistColours, homeChannels = s.homeChannels, appFont = s.appFont, askFromStart = s.askFromStart, doubleBackExit = s.doubleBackExit, updateCheck = s.updateCheck, numberPerCategory = s.numberPerCategory, continueFirst = s.continueFirst, continueWide = s.continueWide, allChannels = s.allChannels, sportsFollowedOnly = s.sportsFollowedOnly, startOnFavourite = s.startOnFavourite, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
             removeNameSymbols = s.removeNameSymbols, capitaliseNames = s.capitaliseNames, mergeChannels = s.mergeChannels, mergeAcross = s.mergeAcross, mergeBy = s.mergeBy.name,
             recordingOn = s.recordingOn, recordButtons = s.recordButtons, recordTo = s.recordTo.name, shiftTo = s.shiftTo.name, startEarlyMin = s.startEarlyMin, endLateMin = s.endLateMin,
-            keepAwake = s.keepAwake, smbServer = s.smbServer, smbShare = s.smbShare, smbFolder = s.smbFolder, smbUser = s.smbUser, playlistUpdateHours = s.playlistUpdateHours, serverUpdateHours = s.serverUpdateHours, serverUpdateOnStart = s.serverUpdateOnStart, remoteButtons = s.remoteButtons, numberButtonsForChannels = s.numberButtonsForChannels,
-            sportsTab = s.sportsTab, vodTabs = s.vodTabs, vodAllOneList = s.vodAllOneList, vodTidyTitles = s.vodTidyTitles, vodRecentlyAdded = s.vodRecentlyAdded, vodTrending = s.vodTrending, vodAutoLibrary = s.vodAutoLibrary, vodAutoLibraryAll = s.vodAutoLibraryAll, spoilerFree = s.spoilerFree, okFullScreen = s.okFullScreen, sportsReminders = s.sportsReminders, sportsAlerts = s.sportsAlerts, matchFrameRate = s.matchFrameRate, skipForwardS = s.skipForwardS, skipBackS = s.skipBackS, mediaKeysSkip = s.mediaKeysSkip, homeLive = s.homeLive, homeVod = s.homeVod, nameGuideAuto = s.nameGuideAuto, sports = s.sports.toList(), sportsSport = s.sportsSport, sportsLeagues = s.sportsLeagues.toList(),
+            keepAwake = s.keepAwake, smbServer = s.smbServer, smbShare = s.smbShare, smbFolder = s.smbFolder, smbUser = s.smbUser, playlistUpdateHours = s.playlistUpdateHours, serverUpdateHours = s.serverUpdateHours, serverUpdateOnStart = s.serverUpdateOnStart, multiAddTile = s.multiAddTile, playlistUpdateOnStart = s.playlistUpdateOnStart, vodAudioLanguage = s.vodAudioLanguage, remoteButtons = s.remoteButtons, numberButtonsForChannels = s.numberButtonsForChannels,
+            sportsTab = s.sportsTab, vodTabs = s.vodTabs, vodAllOneList = s.vodAllOneList, vodTidyTitles = s.vodTidyTitles, vodRecentlyAdded = s.vodRecentlyAdded, vodTrending = s.vodTrending, vodAutoLibrary = s.vodAutoLibrary, vodAutoLibraryAll = s.vodAutoLibraryAll, spoilerFree = s.spoilerFree, okFullScreen = s.okFullScreen, sportsReminders = s.sportsReminders, sportsAlerts = s.sportsAlerts, matchFrameRate = s.matchFrameRate, skipForwardS = s.skipForwardS, skipBackS = s.skipBackS, mediaKeysSkip = s.mediaKeysSkip, homeLive = s.homeLive, homeVod = s.homeVod, nameGuideAuto = s.nameGuideAuto, sports = s.sports.toList(), sportsSport = s.sportsSport, sportsLeagues = s.sportsLeagues.toList(), homeSportCats = s.homeSportCats.toList(),
             sportsTeams = s.sportsTeams.toList(), sportsPreviewFade = s.sportsPreviewFade, sportsTeamResults = s.sportsTeamResults, sportsFocusPreview = s.sportsFocusPreview,
         )
     }
+}
+
+/** Settings that got a new name (or were split), old to new. */
+private val RENAMED = listOf("playerClock" to "playerClockMode", "guideLogos" to "guideDisplay", "dateMonthFirst" to "dateFormat", "wideGuideNames" to "channelWidth",
+    "multiPip" to "multiLayout", "guideOrder" to "guideKinds", "playlistUpdateHours" to "serverUpdateHours", "guideTimeoutMin" to "guideTimeoutSec")
+
+/** Notes in [BSettings.named] which settings the JSON has. */
+internal object NamedSettings : kotlinx.serialization.json.JsonTransformingSerializer<BSettings>(BSettings.serializer()) {
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) =
+        kotlinx.serialization.json.JsonObject(element.jsonObject + ("named" to kotlinx.serialization.json.JsonArray(element.jsonObject.keys.map(::JsonPrimitive))))
 }
 
 private fun guideKindsOf(names: List<String>) = names.mapNotNull { n -> GuideKind.entries.find { it.name == n } }.distinct()

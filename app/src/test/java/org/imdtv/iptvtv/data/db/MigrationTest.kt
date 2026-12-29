@@ -249,4 +249,29 @@ class MigrationTest {
         }
         helper.runMigrationsAndValidate(DB, 42, true).use { db -> db.query("SELECT radio FROM channel ORDER BY id").use { c -> assertEquals(listOf(1, 0), buildList { while (c.moveToNext()) add(c.getInt(0)) }) } }
     }
+
+    /** To 1.23 (#195: nothing the user set up may go). */
+    @Test fun v42ToV43KeepsWhatTheUserSetUp() {
+        helper.createDatabase(DB, 42).use { db ->
+            db.execSQL("INSERT INTO provider (id,name,type,url,username,password,streamFormat,epgOverrideUrls) VALUES (1,'p','XTREAM','http://x','u','pw','TS','')")
+            db.execSQL("INSERT INTO category (id,providerId,kind,remoteId,name,customName,sortOrder,hidden,locked,pinned,sortBy) VALUES (1,1,'LIVE','a','News','Mine',4,1,0,1,'AZ')")
+            db.execSQL("INSERT INTO channel (id,providerId,categoryId,remoteId,name,customName,customLogo,customNumber,sortOrder,hidden,streamUrl) VALUES (1,1,1,'r1','BBC','One','l.png',7,2,1,'http://s')")
+            db.execSQL("INSERT INTO channel (id,providerId,categoryId,remoteId,name,hidden,streamUrl,mergedInto) VALUES (2,1,1,'r2','BBC 2',0,'http://s2',1)")
+            db.execSQL("INSERT INTO custom_group (id,providerId,name,sortOrder) VALUES (1,1,'Own',3)")
+            db.execSQL("INSERT INTO favourite (providerId,kind,itemId,addedAt,sortOrder) VALUES (1,'LIVE',1,9,3)")
+            db.execSQL("INSERT INTO progress (providerId,kind,itemId,positionMs,durationMs,updatedAt,completed) VALUES (1,'MOVIE',7,1234,9999,1,0)")
+            db.execSQL("INSERT INTO recording (id,providerId,channelName,title,scheduledStart,scheduledEnd,status,bytes,positionMs,skipAsked) VALUES (1,1,'BBC','News',1,2,'DONE',5,0,0)")
+        }
+        helper.runMigrationsAndValidate(DB, 43, true).use { db ->
+            fun row(sql: String) = db.query(sql).use { c -> assertEquals(sql, 1, c.count); c.moveToFirst(); (0 until c.columnCount).map { c.getString(it) } }
+            assertEquals(listOf("p", "http://x", "u", "pw"), row("SELECT name, url, username, password FROM provider"))
+            assertEquals(listOf("Mine", "4", "1", "1", "AZ"), row("SELECT customName, sortOrder, hidden, pinned, sortBy FROM category"))
+            assertEquals(listOf("One", "l.png", "7", "2", "1", null), row("SELECT customName, customLogo, customNumber, sortOrder, hidden, movedFrom FROM channel WHERE id = 1"))
+            assertEquals(listOf("1"), row("SELECT mergedInto FROM channel WHERE id = 2"))
+            assertEquals(listOf("Own", "3"), row("SELECT name, sortOrder FROM custom_group"))
+            assertEquals(listOf("1", "3"), row("SELECT itemId, sortOrder FROM favourite"))
+            assertEquals(listOf("1234"), row("SELECT positionMs FROM progress"))
+            assertEquals(listOf("News", null), row("SELECT title, vodUrl FROM recording"))
+        }
+    }
 }

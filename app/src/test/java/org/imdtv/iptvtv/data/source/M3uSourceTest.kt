@@ -47,6 +47,15 @@ class M3uSourceTest {
     }
 
     @Test
+    fun aChannelListedInTwoCategoriesShowsInBoth() = runTest {
+        fun ch(group: String) = "#EXTINF:-1 group-title=\"$group\",BBC One\nhttp://h/live/1.ts\n"
+        server.enqueue(MockResponse().setBody("#EXTM3U\n" + ch("UK") + ch("UK") + ch("Favourites") + ch("Favourites")))
+        val l = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), null).liveChannels()
+        assertEquals(listOf("http://h/live/1.ts" to "UK", "http://h/live/1.ts#in=Favourites" to "Favourites"), l.map { it.remoteId to it.categoryRemoteId }.distinct())
+        assertEquals(setOf("http://h/live/1.ts"), l.map { it.streamUrl }.toSet())
+    }
+
+    @Test
     fun duplicateEpisodeUrlsAppearOnce() = runTest {
         server.enqueue(MockResponse().setBody(playlist + "\n#EXTINF:-1 group-title=\"Drama\",Harbour Lights S01E01\nhttp://h/series/u/p/20.mp4\n"))
         val src = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), null)

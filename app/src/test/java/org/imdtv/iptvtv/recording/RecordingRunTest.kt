@@ -131,6 +131,46 @@ class RecordingRunTest {
         assertEquals("Failed — the channel didn't start (HTTP 404)", db.recordingDao().get(id)!!.statusReason)
     }
 
+    /** A provider that still counts the connection just closed refuses the first request (503) for a moment. */
+    @Test fun refusedForAMomentIsTriedAgain() = runTest {
+        val id = recording()
+        var n = 0
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) =
+                if (n++ == 1) MockResponse().setBody(Buffer().write(ByteArray(MiB) { 1 })) else MockResponse().setResponseCode(503)
+        }
+        run(id)
+        assertEquals(MiB.toLong(), db.recordingDao().get(id)!!.bytes)
+    }
+
+    @Test fun aChannelThatStaysRefusedFails() = runTest {
+        val id = recording()
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = MockResponse().setResponseCode(503)
+        }
+        assertEquals(RecStatus.FAILED, run(id))
+        assertEquals("Failed — the channel didn't start (HTTP 503)", db.recordingDao().get(id)!!.statusReason)
+    }
+
+    /** #277: the channel plays through another source when its own is dead, so it records through it too. */
+    @Test fun mergedChannelRecordsFromItsNextSource() = runTest {
+        val id = recording()
+        val head = db.channelDao().get(db.recordingDao().get(id)!!.channelId!!)!!
+        db.channelDao().upsert(listOf(head.copy(id = 0, remoteId = "2", name = "BBC One SD", streamUrl = server.url("/live/2.ts").toString())))
+        val other = db.channelDao().byProvider(head.providerId).first { it.id != head.id }
+        db.channelDao().setMergedInto(listOf(other.id), head.id, false); db.channelDao().refreshMergeHeads(head.providerId)
+        var served = 0
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                if (!request.path!!.endsWith("/2.ts")) return MockResponse().setResponseCode(404)
+                if (served++ > 0) now += 3_600_000 // the programme has ended by the time the stream is reopened
+                return MockResponse().setBody(Buffer().write(ByteArray(MiB) { 1 }))
+            }
+        }
+        assertEquals(RecStatus.DONE, run(id))
+        assertTrue(db.recordingDao().get(id)!!.bytes > 0)
+    }
+
     @Test fun fileNameHasNoUrlOrLogin() = runTest {
         val id = recording()
         server.enqueue(MockResponse().setResponseCode(403))
@@ -141,5 +181,25 @@ class RecordingRunTest {
         assertTrue(server.takeRequest().path!!.contains("/secretuser/secretpass/")) // the login reaches the provider…
         val loc = stored.single()
         assertFalse(loc.contains("secret")); assertFalse(loc.contains("http")) // …but never the file name
+    }
+
+    // #257: a film has no channel; the whole file is saved under its own ending, and a stopped one goes on from its byte.
+    @Test fun filmIsDownloadedAndResumed() = runTest {
+        val p = db.recordingDao().get(recording())!!.providerId
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val at = request.getHeader("Range")?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+                return MockResponse().setResponseCode(if (at > 0) 206 else 200).setBody(Buffer().write(ByteArray(3000 - at) { 1 }))
+            }
+        }
+        val id = db.recordingDao().insert(RecordingEntity(providerId = p, channelId = null, channelName = "p", channelLogo = null, title = "Heat", description = null,
+            scheduledStart = now, scheduledEnd = now, programmeStart = null, vodUrl = server.url("/movie/1.mkv").toString()))
+        assertEquals(RecStatus.DONE, run(id))
+        val r = db.recordingDao().get(id)!!
+        assertTrue(r.location!!, r.location!!.endsWith(".mkv")); assertEquals(3000L, r.bytes); assertTrue(r.fromCatchUp)
+        File(r.location!!).writeBytes(ByteArray(1000))
+        db.recordingDao().update(r.copy(status = RecStatus.STOPPED, bytes = 1200)) // 200 counted that a dropped share never kept
+        assertEquals(RecStatus.DONE, run(id))
+        assertEquals(3000L, File(r.location!!).length())
     }
 }

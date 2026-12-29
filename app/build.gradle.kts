@@ -33,6 +33,14 @@ android {
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
+        // Google Drive backup: the "TVs and Limited Input devices" client file from Google, kept outside the repo in
+        // ~/.config/ghost-cable-tv/google-client.json. Without it the app builds as before and leaves Google Drive out.
+        val google = File(System.getProperty("user.home"), ".config/ghost-cable-tv/google-client.json").takeIf { it.isFile }
+            ?.let { (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["installed"] as Map<*, *> }
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${google?.get("client_id") ?: ""}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${google?.get("client_secret") ?: ""}\"")
+        // Trakt: the id of this app's own registration there (trakt.tv/oauth/applications). Empty: Trakt is left out.
+        buildConfigField("String", "TRAKT_CLIENT_ID", "\"${providers.environmentVariable("TRAKT_CLIENT_ID").getOrElse("").filter { it.isLetterOrDigit() || it in "_-" }}\"")
     }
 
     // Release key, kept outside the repo: ~/.config/ghost-cable-tv/keystore.properties (storeFile, storePassword, keyAlias,

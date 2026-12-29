@@ -47,4 +47,21 @@ class SmbSourceTest {
         assertEquals("Test Show", s.name)
         assertEquals(2 to 5, s.episodes.single().let { it.season to it.number })
     }
+
+    /** Reddit, 27 Dec: each episode in its own release folder made each episode a show. */
+    @Test fun aFolderPerEpisodeIsNotAShow() {
+        fun shows(vararg paths: String) = classifyShare(paths.map { ShareFile(it, null) }).series.associate { it.id to it.episodes.map { e -> e.season to e.number } }
+        assertEquals(mapOf("SERIEN/LOL Last One Laughing Germany" to listOf(1 to 1, 1 to 2, 2 to 1)), shows(
+            "SERIEN/LOL.Last.One.Laughing.Germany.S01E01.German.1080p.WEB.x264-GRP/lol-s01e01.mkv",
+            "SERIEN/LOL.Last.One.Laughing.Germany.S01E02.German.1080p.WEB.x264-GRP/lol-s01e02.mkv",
+            "SERIEN/LOL.Last.One.Laughing.Germany.S02.German.1080p.WEB.x264-GRP/lol-s02e01.mkv"))
+        // The show's own folder still names it, whatever is under it.
+        assertEquals(mapOf("TV/Test Show" to listOf(1 to 1, 1 to 2)), shows("TV/Test Show/Test.Show.S01E01.720p/a.s01e01.mkv", "TV/Test Show/Season 1/Test.Show.S01E02.720p/a.s01e02.mkv"))
+        // The share opened at the series folder itself.
+        assertEquals(mapOf("/Test Show" to listOf(1 to 1, 1 to 2)), shows("Test.Show.S01E01.720p/a.s01e01.mkv", "Test.Show.S01E02.720p/a.s01e02.mkv"))
+        // A folder that is nothing but the number: the file's own name.
+        assertEquals(mapOf("TV/Test Show" to listOf(1 to 3)), shows("TV/S01E03/Test.Show.S01E03.mkv"))
+        // A show whose name only looks like a season stays whole.
+        assertEquals(mapOf("TV/Area S4 Stories" to listOf(1 to 1)), shows("TV/Area S4 Stories/S01E01.mkv"))
+    }
 }

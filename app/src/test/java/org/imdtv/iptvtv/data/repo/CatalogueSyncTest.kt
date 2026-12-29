@@ -68,6 +68,27 @@ class CatalogueSyncTest {
         assertEquals(9, c.sortOrder)
     }
 
+    /** #211: a moved channel stays where the user put it over syncs, goes back on request, and when its new category is gone. */
+    @Test
+    fun movedChannelStaysPut() = runTest {
+        val p = db.insertTestProvider()
+        val src = FakeSource(liveCats = listOf(live("5", "UK"), live("6", "Sports")), channels = listOf(channel("a", "A"), channel("b", "B")))
+        sync.sync(p, src)
+        val sports = liveCat(p, "6").id
+        db.channelDao().moveToCategory(chan(p, "a")!!.id, sports)
+        src.channels = listOf(channel("a", "A HD"), channel("b", "B"))
+        sync.sync(p, src)
+        assertEquals("A HD" to sports, chan(p, "a")!!.let { it.name to it.categoryId })
+        db.channelDao().clearMove(chan(p, "a")!!.id)
+        assertEquals(liveCat(p, "5").id, chan(p, "a")!!.categoryId)
+        assertNull(chan(p, "a")!!.movedFrom)
+
+        db.channelDao().moveToCategory(chan(p, "a")!!.id, sports)
+        src.liveCats = listOf(live("5", "UK"))
+        sync.sync(p, src)
+        assertEquals(liveCat(p, "5").id, chan(p, "a")!!.categoryId)
+    }
+
     @Test
     fun countryRedetectedHiddenKept() = runTest {
         val p = db.insertTestProvider()
@@ -203,6 +224,8 @@ class CatalogueSyncTest {
         assertEquals(SyncResult(categories = 2, channels = 2, movies = 1, series = 0, newlyHidden = 0), r)
         assertEquals("Films", db.categoryDao().byRemoteIds(p, Kind.MOVIE).single().name)
         assertEquals(db.categoryDao().byRemoteIds(p, Kind.MOVIE).single().id, db.movieDao().byProvider(p).single().categoryId)
+        assertEquals("nothing new the second time", false, sync.sync(p, src).channelsChanged)
+        assertEquals("one gone", true, sync.sync(p, FakeSource(liveCats = src.liveCats, channels = listOf(channel("101", "A")))).channelsChanged)
     }
 
     @Test
@@ -453,5 +476,34 @@ class CatalogueSyncTest {
         db.categoryDao().update(liveCat(p, "5").copy(hidden = true)); assertEquals(listOf("Talk"), db.channelDao().observeStations(p).first().map { it.name })
         sync.sync(p, FakeSource(liveCats = cats, channels = listOf(channel("a", "Harbour FM").copy(categoryRemoteId = "6"), channel("b", "Talk").copy(categoryRemoteId = "6"))))
         assertEquals(emptyList<String>(), db.channelDao().observeStations(p).first().map { it.name })
+    }
+
+    // The quick insert writes what Room's own would, defaults included.
+    @Test fun newRowsAreWholeRows() = runTest {
+        val p = db.insertTestProvider()
+        val ch = org.imdtv.iptvtv.data.model.Channel(remoteId = "1", categoryRemoteId = "5", name = "It's \"UK\" ☕", logo = null, number = 3, tvgId = "t", streamUrl = "http://h/1.ts", archiveDays = 7)
+        sync.sync(p, FakeSource(liveCats = listOf(live("5", "UK")), channels = listOf(ch), movieList = listOf(Movie("9", null, "Film", null, 2001, 7.5, "http://h/9.mkv", 123L))))
+        val c = chan(p, "1")!!
+        assertEquals(org.imdtv.iptvtv.data.db.ChannelEntity(id = c.id, providerId = p, categoryId = liveCat(p, "5").id, remoteId = "1", name = "It's \"UK\" ☕", logo = null, number = 3, tvgId = "t",
+            streamUrl = "http://h/1.ts", archiveDays = 7), c)
+        val m = db.movieDao().byProvider(p).single()
+        assertEquals(org.imdtv.iptvtv.data.db.MovieEntity(id = m.id, providerId = p, categoryId = m.categoryId, remoteId = "9", name = "Film", poster = null, year = 2001, rating = 7.5, streamUrl = "http://h/9.mkv", addedAt = 123L), m)
+    }
+
+    // More than one page of stored rows, with another playlist's rows between them: one gone, one renamed, one new, the rest untouched.
+    @Test fun bigListsCompareAcrossPages() = runTest {
+        val p = db.insertTestProvider(); val other = db.insertTestProvider()
+        fun films(r: IntRange) = r.map { Movie("$it", null, "Film $it", null, null, null, "http://h/$it.mkv", 1L) }
+        sync.sync(p, FakeSource(movieList = films(1..2500)))
+        sync.sync(other, FakeSource(movieList = films(1..100)))
+        sync.sync(p, FakeSource(movieList = films(1..5000)))
+        val before = db.movieDao().byProvider(p).associateBy { it.remoteId }
+        assertEquals(5000, before.size)
+        sync.sync(p, FakeSource(movieList = films(2..5001).map { if (it.remoteId == "4321") it.copy(name = "New name") else it }))
+        val after = db.movieDao().byProvider(p).associateBy { it.remoteId }
+        assertEquals((2..5001).map { "$it" }.toSet(), after.keys)
+        assertEquals("New name", after.getValue("4321").name)
+        assertTrue((2..5000).all { before.getValue("$it").id == after.getValue("$it").id })
+        assertEquals(100, db.movieDao().byProvider(other).size)
     }
 }

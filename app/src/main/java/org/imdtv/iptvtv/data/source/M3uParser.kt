@@ -53,13 +53,14 @@ object M3uParser {
                             // Kodi 21: keysystem|key-or-url|headers
                             "inputstream.adaptive.drm_legacy" -> v.split('|', limit = 2).let { drmType = it[0]; drmKey = it.getOrNull(1) }
                             "inputstream.adaptive.stream_headers" -> propHeaders += splitStreamHeaders("|$v").second
+                            "inputstream.adaptive.manifest_type" -> v.lowercase().takeIf { it == "mpd" || it == "hls" }?.let { propHeaders[MANIFEST_TYPE] = it }
                         }
                     }
                     line.startsWith("#") -> Unit // #EXTM3U, #EXTGRP …
                     else -> {
                         pending?.let { (name, attrs) ->
                             val drm = drmType?.takeIf { it.isNotBlank() }?.let { Drm(it, drmKey?.takeIf(String::isNotBlank)) }
-                            entries += M3uEntry(name, if (header.isEmpty()) attrs else header + attrs, if ('|' in line) line else withStreamHeaders(line, propHeaders + headers), drm)
+                            entries += M3uEntry(name, if (header.isEmpty()) attrs else header + attrs, addStreamHeaders(line, propHeaders + headers), drm)
                             pending = null
                             headers.clear()
                         }

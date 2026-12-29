@@ -97,7 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Tieni premuto sinistra per le categorie  |  Tieni premuto destra per tornare in cima"</string>
-    <string name="live_tap_left">"  Sinistra per le categorie  |  Tieni premuto destra per tornare in cima"</string>
+    <string name="live_press_left_catch_up">"  Sinistra per le categorie  |  Tieni premuto sinistra per il catch-up  |  Tieni premuto destra per tornare in cima"</string>
     <string name="live_press_select">Premi SELECT per vedere</string>
     <string name="live_rail_favourites">★ Preferiti</string>
     <string name="live_rail_move_hint">Su/Giù sposta · OK rilascia · Indietro annulla</string>
@@ -111,7 +111,7 @@
     <string name="live_genre_music">Tutta la musica</string>
     <string name="live_genre_religion">Tutto religione</string>
     <string name="live_genre_shopping">Tutto shopping</string>
-    <string name="live_row_move_hint">Su/Giù per spostare · OK per rilasciare · Indietro per annullare</string>
+    <string name="live_row_move_hint">Su/Giù per spostare · Tieni premuto Destra per andare in cima · OK per rilasciare · Indietro per annullare</string>
     <string name="live_save">Salva</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Film</string>
@@ -165,8 +165,8 @@
     <string name="crash_copy">Copia</string>
     <string name="crash_open_anyway">Apri comunque</string>
     <string name="live_picker_now">Ora: %1$s</string>
-    <string name="multi_layout_pip">Disposizione: picture in picture</string>
-    <string name="multi_layout_grid">Disposizione: riquadri</string>
+    <string name="multi_layout_pip">Picture in picture</string>
+    <string name="multi_layout_grid">Riquadri</string>
     <string name="multi_make_main">Usa come immagine principale</string>
     <string name="live_paused">In pausa</string>
     <string name="live_shift_pause">Pausa</string>

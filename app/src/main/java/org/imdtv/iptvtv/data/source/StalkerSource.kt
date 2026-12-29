@@ -245,7 +245,13 @@ class StalkerClient(
     suspend fun paged(vararg params: Pair<String, String>): List<JsonObject> {
         suspend fun page(p: Int): JsonObject? {
             if (gap > 0) pace.withLock { kotlinx.coroutines.delay(maxOf(gap, pausedUntil - System.currentTimeMillis())) }
-            return call(*params, "action" to "get_ordered_list", "p" to "$p") as? JsonObject
+            // One dropped connection among thousands of pages lost the whole film list (Discord, 21-24 Dec): the page is asked again first.
+            var tries = 0
+            while (true) try { return call(*params, "action" to "get_ordered_list", "p" to "$p") as? JsonObject } catch (e: IOException) {
+                if (++tries > PAGE_RETRIES) throw e
+                android.util.Log.w("Stalker", "page $p: ${e.message}, asking again")
+                kotlinx.coroutines.delay(1_000L * tries)
+            }
         }
         val first = page(1) ?: return emptyList()
         val rows = first.rows().toMutableList()
@@ -269,11 +275,16 @@ class StalkerClient(
                 "forced_storage" to "undefined", "disable_ad" to "0", "download" to "0")
         } catch (e: StalkerException) { throw e } catch (e: IOException) { android.util.Log.w("Stalker", "create_link failed: ${e.message}"); lost = e; null }
         val fallback = cmdUrl(link.cmd)?.takeIf { "localhost" !in it } // some portals' cmd is already the stream
+        if (cmdUrl((js as? JsonObject)?.str("cmd")) == null) android.util.Log.w("Stalker", "create_link (${link.module}): no link, fields ${(js as? JsonObject)?.keys}, error ${(js as? JsonObject)?.str("error")}")
         return cmdUrl((js as? JsonObject)?.str("cmd"))?.let { withStreamId(it, link.cmd) } ?: fallback ?: throw StalkerException("The portal didn't give a stream link for this item", R.string.set_b_st_no_link).apply { lost?.let(::initCause) }
     }
 }
 
 internal const val RATE_LIMIT_RETRIES = 6
+private const val PAGE_RETRIES = 3
+
+/** A film's cmd; newer Ministra portals list films without one, and take this form of the film's id instead (as their own client sends). */
+internal fun vodCmd(row: JsonObject): String? = row.str("cmd") ?: row.str("id")?.let { "/media/$it.mpg" }
 
 /** Milliseconds to wait after a 429: the portal's Retry-After (seconds, capped at 60) or 2, 4, 8… s. */
 internal fun rateLimitWait(retryAfter: String?, attempt: Int): Long =
@@ -355,12 +366,12 @@ class StalkerSource(
                     val id = r.str("id") ?: return@forEach
                     val name = r.str("name") ?: r.str("o_name") ?: id
                     if (r.str("is_series") == "1") {
-                        series += Series("vod:$id", "vod:${c.remoteId}", name, logo(r.str("screenshot_uri")), r.str("year")?.let(::yearOf), r.str("rating_imdb")?.toDoubleOrNull(), addedMs(r.str("added")))
+                        series += Series("vod:$id", "vod:${c.remoteId}", name, logo(r.str("screenshot_uri")), r.str("year")?.let(::yearOf), r.str("rating_imdb")?.let(::quickDouble), addedMs(r.str("added")))
                         seriesCats += Category("vod:${c.remoteId}", c.name, Kind.SERIES)
                     } else {
-                        val cmd = r.str("cmd") ?: return@forEach
+                        val cmd = vodCmd(r) ?: return@forEach
                         movies += Movie(id, c.remoteId, name, logo(r.str("screenshot_uri")), r.str("year")?.let(::yearOf),
-                            r.str("rating_imdb")?.toDoubleOrNull(), StalkerLink(providerId, "vod", cmd).toString(), addedMs(r.str("added")))
+                            r.str("rating_imdb")?.let(::quickDouble), StalkerLink(providerId, "vod", cmd).toString(), addedMs(r.str("added")))
                     }
                 }
             }
@@ -390,7 +401,7 @@ class StalkerSource(
             cats.flatMap { c ->
                 client.paged("type" to "series", "category" to c.remoteId).mapNotNull { r ->
                     val id = r.str("id") ?: return@mapNotNull null
-                    Series(id, c.remoteId, r.str("name") ?: id, logo(r.str("screenshot_uri")), r.str("year")?.let(::yearOf), r.str("rating_imdb")?.toDoubleOrNull())
+                    Series(id, c.remoteId, r.str("name") ?: id, logo(r.str("screenshot_uri")), r.str("year")?.let(::yearOf), r.str("rating_imdb")?.let(::quickDouble))
                 }
             }
         }
@@ -405,6 +416,7 @@ class StalkerSource(
             val seasonNo = s.str("season_number")?.toIntOrNull() ?: s.str("name")?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() } ?: (i + 1)
             val numbers = (s["series"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.toIntOrNull() }.orEmpty()
             val seasonCmd = s.str("cmd")
+            if (i == 0) android.util.Log.i("Stalker", "seasons ${seasons.size} ($module): fields ${s.keys}, ${numbers.size} episode numbers, cmd ${if (seasonCmd == null) "none" else "given"}") // names only, for Send logs
             if (numbers.isNotEmpty() && seasonCmd != null) numbers.map { n ->
                 // Old style: the season's cmd plus series=<episode>.
                 Episode("${s.str("id")}:$n", seasonNo, n, "Episode $n", null, null, null, StalkerLink(providerId, "vod", seasonCmd, n).toString())

@@ -17,4 +17,12 @@ class TabsTest {
         assertEquals(Tab.SERIES, vodTab(org.imdtv.iptvtv.data.model.Kind.SERIES)); assertEquals(Tab.MOVIES, vodTab(org.imdtv.iptvtv.data.model.Kind.MOVIE))
         try { vodTabsOn = false; assertFalse(Tab.VOD in visibleTabs(true)) } finally { vodTabsOn = true }
     }
+
+    @Test fun simpleModeKeepsToWatching() {
+        simpleMode = true
+        try {
+            assertEquals(listOf(Tab.SEARCH, Tab.LIVE, Tab.VOD, Tab.SETTINGS), visibleTabs(true, true))
+            assertEquals(true, org.imdtv.iptvtv.ui.settings.SettingsGroup.SYSTEM in org.imdtv.iptvtv.ui.settings.settingsGroups(true)) // where it is switched off again
+        } finally { simpleMode = false }
+    }
 }

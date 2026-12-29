@@ -3,12 +3,14 @@ package org.imdtv.iptvtv.recording
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.imdtv.iptvtv.data.db.AppDatabase
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.db.ProviderEntity
 import org.imdtv.iptvtv.data.db.login
+import org.imdtv.iptvtv.data.repo.ChannelMerge
 import org.imdtv.iptvtv.data.source.streamRequest
 import java.io.FilterOutputStream
 import java.io.IOException
@@ -29,25 +31,26 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
         dao.get(id)?.let { dao.update(it.copy(status = status, statusReason = reason, actualEnd = now(), location = location, bytes = bytes)) }
         return status
     }
-    val ch = row.channelId?.let { db.channelDao().get(it) } ?: return finish(RecStatus.FAILED, "Channel no longer in the playlist", null, 0)
-    val p = db.providerDao().get(ch.providerId) ?: return finish(RecStatus.FAILED, "Channel no longer in the playlist", null, 0)
+    val ch = if (row.vodUrl != null) null else row.channelId?.let { db.channelDao().get(it) } ?: return finish(RecStatus.FAILED, "Channel no longer in the playlist", null, 0)
+    val p = db.providerDao().get(ch?.providerId ?: row.providerId) ?: return finish(RecStatus.FAILED, "Channel no longer in the playlist", null, 0)
     // The capture copies bytes as they come: an encrypted stream would make an unplayable file.
-    ch.drmType?.let { return finish(RecStatus.FAILED, "This channel uses DRM ($it) and can't be recorded", null, 0) }
+    ch?.drmType?.let { return finish(RecStatus.FAILED, "This channel uses DRM ($it) and can't be recorded", null, 0) }
     // Already over (#103): saved from catch-up, as fast as the provider sends it, until its end.
     val past = row.scheduledEnd <= now()
-    val links = if (past) catchUp(p, ch, row.scheduledStart, row.scheduledEnd).ifEmpty {
+    val links = if (row.vodUrl != null) listOf(try { resolve(row.vodUrl) } catch (e: java.io.IOException) { return finish(RecStatus.FAILED, "Failed — no stream link", row.location, row.bytes) })
+    else if (past) catchUp(p, ch!!, row.scheduledStart, row.scheduledEnd).ifEmpty {
         return finish(RecStatus.FAILED, "Failed — no catch-up for this programme", null, 0)
     } else null
     // shortcut: a portal link is fetched once; if the capture has to reconnect after it expired, the recording ends as stream lost.
     val others = otherStreams()
     // Resuming an interrupted catch-up download: add to its file, from the byte it reached.
     val resume = past && row.location != null && row.bytes > 0 && row.storage == store.kind
-    val from = if (resume) row.bytes else 0L
+    var from = 0L
     val (first, raw) = try {
-        if (resume) row.location!! to store.append(row.location!!) else store.create(recordingFileName(row.channelName, row.title, now()))
+        if (resume) row.location!! to store.append(row.location!!).let { (size, out) -> from = size; out } else store.create(recordingFileName(row.channelName, row.title, now(), ext = row.vodUrl?.let(::vodExt) ?: ".ts"))
     } catch (e: Exception) {
         Log.w(TAG, "can't create the recording file: $e")
-        return finish(RecStatus.FAILED, "Failed — couldn't save to ${store.kind.label()}: ${e.message}", null, 0)
+        return finish(RecStatus.FAILED, "Failed — couldn't save to ${store.kind.label()}: ${e.message}", row.location.takeIf { resume }, if (resume) row.bytes else 0)
     }
     var location = first
     var before = 0L // bytes in the parts already closed
@@ -73,7 +76,7 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
     }
     fun bytes() = from + out.count - before
     dao.update(row.copy(status = RecStatus.RECORDING, actualStart = now(), storage = store.kind, location = location))
-    Log.i(TAG, "recording $id started: channel ${ch.id}, ${if (past) "catch-up" else "until ${java.util.Date(row.scheduledEnd)}"}")
+    Log.i(TAG, "recording $id started: channel ${ch?.id}, ${if (ch == null) "download" else if (past) "catch-up" else "until ${java.util.Date(row.scheduledEnd)}"}")
     // Details beside the file are extra: a recording never fails over them.
     if (!resume) runCatching { store.writeInfo(location, infoText(row)) }.onFailure { Log.w(TAG, "no info file: $it") }
     suspend fun done(status: RecStatus, reason: String?): RecStatus {
@@ -87,8 +90,9 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
     return try {
         suspend fun run(url: String) = capture.capture(streamRequest(url, p.userAgent, p.login(), p.vpnId), out, Long.MAX_VALUE,
             free, wholeFile = true, from = from) { b -> runBlocking { dao.setBytes(id, from + b - before) } }
-        var end = if (links != null) run(links[0]) else shared.capture(ch.id, out, row.scheduledEnd, free, { b -> runBlocking { dao.setBytes(id, b - before) } }) {
-            streamRequest(resolve(ch.streamUrl), p.userAgent, p.login(), p.vpnId)
+        var end = if (links != null) run(links[0]) else live(p, ch!!, db) { s ->
+            val from2 = if (s.providerId == p.id) p else db.providerDao().get(s.providerId) ?: p
+            shared.capture(s.id, out, row.scheduledEnd, free, { b -> runBlocking { dao.setBytes(id, b - before) } }) { streamRequest(resolve(s.streamUrl), from2.userAgent, from2.login(), from2.vpnId) }
         }
         // Catch-up's second link form, when the panel refuses the first (as the player does).
         if (end is CaptureEnd.Refused && links != null && links.size > 1) end = run(links[1])
@@ -113,6 +117,28 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
     }
 }
 
+/**
+ * Records [ch] with [take]: refused, its merged sources are tried too, as playing it does. A server still counting the connection
+ * just closed (409, 5xx) is asked again for a while: before, one refusal in that moment lost the whole recording.
+ * shortcut: only sources of the channel's own playlist, the connection limit was checked for that one.
+ */
+private suspend fun live(p: ProviderEntity, ch: ChannelEntity, db: AppDatabase, take: suspend (ChannelEntity) -> CaptureEnd): CaptureEnd {
+    val sources = ChannelMerge.sources(db.channelDao(), ch).filter { it.providerId == p.id && it.drmType == null }
+    val again = REFUSED_WAIT_MS.iterator()
+    while (true) {
+        var busy = false
+        var end: CaptureEnd = CaptureEnd.Refused(null)
+        for (s in sources) {
+            end = take(s)
+            if (end !is CaptureEnd.Refused && end !is CaptureEnd.NoLink) return end
+            if (end is CaptureEnd.Refused && end.code.let { it == null || it == 409 || it >= 500 }) busy = true
+            Log.i(TAG, "source ${s.id} didn't start: ${(end as? CaptureEnd.Refused)?.code}")
+        }
+        if (!busy || !again.hasNext()) return end
+        delay(again.next())
+    }
+}
+
 fun RecStorage.label() = when (this) { RecStorage.INTERNAL -> "internal storage"; RecStorage.USB -> "the USB drive"; RecStorage.SMB -> "the network share" }
 
 /** Counts what is written. A drive that refuses a bigger file: [next] gets the bytes counted so far, and gives the file to go on in with
@@ -134,5 +160,6 @@ private class Parts(out: OutputStream, private val next: (Long) -> Pair<OutputSt
 }
 
 private const val TAG = "IptvRecord"
+private val REFUSED_WAIT_MS = longArrayOf(1_000, 3_000, 6_000, 10_000, 15_000)
 const val CANT_RESUME = "Stopped — the provider can't resume this download"
 const val STREAM_LOST = "Stopped — stream lost"

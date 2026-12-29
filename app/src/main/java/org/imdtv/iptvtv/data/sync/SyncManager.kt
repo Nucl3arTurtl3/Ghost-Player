@@ -46,16 +46,20 @@ enum class SyncRole { OFF, MASTER, FOLLOWER }
 
 /** [key] is the hex key, encrypted with [Secrets]. */
 @Serializable
-data class FollowerBox(val id: String, val name: String, val key: String, val lastSynced: Long? = null)
+data class FollowerBox(val id: String, val name: String, val key: String, val lastSynced: Long? = null,
+                       /** Google Drive: what was last left for it, and the change time of its file last read. */ val driveHash: String? = null, val driveSeen: String? = null)
 
 @Serializable
 data class MasterBox(val name: String, val host: String, val port: Int, val followerId: String, val key: String,
                      val lastSynced: Long? = null, val lastHash: String? = null,
-                     /** When what was watched here was last sent to it (this box's clock). */ val historyAt: Long = 0)
+                     /** When what was watched here was last sent to it (this box's clock). */ val historyAt: Long = 0,
+                     /** The master's clock when it made the settings here: an older copy in Google Drive never goes over them. */ val masterAt: Long = 0,
+                     val driveHash: String? = null, val driveSeen: String? = null)
 
 /** This box's sync role and pairings. Per box: never in a backup or a snapshot. */
 @Serializable
-data class SyncState(val role: SyncRole = SyncRole.OFF, val followers: List<FollowerBox> = emptyList(), val master: MasterBox? = null)
+data class SyncState(val role: SyncRole = SyncRole.OFF, val followers: List<FollowerBox> = emptyList(), val master: MasterBox? = null,
+                     val via: SyncVia = SyncVia.LOCAL)
 
 /** A master found on the network. */
 data class FoundBox(val name: String, val host: String, val port: Int)
@@ -73,6 +77,7 @@ private val stateJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 /**
  * LAN settings sync (plan 2026-11-17): a master serves its backup + logins, sealed per follower; followers pull it and
  * mirror it on start, on return to the app and every 6 h.
+ * Through Google Drive (user, 28 Dec) each side leaves a sealed file per pairing for the other instead: see [DrivePacket].
  */
 class SyncManager(
     private val context: Context,
@@ -83,6 +88,7 @@ class SyncManager(
     private val lan: () -> InetAddress? = ::lanAddress,
     /** Whether the main profile is the one in use: only its favourites, history and settings are shared. */
     private val mainInUse: suspend () -> Boolean = { true },
+    /** Google Drive, null while not signed in. */ private val drive: () -> SyncStore? = { null },
 ) {
     private val stateKey = stringPreferencesKey("sync_state")
     val state: StateFlow<SyncState> = prefs.data.map { stored(it) }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, SyncState())
@@ -108,10 +114,10 @@ class SyncManager(
     fun start() {
         scope.launch {
             // The stored role, not [state]'s placeholder Off first (that would cancel the follower's worker).
-            prefs.data.map { stored(it).role }.distinctUntilChanged().collect { role ->
-                if (role == SyncRole.MASTER) startServer() else stopServer()
+            prefs.data.map { stored(it).let { s -> s.role to s.via } }.distinctUntilChanged().collect { (role, via) ->
+                if (role == SyncRole.MASTER && via.local) startServer() else stopServer()
                 // runCatching: JVM tests boot the app without WorkManager.
-                runCatching { if (role == SyncRole.FOLLOWER) org.imdtv.iptvtv.work.SyncWorker.schedule(context) else org.imdtv.iptvtv.work.SyncWorker.cancel(context) }
+                runCatching { if (role == SyncRole.FOLLOWER || role == SyncRole.MASTER && via.drive) org.imdtv.iptvtv.work.SyncWorker.schedule(context) else org.imdtv.iptvtv.work.SyncWorker.cancel(context) }
                     .onFailure { Log.w(TAG, "Sync worker not (un)scheduled", it) }
             }
         }
@@ -120,8 +126,12 @@ class SyncManager(
     /** The app came to the front: a master re-advertises if its address changed; a follower pulls. */
     fun onForeground() {
         scope.launch {
-            when (current().role) {
-                SyncRole.MASTER -> restartIfMoved()
+            val s = current()
+            when (s.role) {
+                SyncRole.MASTER -> {
+                    if (s.via.local) restartIfMoved()
+                    if (s.via.drive) { kotlinx.coroutines.delay(20_000); shareThroughDrive() } // after the app's own start
+                }
                 SyncRole.FOLLOWER -> pull()
                 SyncRole.OFF -> Unit
             }
@@ -135,10 +145,15 @@ class SyncManager(
     fun onBackground(saving: kotlinx.coroutines.Job?) {
         scope.launch {
             saving?.join()
+            if (current().role == SyncRole.MASTER) return@launch shareThroughDrive()
             pullLock.withLock {
                 val m = current().master?.takeIf { current().role == SyncRole.FOLLOWER && mainInUse() } ?: return@withLock
-                val sent = shareHistory(m, Secrets.decrypt(m.key)?.unhex() ?: return@withLock)
-                edit { s -> if (s.master?.followerId == m.followerId) s.copy(master = s.master.copy(historyAt = sent)) else s }
+                val key = Secrets.decrypt(m.key)?.unhex() ?: return@withLock
+                val via = current().via
+                val sent = if (via.local) shareHistory(m, key) else null
+                val hash = if (sent == null && via.drive) try { drive()?.let { leaveHistory(it, m, key, it.syncFiles()) } }
+                    catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Watch history not left in Google Drive: $e"); null } else null
+                edit { s -> if (s.master?.followerId == m.followerId) s.copy(master = s.master.copy(historyAt = sent ?: s.master.historyAt, driveHash = hash ?: s.master.driveHash)) else s }
             }
         }
     }
@@ -146,28 +161,162 @@ class SyncManager(
     /** The master's history entries this follower already has (or had, and removed). */
     private val seenFile = java.io.File(context.filesDir, "sync_seen")
 
-    /** Watch history both ways; returns the new [MasterBox.historyAt]. Quiet when it fails: what wasn't sent goes next time. */
-    private suspend fun shareHistory(m: MasterBox, key: ByteArray): Long {
+    /** Watch history both ways; returns the new [MasterBox.historyAt], null when it failed (quietly: what wasn't sent goes next time). */
+    private suspend fun shareHistory(m: MasterBox, key: ByteArray): Long? {
         val t0 = System.currentTimeMillis()
         try {
             val mine = seal(key, encodeHistory(backup.history(m.historyAt)).toByteArray())
             val (status, body) = request(m.host, m.port, SyncPath.HISTORY, mapOf("X-Follower" to m.followerId), mine)
             if (status != 200) return m.historyAt.also { Log.i(TAG, "Watch history not taken ($status)") } // 404: a master before 1.3
-            val seen = withContext(Dispatchers.IO) { if (seenFile.exists()) seenFile.readLines().toSet() else emptySet() }
-            val known = backup.mergeHistory(decodeHistory(String(open(key, body.first))), seen)
-            withContext(Dispatchers.IO) { seenFile.writeText(known.joinToString("\n")) }
-            Log.i(TAG, "Watch history: sent ${mine.size} B, got ${body.first.size} B in ${System.currentTimeMillis() - t0} ms")
+            merge(decodeHistory(String(open(key, body))), seenFile)
+            Log.i(TAG, "Watch history: sent ${mine.size} B, got ${body.size} B in ${System.currentTimeMillis() - t0} ms")
             return t0
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             Log.w(TAG, "Watch history not shared: $e")
-            return m.historyAt
+            return null
         }
     }
 
+    private suspend fun merge(theirs: List<SHistory>, seenFile: java.io.File) {
+        val seen = withContext(Dispatchers.IO) { if (seenFile.exists()) seenFile.readLines().toSet() else emptySet() }
+        val known = backup.mergeHistory(theirs, seen)
+        withContext(Dispatchers.IO) { seenFile.writeText(known.joinToString("\n")) }
+    }
+
+    // --- Google Drive ---
+
+    /** Every 6 h and Sync Now, whichever this box is. */
+    suspend fun syncNow(force: Boolean = false) = if (current().role == SyncRole.MASTER) shareThroughDrive() else pull(force)
+
+    /** Master: takes in what each follower left, then leaves them this box's settings and history when they changed. */
+    private suspend fun shareThroughDrive() = pullLock.withLock {
+        val s = current()
+        if (s.role != SyncRole.MASTER || !s.via.drive || s.followers.isEmpty()) return@withLock
+        val store = drive() ?: return@withLock run { problem.value = context.getString(R.string.sync_drive_signed_out) }
+        pulling.value = true
+        try {
+            val files = store.syncFiles()
+            val read = s.followers.map { f ->
+                val file = files.find { it.name == boxFile(f.id) }?.takeIf { it.changed != f.driveSeen } ?: return@map f
+                try {
+                    val p = openPacket(Secrets.decrypt(f.key)!!.unhex(), store.readSync(file.id))
+                    merge(p.history, java.io.File(context.filesDir, "sync_seen_${f.id}"))
+                    f.copy(name = cleanName(p.name, f.name), lastSynced = maxOf(p.at, f.lastSynced ?: 0), driveSeen = file.changed)
+                } catch (e: CancellationException) { throw e } catch (e: IOException) { throw e }
+                catch (e: Exception) { Log.w(TAG, "A follower's file can't be read", e); f } // the others go on
+            }
+            val at = System.currentTimeMillis()
+            val snapshot = encodeSnapshot(backup.syncSnapshot(withProgress = false))
+            val history = backup.history(0)
+            val hash = sha256((snapshot + encodeHistory(history)).toByteArray())
+            read.forEach { f ->
+                val file = files.find { it.name == masterFile(f.id) }
+                val key = Secrets.decrypt(f.key)?.unhex()
+                // Removed, or Google Drive switched off, while this ran: nothing is left behind for it.
+                val wanted = current().let { it.via.drive && it.followers.any { o -> o.id == f.id } }
+                val left = key != null && wanted && (f.driveHash != hash || file == null)
+                if (left) store.writeSync(masterFile(f.id), sealPacket(key!!, DrivePacket(boxName, at, snapshot, history)), file?.id)
+                edit { n -> n.copy(followers = n.followers.map { if (it.id == f.id) it.copy(name = f.name, lastSynced = maxOf(f.lastSynced ?: 0, it.lastSynced ?: 0).takeIf { t -> t > 0 },
+                    driveSeen = f.driveSeen, driveHash = if (left) hash else it.driveHash) else it }) }
+            }
+            Log.i(TAG, "Google Drive: ${read.size} follower(s) in ${System.currentTimeMillis() - at} ms")
+            problem.value = null
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { failed(e) } finally { pulling.value = false }
+    }
+
+    private fun failed(e: Exception) {
+        Log.w(TAG, "Sync failed", e)
+        problem.value = (e as? org.imdtv.iptvtv.data.backup.BackupException)?.localized(context) ?: context.getString(R.string.set_b_sync_failed, e.message ?: e::class.simpleName ?: "")
+    }
+
+    /** Follower: its whole history, when that or the master's copy here changed; returns the new [MasterBox.driveHash]. */
+    private suspend fun leaveHistory(store: SyncStore, m: MasterBox, key: ByteArray, files: List<SyncFile>): String {
+        val history = backup.history(0)
+        val hash = sha256("${m.masterAt} ${encodeHistory(history)}".toByteArray())
+        val file = files.find { it.name == boxFile(m.followerId) }
+        if (hash != m.driveHash || file == null) store.writeSync(boxFile(m.followerId), sealPacket(key, DrivePacket(boxName, System.currentTimeMillis(), history = history)), file?.id)
+        return hash
+    }
+
+    /** Follower: the master's copy in Google Drive. Null when there is none (the problem says so), else [m] brought up to date and what couldn't be copied. */
+    private suspend fun pullFromDrive(m: MasterBox, key: ByteArray, force: Boolean, onPlaylist: (org.imdtv.iptvtv.data.backup.BPlaylist) -> Unit, onStage: (org.imdtv.iptvtv.data.repo.SyncStage) -> Unit): Pair<MasterBox, String?>? {
+        val store = drive() ?: return null.also { problem.value = context.getString(R.string.sync_drive_signed_out) }
+        val files = store.syncFiles()
+        val file = files.find { it.name == masterFile(m.followerId) } ?: return null.also { problem.value = context.getString(R.string.sync_drive_none) }
+        var at = m
+        var notCopied: String? = null
+        if (force || file.changed != m.driveSeen) {
+            val p = openPacket(key, store.readSync(file.id))
+            val snapshot = p.snapshot ?: throw IOException("not a master's file")
+            // Older than what the home network brought: only what was watched counts.
+            if (p.at >= m.masterAt) {
+                val hash = sha256(snapshot.toByteArray())
+                if (force || hash != m.lastHash) notCopied = apply(snapshot, onPlaylist, onStage)
+                at = at.copy(name = if (m.host.isEmpty()) cleanName(p.name, m.name) else m.name, lastHash = hash, masterAt = p.at)
+            }
+            merge(p.history, seenFile)
+            at = at.copy(driveSeen = file.changed)
+        }
+        return at.copy(driveHash = leaveHistory(store, at, key, files)) to notCopied
+    }
+
+    /** Mirrors the master's snapshot here; returns what couldn't be copied, in words. */
+    private suspend fun apply(json: String, onPlaylist: (org.imdtv.iptvtv.data.backup.BPlaylist) -> Unit, onStage: (org.imdtv.iptvtv.data.repo.SyncStage) -> Unit): String? {
+        val t1 = System.currentTimeMillis()
+        val r = backup.mirror(decodeSnapshot(json), onPlaylist, onStage) {}
+        val t2 = System.currentTimeMillis()
+        afterMirror(r)
+        Log.i(TAG, "Copied ${json.length} characters: apply ${t2 - t1} ms, after ${System.currentTimeMillis() - t2} ms (guide changed: ${r.guideChanged})")
+        // A playlist left out is tried again when the master changes or on Sync now (a forced pull).
+        return r.failed.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.set_b_not_copied, it.joinToString()) }
+    }
+
+    /** Master: a pairing for a box elsewhere. The code is shown once and is the key, so it is never stored or sent. */
+    suspend fun addByCode(): String {
+        val code = newSyncCode()
+        edit { s -> s.copy(followers = s.followers + FollowerBox(codeId(code), context.getString(R.string.set_b_a_box), Secrets.encrypt(codeKey(code))!!)) }
+        scope.launch { shareThroughDrive() }
+        return code
+    }
+
+    /** Follower: pairs with the master that made [typed], once its file is there and opens with it; returns its name. */
+    suspend fun pairByCode(typed: String, pullNow: Boolean = true): String? {
+        val code = syncCode(typed) ?: return null
+        val name = try {
+            val store = drive() ?: return null
+            val file = store.syncFiles().find { it.name == masterFile(codeId(code)) } ?: return null
+            cleanName(openPacket(codeKey(code).unhex(), store.readSync(file.id)).name, context.getString(R.string.set_b_a_box))
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Pairing by code failed", e); return null }
+        seenFile.delete()
+        edit { it.copy(master = MasterBox(name, "", 0, codeId(code), Secrets.encrypt(codeKey(code))!!)) }
+        problem.value = null
+        if (pullNow) scope.launch { pull() }
+        return name
+    }
+
+    suspend fun setVia(v: SyncVia) {
+        val old = current()
+        edit { it.copy(via = v) }
+        problem.value = null
+        if (old.via.drive && !v.drive) clearDrive(old)
+        else if (v.drive && !old.via.drive) scope.launch { syncNow() }
+    }
+
+    /** Takes [s]'s files out of Google Drive (best effort: they are sealed, and the keys are gone with the pairing). */
+    private fun clearDrive(s: SyncState) {
+        if (!s.via.drive) return
+        val names = if (s.role == SyncRole.MASTER) s.followers.flatMap { listOf(masterFile(it.id), boxFile(it.id)) } else listOfNotNull(s.master?.let { boxFile(it.followerId) })
+        if (s.role == SyncRole.MASTER) s.followers.forEach { java.io.File(context.filesDir, "sync_seen_${it.id}").delete() }
+        if (names.isNotEmpty()) scope.launch { pullLock.withLock {
+            try { drive()?.let { d -> d.syncFiles().filter { it.name in names }.forEach { d.deleteSync(it.id) } } }
+            catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Sync files not removed from Google Drive: $e") }
+        } }
+    }
+
     /** A new role forgets the old pairings. */
-    suspend fun setRole(r: SyncRole) = edit { if (it.role == r) it else SyncState(role = r) }
-    suspend fun removeFollower(id: String) = edit { s -> s.copy(followers = s.followers.filter { it.id != id }) }
-    suspend fun forgetMaster() = edit { it.copy(master = null) }
+    suspend fun setRole(r: SyncRole) { val old = current(); if (old.role != r) { edit { SyncState(role = r, via = it.via) }; problem.value = null; clearDrive(old) } }
+    suspend fun removeFollower(id: String) { val old = current(); edit { s -> s.copy(followers = s.followers.filter { it.id != id }) }; clearDrive(old.copy(followers = old.followers.filter { it.id == id })) }
+    suspend fun forgetMaster() { val old = current(); edit { it.copy(master = null) }; clearDrive(old) }
 
     // --- Master ---
 
@@ -202,8 +351,12 @@ class SyncManager(
 
         private fun loop() {
             while (!socket.isClosed) {
-                try { socket.accept().use { handle(it) } } catch (e: IOException) { /* closed, or a client went away */ }
-                catch (e: Exception) { Log.w(TAG, "Sync request failed", e) }
+                val c = try { socket.accept() } catch (e: IOException) { continue /* closed */ }
+                // A thread each: a history merge waiting on a guide import's write held up every hello and pull (1.3.0).
+                Thread({
+                    try { c.use { handle(it) } } catch (e: IOException) { /* a client went away */ }
+                    catch (e: Exception) { Log.w(TAG, "Sync request failed", e) }
+                }, "sync-request").apply { isDaemon = true }.start()
             }
         }
 
@@ -238,13 +391,16 @@ class SyncManager(
                 SyncPath.SNAPSHOT -> {
                     val f = runBlocking { current() }.followers.find { it.id == r.headers["x-follower"] } ?: return reply("403 Forbidden")
                     val key = Secrets.decrypt(f.key)?.unhex() ?: return reply("403 Forbidden")
+                    val at = "X-At: ${System.currentTimeMillis()}\r\n"
                     // Another profile's favourites and settings are here now: the followers keep what they have until the main one is back.
                     val json = runBlocking { pullLock.withLock { if (mainInUse()) encodeSnapshot(backup.syncSnapshot(withProgress = "x-history" !in r.headers)) else null } }?.toByteArray()
                         ?: return reply(if (r.headers["x-hash"].isNullOrEmpty()) "503 Service Unavailable" else "304 Not Modified")
                     val hash = sha256(json)
-                    runBlocking { edit { s -> s.copy(followers = s.followers.map { if (it.id == f.id) it.copy(lastSynced = System.currentTimeMillis()) else it }) } }
-                    if (hash == r.headers["x-hash"]) reply("304 Not Modified")
-                    else reply("200 OK", seal(key, json), "Content-Type: application/octet-stream\r\nX-Hash: $hash\r\n")
+                    runBlocking { edit { s -> s.copy(followers = s.followers.map { if (it.id == f.id) it.copy(lastSynced = System.currentTimeMillis(),
+                        // It takes something newer than its copy in Google Drive from here: that copy is dated again, even if the settings go back to what it holds.
+                        driveHash = it.driveHash.takeIf { _ -> r.headers["x-hash"] == hash }) else it }) } }
+                    if (hash == r.headers["x-hash"]) reply("304 Not Modified", extra = at)
+                    else reply("200 OK", seal(key, json), "Content-Type: application/octet-stream\r\nX-Hash: $hash\r\n$at")
                 }
                 SyncPath.HISTORY -> {
                     val f = runBlocking { current() }.followers.find { it.id == r.headers["x-follower"] } ?: return reply("403 Forbidden")
@@ -295,7 +451,10 @@ class SyncManager(
         }
     }
 
-    private suspend fun request(host: String, port: Int, path: SyncPath, headers: Map<String, String>, body: ByteArray = ByteArray(0)): Pair<Int, Pair<ByteArray, String?>> =
+    /** [hash] and [at] (the master's clock; masters before 1.4 don't say) come with a snapshot. */
+    private class Answer(val status: Int, val body: ByteArray, val hash: String?, val at: Long?) { operator fun component1() = status; operator fun component2() = body }
+
+    private suspend fun request(host: String, port: Int, path: SyncPath, headers: Map<String, String>, body: ByteArray = ByteArray(0)): Answer =
         withContext(Dispatchers.IO) {
             val c = URL("http", host, port, path.path).openConnection() as HttpURLConnection
             try {
@@ -303,18 +462,18 @@ class SyncManager(
                 headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
                 if (path.method == "POST") { c.doOutput = true; c.setFixedLengthStreamingMode(body.size); c.outputStream.use { it.write(body) } }
                 val code = c.responseCode
-                code to ((if (code == 200) c.inputStream.use { it.readBytes() } else ByteArray(0)) to c.getHeaderField("X-Hash"))
+                Answer(code, if (code == 200) c.inputStream.use { it.readBytes() } else ByteArray(0), c.getHeaderField("X-Hash"), c.getHeaderField("X-At")?.toLongOrNull())
             } finally { c.disconnect() }
         }
 
     /** Asks [m] to show a pairing code. */
-    suspend fun hello(m: FoundBox): Boolean = runCatching { request(m.host, m.port, SyncPath.HELLO, mapOf("X-Name" to java.net.URLEncoder.encode(boxName, "UTF-8"))).first == 200 }.getOrDefault(false)
+    suspend fun hello(m: FoundBox): Boolean = runCatching { request(m.host, m.port, SyncPath.HELLO, mapOf("X-Name" to java.net.URLEncoder.encode(boxName, "UTF-8"))).status == 200 }.getOrDefault(false)
 
     /** Sends the code typed in; on success [m] becomes this box's master and a first pull runs ([pullNow] false: the caller does it). */
     suspend fun pair(m: FoundBox, code: String, pullNow: Boolean = true): Boolean {
         val (status, body) = runCatching { request(m.host, m.port, SyncPath.PAIR, mapOf("X-Name" to boxName, "X-Code" to code)) }.getOrNull() ?: return false
         if (status != 200) return false
-        val (id, key) = String(body.first).split(' ').takeIf { it.size == 2 } ?: return false
+        val (id, key) = String(body).split(' ').takeIf { it.size == 2 } ?: return false
         seenFile.delete()
         edit { it.copy(master = MasterBox(m.name, m.host, m.port, id, Secrets.encrypt(key)!!)) }
         problem.value = null
@@ -329,45 +488,41 @@ class SyncManager(
         val key = Secrets.decrypt(m.key)?.unhex() ?: return@withLock run { problem.value = context.getString(R.string.set_b_pair_again) }
         pulling.value = true
         try {
-            val t0 = System.currentTimeMillis()
+            val via = current().via
             val headers = mapOf("X-Follower" to m.followerId, "X-Hash" to (m.lastHash?.takeIf { !force } ?: ""), "X-History" to "1")
             var at = m
             var notCopied: String? = null
-            val res = runCatching { request(m.host, m.port, SyncPath.SNAPSHOT, headers) }.getOrNull()
+            val res = if (!via.local) null else runCatching { request(m.host, m.port, SyncPath.SNAPSHOT, headers) }.getOrNull()
                 ?: run {
                     // The master's address or port changed (DHCP, app restart): find it again by name.
                     val name = advertisedBox(m.name) // paired before #167, the stored name may carry the number
-                    val f = withTimeoutOrNull(8000) { browse().first { l -> l.any { it.name == name } }.first { it.name == name } }
-                        ?: return@withLock run { problem.value = context.getString(R.string.set_b_unreachable, m.name) }
-                    at = m.copy(host = f.host, port = f.port)
-                    runCatching { request(f.host, f.port, SyncPath.SNAPSHOT, headers) }.getOrNull()
-                        ?: return@withLock run { problem.value = context.getString(R.string.set_b_unreachable, m.name) }
+                    val found = try { withTimeoutOrNull(8000) { browse().first { l -> l.any { it.name == name } }.first { it.name == name } } }
+                        catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "Not looked for on the network", e); null }
+                    found?.let { f ->
+                        at = m.copy(host = f.host, port = f.port)
+                        runCatching { request(f.host, f.port, SyncPath.SNAPSHOT, headers) }.getOrNull()
+                    }
                 }
-            val (status, body) = res
-            when (status) {
-                304 -> Unit
-                200 -> {
-                    val t1 = System.currentTimeMillis()
-                    val snap = decodeSnapshot(String(open(key, body.first)))
-                    val r = backup.mirror(snap, onPlaylist, onStage) {}
-                    val t2 = System.currentTimeMillis()
-                    afterMirror(r)
-                    Log.i(TAG, "Pull ${body.first.size} B: fetch ${t1 - t0} ms, apply ${t2 - t1} ms, after ${System.currentTimeMillis() - t2} ms (guide changed: ${r.guideChanged})")
-                    // A playlist left out is tried again when the master changes or on Sync now (a forced pull).
-                    at = at.copy(lastHash = body.second)
-                    if (r.failed.isNotEmpty()) notCopied = context.getString(R.string.set_b_not_copied, r.failed.joinToString())
+            if (res == null) {
+                if (!via.drive) return@withLock run { problem.value = context.getString(R.string.set_b_unreachable, m.name) }
+                val (now, missed) = pullFromDrive(m, key, force, onPlaylist, onStage) ?: return@withLock
+                at = now; notCopied = missed
+            } else {
+                when (res.status) {
+                    304 -> Unit
+                    200 -> { notCopied = apply(String(open(key, res.body)), onPlaylist, onStage); at = at.copy(lastHash = res.hash) }
+                    403 -> return@withLock run { problem.value = context.getString(R.string.set_b_no_longer_allows, m.name) }
+                    else -> return@withLock run { problem.value = context.getString(R.string.set_b_sync_failed_status, m.name, res.status) }
                 }
-                403 -> return@withLock run { problem.value = context.getString(R.string.set_b_no_longer_allows, m.name) }
-                else -> return@withLock run { problem.value = context.getString(R.string.set_b_sync_failed_status, m.name, status) }
+                at = at.copy(masterAt = res.at ?: System.currentTimeMillis())
+                at = at.copy(historyAt = shareHistory(at, key) ?: at.historyAt) // after the mirror: titles of a new playlist are here now
             }
-            at = at.copy(historyAt = shareHistory(at, key)) // after the mirror: titles of a new playlist are here now
             val done = at.copy(lastSynced = System.currentTimeMillis())
             edit { s -> if (s.master?.followerId == m.followerId) s.copy(master = done) else s }
             problem.value = notCopied
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.w(TAG, "Sync pull failed", e)
-            problem.value = context.getString(R.string.set_b_sync_failed, e.message ?: e::class.simpleName ?: "")
+            failed(e)
         } finally {
             pulling.value = false
         }

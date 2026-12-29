@@ -61,7 +61,9 @@ import org.imdtv.iptvtv.ui.theme.glass
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun MultiPicker(chosen: List<ChannelEntity>, live: LiveViewModel, tileProgs: Map<Long, List<GuideProgramme>>, onToggle: (ChannelEntity) -> Unit, onWatch: () -> Unit) {
+fun MultiPicker(chosen: List<ChannelEntity>, live: LiveViewModel, tileProgs: Map<Long, List<GuideProgramme>>, onToggle: (ChannelEntity) -> Unit,
+                /** Other wording and no limit when it picks a game's channels (SportsHub). */ title: String = stringResource(R.string.multi_create_title), sub: String = stringResource(R.string.multi_create_sub, MULTI_MAX),
+                max: Int = MULTI_MAX, done: String = stringResource(R.string.multi_watch_n, chosen.size), onWatch: () -> Unit) {
     val strip by live.strip.collectAsState()
     val rail by live.rail.collectAsState()
     // Catch-up is a list of programmes, not channels to watch together.
@@ -71,7 +73,7 @@ fun MultiPicker(chosen: List<ChannelEntity>, live: LiveViewModel, tileProgs: Map
     val list by remember(entry?.key) { entry?.let { live.railChannels(it) } ?: flowOf(emptyList()) }.collectAsState(emptyList())
     val progs by produceState(emptyMap<Long, List<GuideProgramme>>(), list) { value = live.programmesNow(list.take(200)) }
     val now = System.currentTimeMillis()
-    val full = chosen.size >= MULTI_MAX
+    val full = chosen.size >= max
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; runCatching { first.requestFocus() } }
 
@@ -85,13 +87,13 @@ fun MultiPicker(chosen: List<ChannelEntity>, live: LiveViewModel, tileProgs: Map
                 // The tiles behind wait until the panel closes (Back, or Watch).
                 .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(),
         ) {
-            Text(stringResource(R.string.multi_create_title), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-            Text(stringResource(R.string.multi_create_sub, MULTI_MAX), fontSize = 12.sp, color = Color.White.copy(alpha = .75f))
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text(sub, fontSize = 12.sp, color = Color.White.copy(alpha = .75f))
             LazyColumn(Modifier.padding(top = 12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (chosen.isNotEmpty()) item("watch") {
                     FocusBox(onClick = onWatch, modifier = Modifier.focusRequester(first)) { f ->
                         Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.multi_watch_n, chosen.size), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White)
+                            Text(done, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White)
                         }
                     }
                 }

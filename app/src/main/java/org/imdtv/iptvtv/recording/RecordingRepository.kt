@@ -76,10 +76,17 @@ class RecordingRepository(
         startNow(r, displayName)
     }
 
+    /** #257: a film or episode saved now, as a finished programme from catch-up is (one connection, can be resumed). [group]: its series, or the playlist. */
+    suspend fun download(providerId: Long, group: String, title: String, plot: String?, picture: String?, url: String) {
+        val t = now()
+        startNow(RecordingEntity(providerId = providerId, channelId = null, channelName = group, channelLogo = picture, title = title, description = plot,
+            scheduledStart = t, scheduledEnd = t, programmeStart = null, vodUrl = url), title)
+    }
+
     /** Starts [r] at once, if the login has a connection for it (asks before stopping what's playing). */
     private suspend fun startNow(r: RecordingEntity, displayName: String) {
         val (inUse, w) = inUseFor(r)
-        suspend fun go() { val id = if (r.id == 0L) dao.insert(r) else r.id.also { dao.update(r.copy(statusReason = null)) }; if (started(r.copy(id = id))) prompt.value = Prompt.Notice("Recording ${r.title}", res = R.string.vod_rec_notice_recording, args = listOf(r.title)) }
+        suspend fun go() { val id = if (r.id == 0L) dao.insert(r) else r.id.also { dao.update(r.copy(statusReason = null)) }; if (started(r.copy(id = id))) prompt.value = Prompt.Notice("Recording ${r.title}", res = if (r.vodUrl != null) R.string.vod_rec_notice_downloading else R.string.vod_rec_notice_recording, args = listOf(r.title)) }
         when (gate(limitFor(r.providerId), inUse, w)) {
             Gate.GO -> go()
             Gate.ASK -> prompt.value = Prompt.RecordNowStopsWatching(displayName) { stopPlayer(); scope.launch { go() } }

@@ -45,6 +45,8 @@ data class RecordingEntity(
     val episodeKey: String? = null,
     /** Made and kept by the Dispatcharr server (its recording id): this row only mirrors it, nothing local records, arms or counts it. */
     val serverId: Int? = null,
+    /** #257: a film or episode saved from this address; [channelName] is then its series or playlist. */
+    val vodUrl: String? = null,
 )
 
 @Dao

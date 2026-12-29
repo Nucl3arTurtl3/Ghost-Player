@@ -190,6 +190,34 @@ class BackupTest {
         assertEquals(listOf<Int?>(null), b.db.channelDao().allByCategory(sport.id).map { it.sortOrder })
     }
 
+    @Test fun mergesAcrossPlaylistsReachAFollower() = runTest {
+        val a = env()
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        val q = a.providers.add(xtream().copy(name = "Two", url = "http://two")).also { a.providers.syncNow(it) }
+        suspend fun Env.ch(id: Long) = db.channelDao().byProvider(id).first { it.remoteId == "1" }
+        org.imdtv.iptvtv.data.repo.ChannelMerge.merge(a.db, a.ch(q), a.ch(p))
+        val snap = org.imdtv.iptvtv.data.sync.decodeSnapshot(org.imdtv.iptvtv.data.sync.encodeSnapshot(a.backup.syncSnapshot()))
+
+        val b = env()
+        b.backup.mirror(snap) {}
+        val (one, two) = b.db.providerDao().all().sortedBy { it.name == "Two" }.map { b.ch(it.id) }
+        assertEquals(one.id, two.mergedInto); assertTrue(one.mergeHead)
+    }
+
+    @Test fun movedChannelsRoundTrip() = runTest { // #211
+        val a = env()
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        val sport = a.db.categoryDao().all(p, Kind.LIVE).first { it.remoteId == "6" }.id
+        a.db.channelDao().moveToCategory(a.db.channelDao().byProvider(p).first { it.remoteId == "1" }.id, sport)
+        val decoded = decodeBackup(encodeBackup(a.backup.create()))
+
+        val b = env()
+        b.providers.add(xtream().copy(name = "Other")).also { b.providers.syncNow(it) }
+        b.backup.restorePlaylist(decoded.playlists.single(), "alice-user", "s3cret-pw") {}
+        val q = b.db.providerDao().all().last().id
+        assertEquals(b.db.categoryDao().all(q, Kind.LIVE).first { it.remoteId == "6" }.id, b.db.channelDao().byProvider(q).first { it.remoteId == "1" }.categoryId)
+    }
+
     @Test fun topMenuRoundTrips() {
         val s = AppSettings(topMenuOrder = listOf("SETTINGS", "LIVE"), topMenuNames = mapOf("LIVE" to "TV Guide = now"), topMenuHidden = setOf("SPORTS"),
             topMenuStyle = TopMenuStyle.ICON, topMenuDim = TopMenuDim.STRONG, topMenuOpenOnHighlight = true, homeHidden = setOf("sport"), homeOrder = listOf("recent", "sport"))
@@ -340,6 +368,12 @@ class BackupTest {
         assertEquals(order, decodeBackup(encodeBackup(Backup(playlists = emptyList(), settings = BSettings.of(s)))).settings.toAppSettings(null).guideOrder)
     }
 
+    @Test fun anOldBackupsPictureInPictureComesBack() {
+        val layout = org.imdtv.iptvtv.data.settings.MultiLayout.LARGE
+        assertEquals(org.imdtv.iptvtv.data.settings.MultiLayout.PIP, BSettings(multiPip = true).toAppSettings(null).multiLayout) // up to 1.3
+        assertEquals(layout, BSettings(multiLayout = layout.name).toAppSettings(null).multiLayout)
+    }
+
     @Test fun oldBackupGuideOrderGainsUserSources() {
         val g = org.imdtv.iptvtv.data.settings.GuideKind.entries.associateBy { it.name }
         val old = BSettings(guideOrder = listOf("PLAYLIST", "OPEN_SOURCE"), guideKinds = null)
@@ -352,6 +386,51 @@ class BackupTest {
         assertTrue("nas-box" in json); assertFalse("s3cretpw" in json)
         val back = decodeBackup(json).settings.toAppSettings(null)
         assertEquals(s.copy(smbPassword = ""), back)
+    }
+
+    /** #289, and what a backup doesn't hold is left alone. */
+    @Test fun playlistOrderAndLivePauseComeBackAndTheRestStays() = runTest {
+        val a = env()
+        val ids = listOf("A", "B", "C").associateWith { n -> a.providers.add(xtream().copy(name = n, url = "http://$n")) }
+        a.settings.update { it.copy(playlistOrder = listOf("C", "A", "B").map(ids::getValue).joinToString(","), timeshiftMinutes = 30, bufferSeconds = 5, audioDelayMs = 100, groupsAbovePlaylists = true, subtitleBackground = false) }
+        val json = encodeBackup(a.backup.create())
+        val own: (AppSettings) -> AppSettings = { it.copy(timeshiftMinutes = 15, bufferSeconds = 2, tmdbOn = true, tmdbKey = "k", channelAudioDelays = "x") }
+        suspend fun Env.order() = settings.settings.first().playlistOrder.split(",").map { id -> db.providerDao().get(id.toLong())!!.name }
+
+        val b = env()
+        b.providers.add(xtream().copy(name = "Z", url = "http://Z")) // so the ids differ
+        b.settings.update(own)
+        b.backup.restore(decodeBackup(json), (0..2).associateWith { "alice-user" to "s3cret-pw" }, { false }, { it.message.orEmpty() })
+        assertEquals(listOf("C", "A", "B"), b.order())
+        b.settings.settings.first().let { assertEquals(listOf<Any>(30, 5, 100, true, "k", "x", true, false), listOf<Any>(it.timeshiftMinutes, it.bufferSeconds, it.audioDelayMs, it.tmdbOn, it.tmdbKey, it.channelAudioDelays, it.groupsAbovePlaylists, it.subtitleBackground)) }
+
+        val f = env() // a follower takes the order, but its live pause and buffer are its own
+        f.settings.update(own)
+        f.backup.mirror(a.backup.syncSnapshot()) {}
+        assertEquals(listOf("C", "A", "B"), f.order())
+        f.settings.settings.first().let { assertEquals(listOf<Any>(15, 2, 0, "k"), listOf<Any>(it.timeshiftMinutes, it.bufferSeconds, it.audioDelayMs, it.tmdbKey)) }
+        // An older backup has neither.
+        b.backup.restoreSettings(a.backup.create().settings.copy(timeshiftMinutes = null))
+        assertEquals(30, b.settings.settings.first().timeshiftMinutes)
+    }
+
+    /** A setting newer than the file (or than a sync master's version) isn't in it: it stays as it is here. */
+    @Test fun aSettingTheFileDoesNotNameStays() = runTest {
+        val old = """{"version": 1, "playlists": [], "settings": {"confirmExit": false, "wideGuideNames": true, "dateMonthFirst": true, "multiPip": true, "playlistUpdateHours": 6, "guideTimeoutMin": 2}}"""
+        val mine: (AppSettings) -> AppSettings = { it.copy(groupsAbovePlaylists = true, arrowsSkip = false, simpleMode = true, homeSportCats = setOf("Sport"), confirmExit = true, serverUpdateHours = 48, guideTimeoutSec = 30,
+            logoSize = org.imdtv.iptvtv.data.settings.LogoSize.SMALL, channelWidth = org.imdtv.iptvtv.data.settings.ChannelWidth.entries.first(), timeshiftMinutes = 15, infoBarSec = 30) }
+        suspend fun check(e: Env) = e.settings.settings.first().let { s ->
+            assertEquals(listOf<Any>(true, false, true, setOf("Sport"), org.imdtv.iptvtv.data.settings.LogoSize.SMALL, 15, 30), listOf<Any>(s.groupsAbovePlaylists, s.arrowsSkip, s.simpleMode, s.homeSportCats, s.logoSize, s.timeshiftMinutes, s.infoBarSec))
+            // What it does name, also under its old name.
+            assertEquals(listOf<Any>(false, org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE, org.imdtv.iptvtv.data.settings.DateFormat.MD, org.imdtv.iptvtv.data.settings.MultiLayout.PIP, 6, 6, 120),
+                listOf<Any>(s.confirmExit, s.channelWidth, s.dateFormat, s.multiLayout, s.playlistUpdateHours, s.serverUpdateHours, s.guideTimeoutSec))
+        }
+        val a = env(); a.settings.update(mine)
+        a.backup.restore(decodeBackup(old), emptyMap(), { false }, { it.message.orEmpty() })
+        check(a)
+        val f = env(); f.settings.update(mine)
+        f.backup.mirror(org.imdtv.iptvtv.data.sync.decodeSnapshot("""{"backup": $old, "logins": []}""")) {}
+        check(f)
     }
 
     @Test fun mirrorReplacesUserDataKeepsCatalogueAndLocalSettings() = runTest {
@@ -622,6 +701,90 @@ class BackupTest {
             f.pull()
             assertEquals(2_500_000L, follower.db.progressDao().all(q).single { it.kind == Kind.MOVIE }.positionMs)
             m.setRole(org.imdtv.iptvtv.data.sync.SyncRole.OFF); until("stopped") { m.served == null }
+        } finally { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
+    }
+
+    private class PretendDrive : org.imdtv.iptvtv.data.sync.SyncStore {
+        val texts = java.util.concurrent.ConcurrentHashMap<String, String>()
+        private val changed = java.util.concurrent.ConcurrentHashMap<String, String>()
+        @Volatile var writes = 0
+        override suspend fun syncFiles() = texts.keys.map { org.imdtv.iptvtv.data.sync.SyncFile(it, it, changed[it]!!) }
+        override suspend fun readSync(id: String) = texts[id]!!
+        override suspend fun writeSync(name: String, text: String, id: String?) { writes++; changed[name] = "$writes"; texts[name] = text }
+        override suspend fun deleteSync(id: String) { texts.remove(id) }
+    }
+
+    /** Two boxes that only share a Google Drive, and one pair that uses the home network too. */
+    @Test fun boxesSyncThroughGoogleDrive() = kotlinx.coroutines.runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        suspend fun until(what: String, ok: suspend () -> Boolean) = try { kotlinx.coroutines.withTimeout(15_000) { while (!ok()) kotlinx.coroutines.delay(20) } }
+            catch (e: kotlinx.coroutines.TimeoutCancellationException) { throw AssertionError("never: $what") }
+        val drive = PretendDrive()
+        fun box(): Pair<Env, org.imdtv.iptvtv.data.sync.SyncManager> {
+            val db = inMemoryDb().also { dbs += it }
+            val prefs = PreferenceDataStoreFactory.create(scope = scope) { java.io.File(tmp.newFolder(), "s.preferences_pb") }
+            val providers = ProviderRepository(db, CatalogueSync(db), { catalogue }, prefs)
+            val settings = SettingsRepository(prefs)
+            val env = Env(db, providers, settings, BackupRepository(db, settings, providers))
+            return env to org.imdtv.iptvtv.data.sync.SyncManager(context, prefs, env.backup, {}, scope, lan = { java.net.InetAddress.getLoopbackAddress() }, drive = { drive })
+        }
+        suspend fun Env.theme() = settings.settings.first().themeDark
+        try {
+            val (master, m) = box(); val p = master.customise()
+            val (follower, f) = box()
+            m.setRole(org.imdtv.iptvtv.data.sync.SyncRole.MASTER); m.setVia(org.imdtv.iptvtv.data.sync.SyncVia.DRIVE); m.start()
+            f.setRole(org.imdtv.iptvtv.data.sync.SyncRole.FOLLOWER); f.setVia(org.imdtv.iptvtv.data.sync.SyncVia.DRIVE)
+            val code = m.addByCode()
+            until("the master's file") { drive.texts.size == 1 }; m.syncNow()
+            assertEquals("not on the home network", null, m.served)
+
+            assertEquals(null, f.pairByCode("AAAA-BBBB-CCCC-DDDD-EEEE", pullNow = false))
+            assertEquals(null, f.pairByCode("", pullNow = false)); f.pull()
+            assertTrue("a wrong code changes nothing", follower.db.providerDao().all().isEmpty())
+            assertEquals(m.boxName, f.pairByCode(code.lowercase().chunked(4).joinToString(" "), pullNow = false))
+            f.pull(); assertEquals(null, f.problem.value)
+            val there = follower.db.providerDao().all().single(); val q = there.id
+            assertEquals("the login came too", "s3cret-pw", there.password)
+            assertEquals(3, follower.db.progressDao().all(q).size)
+            assertTrue("nothing readable in Drive", drive.texts.values.none { "alice" in it || "s3cret" in it || "Main" in it })
+            assertTrue("the code isn't there either", drive.texts.none { (n, t) -> code in n || code in t })
+
+            // Watched on the follower: left in Drive as the app is left, and picked up by the master.
+            val now = System.currentTimeMillis()
+            val film = follower.db.progressDao().all(q).single { it.kind == Kind.MOVIE }
+            follower.db.progressDao().upsert(film.copy(positionMs = 1_234_000, updatedAt = now))
+            val before = drive.writes; f.onBackground(null); until("left in Drive") { drive.writes > before }
+            m.syncNow(); assertEquals(null, m.problem.value)
+            assertEquals(1_234_000L, master.db.progressDao().all(p).single { it.kind == Kind.MOVIE }.positionMs)
+            until("the follower shows as synced") { m.state.value.followers.single().lastSynced != null }
+            f.pull(); m.syncNow(); f.pull(); m.syncNow()
+            val settled = drive.writes; m.syncNow(); f.pull(); m.syncNow()
+            assertEquals("nothing new, nothing sent", settled, drive.writes)
+
+            // Removed on the master: the follower's whole history doesn't bring it back.
+            val old = master.db.progressDao().all(p).single { it.kind == Kind.MOVIE }
+            master.db.progressDao().delete(p, old.kind, old.itemId, old.episode)
+            follower.db.recentDao().record(q, follower.db.channelDao().byProvider(q).single { it.remoteId == "3" }.id, now); f.pull(); m.syncNow()
+            assertTrue(master.db.progressDao().all(p).none { it.kind == Kind.MOVIE })
+
+            // The home network brought something newer than Drive has: the old copy there doesn't go over it.
+            m.setVia(org.imdtv.iptvtv.data.sync.SyncVia.BOTH); until("serving") { m.served != null }
+            val (home, h) = box(); h.setRole(org.imdtv.iptvtv.data.sync.SyncRole.FOLLOWER); h.setVia(org.imdtv.iptvtv.data.sync.SyncVia.BOTH)
+            assertTrue(h.hello(m.served!!)); until("code") { m.pairing.value != null }
+            assertTrue(h.pair(m.served!!, m.pairing.value!!.code, pullNow = false))
+            m.syncNow(); h.pull(); val was = home.theme(); assertEquals(master.theme(), was)
+            master.settings.update { it.copy(themeDark = !was) }; h.pull(); assertEquals(!was, home.theme())
+            h.setVia(org.imdtv.iptvtv.data.sync.SyncVia.DRIVE); h.pull(force = true)
+            assertEquals(null, h.problem.value); assertEquals("the old copy in Drive was left alone", !was, home.theme())
+            master.settings.update { it.copy(themeDark = was) }; m.syncNow(); h.pull()
+            assertEquals("a newer one is taken", was, home.theme())
+
+            // Taken off the master: its files go, and the box keeps what it has.
+            val gone = f.state.first { it.master != null }.master!!.followerId
+            m.removeFollower(gone); until("its files gone") { drive.texts.keys.none { gone in it } }
+            f.pull(); assertTrue(f.problem.value != null); assertEquals(1, follower.db.providerDao().all().size)
+            m.setVia(org.imdtv.iptvtv.data.sync.SyncVia.LOCAL); until("Drive emptied") { drive.texts.isEmpty() }
         } finally { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
     }
 

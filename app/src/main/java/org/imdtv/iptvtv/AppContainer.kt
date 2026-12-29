@@ -58,6 +58,24 @@ class AppContainer(context: Context) {
     val onlineSubtitles by lazy { org.imdtv.iptvtv.data.source.OnlineSubtitles(http, appContext.cacheDir) }
     val tmdbClient by lazy { org.imdtv.iptvtv.data.addons.TmdbClient(http) }
     val tmdb by lazy { org.imdtv.iptvtv.data.addons.TmdbRatings(tmdbClient, db.tmdbDao(), titles = db.tmdbTitleDao()) }
+    val trakt by lazy {
+        org.imdtv.iptvtv.data.addons.Trakt(org.imdtv.iptvtv.data.addons.TraktClient(http, BuildConfig.TRAKT_CLIENT_ID), appContext.getSharedPreferences("trakt", Context.MODE_PRIVATE), java.io.File(appContext.filesDir, "trakt.json"),
+            films = { providerRepository.activeProviderId.first()?.let { db.movieDao().titles(providerRepository.inUse(it, org.imdtv.iptvtv.data.model.Kind.MOVIE)) } ?: emptyList() },
+            rows = { db.progressDao().everything() }, save = { db.progressDao().upsertAll(it) }, title = ::traktPlay)
+    }
+    /** null = this build has no Google key ([BuildConfig.GOOGLE_CLIENT_ID]). */
+    val drive by lazy {
+        if (BuildConfig.GOOGLE_CLIENT_ID.isEmpty()) null
+        else org.imdtv.iptvtv.data.backup.GoogleDrive(http, appContext.getSharedPreferences("drive", Context.MODE_PRIVATE), BuildConfig.GOOGLE_CLIENT_ID, BuildConfig.GOOGLE_CLIENT_SECRET)
+    }
+    /** What [row] is of, for Trakt: an episode's numbers come from its series' page, asked for again if it wasn't opened. */
+    private suspend fun traktPlay(row: org.imdtv.iptvtv.data.db.ProgressEntity): org.imdtv.iptvtv.data.addons.TraktPlay? {
+        if (row.kind == org.imdtv.iptvtv.data.model.Kind.MOVIE) return db.movieDao().byIds(listOf(row.itemId)).firstOrNull()?.let { org.imdtv.iptvtv.data.addons.TraktPlay(false, it.name, it.year, null, null, row.updatedAt) }
+        val s = db.seriesDao().byIds(listOf(row.itemId)).firstOrNull() ?: return null
+        val episodes = trakt.episodesOf(s.id) ?: runCatching { sourceFor(db.providerDao().get(row.providerId) ?: return null).seriesDetail(s.remoteId).episodes }.getOrNull()
+        return episodes?.find { it.remoteId == row.episode }?.let { org.imdtv.iptvtv.data.addons.TraktPlay(true, s.name, s.year, it.season, it.number, row.updatedAt) }
+    }
+    val titleFinder by lazy { org.imdtv.iptvtv.ui.vod.TitleFinder(this) }
     val autoLibrary by lazy {
         org.imdtv.iptvtv.data.addons.AutoLibrary(tmdbClient, db.tmdbTitleDao(),
             rows = { k, ids -> if (k == org.imdtv.iptvtv.data.model.Kind.MOVIE) db.movieDao().titles(ids) else db.seriesDao().titles(ids) },
@@ -163,7 +181,7 @@ class AppContainer(context: Context) {
             // New playlists get matched by the guide import; the rest only when the matcher's inputs changed.
             if (r.added.isNotEmpty()) org.imdtv.iptvtv.work.EpgRefreshWorker.runNow(appContext)
             else if (r.guideChanged) db.providerDao().ids().forEach { epgMatcher.rematch(it) }
-        }, background, mainInUse = { profiles.mainInUse() })
+        }, background, mainInUse = { profiles.mainInUse() }, drive = { drive?.takeIf { it.account.value != null } })
     }
 
     val updater: org.imdtv.iptvtv.data.update.Updater by lazy { org.imdtv.iptvtv.data.update.Updater(appContext, http, json, prefs) {
@@ -189,8 +207,9 @@ class AppContainer(context: Context) {
     }
     /** First access must be on the main thread. */
     val playerManager: PlayerManager by player
+    val catchUpHistory by lazy { org.imdtv.iptvtv.data.repo.CatchUpHistory(java.io.File(context.filesDir, "catchup_left.json")) }
     /** First access on the main thread, like the player (first played movie or episode). */
-    val watchProgress by lazy { org.imdtv.iptvtv.player.WatchProgress(playerManager, db.progressDao(), background) { providerRepository.reportProgress(it) } }
+    val watchProgress by lazy { org.imdtv.iptvtv.player.WatchProgress(playerManager, db.progressDao(), background) { providerRepository.reportProgress(it); trakt.watched(it) } }
 
     /** Catch-up links for [start]–[stop] on [ch], best first (empty = none). M3U uses the channel's catchup-source; Xtream (or an M3U
      *  marked xc) asks in the server's time zone (the TV's when it doesn't say), on the panel's own clock. Its archive is indexed by its

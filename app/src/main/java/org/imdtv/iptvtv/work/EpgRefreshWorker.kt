@@ -67,8 +67,8 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 }
                 continue
             }
-            // epgshare01 files follow the active playlist's shown countries; other playlists keep theirs as they are.
-            if (GuideKind.OPEN_SOURCE in mode && p.id == active && !overdueOnly) {
+            // epgshare01 files follow the playlist's shown countries: the active playlist's, or every one's (#262); the others keep theirs as they are.
+            if (GuideKind.OPEN_SOURCE in mode && (p.id == active || settings.openGuidesAll) && !overdueOnly) {
                 runCatching { c.epgShare.sync(p.id) }.onFailure { e ->
                     if (e is CancellationException) throw e // a stopped run must not write "Job was cancelled" as a status
                     Log.w(EpgImporter.TAG, "epgshare01 list failed", e)

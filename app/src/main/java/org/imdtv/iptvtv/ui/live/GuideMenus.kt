@@ -31,6 +31,7 @@ import org.imdtv.iptvtv.ui.TextPrompt
 internal sealed interface GuideMenu {
     data class Channel(val ch: ChannelEntity) : GuideMenu
     data class AddTo(val ch: ChannelEntity) : GuideMenu
+    data class MoveTo(val ch: ChannelEntity) : GuideMenu
     data class NewGroup(val ch: ChannelEntity) : GuideMenu
     /** Category menu › Copy channels to (#104): one of your categories, or a new one. */
     data class CopyTo(val cat: CategoryEntity) : GuideMenu
@@ -58,6 +59,8 @@ internal sealed interface GuideMenu {
     data class PickDay(val ch: ChannelEntity, val windowMin: Int) : GuideMenu
     /** The full-screen overlay's Settings card: subtitles, record, favourite, add to category. */
     data class Player(val ch: ChannelEntity) : GuideMenu
+    /** Long OK on a recent-channel card in the full-screen overlay: take it out of Recently watched, or cancel. */
+    data class RecentCard(val ch: ChannelEntity) : GuideMenu
     /** Player menu › Audio sync: this channel's own, or Settings' (user, 26 Nov). */
     data class AudioSync(val ch: ChannelEntity) : GuideMenu
     data class SubTiming(val ch: ChannelEntity) : GuideMenu
@@ -67,6 +70,8 @@ internal sealed interface GuideMenu {
     data class Source(val ch: ChannelEntity) : GuideMenu
     /** Player menu › This Game: the other channels showing the game that's on. */
     data class ThisGame(val ch: ChannelEntity) : GuideMenu
+    /** #279: which of several UHD versions of [ch]. */
+    data class Uhd(val ch: ChannelEntity, val versions: List<ChannelEntity>) : GuideMenu
     /** #221 Player menu › Sleep timer. */
     data object Sleep : GuideMenu
     /** OK on a later programme highlighted in the guide. */
@@ -94,11 +99,16 @@ internal sealed interface GuideMenu {
 fun GuideMenus(vm: LiveViewModel, state: GuideState) {
     val m = state.menu ?: return
     val logoSource by vm.logoSource.collectAsState()
-    val ch = (m as? GuideMenu.Channel)?.ch ?: (m as? GuideMenu.Player)?.ch
+    val ch = (m as? GuideMenu.Channel)?.ch ?: (m as? GuideMenu.Player)?.ch ?: (m as? GuideMenu.RecentCard)?.ch
     androidx.compose.runtime.CompositionLocalProvider(org.imdtv.iptvtv.ui.LocalMenuIcon provides ch?.let { c -> { org.imdtv.iptvtv.ui.ChannelLogo(c, logoSource, androidx.compose.ui.Modifier.fillMaxSize(), fontSize = 11.sp) } }) {
         GuideMenusFor(vm, state, m)
     }
 }
+
+/** Simple Mode: only the rows called [keep]. */
+@Composable
+private fun List<Pair<String, () -> Unit>>.simple(on: Boolean, vararg keep: Int): List<Pair<String, () -> Unit>> =
+    if (!on) this else keep.map { stringResource(it) }.let { names -> filter { it.first in names } }
 
 @Composable
 private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
@@ -115,14 +125,15 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
         is GuideMenu.Channel -> {
             // Items opening another menu (a ›): Add to category, Recording, Catch-up, Guide options, Merge options, Change logo.
             val more = setOf(R.string.live_menu_add_to_category, R.string.live_menu_recording, R.string.live_menu_catchup, R.string.live_menu_guide_options,
-                R.string.live_menu_merge_options, R.string.live_menu_change_logo).map { stringResource(it) }.toSet()
-            ContextMenu(m.ch.displayName(strip), buildList {
+                R.string.live_menu_merge_options, R.string.live_menu_change_logo, R.string.live_menu_move_to).map { stringResource(it) }.toSet()
+            ContextMenu(m.ch.displayName(strip), buildList<Pair<String, () -> Unit>> {
             val fav = m.ch.id in favourites
             add((if (fav) stringResource(R.string.live_menu_fav_remove) else stringResource(R.string.live_menu_fav_add)) to {
                 if (fav && entry == RailEntry.Favourites) state.refocusOnChange = true
                 vm.toggleFavourite(m.ch); state.menu = null
             })
             add(stringResource(R.string.live_menu_add_to_category) to { state.menu = GuideMenu.AddTo(m.ch) })
+            if (entry is RailEntry.Provider) add(stringResource(R.string.live_menu_move_to) to { state.menu = GuideMenu.MoveTo(m.ch) })
             (entry as? RailEntry.Custom)?.let { e ->
                 add(stringResource(R.string.live_menu_remove_from_group, e.group.name) to { state.refocusOnChange = true; vm.removeFromGroup(m.ch, e.group.id); state.menu = null })
             }
@@ -136,17 +147,21 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             add(stringResource(R.string.soon_title) to { state.menu = null; vm.openSoon.tryEmit(Unit) })
             if (state.hasGrid || m.ch.mergeHead) add(stringResource(R.string.live_menu_merge_options) to { state.menu = GuideMenu.MergeOptions(m.ch) })
             add(stringResource(R.string.live_menu_change_logo) to { state.menu = GuideMenu.ChangeLogo(m.ch) })
-            add(stringResource(R.string.live_menu_change_number) to { state.menu = GuideMenu.ChangeNumber(m.ch) })
+            if (!vm.settings.value.numberPerCategory) add(stringResource(R.string.live_menu_change_number) to { state.menu = GuideMenu.ChangeNumber(m.ch) })
             if (vm.settings.value.parentalOn) add(stringResource(if (m.ch.parentalLock) R.string.live_menu_parental_off else R.string.live_menu_parental_on) to {
                 vm.setChannelLock(m.ch, !m.ch.parentalLock); state.menu = null })
             // Picks the channel up in place, as categories move: arrows carry it, OK drops, Back cancels.
-            if (state.hasGrid && entry != null && entry != RailEntry.Recent && entry != RailEntry.CatchUp && entry !is RailEntry.Genres) add(stringResource(R.string.live_menu_move) to {
+            if (state.hasGrid && entry != null && entry != RailEntry.Recent && entry != RailEntry.CatchUp && entry != RailEntry.All && entry !is RailEntry.Genres) add(stringResource(R.string.live_menu_move) to {
                 if (vm.selectedSort.value == SortBy.MANUAL) { state.rowMove = RowMove(m.ch, vm.channels.value); state.menu = null } else entry?.let { state.menu = GuideMenu.ToManual(m.ch, it) }
             })
             add(stringResource(R.string.live_menu_rename) to { state.menu = GuideMenu.Rename(m.ch) })
             add(stringResource(R.string.live_menu_hide) to { state.refocusOnChange = true; vm.hide(m.ch); state.menu = null })
-            }, 0, more) { state.menu = null }
+            }.simple(vm.settings.value.simpleMode, R.string.live_menu_fav_remove, R.string.live_menu_fav_add, R.string.live_menu_from_start, R.string.live_menu_catchup), 0, more) { state.menu = null }
         }
+        is GuideMenu.RecentCard -> ContextMenu(m.ch.displayName(strip), listOf(
+            stringResource(R.string.live_menu_remove_from_group, stringResource(R.string.live_rail_recent)) to { state.refocusOnChange = true; vm.removeRecent(m.ch); state.menu = null },
+            stringResource(R.string.live_cancel) to { state.menu = null },
+        )) { state.menu = null }
         is GuideMenu.MergeOptions -> {
             val merged by androidx.compose.runtime.produceState(0, m.ch.id, m.ch.mergeHead) { value = if (m.ch.mergeHead) vm.mergedMembers(m.ch).size else 0 }
             org.imdtv.iptvtv.ui.MenuFrame(stringResource(R.string.live_menu_merge_options_title, m.ch.displayName(strip)), { state.menu = GuideMenu.Channel(m.ch) }) { first ->
@@ -160,7 +175,8 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
         is GuideMenu.Merged -> MergedChannelsMenu(m.ch, strip, { vm.mergedMembers(m.ch) }, { c, on -> vm.setMerged(c, m.ch, on) }) { state.menu = GuideMenu.MergeOptions(m.ch) }
         is GuideMenu.Player -> {
             val subtitles = vm.settings.collectAsState().value.liveSubtitlesOn
-            ContextMenu(m.ch.displayName(strip), buildList {
+            val uhd by androidx.compose.runtime.produceState(emptyList<ChannelEntity>(), m.ch.id) { value = vm.uhdVersions(m.ch) }
+            ContextMenu(m.ch.displayName(strip), buildList<Pair<String, () -> Unit>> {
                 // Stays open: the label shows the new state.
                 val stats = vm.player.showStats.collectAsState().value
                 add(stringResource(if (stats) R.string.live_menu_stats_on else R.string.live_menu_stats_off) to { vm.player.showStats.value = !stats }) // #139
@@ -184,6 +200,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 if (m.ch.hasCatchUp) add(stringResource(R.string.live_menu_catchup) to { state.menu = GuideMenu.CatchUp(m.ch) })
                 add(stringResource(R.string.multi_add) to { vm.multiWatch.tryEmit(m.ch); state.menu = null })
                 if (vm.thisGame.collectAsState().value != null) add(stringResource(R.string.game_title) to { state.menu = GuideMenu.ThisGame(m.ch) })
+                if (uhd.isNotEmpty()) add(stringResource(R.string.live_menu_uhd) to { if (uhd.size == 1) { vm.switchTo(uhd[0]); state.menu = null } else state.menu = GuideMenu.Uhd(m.ch, uhd) })
                 if (m.ch.mergeHead) add(stringResource(R.string.live_menu_source) to { state.menu = GuideMenu.Source(m.ch) })
                 val sleepAt = vm.sleepAt.collectAsState().value
                 add(stringResource(R.string.live_menu_sleep, sleepAt?.let { stringResource(R.string.live_sleep_left, ((it - System.currentTimeMillis() + 59_999) / 60_000).toInt()) } ?: stringResource(R.string.live_sleep_off)) to { state.menu = GuideMenu.Sleep })
@@ -192,7 +209,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 val fav = m.ch.id in favourites
                 add((if (fav) stringResource(R.string.live_menu_fav_remove) else stringResource(R.string.live_menu_fav_add)) to { vm.toggleFavourite(m.ch); state.menu = null })
                 add(stringResource(R.string.live_menu_add_to_category) to { state.menu = GuideMenu.AddTo(m.ch) })
-            }) { state.menu = null }
+            }.simple(vm.settings.value.simpleMode, R.string.live_menu_subtitles_on, R.string.live_menu_subtitles_off, R.string.live_menu_from_start, R.string.live_menu_catchup, R.string.live_menu_fav_remove, R.string.live_menu_fav_add)) { state.menu = null }
         }
         // Back from a sub-menu returns to the channel's menu.
         is GuideMenu.Series -> ContextMenu(stringResource(R.string.live_menu_series_title, m.title), listOf(
@@ -230,6 +247,15 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
         is GuideMenu.AddTo -> ContextMenu(stringResource(R.string.live_menu_add_to_title, m.ch.displayName(strip)),
             groups.map { g -> g.name to { vm.addToGroup(m.ch, g.id); state.menu = null } } +
                 (stringResource(R.string.live_menu_new_category_item) to { state.menu = GuideMenu.NewGroup(m.ch) })) { state.menu = null }
+        is GuideMenu.MoveTo -> {
+            val cats = rail.orEmpty().mapNotNull { it.entry as? RailEntry.Provider }.filter { it.category.providerId == m.ch.providerId && it.category.id != m.ch.categoryId }.map { it to it.titleText() }
+            val back = stringResource(R.string.live_menu_move_back)
+            ContextMenu(stringResource(R.string.live_menu_move_to_title, m.ch.displayName(strip)), buildList {
+                fun to(cat: CategoryEntity?) { state.refocusOnChange = true; vm.moveToCategory(m.ch, cat); state.menu = null }
+                if (m.ch.movedFrom != null) add(back to { to(null) })
+                cats.forEach { (e, name) -> add(name to { to(e.category) }) }
+            }) { state.menu = GuideMenu.Channel(m.ch) }
+        }
         is GuideMenu.NewGroup -> TextPrompt(stringResource(R.string.live_menu_new_category), "", stringResource(R.string.live_menu_category_name),
             onSave = { if (it.isNotEmpty()) vm.addToNewGroup(m.ch, it); state.menu = null }) { state.menu = null }
         is GuideMenu.Rename -> TextPrompt(stringResource(R.string.live_menu_rename_channel), m.ch.customName ?: m.ch.displayName(strip), stringResource(R.string.live_menu_rename_hint),
@@ -267,11 +293,14 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             ContextMenu(stringResource(if (m.type == androidx.media3.common.C.TRACK_TYPE_AUDIO) R.string.live_menu_audio_title else R.string.live_menu_subtitle_title),
                 l.map { t -> (if (t.selected) "✓  " else "     ") + t.label to { t.pick(); state.menu = null } }, l.indexOfFirst { it.selected }.coerceAtLeast(0)) { state.menu = GuideMenu.Player(m.ch) }
         }
+        is GuideMenu.Uhd -> ContextMenu(stringResource(R.string.live_menu_uhd), m.versions.map { v -> v.displayName(strip) to { vm.switchTo(v); state.menu = null } }) { state.menu = GuideMenu.Player(m.ch) }
         is GuideMenu.Source -> {
             val sources by androidx.compose.runtime.produceState<List<ChannelEntity>?>(null, m.ch.id) { value = vm.mergedSources(m.ch) }
             val all = sources ?: return
+            val playlists by vm.playlistNames.collectAsState()
             ContextMenu(stringResource(R.string.live_menu_source), all.map { s ->
-                (if (s.id == vm.playingSourceId) "✓  " else "     ") + org.imdtv.iptvtv.data.catalogue.displayName(s.name, null, strip) to { vm.preview(m.ch, ask = false, source = s); state.menu = null }
+                (if (s.id == vm.playingSourceId) "✓  " else "     ") + org.imdtv.iptvtv.data.catalogue.displayName(s.name, null, strip) +
+                    (if (s.providerId != m.ch.providerId) playlists[s.providerId]?.let { " · $it" }.orEmpty() else "") to { vm.preview(m.ch, ask = false, source = s); state.menu = null }
             }, all.indexOfFirst { it.id == vm.playingSourceId }.coerceAtLeast(0)) { state.menu = GuideMenu.Player(m.ch) }
         }
         is GuideMenu.ThisGame -> {
@@ -353,7 +382,9 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 stringResource(R.string.live_menu_hide) to { vm.hideCategory(m.cat); state.menu = null; state.railOpen = false; state.refocus() },
                 stringResource(R.string.live_menu_sort_by) to { state.menu = GuideMenu.Sort(e) },
                 stringResource(R.string.live_menu_copy_to) to { state.menu = GuideMenu.CopyTo(m.cat) },
-            ) + listOfNotNull(if (!vm.settings.value.parentalOn) null else
+            ) + listOfNotNull(if (!vm.settings.value.homePage) null else // #263; stays open: the label shows the new state
+                stringResource(if (m.cat.id in vm.homeSportCategories.collectAsState().value) R.string.live_menu_home_sport_on else R.string.live_menu_home_sport_off) to { vm.toggleHomeSport(m.cat) }) +
+                listOfNotNull(if (!vm.settings.value.parentalOn) null else
                 stringResource(if (m.cat.parentalLock) R.string.live_menu_parental_off else R.string.live_menu_parental_on) to {
                     vm.setParentalLock(m.cat, !m.cat.parentalLock); state.menu = null; state.railFocusKey = key }), 0,
                 setOf(stringResource(R.string.live_menu_copy_to))) { state.menu = null; state.railFocusKey = key }
@@ -427,6 +458,7 @@ fun SortMenu(current: SortBy?, onPick: (SortBy) -> Unit, onSortOnce: () -> Unit,
 fun sortLabel(by: SortBy) = stringResource(when (by) {
     SortBy.PLAYLIST -> R.string.live_menu_sort_playlist
     SortBy.AZ -> R.string.live_menu_sort_az_switch
+    SortBy.NUMBER -> R.string.live_menu_sort_number
     SortBy.MANUAL -> R.string.live_menu_sort_manual
 })
 

@@ -21,4 +21,17 @@ class StepAmongTest {
         assertNull(stepAmong(listOf("a"), "a", 1, peer))
         assertEquals(listOf("b", "a"), stepAmong(listOf("a", "b"), "b", -1, peer))
     }
+
+    /** #290: a lone category moves on to the next part of the list; with others there it steps past them first, whichever playlist they're from. */
+    @Test fun yourCategoryMovesPastTheEndOfItsPart() {
+        fun g(id: Long, at: org.imdtv.iptvtv.data.db.GroupPlacement, playlist: Long = 1) = org.imdtv.iptvtv.data.db.CustomGroupEntity(id, playlist, "$id", 0, at)
+        val top = org.imdtv.iptvtv.data.db.GroupPlacement.TOP; val normal = org.imdtv.iptvtv.data.db.GroupPlacement.NORMAL; val bottom = org.imdtv.iptvtv.data.db.GroupPlacement.BOTTOM
+        fun move(all: List<org.imdtv.iptvtv.data.db.CustomGroupEntity>, id: Long, by: Int) = moveGroupIn(all, id, by) { it.id != 9L }.map { it.id to it.placement }
+        assertEquals(listOf(1L to top), move(listOf(g(1, normal)), 1, -1))
+        assertEquals(listOf(1L to bottom), move(listOf(g(1, normal)), 1, 1))
+        assertEquals(listOf(1L to top), move(listOf(g(1, top)), 1, -1)) // the very top: stays
+        assertEquals(listOf(2L to normal, 1L to normal), move(listOf(g(1, normal), g(2, normal, playlist = 2)), 2, -1))
+        assertEquals(listOf(9L to normal, 1L to top), move(listOf(g(9, normal), g(1, normal)), 1, -1)) // 9 is empty, so not shown
+        assertEquals(listOf(1L to normal, 2L to normal), move(listOf(g(1, normal), g(2, normal)), 1, 0))
+    }
 }

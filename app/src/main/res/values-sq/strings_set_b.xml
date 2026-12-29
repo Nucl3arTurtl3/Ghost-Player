@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Ku ruhen kopjet rezervë; OK për të zgjedhur</string>
     <string name="set_b_downloads">Shkarkimet</string>
     <string name="set_b_restore">Rikthe</string>
-    <string name="set_b_restore_expl">Zgjidhni një kopje nga Shkarkimet ose një USB</string>
+    <string name="set_b_restore_expl">Zgjidhni një nga kopjet e ruajtura</string>
     <string name="set_b_no_backups">Nuk ka kopje rezervë te Shkarkimet, dosja juaj e kopjeve ose në USB</string>
     <string name="set_b_browse_backup">Shfleto për një kopje rezervë…</string>
     <string name="set_b_browse_backup_expl">Gjeni një skedar kopjeje në çdo dosje</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Luaj automatikisht episodin tjetër</string>
     <string name="set_b_autoplay_next_expl">Kur mbaron një episod, fillon tjetri</string>
     <string name="set_b_external_player">Luajtës i jashtëm</string>
-    <string name="set_b_external_player_expl">Hap filmat dhe serialet në një aplikacion tjetër video. Kanalet live: mbaj OK › Luajtës i jashtëm. Vendi ku mbetët nuk ruhet</string>
+    <string name="set_b_external_player_expl">Shton një buton ↗ pranë Luaj, dhe Luajtës i jashtëm kur mbani OK, për të hapur filma, episode dhe kanale live në një aplikacion tjetër video. Vendi ku mbetët nuk ruhet</string>
     <string name="set_b_timeshift">Pauzë dhe kthim në transmetim</string>
     <string name="set_b_timeshift_expl">Ruan kanalin që po shikon në memorien e kësaj pajisjeje (rreth 4 GB në orë në HD), që të mund të ndalosh dhe të kthehesh. Funksionon me kanale MPEG-TS (.ts) dhe HLS (.m3u8), nga kanali tjetër që hap. Ruan më pak, ose asgjë, kur memoria është gati plot.</string>
     <string name="set_b_timeshift_min">%1$d minuta</string>

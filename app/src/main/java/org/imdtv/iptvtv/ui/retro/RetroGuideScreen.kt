@@ -46,7 +46,7 @@ private val DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
  * no preview or description; OK goes full screen. Back to the menu is handled by the app's root Back.
  */
 @Composable
-fun RetroGuideScreen(vm: LiveViewModel, onFullScreen: (ChannelEntity) -> Unit) {
+fun RetroGuideScreen(vm: LiveViewModel, onFullScreen: (ChannelEntity) -> Unit, pingMs: Int?) {
     val state = rememberGuideState(vm, previews = false)
     val entry by vm.entry.collectAsState()
     val now by vm.now.collectAsState()
@@ -63,7 +63,7 @@ fun RetroGuideScreen(vm: LiveViewModel, onFullScreen: (ChannelEntity) -> Unit) {
                 AppLogo(Modifier.padding(top = 17.dp).height(24.dp), onLight = false) // on the navy band
                 Column(Modifier.padding(start = 18.dp)) {
                     val st = vm.settings.collectAsState().value
-                    Text(listOfNotNull(vm.playlistName.collectAsState().value.takeIf { st.playlistInGuide }, clockTime(now).takeIf { st.showDateTime }, DATE.withLocale(org.imdtv.iptvtv.ui.namesLocale).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())).takeIf { st.showDate }).joinToString(" "),
+                    Text(listOfNotNull(vm.playlistName.collectAsState().value.takeIf { st.playlistInGuide }, clockTime(now).takeIf { st.showDateTime }, DATE.withLocale(org.imdtv.iptvtv.ui.namesLocale).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())).takeIf { st.showDate }, pingMs?.let { "·  " + org.imdtv.iptvtv.ui.pingLabel(it) }).joinToString(" "),
                         fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Text(entry?.title.orEmpty().uppercase(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

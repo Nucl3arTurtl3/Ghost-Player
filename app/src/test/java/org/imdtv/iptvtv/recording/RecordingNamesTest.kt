@@ -48,4 +48,12 @@ class RecordingNamesTest {
         assertEquals(Triple("X", "Y", t), parseRecordingName("X - Y - 2026-11-15 1800 (2).ts", utc))
         assertEquals(null, parseRecordingName("film.ts", utc))
     }
+
+    // #257: a download keeps its ending, never the address.
+    @Test fun downloadsKeepTheirEnding() {
+        assertEquals(".mkv", vodExt("http://h/movie/u/p/12.MKV?token=a.b"))
+        assertEquals(".ts", vodExt("http://h/Videos/12/stream?static=true"))
+        assertEquals("a (2).mkv", uniqueName("a.mkv") { it == "a.mkv" })
+        assertEquals(Triple("Films", "Heat", t), parseRecordingName(recordingFileName("Films", "Heat", t, utc, ".mkv"), utc))
+    }
 }

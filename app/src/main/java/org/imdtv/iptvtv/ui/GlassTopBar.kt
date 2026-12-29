@@ -106,7 +106,7 @@ fun GlassTopBar(
         }
 
         Column(Modifier.align(Alignment.CenterEnd), horizontalAlignment = Alignment.End) {
-            if (showClock || showDate) NavClock(showClock, showDate)
+            if (showClock || showDate) NavClock(showClock, showDate, narrow = true)
             val sub = listOfNotNull(playlist, pingMs?.let { pingLabel(it) }).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, fontSize = 10.sp, color = LocalTheme.current.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 220.dp))

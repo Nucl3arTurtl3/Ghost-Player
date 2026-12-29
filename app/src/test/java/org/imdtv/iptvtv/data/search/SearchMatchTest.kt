@@ -31,4 +31,12 @@ class SearchMatchTest {
         val hits = listOf(Hit("two", "bbc one", 2), Hit("none", "bbc one", null), Hit("one", "bbc one", 1))
         assertEquals(listOf("one", "two", "none"), rank(hits, queryWords("bbc")))
     }
+
+    @Test fun everyPlaylistGetsPlacesInTheResults() {
+        val a = List(90) { "a$it" }; val b = List(80) { "b$it" }; val c = listOf("c0", "c1")
+        val r = share(listOf(a, b, c), 50)
+        assertEquals(listOf(24, 24, 2), listOf("a", "b", "c").map { k -> r.count { it.startsWith(k) } }) // what c leaves goes to the others
+        assertEquals("a0", r.first())
+        assertEquals(a.take(50), share(listOf(a), 50)); assertEquals(c, share(listOf(c, emptyList()), 50))
+    }
 }

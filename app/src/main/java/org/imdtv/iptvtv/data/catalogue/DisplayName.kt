@@ -49,7 +49,7 @@ private const val SYM = """[\u00B2\u00B3\u00B9\u02B0-\u02FF\u1D00-\u1DBF\u2070-\
 private val SPACES = Regex(" {2,}")
 private val SYMBOLS = Regex("$SYM+(?:/$SYM+)*")
 
-fun removeSymbols(name: String): String = SYMBOLS.replace(name, " ").replace(SPACES, " ").trim { it in SEP }
+fun removeSymbols(name: String): String = (if (name.all { it < '\u00A0' }) name else SYMBOLS.replace(name, " ")).let { if ("  " in it) it.replace(SPACES, " ") else it }.trim { it in SEP }
 
 fun displayName(name: String, customName: String?, strip: List<String>): String {
     if (!customName.isNullOrBlank()) return customName

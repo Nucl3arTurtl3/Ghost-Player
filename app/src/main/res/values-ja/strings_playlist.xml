@@ -68,4 +68,15 @@
     <string name="pl_cancel_expl">ここまでに読み込んだ内容は削除されます。</string>
     <string name="pl_keep_loading">読み込みを続ける</string>
     <string name="pl_yes_cancel">はい、キャンセル</string>
+    <string name="pl_theme_title">テーマを選択</string>
+    <string name="pl_theme_expl">アプリの見た目です。OKを押すと適用されます。設定 › 外観でいつでも変更できます。</string>
+    <string name="pl_theme_desc_celestial_glass">標準のテーマ。深い青の番組表にチャンネルロゴ、上部に番組の詳細、右上に再生中のチャンネルを表示します。</string>
+    <string name="pl_theme_desc_celestial_q">左側にメニューとライブプレビュー、上部に番組情報、その下に番組表を表示します。</string>
+    <string name="pl_theme_desc_celestial_plus">上部にカテゴリのタブが並ぶ、明るい黄色のハイライトの番組表です。</string>
+    <string name="pl_theme_desc_celestial_retro">画面幅いっぱいの昔ながらの番組表。シンプルで読みやすい表示です。</string>
+    <string name="pl_theme_desc_tv_friend">サイドメニュー、左上にプレビュー、その下に番組表、左側にカテゴリを表示します。</string>
+    <string name="pl_theme_desc_teletext">ドット文字の文字放送風ページ。番組表と色付きのFastext行があります。</string>
+    <string name="pl_theme_desc_liquid_glass">やわらかくカラフルな図形の上に、すりガラスのパネルを重ねたテーマです。</string>
+    <string name="pl_theme_desc_xcube">明るい緑の背景にカードのように重なったページを、横からめくって切り替えます。</string>
+    <string name="pl_theme_desc_gamestation">ゲーム機風の波の背景に、チャンネルのフォルダとプレビューを表示します。</string>
 </resources>

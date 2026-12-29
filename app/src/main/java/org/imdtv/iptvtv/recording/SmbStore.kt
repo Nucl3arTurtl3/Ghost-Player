@@ -107,13 +107,14 @@ class SmbStore(private val s: SmbSettings) : RecordingStore {
         }
     }
 
-    override fun append(location: String): OutputStream {
+    override fun append(location: String): Pair<Long, OutputStream> {
         val (server, share, path) = parseSmbLocation(location) ?: throw IOException("not a network share file")
         val c = connectShare(s, server, share)
         try {
             val file = c.share.openFile(path.replace('/', '\\'), setOf(AccessMask.GENERIC_WRITE), null, SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN, setOf(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE))
-            return object : FilterOutputStream(file.getOutputStream(true)) {
+            // The standard information alone: all of it asks for a right a file opened for writing may not have.
+            return file.getFileInformation(com.hierynomus.msfscc.fileinformation.FileStandardInformation::class.java).endOfFile to object : FilterOutputStream(file.getOutputStream(true)) {
                 override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
                 override fun close() { try { super.close() } finally { runCatching { file.close() }; c.close() } }
             }
@@ -148,11 +149,26 @@ class SmbStore(private val s: SmbSettings) : RecordingStore {
         }.toMap()
     } }.getOrDefault(emptyMap())
 
-    /** #155: the .ts files in the recordings folder, other boxes' included (empty when it can't be read). */
+    /** #155: the video files in the recordings folder, other boxes' included (empty when it can't be read). */
     fun listTs(): List<String> = runCatching { connectShare(s).use { c ->
-        c.share.list(s.folder.trim('/', '\\').replace('/', '\\')).map { it.fileName }.filter { it.endsWith(".ts", true) } } }.getOrDefault(emptyList())
+        c.share.list(s.folder.trim('/', '\\').replace('/', '\\')).map { it.fileName }.filter { VIDEO_EXT.containsMatchIn(it) } } }.getOrDefault(emptyList())
 
     fun locationOf(name: String) = smbLocation(s.server, s.share, pathIn(s.folder, name).replace('\\', '/'))
+
+    /** The .json files in the folder, with when each was written (Settings › Backup on a network share). */
+    fun listJson(): List<Triple<String, Long, Long>> = connectShare(s).use { c ->
+        val dir = s.folder.trim('/', '\\').replace('/', '\\')
+        if (dir.isNotEmpty() && !c.share.folderExists(dir)) emptyList()
+        else c.share.list(dir).filter { it.fileName.endsWith(".json", true) }.map { Triple(it.fileName, it.endOfFile, it.lastWriteTime.toEpochMillis()) }
+    }
+
+    fun readText(location: String): String {
+        val (server, share, path) = parseSmbLocation(location) ?: throw IOException("not a network share file")
+        return connectShare(s, server, share).use { c ->
+            c.share.openFile(path.replace('/', '\\'), setOf(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN,
+                setOf(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE)).use { f -> f.inputStream.use { it.readBytes().decodeToString() } }
+        }
+    }
 
     override fun freeBytes(): Long? = runCatching { connectShare(s).use { it.share.shareInformation.freeSpace } }.getOrNull()
 }
@@ -193,6 +209,7 @@ class SmbDataSource(private val settings: () -> SmbSettings) : BaseDataSource(tr
         uri = dataSpec.uri
         val size = f.fileInformation.standardInformation.endOfFile
         position = dataSpec.position
+        if (position > size) throw androidx.media3.datasource.DataSourceException(androidx.media3.common.PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE) // a file cut short
         chunkPos = 0; chunkLen = 0
         remaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else size - position
         transferStarted(dataSpec)

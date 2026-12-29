@@ -26,4 +26,12 @@ class SourceChannelChoicesTest {
         assertEquals(2, sourceChannelChoices("x", rows, labels, "bbc", limit = 2).size)
         assertEquals("", sourceChannelChoices("x", listOf(row(9, "a", "A")), labels, "a").single().source)
     }
+
+    @Test fun searchIgnoresSpacingAndPunctuation() { // Discord, 28 Dec
+        val l = listOf(row(1, "u.and.dave.hd.uk", "Dave HD"), row(1, "m", "Mystery X"), row(1, "d", "U&Dave"), row(1, "z", "A Mystery Xtra"))
+        fun ids(q: String) = sourceChannelChoices("x", l, labels, q).map { it.xmltvId }
+        assertEquals(listOf("d", "u.and.dave.hd.uk"), ids("U&Dave"))
+        assertEquals(listOf("d", "u.and.dave.hd.uk"), ids("u and dave"))
+        assertEquals(listOf("m", "z"), ids("MysteryX"))
+    }
 }

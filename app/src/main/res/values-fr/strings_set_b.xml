@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Où les sauvegardes sont enregistrées ; OK pour choisir</string>
     <string name="set_b_downloads">Téléchargements</string>
     <string name="set_b_restore">Restaurer</string>
-    <string name="set_b_restore_expl">Choisir une sauvegarde dans Téléchargements ou sur une clé USB</string>
+    <string name="set_b_restore_expl">Choisir une de vos sauvegardes</string>
     <string name="set_b_no_backups">Aucune sauvegarde dans Téléchargements, votre dossier de sauvegarde ou sur les clés USB</string>
     <string name="set_b_browse_backup">Rechercher une sauvegarde…</string>
     <string name="set_b_browse_backup_expl">Trouver un fichier de sauvegarde dans n\'importe quel dossier</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Lire l’épisode suivant</string>
     <string name="set_b_autoplay_next_expl">À la fin d’un épisode, le suivant démarre</string>
     <string name="set_b_external_player">Lecteur externe</string>
-    <string name="set_b_external_player_expl">Ouvrir films et séries dans une autre application vidéo. Chaînes en direct : maintenez OK › Lecteur externe. La position n’est pas enregistrée</string>
+    <string name="set_b_external_player_expl">Ajoute un bouton ↗ à côté de Lecture, et Lecteur externe en maintenant OK, pour ouvrir films, épisodes et chaînes dans une autre application vidéo. La position n’est pas enregistrée</string>
     <string name="set_b_timeshift">Pause et retour du direct</string>
     <string name="set_b_timeshift_expl">Garde la chaîne regardée sur le stockage de cet appareil (environ 4 Go par heure en HD) pour mettre en pause et revenir en arrière. Fonctionne avec les chaînes MPEG-TS (.ts) et HLS (.m3u8), dès la prochaine chaîne ouverte. Garde moins, ou rien, si le stockage est presque plein.</string>
     <string name="set_b_timeshift_min">%1$d minutes</string>

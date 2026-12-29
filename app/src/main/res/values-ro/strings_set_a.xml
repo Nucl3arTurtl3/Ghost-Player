@@ -358,9 +358,9 @@
     <string name="set_a_catchup_offset">Decalaj orar pentru catch-up</string>
     <string name="set_a_catchup_offset_expl">Mută orele pe care le cere catch-up pentru această playlist, când redă partea greșită dintr-un program</string>
     <string name="set_a_time_offset_all">Decalaj orar: toate ghidurile</string>
-    <string name="set_a_time_offset_all_expl">Setează același decalaj pentru toate ghidurile de mai jos. Un canal cu decalaj propriu îl păstrează</string>
+    <string name="set_a_time_offset_all_expl">Setează același decalaj pentru toate ghidurile acestei liste. Un canal cu decalaj propriu îl păstrează</string>
     <string name="set_a_logo_size">Dimensiunea siglei canalului</string>
-    <string name="set_a_logo_size_expl">Sigla din antetul ghidului și din informațiile pe ecran complet. Un antet mediu arată fiecare mărime puțin mai mică; unul mic rămâne la Mediu</string>
+    <string name="set_a_logo_size_expl">Sigla din antetul ghidului și din informațiile pe ecran complet. Un antet mediu arată fiecare mărime puțin mai mică; unul mic rămâne la Mediu. Mic micșorează și siglele din ghid</string>
     <string name="set_a_categories_az">Categorii A–Z</string>
     <string name="set_a_categories_az_expl">Categoriile playlistului în ghidul TV în ordine alfabetică. Categoriile tale, Favorite și Vizionate recent rămân la locul lor</string>
     <string name="set_a_clock_colon">Două puncte în ore</string>
@@ -394,11 +394,11 @@
     <string name="set_a_sources_open">Open-source</string>
     <string name="set_a_capitalise">Nume cu inițială mare</string>
     <string name="set_a_capitalise_expl">Numele canalelor scrise numai cu majuscule apar ca „Sky Movies Action”; inițialele precum BBC, ITV și HD rămân cu majuscule</string>
-    <string name="set_a_move_up">Mută sus</string>
-    <string name="set_a_move_down">Mută jos</string>
-    <string name="set_a_move_playlist_expl">Numărul %1$d din %2$d în lista de playlisturi, de categorii și în căutare</string>
+    <string name="set_a_hold_to_move">ține apăsat OK pentru a muta</string>
     <string name="set_a_fav_per_playlist">Favorite pe playlist</string>
     <string name="set_a_fav_per_playlist_expl">Favoritele arată doar favoritele playlistului folosit, nu ale tuturor</string>
+    <string name="set_a_info_bar">Durata barei de informații</string>
+    <string name="set_a_info_bar_expl">Cât timp rămân pe ecran informațiile canalului la televiziunea live pe ecran complet, după OK sau schimbarea canalului</string>
     <string name="set_a_overlay_recents">Canale recente în bara de informații</string>
     <string name="set_a_overlay_recents_expl">Cardurile canalelor vizionate recent din bara de informații peste televiziunea live pe ecran complet</string>
     <string name="set_a_category_counts">Numărul de canale în categorii</string>
@@ -461,4 +461,7 @@
     <string name="home_row_tonight">Diseară</string>
     <string name="set_a_update_by_hand">Doar când îl actualizez eu</string>
     <string name="set_a_update_by_hand_note">Fără actualizare, ghidul se termină după câteva zile</string>
+    <string name="set_a_desc_scroll">Așteptare înainte de derulare</string>
+    <string name="set_a_desc_scroll_expl">Cât așteaptă o descriere lungă înainte să se deruleze</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
 </resources>

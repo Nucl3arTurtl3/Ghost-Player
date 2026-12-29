@@ -62,7 +62,7 @@ import org.imdtv.iptvtv.ui.theme.ThemeColors
 import org.imdtv.iptvtv.ui.vod.VodViewModel
 
 private val RETRO_TABS = listOf(Tab.SEARCH to R.string.vod_retro_tab_search, Tab.LIVE to R.string.vod_retro_tab_guide, Tab.RADIO to R.string.radio_title, Tab.VOD to R.string.tab_vod_short,
-    Tab.RECORDINGS to R.string.vod_retro_tab_recordings, Tab.SETTINGS to R.string.vod_retro_tab_settings)
+    Tab.RECORDINGS to R.string.vod_retro_tab_recordings, Tab.SPORTS to R.string.vod_retro_tab_sports, Tab.SETTINGS to R.string.vod_retro_tab_settings)
 
 /** One bar's title and what picking it opens. */
 /** [other]: a category of another playlist (picking it switches playlist); [toggle]: that playlist's header bar. */
@@ -81,6 +81,7 @@ fun RetroMenuScreen(
     search: @Composable () -> Unit = {},
     /** The RECORDINGS tab's content; the tab shows only while recording is on. */
     recordings: (@Composable () -> Unit)? = null,
+    sportsOn: Boolean = false,
 ) {
     val colors = LocalTheme.current.colors
     val uncategorised = stringResource(R.string.vod_uncategorised)
@@ -128,8 +129,8 @@ fun RetroMenuScreen(
         Row(Modifier.padding(start = 60.dp, top = 30.dp).onFocusChanged { onMenuFocused(it.hasFocus) }
             .focusProperties { enter = { menuFocus } }.focusGroup(),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AppLogo(Modifier.height(22.dp))
-            RETRO_TABS.filter { (it.first != Tab.RECORDINGS || recordings != null) && it.first in org.imdtv.iptvtv.ui.visibleTabs(true, true) }.forEach { (t, labelRes) ->
+            AppLogo(Modifier.height(22.dp), onLight = true)
+            RETRO_TABS.filter { (it.first != Tab.RECORDINGS || recordings != null) && it.first in org.imdtv.iptvtv.ui.visibleTabs(true, sportsOn) }.forEach { (t, labelRes) ->
                 FocusBox(onClick = { onTab(t) }, modifier = if (t == tab.menu) Modifier.focusRequester(menuFocus) else Modifier) { f ->
                     Column(
                         Modifier.background(when { f -> colors.focus; t == tab.menu -> colors.cell; else -> Color.Transparent }, RoundedCornerShape(4.dp))
@@ -160,7 +161,7 @@ fun RetroMenuScreen(
                         if (tab == Tab.LIVE) {
                             live.usePlaylistAt(c.providerId, c.id)
                             // Opens the guide on that category once the switched-to playlist's rail has it.
-                            scope.launch { live.entry.first { it?.key == "c${c.id}" }?.let(onLiveCategory) }
+                            scope.launch { live.entry.first { it?.key == org.imdtv.iptvtv.data.repo.railKeyOf(c.id) }?.let(onLiveCategory) }
                         } else if (vod.openOther(c)) live.usePlaylistAt(c.providerId, null) // the grid opens when it loads
                     }
                 }

@@ -107,10 +107,12 @@ class M3uSource(
 
     override suspend fun liveCategories() = categories(catalogue().live, Kind.LIVE)
 
-    override suspend fun liveChannels() = catalogue().live.map {
+    override suspend fun liveChannels(): List<Channel> { val firstIn = HashMap<String, String>(); return catalogue().live.map {
+        val group = it.attrs["group-title"]?.takeIf(String::isNotBlank)
         Channel(
-            remoteId = it.key,
-            categoryRemoteId = it.attrs["group-title"]?.takeIf(String::isNotBlank),
+            // A link listed again in another category is a channel there too (ticket, 27 Dec); the first keeps the plain key, and so the user's data.
+            remoteId = if (firstIn.getOrPut(it.key) { group.orEmpty() } == group.orEmpty()) it.key else "${it.key}#in=${group.orEmpty()}",
+            categoryRemoteId = group,
             name = it.name,
             logo = it.attrs["tvg-logo"]?.takeIf(String::isNotBlank),
             number = it.attrs["tvg-chno"]?.toIntOrNull(),
@@ -121,7 +123,7 @@ class M3uSource(
             catchupSource = M3uParser.catchUp(it).second,
             radio = org.imdtv.iptvtv.data.catalogue.RadioMarks.isMarked(it.attrs["radio"]),
         )
-    }
+    } }
 
     override suspend fun vodCategories() = categories(catalogue().movies, Kind.MOVIE)
     override suspend fun movies() = catalogue().movies.map { it.toMovie() }

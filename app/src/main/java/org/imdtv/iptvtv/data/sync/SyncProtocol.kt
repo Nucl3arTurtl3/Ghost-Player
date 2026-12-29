@@ -69,3 +69,43 @@ class Pairing(val followerName: String, val code: String = newPairCode(), privat
 
 fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 fun String.unhex(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+/** What a sync goes through. BOTH: the home network first, Google Drive when the master can't be reached there. */
+enum class SyncVia(val local: Boolean, val drive: Boolean) { LOCAL(true, false), BOTH(true, true), DRIVE(false, true) }
+
+/** The sync files in the user's Google Drive. */
+interface SyncStore {
+    /** Newest first; Drive allows two files of one name. */
+    suspend fun syncFiles(): List<SyncFile>
+    suspend fun readSync(id: String): String
+    /** [id]: the file to replace, null = a new one. */
+    suspend fun writeSync(name: String, text: String, id: String?)
+    suspend fun deleteSync(id: String)
+}
+data class SyncFile(val name: String, val id: String, /** Drive's own time of the last change. */ val changed: String)
+
+const val SYNC_FILE = "imd-sync-"
+/** What the master leaves for a follower, and what that follower leaves for the master. */
+fun masterFile(followerId: String) = "$SYNC_FILE$followerId-master"
+fun boxFile(followerId: String) = "$SYNC_FILE$followerId-box"
+
+/** One box's file for the other, always sealed. [snapshot] is an encoded [SyncSnapshot], from a master only; [at] is the sender's clock. */
+@kotlinx.serialization.Serializable
+data class DrivePacket(val name: String, val at: Long, val snapshot: String? = null, val history: List<SHistory> = emptyList())
+
+fun sealPacket(key: ByteArray, p: DrivePacket): String {
+    val zipped = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(syncJson.encodeToString(DrivePacket.serializer(), p).toByteArray()) } }
+    return android.util.Base64.encodeToString(seal(key, zipped.toByteArray()), android.util.Base64.NO_WRAP)
+}
+/** Throws for a wrong key or a changed file. */
+fun openPacket(key: ByteArray, text: String): DrivePacket =
+    syncJson.decodeFromString(DrivePacket.serializer(), java.util.zip.GZIPInputStream(open(key, android.util.Base64.decode(text, android.util.Base64.NO_WRAP)).inputStream()).use { String(it.readBytes()) })
+
+private const val CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no I, O, 0 or 1
+/** 100 random bits: it is the key itself, so unlike [newPairCode] it must hold without a limit on guesses. */
+fun newSyncCode(): String = String(CharArray(20) { CODE_LETTERS[random.nextInt(CODE_LETTERS.length)] })
+/** [typed] as [newSyncCode] made it; null when it can't be one. */
+fun syncCode(typed: String): String? = typed.uppercase().filter { it.isLetterOrDigit() }.takeIf { c -> c.length == 20 && c.all { it in CODE_LETTERS } }
+/** Both boxes work the pairing's id and key out from the code, so neither has to answer the other. */
+fun codeId(code: String): String = sha256("imd-tv sync id $code".toByteArray()).take(24)
+fun codeKey(code: String): String = sha256("imd-tv sync key $code".toByteArray())

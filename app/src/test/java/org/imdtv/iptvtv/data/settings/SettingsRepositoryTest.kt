@@ -38,9 +38,10 @@ class SettingsRepositoryTest {
 
     @Test fun updateRoundTripsEveryField() = runTest {
         val s = AppSettings(ThemeId.CELESTIAL_GLASS, true, AudioDecoder.HARDWARE, false, false, true, 24, true, false, 14, 0, 42L, true)
-            .copy(logoSize = LogoSize.LARGE, multiPip = true, timeshiftMinutes = 30, subtitlesOn = true, subtitleLanguage = "fr", zapLeftRight = true, backToFullScreen = true, showChannelNumbers = false, themeDark = true, clock24h = false, playerClock = PlayerClock.LIVE, liveSubtitlesOn = true, headerSize = HeaderSize.SMALL, previewFade = false, vodTwoRows = true,
+            .copy(logoSize = LogoSize.LARGE, multiLayout = MultiLayout.LARGE, timeshiftMinutes = 30, subtitlesOn = true, subtitleLanguage = "fr", zapLeftRight = true, backToFullScreen = true, showChannelNumbers = false, themeDark = true, clock24h = false, playerClock = PlayerClock.LIVE, liveSubtitlesOn = true, headerSize = HeaderSize.SMALL, previewFade = false, vodTwoRows = true,
                 showDate = false, themeLooks = mapOf("CELESTIAL_GLASS" to "TEAL;true;7;MEDIUM;false"), guidesOff = setOf("https://g/ie1.xml.gz"), channelWidth = ChannelWidth.LARGE, dpadKeys = "LEFT=GUIDE")
             .copy(topMenuOrder = listOf("SETTINGS", "LIVE"), topMenuNames = mapOf("LIVE" to "TV Guide = now"), topMenuHidden = setOf("SPORTS"), topMenuStyle = TopMenuStyle.ICON, topMenuDim = TopMenuDim.STRONG, topMenuOpenOnHighlight = true, homeHidden = setOf("sport", "multiview"), homeOrder = listOf("recent", "movies"))
+            .copy(updateCheck = false, backupTo = BackupTo.DRIVE, doubleBackExit = true, askFromStart = true, appFont = "DOSIS", homeChannels = "News", playlistColours = true, simpleMode = true, channelTiles = true)
         repo.update { s }
         assertEquals(s, repo.settings.first())
     }
@@ -56,6 +57,13 @@ class SettingsRepositoryTest {
     @Test fun oldPlayerClockOnReadsUniversal() = runTest {
         prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("player_clock")] = true }
         assertEquals(PlayerClock.ALL, repo.settings.first().playerClock)
+    }
+
+    @Test fun oldFullScreenAfterMinutesReadAsSeconds() = runTest {
+        prefs.edit { it[androidx.datastore.preferences.core.intPreferencesKey("guide_timeout_min")] = 2 }
+        assertEquals(120, repo.settings.first().guideTimeoutSec)
+        repo.update { it.copy(guideTimeoutSec = 30) }
+        assertEquals(30, repo.settings.first().guideTimeoutSec)
     }
 
     @Test fun oldWideChannelNamesReadsAsXLarge() = runTest {
@@ -121,6 +129,8 @@ class SettingsRepositoryTest {
     }
 
     @Test fun themeRoundTrips() = runTest {
+        repo.update { it.copy(playlistUpdateOnStart = true, vodAudioLanguage = "de", multiAddTile = false) }
+        repo.settings.first().let { assertEquals(Triple(true, "de", false), Triple(it.playlistUpdateOnStart, it.vodAudioLanguage, it.multiAddTile)) }
         repo.update { it.copy(theme = ThemeId.CELESTIAL_GLASS) }
         assertEquals(ThemeId.CELESTIAL_GLASS, repo.settings.first().theme)
         prefs.edit { it[stringPreferencesKey("theme")] = "MIDNIGHT" }

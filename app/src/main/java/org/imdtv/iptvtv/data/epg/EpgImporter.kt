@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.imdtv.iptvtv.data.db.AppDatabase
+import org.imdtv.iptvtv.data.db.insertRowsBlocking
 import org.imdtv.iptvtv.data.db.EpgChannelEntity
 import org.imdtv.iptvtv.data.db.EpgSourceEntity
 import org.imdtv.iptvtv.data.db.ProgrammeEntity
@@ -50,7 +51,10 @@ class EpgImporter(
     /** The client for a source's playlist: its VPN's when it has one. */
     private val httpFor: (org.imdtv.iptvtv.data.db.ProviderEntity?) -> OkHttpClient = { http },
 ) {
-    private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { db.programmeDao().insertAllBlocking(it) }
+    private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { l ->
+        db.insertRowsBlocking("programme", listOf("sourceId", "epgChannelKey", "start", "stop", "title", "desc", "episodeNum", "icon", "gen", "ageRating"),
+            l.map { arrayOf(it.sourceId, it.epgChannelKey, it.start, it.stop, it.title, it.desc, it.episodeNum, it.icon, it.gen, it.ageRating) })
+    }
 
     /** Returns the number of programmes stored. */
     suspend fun import(source: EpgSourceEntity, daysToKeep: Int, pastDays: Int, batchSize: Int = 2000, /** Keep catch-up channels' programmes as far back as their archive goes (#75). */ catchUp: Boolean = false,
@@ -179,7 +183,6 @@ class EpgImporter(
         private val XZ = byteArrayOf(0xFD.toByte(), 0x37, 0x7A, 0x58, 0x5A, 0x00)
 
         /** Rule-free normalisation stored on `epg_channel`; EpgMatcher applies the provider's rules itself. */
-        internal fun simpleNormalise(name: String) = name.lowercase().replace(WHITESPACE, " ").trim()
-        private val WHITESPACE = Regex("""[\s\p{Z}]+""")
+        internal fun simpleNormalise(name: String) = collapseSpaces(name.lowercase())
     }
 }

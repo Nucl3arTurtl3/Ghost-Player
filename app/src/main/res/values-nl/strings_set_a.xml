@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Tijdverschuiving terugkijken</string>
     <string name="set_a_catchup_offset_expl">Verschuift de tijden die terugkijken voor deze playlist opvraagt, als het de verkeerde stukken van een programma afspeelt</string>
     <string name="set_a_time_offset_all">Tijdverschuiving: alle gidsen</string>
-    <string name="set_a_time_offset_all_expl">Geeft alle gidsen hieronder dezelfde verschuiving. Een zender met een eigen verschuiving houdt die</string>
+    <string name="set_a_time_offset_all_expl">Geeft alle gidsen van deze afspeellijst dezelfde verschuiving. Een zender met een eigen verschuiving houdt die</string>
     <string name="set_a_logo_size">Grootte zenderlogo</string>
-    <string name="set_a_logo_size_expl">Logo in de kop van de gids en de info op volledig scherm. Een middelgrote kop toont elke grootte iets kleiner; een kleine blijft Gemiddeld</string>
+    <string name="set_a_logo_size_expl">Logo in de kop van de gids en de info op volledig scherm. Een middelgrote kop toont elke grootte iets kleiner; een kleine blijft Gemiddeld. Klein maakt ook de logo\'s in de gids kleiner</string>
     <string name="set_a_categories_az">Categorieën A–Z</string>
     <string name="set_a_categories_az_expl">De categorieën van de playlist in de tv-gids op alfabetische volgorde. Je eigen categorieën, Favorieten en Onlangs bekeken blijven staan waar ze staan</string>
     <string name="set_a_clock_colon">Dubbele punt in tijden</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Open source</string>
     <string name="set_a_capitalise">Namen met hoofdletter</string>
     <string name="set_a_capitalise_expl">Zendernamen helemaal in hoofdletters worden “Sky Movies Action”; afkortingen zoals BBC, ITV en HD blijven in hoofdletters</string>
-    <string name="set_a_move_up">Omhoog</string>
-    <string name="set_a_move_down">Omlaag</string>
-    <string name="set_a_move_playlist_expl">Nummer %1$d van %2$d in de playlistlijst, de categorielijst en zoeken</string>
+    <string name="set_a_hold_to_move">houd OK ingedrukt om te verplaatsen</string>
     <string name="set_a_fav_per_playlist">Favorieten per playlist</string>
     <string name="set_a_fav_per_playlist_expl">Favorieten tonen alleen die van de gebruikte playlist, niet van alle playlists</string>
+    <string name="set_a_info_bar">Infobalk blijft zichtbaar</string>
+    <string name="set_a_info_bar_expl">Hoe lang de zenderinfo in beeld blijft bij live-tv op volledig scherm, na OK of een zenderwissel</string>
     <string name="set_a_overlay_recents">Recente zenders in de infobalk</string>
     <string name="set_a_overlay_recents_expl">De kaarten met recent bekeken zenders in de infobalk over live-tv op volledig scherm</string>
     <string name="set_a_category_counts">Aantal zenders in categorieën</string>
@@ -450,4 +450,7 @@
     <string name="home_row_tonight">Vanavond</string>
     <string name="set_a_update_by_hand">Alleen als ik zelf bijwerk</string>
     <string name="set_a_update_by_hand_note">Zonder bijwerken houdt de gids na een paar dagen op</string>
+    <string name="set_a_desc_scroll">Wachttijd voor scrollen</string>
+    <string name="set_a_desc_scroll_expl">Hoelang een lange programmabeschrijving wacht voordat die scrolt</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
 </resources>

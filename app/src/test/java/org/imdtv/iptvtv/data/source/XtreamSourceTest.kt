@@ -184,4 +184,37 @@ class XtreamSourceTest {
         authFixture = "auth_ok.json"; authCode = 200
         assertNull(source().maxConnections()) // field missing
     }
+
+    // The big lists take whatever panels send: numbers as text, objects where text belongs, junk entries, null.
+    @Test fun bigListsAreLenient() = runTest {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setBody(when (request.requestUrl!!.queryParameter("action")) {
+                null -> fixture("auth_ok.json")
+                "get_vod_streams" -> """ [{"num":1,"name":" A ","stream_id":7,"rating":"","year":"2001.0","category_id":["x"],"extra":{"a":[1,{}]},"container_extension":"mkv","added":1700000000},
+                    null, "junk", {"name":"no id"}, {"stream_id":"a b/c","name":null,"rating":"7.5","container_extension":null}]"""
+                "get_series" -> """{"error":"none"}"""
+                else -> "[]"
+            })
+        }
+        val s = source(); val m = s.movies()
+        assertEquals(2, m.size)
+        assertEquals(org.imdtv.iptvtv.data.model.Movie("7", null, "A", null, 2001, null, m[0].streamUrl, 1_700_000_000_000), m[0])
+        assertTrue(m[0].streamUrl, m[0].streamUrl!!.endsWith("/movie/~iptvu~/~iptvp~/7.mkv"))
+        assertTrue(m[1].streamUrl, m[1].streamUrl!!.endsWith("/a%20b%2Fc.mp4"))
+        assertEquals("a b/c", m[1].name); assertEquals(7.5, m[1].rating!!, 0.0)
+        assertEquals(0, s.series().size)
+    }
+
+    // A list cut off half-way must fail: read as complete, it would delete the rest of the catalogue.
+    @Test fun cutOffListFails() = runTest {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setBody(if (request.requestUrl!!.queryParameter("action") == null) fixture("auth_ok.json") else """[{"stream_id":1,"name":"A"},{"stream_id":2""")
+        }
+        assertTrue(runCatching { source().movies() }.exceptionOrNull() is java.io.IOException)
+    }
+
+    @Test fun yearsAndRatings() {
+        assertEquals(listOf(2019, 1999, null, null, null, null), listOf("2019-05-06", " 1999", "199", "May 2019", "", null).map(::yearOf))
+        assertEquals(listOf(7.5, 7.0, -1.0, null, null, null), listOf("7.5", "7", "-1", "N/A", "7.5/10", "").map(::quickDouble))
+    }
 }
