@@ -7,3 +7,4 @@ https://github.com/ahXN00/OwnTV_Mobile 6e8c88b923b7bce0e6a6285722fd54f2316aa01d
 https://github.com/Amitk2108/tiviate 3306280227f9b0b6183b1344accf7c0d84b4e45f extra
 https://github.com/NoXqc/VesperTV 29df2089d25b5b69f34c11bf5849fde8373a7535
 https://github.com/4gray/iptvnator a2037c91a76f3260b10242957299efaf4c65e564 extra
+https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
