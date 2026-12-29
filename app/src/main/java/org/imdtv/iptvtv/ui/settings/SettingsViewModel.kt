@@ -481,7 +481,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** Settings › Channels › Merge channels and its Merge options. Changing what decides a merge re-runs every playlist's. */
     val merging: StateFlow<Boolean> = org.imdtv.iptvtv.data.repo.ChannelMerge.running.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     /** Every shown channel of the playlist in use; the page asks before it starts. */
-    fun checkChannels() = viewModelScope.launch { c.providerRepository.activeProviderId.first()?.let { c.checkAll.emit(it) } }
+    fun checkChannels() = viewModelScope.launch { c.providerRepository.activeProviderId.first()?.let { c.checkAll.send(it) } }
     fun clearMarks() = viewModelScope.launch { c.db.channelCheckDao().clear() }
     fun setMergeChannels(on: Boolean) = remergeAfter { it.copy(mergeChannels = on) }
     fun setMergeAcross(on: Boolean) = remergeAfter { it.copy(mergeAcross = on) }

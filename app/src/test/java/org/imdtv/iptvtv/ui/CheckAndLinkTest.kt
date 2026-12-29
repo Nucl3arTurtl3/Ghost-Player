@@ -117,6 +117,15 @@ class CheckAndLinkTest {
         wait("its channels") { live.channels.value.size == 3 }; check { click(str(R.string.check_title)) }
     }
 
+    /** Asked for before the page that opens it listens, as right after the app started: not lost. */
+    @Test fun askedForTooEarlyItStillOpens() {
+        launch(DeviceMode.TV); val c = app.container
+        val early = LiveViewModel(app); runBlocking { early.askCheck("UK", org.imdtv.iptvtv.data.repo.RailEntry.Provider(uk)) }
+        wait("asked") { early.check.run.value != null }; pass(100)
+        assertNotNull(runBlocking { kotlinx.coroutines.withTimeoutOrNull(2_000) { early.openCheck.first() } }); s.onActivity { early.closeCheck() }
+        assertTrue(c.checkAll.isEmpty)
+    }
+
     @Test fun fromSettingsEveryChannelAndTheMarksGoAgain() {
         launch(DeviceMode.TV)
         val id = runBlocking { app.container.db.channelDao().shownForGuide(app.container.providerRepository.activeProviderId.first()!!).first().id.also { app.container.db.channelCheckDao().save(ChannelCheckEntity(it, StreamState.OK, 2160, 50, 1)) } }

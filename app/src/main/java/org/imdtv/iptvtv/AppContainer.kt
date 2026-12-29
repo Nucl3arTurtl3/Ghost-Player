@@ -298,9 +298,9 @@ class AppContainer(context: Context) {
             org.imdtv.iptvtv.work.DownloadWorker.start(appContext, on, again = true)
     } }
     /** Settings asks for a check of a playlist's channels; the Live view model does it. */
-    val checkAll = kotlinx.coroutines.flow.MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    val checkAll = kotlinx.coroutines.channels.Channel<Long>(kotlinx.coroutines.channels.Channel.CONFLATED) // a channel: asked for before anyone listens, it waits
     /** Check Movies, asked for from a category. */
-    val checkFilms = kotlinx.coroutines.flow.MutableSharedFlow<org.imdtv.iptvtv.player.FilmCheck>(extraBufferCapacity = 1)
+    val checkFilms = kotlinx.coroutines.channels.Channel<org.imdtv.iptvtv.player.FilmCheck>(kotlinx.coroutines.channels.Channel.CONFLATED)
     /** Multi-Watch's streams, each on its own player. */
     @Volatile var tilesPlaying = 0
 

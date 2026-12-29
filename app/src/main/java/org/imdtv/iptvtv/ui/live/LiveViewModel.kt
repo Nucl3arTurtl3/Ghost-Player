@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import org.imdtv.iptvtv.data.parental.parentalLocked
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -707,11 +708,12 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     val check = org.imdtv.iptvtv.player.ChannelCheck(viewModelScope, ::probe, save = ::saveCheck, blocked = ::checkBlocked,
         canSee = { seen.getBoolean("sees", false) }, nowCanSee = { seen.edit().putBoolean("sees", true).apply() })
     /** The page to open; the activity does. */
-    val openCheck = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val checkRequests = viewModelScope.launch { c.checkAll.collect { p -> askCheck(c.db.providerDao().get(p)?.name.orEmpty(), c.db.channelDao().shownForGuide(p)) } }
+    private val opening = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    val openCheck = opening.receiveAsFlow()
+    private val checkRequests = viewModelScope.launch { c.checkAll.receiveAsFlow().collect { p -> askCheck(c.db.providerDao().get(p)?.name.orEmpty(), c.db.channelDao().shownForGuide(p)) } }
 
     private var films: org.imdtv.iptvtv.player.FilmCheck? = null
-    private val filmRequests = viewModelScope.launch { c.checkFilms.collect { f -> if (f.films.isNotEmpty()) { films = f; check.ask(f.title, f.films, films = true); openCheck.tryEmit(Unit) } } }
+    private val filmRequests = viewModelScope.launch { c.checkFilms.receiveAsFlow().collect { f -> if (f.films.isNotEmpty()) { films = f; check.ask(f.title, f.films, films = true); opening.trySend(Unit) } } }
     private suspend fun saveCheck(k: org.imdtv.iptvtv.data.db.ChannelCheckEntity) {
         val f = films
         if (f == null) { c.db.channelCheckDao().save(k); return }
@@ -732,7 +734,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     } }
     private fun askCheck(title: String, list: List<ChannelEntity>) {
         val live = list.filter { it.vodOf() == null }.distinctBy { it.id }
-        if (live.isNotEmpty()) { films = null; check.ask(title, live); openCheck.tryEmit(Unit) }
+        if (live.isNotEmpty()) { films = null; check.ask(title, live); opening.trySend(Unit) }
     }
     suspend fun checkedBefore(): Set<Long> = films?.known ?: c.db.channelCheckDao().known().toSet()
     fun closeCheck() { check.close(); films = null; checkPlayer?.release(); checkPlayer = null; c.tilesPlaying = 0 }

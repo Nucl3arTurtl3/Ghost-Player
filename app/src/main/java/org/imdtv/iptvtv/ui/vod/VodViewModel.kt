@@ -718,7 +718,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val films = c.db.movieDao().observeByCategory(cat.id).first().filter { !it.streamUrl.isNullOrEmpty() && !it.streamUrl.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) }.map { it.item() }
         val byId = films.associateBy { it.id }
         val known = learnedHeights.value.let { h -> films.filter { org.imdtv.iptvtv.ui.heightKey(it) in h }.mapTo(HashSet()) { it.id } }
-        c.checkFilms.emit(org.imdtv.iptvtv.player.FilmCheck(cat.name, films.map { f ->
+        c.checkFilms.send(org.imdtv.iptvtv.player.FilmCheck(cat.name, films.map { f ->
             org.imdtv.iptvtv.data.db.ChannelEntity(id = f.id, providerId = f.providerId, categoryId = f.categoryId, remoteId = f.remoteId, name = f.name, logo = null, number = null, tvgId = null, streamUrl = f.streamUrl!!) }, known) { id, h -> byId[id]?.let { learnHeight(it, h) } })
     } }
     private fun learnHeight(item: VodItem, h: Int) { val key = org.imdtv.iptvtv.ui.heightKey(item)
