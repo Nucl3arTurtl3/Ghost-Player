@@ -226,10 +226,12 @@ class CatalogueSync(
                 e.copy(name = c.name, country = country, hidden = e.hidden || nowForeign)
             } ?: run {
                 val country = detectCountry(c.name)
-                val hidden = hideRules.any { it.containsMatchIn(c.name) } || (language != null && !matchesLanguage(country, language))
+                // "Sports;HD" was one category before its channels were put in each: what was set on it holds for its parts.
+                val was = if (kind == Kind.LIVE) existing.values.filter { ';' in it.remoteId && c.remoteId in it.remoteId.split(';').map(String::trim) } else emptyList()
+                val hidden = was.isNotEmpty() && was.all { it.hidden } || hideRules.any { it.containsMatchIn(c.name) } || (language != null && !matchesLanguage(country, language))
                 if (hidden) newlyHidden++
                 CategoryEntity(providerId = providerId, kind = kind, remoteId = c.remoteId, name = c.name,
-                    sortOrder = nextOrder++, hidden = hidden, country = country)
+                    sortOrder = nextOrder++, hidden = hidden, country = country, parentalLock = was.any { it.parentalLock })
             }
         }
         dao.upsert(rows)
@@ -278,15 +280,15 @@ class CatalogueSync(
             else {
                 // #211: one the user moved stays where they put it, until that category goes.
                 val catId = old.categoryId?.takeIf { movedFrom != null } ?: c.idByRemote[resolve(ch.categoryRemoteId)]
-                val n = ChannelFromProvider(old.id, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, catId, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource, radio(ch))
+                val n = ChannelFromProvider(old.id, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, catId, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource, radio(ch), ch.epgShiftMinutes)
                 if (n != old) changed += n
             }
         }
         timer.lap("compared, $total items")
         val fresh = incoming.size; val writes = fresh + changed.size
-        insertNew("channel", listOf("providerId", "categoryId", "remoteId", "name", "logo", "number", "tvgId", "streamUrl", "drmType", "drmKey", "archiveDays", "catchupSource", "radio", "hidden"),
+        insertNew("channel", listOf("providerId", "categoryId", "remoteId", "name", "logo", "number", "tvgId", "streamUrl", "drmType", "drmKey", "archiveDays", "catchupSource", "radio", "hidden", "epgShiftMinutes"),
             incoming.values, { saved(it, writes) }) { ch ->
-            arrayOf(providerId, c.idByRemote[resolve(ch.categoryRemoteId)], ch.remoteId, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource, if (radio(ch)) 1 else 0, 0)
+            arrayOf(providerId, c.idByRemote[resolve(ch.categoryRemoteId)], ch.remoteId, ch.name, ch.logo, ch.number, ch.tvgId, ch.streamUrl, ch.drm?.type, ch.drm?.key, ch.archiveDays, ch.catchupSource, if (radio(ch)) 1 else 0, 0, ch.epgShiftMinutes)
         }
         changed.chunked(WRITE_CHUNK).forEachIndexed { i, it -> dao.updateFromProvider(it); saved(fresh + minOf((i + 1) * WRITE_CHUNK, changed.size), writes) }
         timer.lap("saved $fresh new, ${changed.size} changed")

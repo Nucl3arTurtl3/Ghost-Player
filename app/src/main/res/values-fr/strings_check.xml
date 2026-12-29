@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Tester les chaînes</string>
+    <string name="check_expl">Ouvre chaque chaîne un instant et la marque 4K, FHD, HD, SD, hors service ou écran noir</string>
+    <string name="check_ask">%1$d chaînes, jusqu\'à environ %2$d min. Elles sont ouvertes l\'une après l\'autre et rien d\'autre n\'est lu pendant ce temps. Vous pouvez arrêter à tout moment et garder les résultats.</string>
+    <string name="check_all">Tout tester</string>
+    <string name="check_new">Seulement les %1$d sans marque</string>
+    <string name="check_progress">%1$d sur %2$d</string>
+    <string name="check_done">Test terminé</string>
+    <string name="check_server">Le serveur de la playlist ne répond plus, le test a donc été arrêté. Les dernières chaînes n\'ont pas été marquées.</string>
+    <string name="check_busy">Un enregistrement utilise la connexion de cette playlist. Recommencez quand il sera terminé.</string>
+    <string name="check_offline">Pas de connexion internet.</string>
+    <string name="check_skipped">Chaînes verrouillées ignorées : %1$d</string>
+    <string name="check_dead">Hors service</string>
+    <string name="check_black">Écran noir</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">NOIR</string>
+    <string name="marks_title">Marques de qualité</string>
+    <string name="marks_expl">Une petite marque sur les chaînes et les affiches : 4K, FHD, HD, SD, hors service ou écran noir. Regarder une chaîne la marque aussi</string>
+    <string name="marks_clear">Effacer les marques des chaînes</string>
+    <string name="marks_clear_expl">Jusqu\'à ce qu\'une chaîne soit testée ou regardée à nouveau</string>
+    <string name="link_title">Lire un lien</string>
+    <string name="link_expl">Lit une adresse sans ajouter de playlist. Enregistrez celles que vous voulez garder</string>
+    <string name="link_url">Lien</string>
+    <string name="link_referer">Referer (facultatif)</string>
+    <string name="link_play">Lire</string>
+    <string name="link_save">Enregistrer dans Mes liens</string>
+    <string name="link_mine">Mes liens</string>
+    <string name="link_saved">Enregistré. Il est dans la playlist Mes liens.</string>
+    <string name="link_bad">Ce n\'est pas un lien. Il doit commencer par http:// ou https://</string>
+    <string name="link_playlist">Cela ressemble à une playlist entière. Ajoutez-la comme playlist pour avoir toutes ses chaînes.</string>
+    <string name="link_hint">OK lit un lien enregistré. Maintenez OK pour le retirer.</string>
+</resources>

@@ -506,4 +506,21 @@ class CatalogueSyncTest {
         assertTrue((2..5000).all { before.getValue("$it").id == after.getValue("$it").id })
         assertEquals(100, db.movieDao().byProvider(other).size)
     }
+
+    @Test fun aGroupSplitInTwoStaysHiddenAndLocked() = runTest {
+        val p = db.insertTestProvider()
+        val src = FakeSource(liveCats = listOf(live("Adult;XXX", "Adult;XXX"), live("UK", "UK")), channels = listOf(channel("a", "A", "Adult;XXX"), channel("b", "B", "UK")))
+        sync.sync(p, src)
+        db.categoryDao().update(liveCat(p, "Adult;XXX").copy(hidden = true, parentalLock = true))
+        val id = chan(p, "a")!!.id
+        src.liveCats = listOf(live("Adult", "Adult"), live("XXX", "XXX"), live("UK", "UK"), live("New", "New"))
+        src.channels = listOf(channel("a", "A", "Adult"), channel("a#in=XXX", "A", "XXX"), channel("b", "B", "UK").copy(epgShiftMinutes = 60))
+        sync.sync(p, src)
+        for (c in listOf("Adult", "XXX")) { assertTrue(liveCat(p, c).hidden); assertTrue(liveCat(p, c).parentalLock) }
+        for (c in listOf("UK", "New")) { assertFalse(liveCat(p, c).hidden); assertFalse(liveCat(p, c).parentalLock) }
+        assertEquals("the same row, in its first group", id to liveCat(p, "Adult").id, chan(p, "a")!!.let { it.id to it.categoryId })
+        assertEquals(60, chan(p, "b")!!.epgShiftMinutes)
+        src.channels = src.channels.map { it.copy(epgShiftMinutes = null) }; sync.sync(p, src)
+        assertNull(chan(p, "b")!!.epgShiftMinutes)
+    }
 }

@@ -112,7 +112,7 @@ class SearchRepository(private val db: AppDatabase) {
         val pattern = "%" + longest.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
         // Rows are on the guide's clock until shifted below: widen by the largest offset, so none ending "now" is missed.
-        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L
+        val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L
         val rows = byKey.keys.chunked(SQL_CHUNK).flatMap { if (inDesc) db.programmeDao().searchWithDesc(it, now - slack, pattern, cap, startsBy - 86_400_000L - slack, startsBy + slack) else db.programmeDao().search(it, now - slack, pattern, cap) }
             .filter { matchesAll(foldForSearch(if (inDesc) it.title + " " + it.desc.orEmpty() else it.title), words) }
         val channels = rows.mapNotNull { byKey[it.epgChannelKey]?.channelId }.distinct().chunked(SQL_CHUNK).flatMap { db.channelDao().byIds(it) }.associateBy { it.id }
@@ -129,7 +129,7 @@ class SearchRepository(private val db: AppDatabase) {
         val byKey = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.filter { !it.isNoGuide }.sortedBy { order[it.channelId] }.groupBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
         if (byKey.isEmpty()) return@withContext emptyList()
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
-        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L // as in guide()
+        val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L // as in guide()
         // A guide channel at a time per chunk: only the kept channels' rows are held.
         byKey.keys.chunked(SQL_CHUNK).flatMap { keys ->
             val channels = keys.flatMap { k -> byKey.getValue(k).take(MAX_COPIES).map { it.channelId } }.distinct().chunked(SQL_CHUNK).flatMap { db.channelDao().byIds(it) }.filter { keep(it.name) }.associateBy { it.id }
@@ -149,7 +149,7 @@ class SearchRepository(private val db: AppDatabase) {
         val links = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.filter { !it.isNoGuide }
             .sortedBy { order[it.channelId] }.distinctBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
-        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L // as in guide()
+        val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L // as in guide()
         links.chunked(SQL_CHUNK).flatMap { part ->
             val byKey = part.associateBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
             val rows = db.programmeDao().window(byKey.keys.toList(), from - slack, to + slack)
@@ -173,7 +173,7 @@ class SearchRepository(private val db: AppDatabase) {
         if (byKey.isEmpty()) return@withContext emptyList()
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
         val pattern = "%" + words.maxBy { it.length }.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" // as in guide()
-        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L
+        val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L
         val from = now - channels.values.maxOf { it.archiveDays ?: 0 } * 86_400_000L
         byKey.keys.chunked(SQL_CHUNK).flatMap { db.programmeDao().searchPast(it, from - slack, now + slack, pattern, cap) }
             .filter { matchesAll(foldForSearch(it.title), words) }

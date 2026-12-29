@@ -271,7 +271,7 @@ internal fun toggleKind(off: String, k: Kind): String {
 
 /** A [Field] with its label on the left, so the form fits one screen. */
 @Composable
-private fun FormField(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+internal fun FormField(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     // A secret gets Show / Hide on its right (Right from the field), so what's typed can be checked.
     var shown by remember { mutableStateOf(false) }
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

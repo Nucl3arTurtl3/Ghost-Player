@@ -504,12 +504,14 @@ private fun GuideRow(
                 } else if (style.numberFirst) {
                     Text(listOfNotNull(number, name).joinToString("  "), fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.lines,
                         overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (marquee) Modifier.marquee(MARQUEE_TIMES) else Modifier))
+                    org.imdtv.iptvtv.ui.LocalChannelMarks.current[ch.id]?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.padding(start = 6.dp), 9.sp) }
                     if (ch.hasCatchUp) CatchUpClock(fg, Modifier.padding(start = 6.dp))
                 } else {
                     // Name and clock fill the box up to the number; a weighted spacer beside the name capped it at half the box.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.lines,
                             overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (marquee) Modifier.marquee(MARQUEE_TIMES) else Modifier))
+                        org.imdtv.iptvtv.ui.LocalChannelMarks.current[ch.id]?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.padding(start = 6.dp), 9.sp) }
                         if (ch.hasCatchUp) CatchUpClock(fg, Modifier.padding(start = 6.dp))
                     }
                     number?.let { Text("  $it", fontSize = style.sp(12f), color = fg.copy(alpha = .85f)) }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Verificar canais</string>
+    <string name="check_expl">Abre cada canal por um momento e marca-o como 4K, FHD, HD, SD, não funciona ou ecrã preto</string>
+    <string name="check_ask">%1$d canais, até cerca de %2$d min. São abertos um a um e entretanto nada mais é reproduzido. Pode parar quando quiser e manter o que foi encontrado.</string>
+    <string name="check_all">Verificar todos</string>
+    <string name="check_new">Só os %1$d sem marca</string>
+    <string name="check_progress">%1$d de %2$d</string>
+    <string name="check_done">Verificação concluída</string>
+    <string name="check_server">O servidor da lista deixou de responder e a verificação foi interrompida. Os últimos canais não foram marcados.</string>
+    <string name="check_busy">Uma gravação está a usar a ligação desta lista. Verifique de novo quando terminar.</string>
+    <string name="check_offline">Não há ligação à internet.</string>
+    <string name="check_skipped">Canais bloqueados ignorados: %1$d</string>
+    <string name="check_dead">Não funciona</string>
+    <string name="check_black">Ecrã preto</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">PRETO</string>
+    <string name="marks_title">Marcas de qualidade</string>
+    <string name="marks_expl">Uma pequena marca em canais e cartazes: 4K, FHD, HD, SD, não funciona ou ecrã preto. Ver um canal também o marca</string>
+    <string name="marks_clear">Apagar marcas dos canais</string>
+    <string name="marks_clear_expl">Até um canal ser verificado ou visto de novo</string>
+    <string name="link_title">Reproduzir um link</string>
+    <string name="link_expl">Reproduz um endereço sem adicionar uma lista. Guarde os que quiser manter</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (opcional)</string>
+    <string name="link_play">Reproduzir</string>
+    <string name="link_save">Guardar em Os meus links</string>
+    <string name="link_mine">Os meus links</string>
+    <string name="link_saved">Guardado. Está na lista Os meus links.</string>
+    <string name="link_bad">Isso não é um link. Deve começar por http:// ou https://</string>
+    <string name="link_playlist">Parece uma lista inteira. Adicione-a como lista para ter todos os canais.</string>
+    <string name="link_hint">OK reproduz um link guardado. Mantenha OK para o remover.</string>
+</resources>

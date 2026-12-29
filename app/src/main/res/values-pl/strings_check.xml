@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Sprawdź kanały</string>
+    <string name="check_expl">Otwiera na chwilę każdy kanał i oznacza go jako 4K, FHD, HD, SD, nie działa lub czarny ekran</string>
+    <string name="check_ask">Kanały: %1$d, do około %2$d min. Są otwierane po kolei i w tym czasie nic innego nie gra. Możesz przerwać w każdej chwili i zachować wyniki.</string>
+    <string name="check_all">Sprawdź wszystkie</string>
+    <string name="check_new">Tylko nieoznaczone (%1$d)</string>
+    <string name="check_progress">%1$d z %2$d</string>
+    <string name="check_done">Sprawdzanie zakończone</string>
+    <string name="check_server">Serwer playlisty przestał odpowiadać, więc sprawdzanie zatrzymano. Ostatnich kanałów nie oznaczono.</string>
+    <string name="check_busy">Nagranie używa połączenia tej playlisty. Sprawdź ponownie, gdy się skończy.</string>
+    <string name="check_offline">Brak połączenia z internetem.</string>
+    <string name="check_skipped">Pominięte zablokowane kanały: %1$d</string>
+    <string name="check_dead">Nie działa</string>
+    <string name="check_black">Czarny ekran</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">CZARNY</string>
+    <string name="marks_title">Znaczniki jakości</string>
+    <string name="marks_expl">Mały znacznik na kanałach i plakatach: 4K, FHD, HD, SD, nie działa lub czarny ekran. Oglądanie kanału też go oznacza</string>
+    <string name="marks_clear">Usuń znaczniki kanałów</string>
+    <string name="marks_clear_expl">Do ponownego sprawdzenia lub obejrzenia kanału</string>
+    <string name="link_title">Odtwórz link</string>
+    <string name="link_expl">Odtwarza jeden adres bez dodawania playlisty. Zapisz te, które chcesz zachować</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (opcjonalnie)</string>
+    <string name="link_play">Odtwórz</string>
+    <string name="link_save">Zapisz w Moje linki</string>
+    <string name="link_mine">Moje linki</string>
+    <string name="link_saved">Zapisano. Jest na playliście Moje linki.</string>
+    <string name="link_bad">To nie jest link. Powinien zaczynać się od http:// lub https://</string>
+    <string name="link_playlist">To wygląda na całą playlistę. Dodaj ją jako playlistę, aby mieć wszystkie kanały.</string>
+    <string name="link_hint">OK odtwarza zapisany link. Przytrzymaj OK, aby go usunąć.</string>
+</resources>

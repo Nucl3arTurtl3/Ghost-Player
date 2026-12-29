@@ -944,4 +944,15 @@ class BackupTest {
         assertEquals(listOf("6"), b.db.categoryDao().observeVisible(here, Kind.LIVE).first().map { it.remoteId })
         assertEquals(1, b.db.favouriteDao().list(here, Kind.MOVIE).size)
     }
+
+    /** The user's own links are nowhere else; one that holds a login only goes along when logins were asked for. */
+    @Test fun myLinksComeBack() = runTest {
+        val open = org.imdtv.iptvtv.data.source.MyLink("Porch", "http://my.example/cam/porch.m3u8"); val login = org.imdtv.iptvtv.data.source.MyLink("Paid", "http://p.example/live/alice/pw/12.ts"); val key = org.imdtv.iptvtv.data.source.MyLink("Key", "http://k.example/a?token=1")
+        val text = org.imdtv.iptvtv.data.source.MyLinks.write(listOf(open, login, key), "My Links")
+        val a = env(); a.providers.add(xtream().copy(name = "My Links", type = ProviderType.M3U, url = org.imdtv.iptvtv.data.source.MY_LINKS, username = null, password = null, links = text))
+        for ((withLogins, want) in listOf(false to listOf(open), true to listOf(open, login, key))) {
+            val b = env(); b.backup.restorePlaylist(a.backup.create(withLogins).playlists.single(), null, null) {}
+            assertEquals(want, org.imdtv.iptvtv.data.source.MyLinks.read(b.db.providerDao().all().single().links))
+        }
+    }
 }

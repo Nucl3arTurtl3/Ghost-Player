@@ -165,6 +165,8 @@ class EpgMatcherTest {
         val ch = ChannelEntity(providerId = p, categoryId = null, remoteId = "1", name = "A", logo = null, number = null, tvgId = null, streamUrl = "u")
         assertEquals(60, effectiveOffsetMinutes(ch.copy(epgOffsetMinutes = 60), src))
         assertEquals(-30, effectiveOffsetMinutes(ch, src))
+        assertEquals("a +1 channel, on top of the guide's own", 30, effectiveOffsetMinutes(ch.copy(epgShiftMinutes = 60), src))
+        assertEquals("the user's own word wins", 15, effectiveOffsetMinutes(ch.copy(epgShiftMinutes = 60, epgOffsetMinutes = 15), src))
     }
 
     @Test fun modeDecidesWhichSourcesMatch() = runTest {

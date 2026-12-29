@@ -101,7 +101,7 @@ private fun Block(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 /** The settings a phone needs, one under the other; every other one is behind "All settings", in the TV's own pages. */
 @Composable
-internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsGroup) -> Unit, onRecordings: () -> Unit, onTvLayout: () -> Unit) {
+internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsGroup) -> Unit, onRecordings: () -> Unit, onLink: () -> Unit, onTvLayout: () -> Unit) {
     val vm = m.settings; val app = m.app
     val s by vm.settings.collectAsState()
     val playlists by vm.providers.collectAsState()
@@ -127,6 +127,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Block(stringResource(R.string.set_h_your_playlists)) {
                 playlists.forEach { p -> Line(p.name, status[p.id], R.drawable.ic_tab_live, value = if (p.id == active) "✓" else null) { playlist = p } }
                 Line(stringResource(R.string.set_b_add_playlist), icon = R.drawable.ic_ph_right, onClick = app::addPlaylist)
+                Line(stringResource(R.string.link_title), stringResource(R.string.link_expl), R.drawable.ic_ph_play, onClick = onLink)
                 Line(stringResource(R.string.phone_guide_update), if (guide) stringResource(R.string.set_b_guide_loading).trim() else null, R.drawable.ic_ph_guide) { vm.refreshGuide() }
             }
             Block(stringResource(R.string.prof_title)) {
@@ -154,6 +155,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Block(stringResource(R.string.set_b_group_appearance)) {
                 Line(stringResource(R.string.set_h_theme), value = stringResource(s.theme.labelRes)) { sheet = "theme" }
                 Line(stringResource(R.string.set_a_channel_numbers), on = s.showChannelNumbers) { vm.update { it.copy(showChannelNumbers = !it.showChannelNumbers) } }
+                Line(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), on = s.qualityMarks) { vm.update { it.copy(qualityMarks = !it.qualityMarks) } }
                 Line(stringResource(R.string.set_b_language)) { sheet = "language" }
                 Line(stringResource(R.string.device_row), stringResource(R.string.device_row_expl), R.drawable.ic_tab_live, value = stringResource(R.string.device_phone)) { sheet = "tv" }
             }

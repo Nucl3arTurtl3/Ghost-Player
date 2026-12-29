@@ -44,6 +44,8 @@ data class ProviderEntity(
     @ColumnInfo(defaultValue = "") val categoryStrip: String = "",
     /** Xtream user_info.max_connections, refreshed when recording needs it; null = unknown (M3U). */
     val maxConnections: Int? = null,
+    /** The user's own list (MY_LINKS): its entries, as an M3U. Empty for every other playlist. */
+    @ColumnInfo(defaultValue = "") val links: String = "",
     /** Kinds (Kind names, comma-separated) this playlist doesn't load: never fetched, their data removed. */
     @ColumnInfo(defaultValue = "") val contentOff: String = "",
     /** "Use this playlist": off = left out of the category lists' other playlists (never the one in use). */
@@ -137,6 +139,8 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val radio: Boolean = false,
     /** #211: the user moved it to another of the playlist's categories ([categoryId]); this is the one it came from. Null = not moved. */
     val movedFrom: Long? = null,
+    /** The playlist's own word that the guide linked runs this many minutes later here (a "+1" channel, tvg-shift). Added to the guide's offset. */
+    val epgShiftMinutes: Int? = null,
 ) {
     fun drm(): org.imdtv.iptvtv.data.source.Drm? = drmType?.let { org.imdtv.iptvtv.data.source.Drm(it, drmKey) }
 }

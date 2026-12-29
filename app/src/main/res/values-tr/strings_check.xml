@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Kanalları denetle</string>
+    <string name="check_expl">Her kanalı kısa süre açar ve 4K, FHD, HD, SD, çalışmıyor veya siyah ekran olarak işaretler</string>
+    <string name="check_ask">%1$d kanal, en fazla yaklaşık %2$d dk. Kanallar sırayla açılır ve bu sırada başka bir şey oynatılmaz. İstediğin zaman durdurabilir, bulunanları koruyabilirsin.</string>
+    <string name="check_all">Tümünü denetle</string>
+    <string name="check_new">Yalnızca işaretsiz %1$d kanal</string>
+    <string name="check_progress">%1$d / %2$d</string>
+    <string name="check_done">Denetim bitti</string>
+    <string name="check_server">Listenin sunucusu yanıt vermeyi bıraktığı için denetim durduruldu. Son kanallar işaretlenmedi.</string>
+    <string name="check_busy">Bir kayıt bu listenin bağlantısını kullanıyor. Bitince yeniden denetle.</string>
+    <string name="check_offline">İnternet bağlantısı yok.</string>
+    <string name="check_skipped">Atlanan kilitli kanallar: %1$d</string>
+    <string name="check_dead">Çalışmıyor</string>
+    <string name="check_black">Siyah ekran</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">SİYAH</string>
+    <string name="marks_title">Kalite işaretleri</string>
+    <string name="marks_expl">Kanallarda ve afişlerde küçük bir işaret: 4K, FHD, HD, SD, çalışmıyor veya siyah ekran. Bir kanalı izlemek de onu işaretler</string>
+    <string name="marks_clear">Kanal işaretlerini temizle</string>
+    <string name="marks_clear_expl">Bir kanal yeniden denetlenene veya izlenene kadar</string>
+    <string name="link_title">Bağlantı oynat</string>
+    <string name="link_expl">Liste eklemeden tek bir adresi oynatır. Saklamak istediklerini kaydet</string>
+    <string name="link_url">Bağlantı</string>
+    <string name="link_referer">Referer (isteğe bağlı)</string>
+    <string name="link_play">Oynat</string>
+    <string name="link_save">Bağlantılarım\'a kaydet</string>
+    <string name="link_mine">Bağlantılarım</string>
+    <string name="link_saved">Kaydedildi. Bağlantılarım listesinde.</string>
+    <string name="link_bad">Bu bir bağlantı değil. http:// veya https:// ile başlamalı</string>
+    <string name="link_playlist">Bu bütün bir listeye benziyor. Tüm kanalları için liste olarak ekle.</string>
+    <string name="link_hint">OK kayıtlı bağlantıyı oynatır. Kaldırmak için OK\'u basılı tut.</string>
+</resources>

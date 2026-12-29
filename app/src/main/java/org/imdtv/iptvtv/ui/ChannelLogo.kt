@@ -114,10 +114,12 @@ fun ChannelLogo(ch: ChannelEntity, source: List<LogoKind>, modifier: Modifier = 
             Text((ch.customNumber ?: ch.number)?.toString()?.takeIf { LocalShowNumbers.current } ?: stringResource(R.string.live_logo_tv), fontSize = fontSize, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
-    LocalPlaylistColours.current[ch.providerId]?.let { dot ->
+    val dot = LocalPlaylistColours.current[ch.providerId]; val mark = LocalChannelMarks.current[ch.id]
+    if (dot != null || mark != null) {
         Box(modifier) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalPlaylistColours provides emptyMap()) { ChannelLogo(ch, source, Modifier.fillMaxSize(), fontSize, fallback) }
-            PlaylistDot(dot, Modifier.align(Alignment.BottomEnd))
+            androidx.compose.runtime.CompositionLocalProvider(LocalPlaylistColours provides emptyMap(), LocalChannelMarks provides emptyMap()) { ChannelLogo(ch, source, Modifier.fillMaxSize(), fontSize, fallback) }
+            if (mark != null) MarkTag(mark, Modifier.align(Alignment.BottomStart))
+            if (dot != null) PlaylistDot(dot, Modifier.align(Alignment.BottomEnd))
         }
         return
     }

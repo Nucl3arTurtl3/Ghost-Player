@@ -436,6 +436,7 @@ fun Poster(item: VodItem?, modifier: Modifier = Modifier, caption: Boolean = fal
                         }, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
                         modifier = Modifier.align(Alignment.TopEnd).background(Color(0xCC000000), RoundedCornerShape(bottomStart = 6.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) }
                 }
+                org.imdtv.iptvtv.ui.posterMark(item)?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.align(Alignment.BottomStart).padding(start = 5.dp, bottom = 7.dp), 9.sp) }
                 if (progress != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(LocalTheme.current.colors.accent))
                 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -188,12 +189,18 @@ class MainActivity : ComponentActivity() {
             val fit = minOf(conf.screenWidthDp / 960f, conf.screenHeightDp / 540f) * density.density
             val playlistColours by remember { (application as IptvApp).container.let { c -> kotlinx.coroutines.flow.combine(c.settings.settings.map { it.playlistColours }.distinctUntilChanged(), c.db.providerDao().observeAll()) { on, l ->
                 if (on) org.imdtv.iptvtv.ui.playlistColours(l.map { it.id }) else emptyMap() }.distinctUntilChanged() } }.collectAsState(emptyMap())
+            // Off the main thread: a playlist checked whole has thousands.
+            val channelMarks by remember { (application as IptvApp).container.let { c -> kotlinx.coroutines.flow.combine(c.settings.settings.map { it.qualityMarks }.distinctUntilChanged(), c.db.channelCheckDao().observeAll()) { on, l ->
+                if (on) l.mapNotNull { k -> org.imdtv.iptvtv.ui.StreamMark.of(k)?.let { k.channelId to it } }.toMap() else emptyMap() }.distinctUntilChanged().flowOn(kotlinx.coroutines.Dispatchers.Default) } }.collectAsState(emptyMap())
+            val filmHeights by vod.learnedHeights.collectAsState()
             // A phone is drawn at its own size, with the text size its owner chose.
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides if (bars) density else androidx.compose.ui.unit.Density(fit, 1f), org.imdtv.iptvtv.ui.LocalPlaylistColours provides playlistColours,
                 LocalTheme provides theme, LocalGlassBackdrop provides backdrop,
                 org.imdtv.iptvtv.ui.LocalShowNumbers provides app.settings.collectAsState().value.showChannelNumbers,
                 org.imdtv.iptvtv.ui.LocalRailHoldJump provides app.settings.collectAsState().value.railHoldJump,
                 org.imdtv.iptvtv.ui.LocalShowCategoryCounts provides app.settings.collectAsState().value.showCategoryCounts,
+                org.imdtv.iptvtv.ui.LocalChannelMarks provides channelMarks,
+                org.imdtv.iptvtv.ui.LocalFilmHeights provides filmHeights.takeIf { app.settings.collectAsState().value.qualityMarks },
                 org.imdtv.iptvtv.ui.LocalPlayerTags provides app.settings.collectAsState().value.playerTags,
                 org.imdtv.iptvtv.ui.LocalArrowsSkip provides app.settings.collectAsState().value.arrowsSkip,
                 org.imdtv.iptvtv.ui.LocalShowNavHints provides app.settings.collectAsState().value.showNavHints,
@@ -435,6 +442,7 @@ class MainActivity : ComponentActivity() {
                     }
                     androidx.compose.runtime.LaunchedEffect(live) { live.multiWatch.collect(app::addToMulti) }
                     androidx.compose.runtime.LaunchedEffect(live) { live.openSoon.collect { app.openSoon() } }
+                    androidx.compose.runtime.LaunchedEffect(live) { live.openCheck.collect { app.openCheck() } }
                     app.resumeLive = { live.focused.value?.let(live::preview) }
                     // Ask to Watch from the Start: the channel just opened, while the question shows.
                     var askStart by remember { mutableStateOf<org.imdtv.iptvtv.data.db.ChannelEntity?>(null) }
@@ -467,7 +475,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Loading -> Unit
                         is Screen.Setup -> Box(Modifier.sportsBackground()) { ProviderFormScreen(app, settingsVm, top.editId) }
                         Screen.Profiles -> org.imdtv.iptvtv.ui.ProfilesScreen(app)
-                        is Screen.Settings -> SettingsScreen(settingsVm, onProfile = app::useProfile, onAddPlaylist = app::addPlaylist, onEditPlaylist = app::editPlaylist,
+                        is Screen.Settings -> SettingsScreen(settingsVm, onProfile = app::useProfile, onAddPlaylist = app::addPlaylist, onLink = app::openLink, onEditPlaylist = app::editPlaylist,
                             onDeletePlaylist = app::deletePlaylist, onUsePlaylist = { live.resetForPlaylistSwitch(); app.usePlaylist(it) }, initialGroup = top.group)
                         Screen.Live, Screen.Vod -> if (themeId == ThemeId.GAMESTATION) {
                             XmbScreen(live, vod, full, app::open, app::openSettings, menuFocus, { menuFocused = it }, searchVm, searchChannel, app::playRecording, onSports = { selectTab(Tab.SPORTS) }, pingMs = pingMs)
@@ -512,6 +520,11 @@ class MainActivity : ComponentActivity() {
                         is Screen.Actor -> org.imdtv.iptvtv.ui.vod.ActorScreen(vod, top.id, top.name, app::open)
                         Screen.Downloads -> org.imdtv.iptvtv.ui.vod.DownloadsScreen(vod) { app.playFullScreen(it, live = false) }
                         Screen.MultiWatch -> MultiWatchHost()
+                        Screen.CheckChannels -> {
+                            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { live.closeCheck() } }
+                            org.imdtv.iptvtv.ui.live.CheckScreen(live, phone = false) { app.back() }
+                        }
+                        Screen.Link -> org.imdtv.iptvtv.ui.LinkScreen(app, phone = false) { app.back() }
                         is Screen.Player -> Unit // drawn over the screens, below
                         // A theme without a Home page, picked while on it, goes to Live.
                         Screen.Home -> if (settings.homePage) org.imdtv.iptvtv.ui.home.HomeScreen(live, vod, sportsVm, nav, full, app::open, onMultiWatch = app::openMultiWatch, onSoon = app::openSoon)
@@ -577,7 +590,7 @@ class MainActivity : ComponentActivity() {
                                     item?.let { playlistNames[it.providerId] }).joinToString(" · ")
                             }) } }
                     // Radio: the screen stays on (Android's screensaver would close the app, and the sound with it), and goes dark by itself.
-                    val radioOn = onAir != null && top !is Screen.Player && top != Screen.MultiWatch
+                    val radioOn = onAir != null && top !is Screen.Player && !top.ownStreams
                     if (radioOn && live.radioPaused.collectAsState().value == null) {
                         androidx.compose.runtime.DisposableEffect(Unit) {
                             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -776,7 +789,7 @@ class MainActivity : ComponentActivity() {
 
     /** The remote's play, pause, stop, next and previous work the radio from any page. */
     private fun radioKey(event: android.view.KeyEvent): Boolean {
-        if (phone || live.station.value == null || app.stack.value.last().let { it is Screen.Player || it == Screen.MultiWatch }) return false
+        if (phone || live.station.value == null || app.stack.value.last().let { it is Screen.Player || it.ownStreams }) return false
         val paused = live.radioPaused.value != null
         val act: () -> Unit = when (event.keyCode) {
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_HEADSETHOOK -> if (paused) live::resumeStation else live::pauseStation
@@ -870,6 +883,7 @@ class MainActivity : ComponentActivity() {
         (application as IptvApp).container.newEpisodes.inFront = false
         (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) }
         stoppedAt = android.os.SystemClock.elapsedRealtime()
+        live.check.stop()
         if (app.stack.value.last() != Screen.MultiWatch) app.dropTiles() // tiles kept while picking a channel (#138) stop too
         (application as IptvApp).container.parental.relock() // "Until the app closes"
     }
@@ -897,7 +911,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (crashScreen) return
         // Multi-Watch's tiles start again by themselves; the main player's stream waits until it closes.
-        if (app.stack.value.last() != Screen.MultiWatch) app.player.toForeground()
+        if (!app.stack.value.last().ownStreams) app.player.toForeground()
     }
 }
 

@@ -130,4 +130,22 @@ class M3uParserTest {
 
     @Test
     fun noCatchUpMeansNulls() = assertEquals(null to null, cu("#EXTM3U\n#EXTINF:-1 tvg-id=\"x\",A\nhttp://h/1\n"))
+
+    private fun one(vararg lines: String) = M3uParser.parse(("#EXTM3U\n" + lines.joinToString("\n")).byteInputStream()).entries.single()
+    private fun headersOf(e: M3uEntry) = splitStreamHeaders(e.url).second
+
+    @org.junit.Test fun whatALinkNeedsSentWithItIsKept() {
+        val e = one("#EXTINF:-1,A", """#EXTHTTP:{"cookie":"a=1; b=2","User-Agent":"My TV","host":"no","Authorization":"Bearer x"}""", "#EXTVLCOPT:http-origin=https://o.example", "http://h/1")
+        org.junit.Assert.assertEquals(mapOf("Cookie" to "a=1; b=2", "User-Agent" to "My TV", "Authorization" to "Bearer x", "Origin" to "https://o.example"), headersOf(e))
+        org.junit.Assert.assertEquals("http://h/1", one("#EXTINF:-1,A", "#EXTHTTP:nonsense", "http://h/1").url)
+        org.junit.Assert.assertEquals("a", M3uParser.parse("#EXTM3U\n#EXTINF:-1,A\n#EXTHTTP:{\"cookie\":\"a\"}\nhttp://h/1\n#EXTINF:-1,B\nhttp://h/2".byteInputStream()).entries.let { l -> org.junit.Assert.assertEquals("http://h/2", l[1].url); headersOf(l[0])["Cookie"] })
+        org.junit.Assert.assertEquals("mpd", headersOf(one("#KODIPROP:mimetype=application/dash+xml", "#EXTINF:-1,A", "http://h/1"))[MANIFEST_TYPE])
+    }
+
+    @org.junit.Test fun aPlusOneChannelsShift() {
+        fun shift(v: String) = M3uParser.guideShift(one("#EXTINF:-1 tvg-shift=\"$v\",A", "http://h/1"))
+        org.junit.Assert.assertEquals(listOf(60, -270, 60, null, null, null), listOf("+1", "-4.5", "1,0", "0", "x", "900").map(::shift))
+        val all = M3uParser.parse("#EXTM3U tvg-shift=\"2\"\n#EXTINF:-1,A\nhttp://h/1\n#EXTINF:-1 tvg-shift=\"1\",B\nhttp://h/2".byteInputStream()).entries
+        org.junit.Assert.assertEquals(listOf(120, 60), all.map(M3uParser::guideShift))
+    }
 }

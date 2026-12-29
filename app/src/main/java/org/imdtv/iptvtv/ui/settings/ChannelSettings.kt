@@ -132,6 +132,9 @@ private fun ChannelsPageRows(vm: SettingsViewModel, first: FocusRequester, opene
             SettingRow(stringResource(opts.titleRes), stringResource(opts.explanationRes), "›", Modifier.focusRequester(openers.getValue(opts))) { onOpen(opts) }
         }
         SwitchRow(stringResource(R.string.backup_title), stringResource(R.string.backup_expl), s.backupChannel) { on -> vm.update { it.copy(backupChannel = on) } }
+        SwitchRow(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), s.qualityMarks) { on -> vm.update { it.copy(qualityMarks = on) } }
+        SettingRow(stringResource(R.string.check_title), stringResource(R.string.check_expl), "›") { vm.checkChannels() }
+        SettingRow(stringResource(R.string.marks_clear), stringResource(R.string.marks_clear_expl), null) { vm.clearMarks() }
         SettingsHeading(R.string.set_h_logos_names)
         SettingRow(stringResource(logos.titleRes), stringResource(logos.explanationRes), s.logoOrder.map { it.short() }.joinToString(" → ") + "  ›",
             Modifier.focusRequester(openers.getValue(logos)), matching) { onOpen(logos) }

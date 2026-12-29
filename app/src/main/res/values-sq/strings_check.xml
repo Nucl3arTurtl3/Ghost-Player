@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Kontrollo kanalet</string>
+    <string name="check_expl">Hap çdo kanal për një çast dhe e shënon 4K, FHD, HD, SD, nuk punon ose ekran i zi</string>
+    <string name="check_ask">%1$d kanale, deri në rreth %2$d min. Hapen një nga një dhe ndërkohë nuk luhet asgjë tjetër. Mund të ndalosh kur të duash dhe të mbash çfarë u gjet.</string>
+    <string name="check_all">Kontrollo të gjitha</string>
+    <string name="check_new">Vetëm %1$d të pashënuarat</string>
+    <string name="check_progress">%1$d nga %2$d</string>
+    <string name="check_done">Kontrolli mbaroi</string>
+    <string name="check_server">Serveri i listës nuk përgjigjet më, prandaj kontrolli u ndal. Kanalet e fundit nuk u shënuan.</string>
+    <string name="check_busy">Një regjistrim po përdor lidhjen e kësaj liste. Kontrollo përsëri kur të mbarojë.</string>
+    <string name="check_offline">Nuk ka lidhje interneti.</string>
+    <string name="check_skipped">Kanale të kyçura të lëna jashtë: %1$d</string>
+    <string name="check_dead">Nuk punon</string>
+    <string name="check_black">Ekran i zi</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">I ZI</string>
+    <string name="marks_title">Shenjat e cilësisë</string>
+    <string name="marks_expl">Një shenjë e vogël te kanalet dhe posterat: 4K, FHD, HD, SD, nuk punon ose ekran i zi. Edhe shikimi i një kanali e shënon</string>
+    <string name="marks_clear">Fshi shenjat e kanaleve</string>
+    <string name="marks_clear_expl">Derisa një kanal të kontrollohet ose shihet përsëri</string>
+    <string name="link_title">Luaj një lidhje</string>
+    <string name="link_expl">Luan një adresë pa shtuar listë. Ruaj ato që do t\'i mbash</string>
+    <string name="link_url">Lidhja</string>
+    <string name="link_referer">Referer (opsional)</string>
+    <string name="link_play">Luaj</string>
+    <string name="link_save">Ruaj te Lidhjet e mia</string>
+    <string name="link_mine">Lidhjet e mia</string>
+    <string name="link_saved">U ruajt. Është te lista Lidhjet e mia.</string>
+    <string name="link_bad">Kjo nuk është lidhje. Duhet të fillojë me http:// ose https://</string>
+    <string name="link_playlist">Kjo duket si një listë e tërë. Shtoje si listë për të pasur të gjitha kanalet.</string>
+    <string name="link_hint">OK luan një lidhje të ruajtur. Mbaj OK për ta hequr.</string>
+</resources>

@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.24.0
+
+- **Check Channels:** opens the channels of a category one after another and marks each one **4K**, **FHD**, **HD**, **SD**, **OFF** (not working) or **BLACK** (black screen). On a TV: hold OK on a category, or Settings › Channels & Categories for the whole playlist. On a phone: the Check Channels button on the Live page. Nothing else plays meanwhile, and you can stop at any time and keep what was found. If the playlist's server goes down halfway, it stops instead of marking every channel as not working
+- **Quality marks:** the small mark shows on the channels everywhere. Watching a channel marks it too, so they also fill in by themselves. Movie posters get one when the movie has played, when your provider gives its size, or when its name says so. Turn them off with Quality Marks in Settings
+- **Play a Link:** play one address without adding a playlist, and keep the ones you want in a playlist of your own, My Links. On a TV you can send the address from your phone. Settings › Playlists
+- **Playlists are read better:** a channel in more than one group now shows in each of them, the guide is right for "+1" channels when the playlist says so, and channels that need special details sent along can now play
+- A group that is now split in two stays hidden or locked if it was
+
 ## 1.23.1
 
 The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted into ours.

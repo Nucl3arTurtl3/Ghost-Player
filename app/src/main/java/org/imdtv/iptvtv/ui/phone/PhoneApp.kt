@@ -98,6 +98,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
     LaunchedEffect(startChannel) { startChannel?.let { live.startOn(it); app.startChannel.value = null } }
     LaunchedEffect(live) { live.openCatchUp.collect { app.playFullScreen(it, live = false) } }
     LaunchedEffect(live) { live.multiWatch.collect { app.addToMulti(it) } }
+    LaunchedEffect(live) { live.openCheck.collect { app.openCheck() } }
     LaunchedEffect(vod) {
         app.player.ended.collect { url ->
             if ((app.stack.value.last() as? Screen.Player)?.live != false) return@collect
@@ -158,9 +159,9 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                     is Screen.Setup -> if (tvSetup) TvCanvas { ProviderFormScreen(app, m.settings, shown.editId) } else Box(sides) { PhoneSetup(m, shown.editId, first = stack.size == 1, onOtherWays = { tvSetup = true }) }
                     Screen.Profiles -> Box(sides) { PhoneProfiles(app) }
                     is Screen.Settings -> tvSettings?.let { group -> TvCanvas {
-                        SettingsScreen(m.settings, onProfile = app::useProfile, onAddPlaylist = app::addPlaylist, onEditPlaylist = app::editPlaylist,
+                        SettingsScreen(m.settings, onProfile = app::useProfile, onAddPlaylist = app::addPlaylist, onLink = app::openLink, onEditPlaylist = app::editPlaylist,
                             onDeletePlaylist = app::deletePlaylist, onUsePlaylist = { live.resetForPlaylistSwitch(); app.usePlaylist(it) }, initialGroup = group)
-                    } } ?: Box(sides) { PhoneSettings(m, onBack = { app.back() }, onAll = { tvSettings = it }, onRecordings = { app.selectTab(Tab.RECORDINGS) }, onTvLayout = onTvLayout) }
+                    } } ?: Box(sides) { PhoneSettings(m, onBack = { app.back() }, onAll = { tvSettings = it }, onRecordings = { app.selectTab(Tab.RECORDINGS) }, onLink = app::openLink, onTvLayout = onTvLayout) }
                     Screen.Home -> Box(sides) { PhoneHome(m, onFull = fromElsewhere, onSearch = app::openSearch, onSettings = { app.selectTab(Tab.SETTINGS) }, onLive = { go(PhoneTab.LIVE) }) }
                     Screen.Live -> Box(sides) {
                         if (guide) PhoneGuide(live, onFull = full, onSearch = app::openSearch, onSoon = app::openSoon)
@@ -180,6 +181,11 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                     Screen.Sports -> Box(sides) { PhoneSports(m.sports, live, onMatch = app::openMatch) }
                     is Screen.SportsMatch -> Box(sides) { PhoneMatch(m.sports, live, shown.game, onBack = { app.back() }, onFull = fromElsewhere, onFind = { m.search.query.value = ""; app.openSearch() }) }
                     Screen.Recordings -> TvCanvas { org.imdtv.iptvtv.recording.RecordingsScreen(null, app::playRecording, Modifier.padding(24.dp)) }
+                    Screen.CheckChannels -> Box(sides) {
+                        DisposableEffect(Unit) { onDispose { live.closeCheck() } }
+                        org.imdtv.iptvtv.ui.live.CheckScreen(live, phone = true) { app.back(); hush() }
+                    }
+                    Screen.Link -> Box(sides) { org.imdtv.iptvtv.ui.LinkScreen(app, phone = true) { app.back() } }
                     Screen.MultiWatch -> PhoneMulti(app, live, onBack = { app.back(); hush() }, onFull = { ch -> app.leaveMulti(); fromElsewhere(ch) })
                 }
             }
@@ -188,7 +194,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
         // The page under the player isn't drawn: two views would fight over the one picture.
         if (top !is Screen.Player) Column(Modifier.fillMaxSize()) {
             // Not where the picture, the station itself or other streams are; Live has its own place for what plays.
-            val radio = live.station.collectAsState().value != null && top != Screen.Station && top != Screen.MultiWatch && top != Screen.Loading && top != Screen.Profiles && top !is Screen.Setup && tvSettings == null &&
+            val radio = live.station.collectAsState().value != null && top != Screen.Station && !top.ownStreams && top != Screen.Loading && top != Screen.Profiles && top !is Screen.Setup && tvSettings == null &&
                 !(top == Screen.Live && !guide && live.radioPaused.collectAsState().value == null)
             Box(Modifier.weight(1f)) { page(bar || radio) }
             if (radio) org.imdtv.iptvtv.ui.phone.RadioBar(live, if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 8.dp), app::openStation)

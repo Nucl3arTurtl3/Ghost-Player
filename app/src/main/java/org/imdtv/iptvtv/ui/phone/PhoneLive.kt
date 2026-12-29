@@ -90,7 +90,10 @@ internal fun PhoneLive(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onP
         val card = @Composable { mod: Modifier -> PreviewCard(live, previewingId, now, playing, onPreviewFull, mod) }
         val rows = @Composable { mod: Modifier ->
             Column(mod) {
-                Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) { CategoryChip(live) }
+                Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
+                    CategoryChip(live, Modifier.weight(1f, fill = false))
+                    entry?.takeIf { channels.isNotEmpty() && !s.simpleMode }?.let { e -> val name = title(e); Chip(stringResource(R.string.check_title), modifier = Modifier.padding(start = 8.dp)) { live.askCheck(name, e) } }
+                }
                 if (channels.size > 8 || find.isNotEmpty()) SearchBox(find, stringResource(R.string.phone_find_channel), Modifier.padding(horizontal = EDGE).padding(bottom = 8.dp)) { find = it }
                 if (!has) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Quiet(stringResource(R.string.live_no_channels))

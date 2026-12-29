@@ -269,7 +269,7 @@ abstract class ChannelDao {
 
     @Upsert abstract suspend fun upsert(list: List<ChannelEntity>)
     /** As the movies' one. */
-    @Query("""SELECT id, remoteId, movedFrom, name, logo, number, tvgId, streamUrl, categoryId, drmType, drmKey, archiveDays, catchupSource, radio FROM channel
+    @Query("""SELECT id, remoteId, movedFrom, name, logo, number, tvgId, streamUrl, categoryId, drmType, drmKey, archiveDays, catchupSource, radio, epgShiftMinutes FROM channel
               WHERE +providerId = :providerId AND id > :after ORDER BY id LIMIT :limit""")
     abstract suspend fun stored(providerId: Long, after: Long, limit: Int): List<StoredChannel>
     /** Provider columns only, so a sync never writes back a stale copy of the user's own columns. */
@@ -297,7 +297,7 @@ abstract class ChannelDao {
     /** [own] (#190 Favourites per playlist): only [providerId]'s. */
     abstract fun observeFavourites(providerId: Long, own: Boolean = false): Flow<List<ChannelEntity>>
     /** The largest guide time offset set on one of [providerId]'s channels, in minutes (0 if none). */
-    @Query("SELECT coalesce(MAX(ABS(epgOffsetMinutes)), 0) FROM channel WHERE providerId = :providerId")
+    @Query("SELECT coalesce(MAX(ABS(epgOffsetMinutes)), 0) + coalesce(MAX(ABS(epgShiftMinutes)), 0) FROM channel WHERE providerId = :providerId")
     abstract suspend fun maxEpgOffset(providerId: Long): Int
 
     @Query("UPDATE channel SET hidden = :hidden WHERE id = :id") abstract suspend fun setHidden(id: Long, hidden: Boolean)
@@ -812,7 +812,7 @@ data class StoredChannel(val remoteId: String, val movedFrom: Long?, @androidx.r
 data class StoredMovie(val remoteId: String, @androidx.room.Embedded val row: MovieFromProvider)
 data class StoredSeries(val remoteId: String, @androidx.room.Embedded val row: SeriesFromProvider)
 data class ChannelFromProvider(val id: Long, val name: String, val logo: String?, val number: Int?, val tvgId: String?, val streamUrl: String, val categoryId: Long?,
-                               val drmType: String? = null, val drmKey: String? = null, val archiveDays: Int? = null, val catchupSource: String? = null, val radio: Boolean = false)
+                               val drmType: String? = null, val drmKey: String? = null, val archiveDays: Int? = null, val catchupSource: String? = null, val radio: Boolean = false, val epgShiftMinutes: Int? = null)
 data class MovieFromProvider(val id: Long, val name: String, val poster: String?, val year: Int?, val rating: Double?, val streamUrl: String?, val categoryId: Long?, val addedAt: Long)
 data class SeriesFromProvider(val id: Long, val name: String, val poster: String?, val year: Int?, val rating: Double?, val categoryId: Long?, val addedAt: Long)
 

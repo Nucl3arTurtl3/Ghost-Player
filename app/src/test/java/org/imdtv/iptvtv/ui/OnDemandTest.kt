@@ -121,6 +121,7 @@ class OnDemandTest {
     @Test fun gamestation() {
         launch(DeviceMode.TV, ThemeId.GAMESTATION); see("News")
         s.onActivity { live.xmb = XmbState(column = XmbColumn.VOD) }; see("Movies  ✓"); see("Action"); picture("gamestation")
+        wait("the menu has the focus") { shown(isFocused()) } // on a busy machine it came after the key
         press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER); see("TV Shows  ✓"); see("Drama"); assertEquals(Kind.SERIES, vod.kind.value)
         s.onActivity { live.xmb = XmbState(column = XmbColumn.VOD, item = 2) }; pass(50)
         press(KeyEvent.KEYCODE_DPAD_CENTER); see("Show 1"); assertEquals("Drama", vod.gridCategory.value?.name); picture("gamestation-folder")

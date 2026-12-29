@@ -17,9 +17,9 @@ data class Wanted(val ids: Set<String>, val near: Set<String> = emptySet())
 /** [matched] includes [borrowed]. */
 data class MatchResult(val matched: Int, val unmatched: Int, val borrowed: Int = 0)
 
-/** Channel override if set, otherwise its EPG source's offset (spec §4.4). */
+/** Channel override if set, otherwise its EPG source's offset (spec §4.4) and what the playlist adds for this channel (tvg-shift). */
 fun effectiveOffsetMinutes(channel: ChannelEntity, source: EpgSourceEntity): Int =
-    channel.epgOffsetMinutes ?: source.offsetMinutes
+    channel.epgOffsetMinutes ?: (source.offsetMinutes + (channel.epgShiftMinutes ?: 0))
 
 /**
  * Resolves each channel's EPG link (spec §4.4), first hit wins: manual link (never touched) →

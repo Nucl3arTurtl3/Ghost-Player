@@ -382,6 +382,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 stringResource(R.string.live_menu_hide) to { vm.hideCategory(m.cat); state.menu = null; state.railOpen = false; state.refocus() },
                 stringResource(R.string.live_menu_sort_by) to { state.menu = GuideMenu.Sort(e) },
                 stringResource(R.string.live_menu_copy_to) to { state.menu = GuideMenu.CopyTo(m.cat) },
+                stringResource(R.string.check_title) to { vm.askCheck(m.cat.name, e); state.menu = null },
             ) + listOfNotNull(if (!vm.settings.value.homePage) null else // #263; stays open: the label shows the new state
                 stringResource(if (m.cat.id in vm.homeSportCategories.collectAsState().value) R.string.live_menu_home_sport_on else R.string.live_menu_home_sport_off) to { vm.toggleHomeSport(m.cat) }) +
                 listOfNotNull(if (!vm.settings.value.parentalOn) null else
@@ -401,6 +402,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             ContextMenu(m.g.name, listOf(
                 stringResource(R.string.live_menu_move) to { state.railMove = RailMove(e, rail.orEmpty().sameKindKeys(e).indexOf(e.key)); state.menu = null },
                 stringResource(R.string.live_menu_sort_by) to { state.menu = GuideMenu.Sort(e) },
+                stringResource(R.string.check_title) to { vm.askCheck(m.g.name, e); state.menu = null },
             )) { state.menu = null; state.railFocusKey = e.key }
         }
         is GuideMenu.Sort -> {
@@ -412,8 +414,9 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             state.rowMove = RowMove(m.ch, vm.channels.value); state.menu = null
         }) { state.menu = null }
         GuideMenu.Favourites -> {
-            val e = RailEntry.Favourites
-            ContextMenu(stringResource(e.titleRes), listOf(
+            val e = RailEntry.Favourites; val name = stringResource(e.titleRes)
+            ContextMenu(name, listOf(
+                stringResource(R.string.check_title) to { vm.askCheck(name, e); state.menu = null },
                 stringResource(R.string.live_menu_sort_by) to { state.menu = GuideMenu.Sort(e) },
             )) { state.menu = null; state.railFocusKey = e.key }
         }

@@ -7,6 +7,8 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Radio:** your playlist's stations in their own place, playing on while you look around, and on a phone with the screen off
+- **Check Channels:** tests your channels and puts a small mark on each: 4K, FHD, HD, SD, not working or black screen
+- **Play a Link:** play one address without adding a playlist, and keep your own list of links
 - **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
 - **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks

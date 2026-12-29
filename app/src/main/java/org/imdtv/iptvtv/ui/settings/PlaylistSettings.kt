@@ -57,11 +57,12 @@ private fun ProviderEntity.typeLabel() = when (type) { ProviderType.XTREAM -> "X
 
 /** The Playlists group: Add playlist, then one row per playlist opening its page. */
 @Composable
-fun PlaylistGroupRows(vm: SettingsViewModel, first: Modifier, openers: MutableMap<Long, FocusRequester>, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+fun PlaylistGroupRows(vm: SettingsViewModel, first: Modifier, openers: MutableMap<Long, FocusRequester>, onAdd: () -> Unit, onLink: () -> Unit, onOpen: (Long) -> Unit) {
     val providers by vm.providers.collectAsState()
     val activeId by vm.providerId.collectAsState()
     SettingsHeading(R.string.set_h_add_update, top = false)
     SettingRow(stringResource(R.string.set_a_add_playlist), stringResource(R.string.set_a_add_playlist_expl), null, first, onClick = onAdd)
+    SettingRow(stringResource(R.string.link_title), stringResource(R.string.link_expl), "›", onClick = onLink)
     PlaylistUpdateRow(vm)
     SettingsHeading(R.string.set_h_your_playlists)
     val saved = providers.filter { it.type !in SERVER_TYPES } // media servers live under Media servers

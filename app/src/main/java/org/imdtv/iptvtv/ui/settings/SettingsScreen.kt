@@ -85,7 +85,7 @@ private val SIMPLE_GROUPS = setOf(SettingsGroup.PLAYLISTS, SettingsGroup.SYSTEM,
 @OptIn(ExperimentalComposeUiApi::class)
 /** Left: groups. Right: the focused group's rows. Back in the rows returns to the groups; Back there pops the screen. */
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit, onProfile: (org.imdtv.iptvtv.data.db.ProfileEntity) -> Unit = {},
+fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () -> Unit = {}, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit, onProfile: (org.imdtv.iptvtv.data.db.ProfileEntity) -> Unit = {},
                    initialGroup: SettingsGroup = SettingsGroup.PLAYLISTS) {
     val s by vm.settings.collectAsState()
     // Back from Edit playlist (Settings left composition meanwhile): reopen that playlist's page.
@@ -317,7 +317,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                 BackHandler { park(); reopenPlaylists = true; playlistsOpen = false }
                 LaunchedEffect(Unit) { if (reopenPlaylist == null) { withFrameNanos { }; runCatching { rowsFocus.requestFocus() } } }
                 Text(stringResource(R.string.set_b_group_playlists), fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
-                PlaylistGroupRows(vm, Modifier.focusRequester(rowsFocus), playlistOpeners, onAddPlaylist) { park(); playlist = it }
+                PlaylistGroupRows(vm, Modifier.focusRequester(rowsFocus), playlistOpeners, onAddPlaylist, onLink) { park(); playlist = it }
             }
             if (syncOpen) SyncPage(vm, pane, rowsFocus) { park(); reopenSync = true; syncOpen = false }
             if (backupOpen) BackupPage(vm, pane, rowsFocus) { park(); reopenBackup = true; backupOpen = false }

@@ -698,6 +698,78 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    // --- Check Channels ---
+
+    private val seen = app.getSharedPreferences("channel_check", android.content.Context.MODE_PRIVATE)
+    private var checkPlayer: org.imdtv.iptvtv.player.PlayerManager? = null
+    /** The check's own player, for as long as its page is open. */
+    fun checkPlayer(): org.imdtv.iptvtv.player.PlayerManager = checkPlayer ?: tilePlayer().also { it.player.volume = 0f; checkPlayer = it }
+    val check = org.imdtv.iptvtv.player.ChannelCheck(viewModelScope, ::probe, save = { c.db.channelCheckDao().save(it) }, blocked = ::checkBlocked,
+        canSee = { seen.getBoolean("sees", false) }, nowCanSee = { seen.edit().putBoolean("sees", true).apply() })
+    /** The page to open; the activity does. */
+    val openCheck = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val checkRequests = viewModelScope.launch { c.checkAll.collect { p -> askCheck(c.db.providerDao().get(p)?.name.orEmpty(), c.db.channelDao().shownForGuide(p)) } }
+
+    fun askCheck(title: String, e: RailEntry) { viewModelScope.launch {
+        askCheck(title, when (e) {
+            is RailEntry.Provider -> c.db.channelDao().observeByCategory(e.category.id).first()
+            is RailEntry.Custom -> c.db.customGroupDao().observeChannels(e.group.id).first()
+            RailEntry.Favourites -> c.db.channelDao().observeFavourites(providerId.first()).first()
+            else -> channels.value
+        })
+    } }
+    private fun askCheck(title: String, list: List<ChannelEntity>) {
+        val live = list.filter { it.vodOf() == null }.distinctBy { it.id }
+        if (live.isNotEmpty()) { check.ask(title, live); openCheck.tryEmit(Unit) }
+    }
+    suspend fun checkedBefore(): Set<Long> = c.db.channelCheckDao().known().toSet()
+    fun closeCheck() { check.close(); checkPlayer?.release(); checkPlayer = null; c.tilesPlaying = 0 }
+
+    private suspend fun checkBlocked(ch: ChannelEntity): org.imdtv.iptvtv.player.CheckPhase? {
+        if (getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork == null) return org.imdtv.iptvtv.player.CheckPhase.OFFLINE
+        val recording = c.recordings.running.value.values.count { it.providerId == ch.providerId }
+        val limit = c.db.providerDao().get(ch.providerId)?.maxConnections?.takeIf { it > 0 } ?: 1
+        return org.imdtv.iptvtv.player.CheckPhase.BUSY.takeIf { recording > 0 && recording >= limit }
+    }
+
+    private suspend fun probe(ch: ChannelEntity): org.imdtv.iptvtv.player.Probed? {
+        val on = if (c.settings.settings.first().parentalOn) onNow(ch) else null
+        if (!c.parental.allow(lockedNow(ch, on), "c${ch.id}", on?.stop ?: 0, ask = false)) return null
+        val p = c.db.providerDao().get(ch.providerId) ?: return null
+        c.downloads.makeWay(); c.tilesPlaying = 1
+        val pm = checkPlayer()
+        // A merged channel is as good as the first of its sources that plays.
+        val sources = if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.httpFor(p), ch, settings.value.mergeBy, p.userAgent, p.login())
+            .let { best -> listOf(best) + org.imdtv.iptvtv.data.repo.ChannelMerge.sources(c.db.channelDao(), ch).filter { it.id != best.id } }.take(4) else listOf(ch)
+        var last: org.imdtv.iptvtv.player.Probed? = null
+        for (src in sources) {
+            val from = if (src.providerId == p.id) p else c.db.providerDao().get(src.providerId) ?: continue
+            last = org.imdtv.iptvtv.player.look(pm, ch.radio, protected = src.drm() != null) { pm.play(src.streamUrl, from.userAgent, from.login(), vpn = from.vpnId, drm = src.drm()); true }
+            if (last?.state == org.imdtv.iptvtv.data.db.StreamState.OK) {
+                if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.learn(src.streamUrl, last.height, last.fps)
+                break
+            }
+        }
+        return last
+    }
+
+    override fun onCleared() = closeCheck()
+
+    /** What watching a channel tells about it is marked too, so the marks fill in without a check. */
+    private val learnMarks = viewModelScope.launch {
+        player.formats.collectLatest { f ->
+            val h = f.height ?: return@collectLatest
+            val ch = previewed.value ?: return@collectLatest
+            fun same() = previewed.value?.id == ch.id && player.currentUrl == previewedUrl.value
+            if (!same() || ch.vodOf() != null) return@collectLatest
+            delay(3_000) // not one zapped past, and an adaptive stream has found its size
+            if (!same()) return@collectLatest
+            val dao = c.db.channelCheckDao(); val old = dao.get(ch.id)
+            if (old?.state == org.imdtv.iptvtv.data.db.StreamState.BLACK && player.isBlack() != false) return@collectLatest
+            org.imdtv.iptvtv.data.db.learned(old, ch.id, maxOf(h, player.bestHeight() ?: 0), org.imdtv.iptvtv.player.fps(player.formats.value), System.currentTimeMillis())?.let { dao.save(it) }
+        }
+    }
+
     /** The user's own list (a custom category or Favourites) [ch] plays from, so the guide reopens there (#63). */
     private fun ownListKey(ch: ChannelEntity): String? = entry.value
         ?.takeIf { (it is RailEntry.Custom || it == RailEntry.Favourites) && channels.value.any { c -> c.id == ch.id } }?.key
@@ -1057,7 +1129,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             // #48: what each guide says is on now, at the time this channel would show it (its own offset, else the source's).
             val keys = channels.mapNotNull { pool.keys[it.id] } + rows.map { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
             val now = System.currentTimeMillis()
-            val onNow = keys.distinct().groupBy { ch.epgOffsetMinutes ?: pool.offsets[it.substringBefore('|').toLong()] ?: 0 }.flatMap { (offset, ks) ->
+            val onNow = keys.distinct().groupBy { ch.epgOffsetMinutes ?: ((pool.offsets[it.substringBefore('|').toLong()] ?: 0) + (ch.epgShiftMinutes ?: 0)) }.flatMap { (offset, ks) ->
                 c.db.programmeDao().onNow(ks, now - offset * 60_000L)
             }.associate { it.epgChannelKey to it.title }
             channels.map { GuideChoice.Channel(it, it.categoryId?.let(pool.cats::get), pool.keys[it.id]?.let(onNow::get)) } +

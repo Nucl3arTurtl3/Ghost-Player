@@ -52,6 +52,9 @@ private fun takeQuality(text: String): Triple<String, Set<Int>, Int> {
     return Triple(t, res, range)
 }
 
+/** The picture height a title's own name gives, null = it doesn't. */
+internal fun nameHeight(name: String): Int? = takeQuality(name).second.maxOrNull()
+
 private val ENGLISH = setOf("EN", "ENG", "UK", "US", "USA", "GB", "AU")
 private val LANGUAGES = ENGLISH + setOf("FR", "DE", "GER", "ES", "SPA", "LAT", "IT", "ITA", "PT", "BR", "NL", "PL", "TR", "AR", "RO", "SE", "SV", "NO", "DK", "FI", "GR", "EL",
     "RU", "IN", "HI", "TA", "TE", "PK", "IR", "FA", "AL", "SQ", "HU", "CZ", "SK", "BG", "RS", "HR", "SI", "UA", "HE", "IL", "JP", "JA", "KR", "KO", "CN", "ZH", "TH", "VN", "PH")

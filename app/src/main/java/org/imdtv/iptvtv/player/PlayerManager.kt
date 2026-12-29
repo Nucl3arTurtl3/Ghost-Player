@@ -1203,6 +1203,24 @@ class PlayerManager(private val context: Context) {
         exo.setVideoSurface(m.surface) // also when it's the same one: the new view then hears of the picture and opens
     }
 
+    /** The best picture the stream offers, not only the one a slow line starts with. */
+    fun bestHeight(): Int? = (player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { g -> (0 until g.length).filter { g.isTrackSupported(it) }.map { g.getTrackFormat(it).height } } + (formats.value.height ?: 0))
+        .maxOrNull()?.takeIf { it > 0 }
+
+    /** Whether the picture on screen is black all over; null = it can't be read back (yet). */
+    suspend fun isBlack(): Boolean? {
+        val from = view?.videoSurfaceView as? android.view.SurfaceView ?: return null
+        val moved = moving?.surface
+        if (moved?.isValid == false || moved == null && from.holder.surface?.isValid != true) return null
+        val small = android.graphics.Bitmap.createBitmap(64, 36, android.graphics.Bitmap.Config.ARGB_8888)
+        val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        val got = android.view.PixelCopy.OnPixelCopyFinishedListener { done.complete(it == android.view.PixelCopy.SUCCESS) }
+        // An IllegalArgumentException: the surface went away in between.
+        try { if (moved != null) android.view.PixelCopy.request(moved, small, got, handler) else android.view.PixelCopy.request(from, small, got, handler) } catch (e: IllegalArgumentException) { return null }
+        if (kotlinx.coroutines.withTimeoutOrNull(1_000) { done.await() } != true) return null
+        return allBlack(IntArray(64 * 36).also { small.getPixels(it, 0, 64, 0, 0, 64, 36) })
+    }
+
     fun detach(view: PlayerView) {
         Log.i(TAG, "detach ${view.hashCode()} (current ${this.view?.hashCode()})")
         if (this.view !== view) return

@@ -91,7 +91,7 @@ class AppContainer(context: Context) {
         ProviderType.XTREAM -> XtreamSource(
             p.url, p.username.orEmpty(), p.password.orEmpty(), p.streamFormat, httpFor(p), json, p.userAgent,
         )
-        ProviderType.M3U -> M3uSource(p.url, p.epgOverrideUrls, httpFor(p), p.userAgent)
+        ProviderType.M3U -> M3uSource(p.url, p.epgOverrideUrls, httpFor(p), p.userAgent, p.links.takeIf { p.url == org.imdtv.iptvtv.data.source.MY_LINKS })
         ProviderType.DISPATCHARR -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, httpFor(p), p.userAgent)
         ProviderType.STALKER -> org.imdtv.iptvtv.data.source.StalkerSource(p.id, stalkerLinks.client(p), moviesOff = !p.loads(org.imdtv.iptvtv.data.model.Kind.MOVIE))
         ProviderType.PLEX -> org.imdtv.iptvtv.data.source.PlexSource(p.url, p.password.orEmpty(), plexClientId,
@@ -297,6 +297,8 @@ class AppContainer(context: Context) {
         if (db.downloadDao().next() != null)
             org.imdtv.iptvtv.work.DownloadWorker.start(appContext, on, again = true)
     } }
+    /** Settings asks for a check of a playlist's channels; the Live view model does it. */
+    val checkAll = kotlinx.coroutines.flow.MutableSharedFlow<Long>(extraBufferCapacity = 1)
     /** Multi-Watch's streams, each on its own player. */
     @Volatile var tilesPlaying = 0
 

@@ -574,6 +574,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId, trailer = it.trailer)
             }
         }.onSuccess { d -> details.value = details.value + (item.detailKey to d)
+                // For its poster's mark; what was measured while playing stays.
+                d.height?.takeIf { item.kind == Kind.MOVIE && learnedHeight(item) == null }?.let { learnHeight(item, it) }
                 if (item.kind == Kind.SERIES) c.trakt.opened(item.id, item.providerId, item.name, item.year, d.episodes) }
             .onFailure { e ->
                 Log.w("IptvVod", "Detail failed for ${item.name}", e)
@@ -703,7 +705,6 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // shortcut: learned heights live in a small prefs file, not Room; move them to the DB if the list grows large.
     private val heightPrefs = app.getSharedPreferences("vod_heights", android.content.Context.MODE_PRIVATE)
-    private fun heightKey(item: VodItem) = "${item.providerId}:${item.kind}:${item.remoteId}"
     /** Heights read from streams as they played (B1), so the detail page can show them next time. */
     val learnedHeights = MutableStateFlow<Map<String, Int>>(emptyMap())
     init {
@@ -711,7 +712,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             learnedHeights.value = heightPrefs.all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap() + learnedHeights.value
         }
     }
-    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[heightKey(item)]
+    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(item)]
+    private fun learnHeight(item: VodItem, h: Int) { val key = org.imdtv.iptvtv.ui.heightKey(item)
+        if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) } }
     private var learn: kotlinx.coroutines.Job? = null
     private var started: Triple<String, VodItem, String>? = null
     /** The lower qualities of the film or episode playing from [url], best first. */
@@ -871,11 +874,10 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         started = item?.let { Triple(url, it, episode) }
         if (item == null) return
         p?.let { c.watchProgress.start(it.id, item.kind, item.id, episode, url) }
-        val key = heightKey(item)
         learn = viewModelScope.launch {
             // Only while this stream is still the one playing: a live channel tuned after a failed start mustn't count.
             val h = player.formats.takeWhile { player.playingUrl.value == url }.firstOrNull { f -> f.height != null }?.height ?: return@launch
-            if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) }
+            learnHeight(item, h)
         }
     }
 

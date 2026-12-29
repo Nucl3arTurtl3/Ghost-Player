@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Zenders controleren</string>
+    <string name="check_expl">Opent elke zender even en markeert hem als 4K, FHD, HD, SD, werkt niet of zwart beeld</string>
+    <string name="check_ask">%1$d zenders, tot ongeveer %2$d min. Ze worden één voor één geopend en intussen speelt er niets anders. Je kunt altijd stoppen en houdt wat gevonden is.</string>
+    <string name="check_all">Alles controleren</string>
+    <string name="check_new">Alleen de %1$d zonder markering</string>
+    <string name="check_progress">%1$d van %2$d</string>
+    <string name="check_done">Controle klaar</string>
+    <string name="check_server">De server van de afspeellijst antwoordt niet meer, daarom is de controle gestopt. De laatste zenders zijn niet gemarkeerd.</string>
+    <string name="check_busy">Een opname gebruikt de verbinding van deze afspeellijst. Controleer opnieuw als die klaar is.</string>
+    <string name="check_offline">Er is geen internetverbinding.</string>
+    <string name="check_skipped">Vergrendelde zenders overgeslagen: %1$d</string>
+    <string name="check_dead">Werkt niet</string>
+    <string name="check_black">Zwart beeld</string>
+    <string name="check_dead_mark">UIT</string>
+    <string name="check_black_mark">ZWART</string>
+    <string name="marks_title">Kwaliteitsmarkeringen</string>
+    <string name="marks_expl">Een kleine markering op zenders en posters: 4K, FHD, HD, SD, werkt niet of zwart beeld. Een zender bekijken markeert hem ook</string>
+    <string name="marks_clear">Zendermarkeringen wissen</string>
+    <string name="marks_clear_expl">Tot een zender weer wordt gecontroleerd of bekeken</string>
+    <string name="link_title">Link afspelen</string>
+    <string name="link_expl">Speelt één adres zonder afspeellijst. Bewaar wat je wilt houden</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (optioneel)</string>
+    <string name="link_play">Afspelen</string>
+    <string name="link_save">Bewaren in Mijn links</string>
+    <string name="link_mine">Mijn links</string>
+    <string name="link_saved">Bewaard. Hij staat in de afspeellijst Mijn links.</string>
+    <string name="link_bad">Dat is geen link. Hij moet beginnen met http:// of https://</string>
+    <string name="link_playlist">Dit lijkt een hele afspeellijst. Voeg hem toe als afspeellijst voor alle zenders.</string>
+    <string name="link_hint">OK speelt een bewaarde link. Houd OK ingedrukt om hem te verwijderen.</string>
+</resources>

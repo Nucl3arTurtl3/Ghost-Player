@@ -247,6 +247,7 @@ internal fun PosterCard(item: VodItem, width: Dp?, progress: Float? = null, onCl
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(12.dp)).background(c.vodCard)) {
         Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(8.dp), textAlign = TextAlign.Center)
         if (item.poster != null) AsyncImage(item.poster, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        org.imdtv.iptvtv.ui.posterMark(item)?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = if (progress != null) 15.dp else 7.dp), 10.sp) }
         if (progress != null) Progress(progress, Modifier.align(Alignment.BottomCenter).padding(6.dp))
     }
     Text(item.name, fontSize = 13.sp, lineHeight = 16.sp, color = Color.White, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp))

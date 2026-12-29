@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Verifică canalele</string>
+    <string name="check_expl">Deschide fiecare canal pentru o clipă și îl marchează 4K, FHD, HD, SD, nu merge sau ecran negru</string>
+    <string name="check_ask">%1$d canale, până la aproximativ %2$d min. Se deschid pe rând și între timp nu se redă altceva. Poți opri oricând și păstrezi ce s-a găsit.</string>
+    <string name="check_all">Verifică tot</string>
+    <string name="check_new">Doar cele %1$d nemarcate</string>
+    <string name="check_progress">%1$d din %2$d</string>
+    <string name="check_done">Verificare terminată</string>
+    <string name="check_server">Serverul listei nu mai răspunde, așa că verificarea a fost oprită. Ultimele canale nu au fost marcate.</string>
+    <string name="check_busy">O înregistrare folosește conexiunea acestei liste. Verifică din nou după ce se termină.</string>
+    <string name="check_offline">Nu există conexiune la internet.</string>
+    <string name="check_skipped">Canale blocate omise: %1$d</string>
+    <string name="check_dead">Nu merge</string>
+    <string name="check_black">Ecran negru</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">NEGRU</string>
+    <string name="marks_title">Marcaje de calitate</string>
+    <string name="marks_expl">Un mic marcaj pe canale și postere: 4K, FHD, HD, SD, nu merge sau ecran negru. Și vizionarea unui canal îl marchează</string>
+    <string name="marks_clear">Șterge marcajele canalelor</string>
+    <string name="marks_clear_expl">Până când un canal e verificat sau vizionat din nou</string>
+    <string name="link_title">Redă un link</string>
+    <string name="link_expl">Redă o singură adresă fără a adăuga o listă. Salvează-le pe cele pe care vrei să le păstrezi</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (opțional)</string>
+    <string name="link_play">Redă</string>
+    <string name="link_save">Salvează în Linkurile mele</string>
+    <string name="link_mine">Linkurile mele</string>
+    <string name="link_saved">Salvat. Este în lista Linkurile mele.</string>
+    <string name="link_bad">Acesta nu e un link. Trebuie să înceapă cu http:// sau https://</string>
+    <string name="link_playlist">Pare o listă întreagă. Adaug-o ca listă pentru a avea toate canalele.</string>
+    <string name="link_hint">OK redă un link salvat. Ține apăsat OK pentru a-l elimina.</string>
+</resources>
