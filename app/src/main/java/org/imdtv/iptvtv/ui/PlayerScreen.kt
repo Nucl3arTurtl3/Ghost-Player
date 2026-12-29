@@ -373,17 +373,17 @@ internal fun UpNextCard(next: NextUp, shade: () -> Float, modifier: Modifier, on
     val c = org.imdtv.iptvtv.ui.theme.LocalTheme.current.colors
     val left by remember(next.url) { androidx.compose.runtime.derivedStateOf { nextSeconds(shade()) } }
     val ep = next.episode
-    Column(modifier.width(300.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xE6101A1D)).border(1.5.dp, c.accent, RoundedCornerShape(12.dp))
-        .onTouchTap { onPlay() }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.width(190.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xE6101A1D)).border(1.dp, c.accent, RoundedCornerShape(10.dp))
+        .onTouchTap { onPlay() }.padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // Off: nothing starts by itself, so there is nothing to count down to.
-        Text(if (next.countdown) androidx.compose.ui.res.stringResource(R.string.next_in, left) else androidx.compose.ui.res.stringResource(R.string.next_title), fontSize = 13.sp, color = c.accent)
-        Text("S${ep.season}E${ep.number}" + if (ep.title.isBlank()) "" else " · " + ep.title, fontSize = 16.sp, color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(if (next.countdown) androidx.compose.ui.res.stringResource(R.string.next_in, left) else androidx.compose.ui.res.stringResource(R.string.next_title), fontSize = 11.sp, lineHeight = 14.sp, color = c.accent)
+        Text("S${ep.season}E${ep.number}" + if (ep.title.isBlank()) "" else " · " + ep.title, fontSize = 12.sp, lineHeight = 15.sp, color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         // A lighter shade sweeps across as the seconds run out.
-        Text("▶  " + androidx.compose.ui.res.stringResource(R.string.next_play_now), fontSize = 15.sp, color = Color.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).drawBehind {
+        Text("▶  " + androidx.compose.ui.res.stringResource(R.string.next_play_now), fontSize = 11.sp, lineHeight = 14.sp, color = Color.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).drawBehind {
                 drawRect(if (next.countdown) Color(0xFFA6ACB8) else Color.White)
                 if (next.countdown) drawRect(Color.White, size = androidx.compose.ui.geometry.Size(size.width * shade(), size.height))
-            }.padding(vertical = 8.dp))
+            }.padding(vertical = 4.dp))
     }
 }
 
