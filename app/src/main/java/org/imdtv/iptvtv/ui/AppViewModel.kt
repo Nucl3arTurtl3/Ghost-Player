@@ -602,7 +602,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         startImport(FormState(busy = true, load = LoadState.of(), job = FormJob.EDIT, name = new.name, m3u = new.type == ProviderType.M3U, guide = guide)) { show ->
             c.providerRepository.update(new)
             try {
-                val r = c.providerRepository.syncNow(new.id, onStage = { s -> show { it.copy(load = it.load?.after(s, System.currentTimeMillis())) } })
+                val r = c.providerRepository.syncNow(new.id, acceptShort = true, onStage = { s -> show { it.copy(load = it.load?.after(s, System.currentTimeMillis())) } })
                 show { it.copy(busy = false, load = null, result = r) }
                 // Not waited for (seconds on a big playlist, with every line ticked), and its failure isn't the edit's.
                 viewModelScope.launch {

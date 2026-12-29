@@ -228,14 +228,15 @@ class ProviderRepository(
     val syncing = kotlinx.coroutines.flow.MutableStateFlow<Map<Long, org.imdtv.iptvtv.data.model.Kind>>(emptyMap())
 
     // Off the caller's thread: Settings calls from Main, and mapping/diffing 185k movies there froze the app (ANR).
-    suspend fun syncNow(providerId: Long, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit = {}): SyncResult = withContext(Dispatchers.Default) {
+    /** [acceptShort]: a list much shorter than before is taken as it is ([ListGuard]). */
+    suspend fun syncNow(providerId: Long, acceptShort: Boolean = false, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit = {}): SyncResult = withContext(Dispatchers.Default) {
         val p = db.providerDao().get(providerId) ?: throw NoSuchElementException("No provider $providerId")
         val result = lockFor(providerId).withLock { try { kotlinx.coroutines.coroutineScope {
             // Each kind reads the switch as saved now: it may change while the sync runs.
             // A day's overlap: the TV's and the server's clocks may differ.
             val job = async { sync.sync(providerId, sourceFor(p), { k -> db.providerDao().get(providerId)?.loads(k) ?: false }, onProgress, { k ->
                 syncing.value = syncing.value + (providerId to k)
-            }, since = p.lastSync?.minus(24 * 3600_000L), onStage = onStage) }
+            }, since = p.lastSync?.minus(24 * 3600_000L), onStage = onStage, guard = if (p.type.mediaServer) null else guard(providerId, acceptShort)) }
             syncJobs[providerId] = job
             job.await() // cancelled by remove(): throws CancellationException, so nothing below runs for a deleted playlist
         } } finally {
@@ -246,6 +247,11 @@ class ProviderRepository(
         importResume(providerId, minGapMs = 0)
         runAfterSync(providerId)
         result
+    }
+
+    private fun guard(providerId: Long, accept: Boolean): ListGuard {
+        fun key(k: org.imdtv.iptvtv.data.model.Kind) = longPreferencesKey("short_list_${providerId}_${k.name}")
+        return ListGuard(accept, now, since = { prefs.data.first()[key(it)] }, setSince = { k, t -> prefs.edit { if (t == null) it.remove(key(k)) else it[key(k)] = t } })
     }
 
     private suspend fun runAfterSync(providerId: Long) {

@@ -241,6 +241,8 @@ abstract class ChannelDao {
     @Upsert abstract suspend fun upsert(list: List<ChannelEntity>)
     /** Provider columns only, so a sync never writes back a stale copy of the user's own columns. */
     @Update(entity = ChannelEntity::class) abstract suspend fun updateFromProvider(list: List<ChannelFromProvider>)
+    /** The provider numbered it anew. */
+    @Query("UPDATE channel SET remoteId = :remoteId WHERE id = :id") abstract suspend fun setRemoteId(id: Long, remoteId: String)
     @Update abstract suspend fun update(c: ChannelEntity)
     @Query("UPDATE channel SET builtinLogo = :path WHERE id = :id") abstract suspend fun setBuiltinLogo(id: Long, path: String?)
     @Query("""SELECT ch.* FROM channel ch JOIN epg_link l ON l.channelId = ch.id LEFT JOIN category cat ON cat.id = ch.categoryId
@@ -343,6 +345,8 @@ abstract class MovieDao {
               WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
     abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
     @Update(entity = MovieEntity::class) abstract suspend fun updateFromProvider(list: List<MovieFromProvider>)
+    /** The provider numbered it anew. */
+    @Query("UPDATE movie SET remoteId = :remoteId WHERE id = :id") abstract suspend fun setRemoteId(id: Long, remoteId: String)
     @Query("SELECT * FROM movie WHERE providerId = :providerId")
     abstract suspend fun byProvider(providerId: Long): List<MovieEntity>
     /** Only the two columns a remoteId → id lookup needs (a big catalogue's full rows are slow to load on TV boxes). */
@@ -398,6 +402,8 @@ abstract class SeriesDao {
               WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
     abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
     @Update(entity = SeriesEntity::class) abstract suspend fun updateFromProvider(list: List<SeriesFromProvider>)
+    /** The provider numbered it anew. */
+    @Query("UPDATE series SET remoteId = :remoteId WHERE id = :id") abstract suspend fun setRemoteId(id: Long, remoteId: String)
     @Query("SELECT * FROM series WHERE providerId = :providerId")
     abstract suspend fun byProvider(providerId: Long): List<SeriesEntity>
     /** Only the two columns a remoteId → id lookup needs (a big catalogue's full rows are slow to load on TV boxes). */

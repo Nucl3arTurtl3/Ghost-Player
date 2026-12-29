@@ -203,3 +203,10 @@ fun sharedProgress(item: VodItem, episodes: List<Episode>, versions: List<VodVer
     }
     return (own + others).groupBy { it.episode }.map { (_, l) -> l.maxBy { it.updatedAt } }
 }
+
+/** Of [choices] (best first), those after the one at [url], without its own quality in another language; none when it isn't among them. */
+internal fun lowerChoices(choices: List<VersionChoice>, url: String): List<VersionChoice> {
+    fun quality(c: VersionChoice) = c.label?.substringBefore(" · ")
+    val now = choices.find { it.url == url } ?: return emptyList()
+    return choices.drop(choices.indexOf(now) + 1).filter { quality(it) != quality(now) }
+}

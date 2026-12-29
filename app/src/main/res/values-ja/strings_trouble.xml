@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">同時に再生しすぎています</string>
+    <string name="err_many_body">提供元が許可する同時再生数はわずかです。ほかの機器の再生を止めるか、少しお待ちください。</string>
+    <string name="err_refused">提供元に拒否されました</string>
+    <string name="err_refused_body">契約が終了したか、対象外の可能性があります。設定でプレイリストのログイン情報を確認するか、提供元にお問い合わせください。</string>
+    <string name="err_gone">もうありません</string>
+    <string name="err_gone_body">提供元が削除または移動しました。設定でプレイリストを更新するか、ほかのものを選んでください。</string>
+    <string name="err_server">提供元に問題が起きています</string>
+    <string name="err_server_body">サーバーが正しく動いていません。たいていは自然に直ります。</string>
+    <string name="err_network">提供元から応答がありません</string>
+    <string name="err_network_body">インターネット接続を確認してください。ほかのチャンネルが映るなら、このチャンネルだけが止まっています。</string>
+    <string name="err_no_video_body">提供元から動画以外のものが届きました。少し待つと直ることがよくあります。</string>
+    <string name="err_format">この機器ではこの動画を再生できません</string>
+    <string name="err_format_body">別のバージョンや低い画質、または再生設定のもう一つのプレーヤーを試してください。</string>
+    <string name="err_unknown">今は再生できません</string>
+    <string name="err_unknown_body">もう一度試すか、ほかのものを選んでください。</string>
+    <string name="err_trying">再試行中…</string>
+    <string name="err_again_in">%1$d 秒後に再試行</string>
+    <string name="err_retry">今すぐ再試行</string>
+    <string name="err_retry_ok">OK：今すぐ再試行</string>
+    <string name="err_hold_ok">OK長押しでチャンネルメニュー</string>
+    <string name="slow_title">この動画はこの機器には重すぎます</string>
+    <string name="slow_body">コマ落ちしていて、カクつくことがあります。画質を下げるとなめらかになります。</string>
+    <string name="slow_channel">このチャンネルのSD版やHD版があれば、そちらをお試しください。</string>
+    <string name="slow_lower">低い画質を選ぶ</string>
+    <string name="slow_lower_ok">OK：低い画質を選ぶ</string>
+    <string name="sync_kept">提供元のリストが以前よりずっと短かったため、何も削除しませんでした。これで正しければ、もう一度更新してください。</string>
+</resources>

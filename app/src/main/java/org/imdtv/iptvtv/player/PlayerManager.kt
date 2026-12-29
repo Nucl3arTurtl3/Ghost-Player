@@ -345,7 +345,7 @@ class PlayerManager(private val context: Context) {
     private var userAgent: String? = null
     private var retries = 0
     // A portal link is usually good for one connection: a retry asks the portal again.
-    private val retry = Runnable { if (stale && !vod || shift != null || url?.let(::isStalkerLink) == true) start() else player.prepare() } // preparing again would replay the buffer
+    private val retry: Runnable = Runnable { _nextTry.value = null; if (stale && !vod || shift != null || url?.let(::isStalkerLink) == true) start() else player.prepare() } // preparing again would replay the buffer
 
     /** Turns a saved `stalker://` link into a playable one (set by the app container); may throw with a message for the user. */
     var resolveLink: suspend (String) -> String = { it }
@@ -359,9 +359,10 @@ class PlayerManager(private val context: Context) {
 
     private val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
+                if (state != Player.STATE_READY) strain.reset() // waiting for the network says nothing about the device
                 Log.i(TAG, "state ${arrayOf("?", "IDLE", "BUFFERING", "READY", "ENDED")[state]} ${tail(url)}")
                 if (state == Player.STATE_READY) {
-                    retries = 0; waiting = false; _errors.tryEmit(null); hlsPlayed = hlsForm != HlsForm.NONE
+                    retries = 0; waiting = false; noSlowTries(); _errors.tryEmit(null); hlsPlayed = hlsForm != HlsForm.NONE
                     if (!vod && startedAt > 0 && android.os.SystemClock.elapsedRealtime() - startedAt < QUICK_MS) quickHost = host(url)
                     startedAt = 0
                 }
@@ -397,7 +398,7 @@ class PlayerManager(private val context: Context) {
 
     @androidx.annotation.VisibleForTesting
     internal fun streamError(error: PlaybackException) {
-        markStale(); lastError = error
+        markStale(); lastError = error; handler.removeCallbacks(slowRetry)
         Log.w(TAG, "error ${error.errorCodeName} ${tail(url)} (retry ${minOf(retries + 1, MAX_RETRIES)}/$MAX_RETRIES)", error)
         fallback?.let { f -> fallback = null; Log.i(TAG, "trying the other link form"); return play(f, userAgent, login, vod, drm, guarded = false) }
         // A .ts address that sends text instead of video: a playlist plays as HLS, else the link's .m3u8 form is tried, once.
@@ -411,8 +412,8 @@ class PlayerManager(private val context: Context) {
         if (error.errorCode in PLAYS_NOT && causes.none { it is RepeatingStreamException } && swapEngine(error.errorCodeName)) return
         if (waiting) { if (waitForConnection(error)) return; waiting = false } // connected again but refused: the usual retries
         // #234: a dead source won't come back on a retry; a merged channel moves on at once.
-        if (causes.any { it is RepeatingStreamException } && giveUp?.invoke() == true) { retries = 0; return }
-        if (!scheduleRetry() && giveUp?.invoke() != true && !waitForConnection(error)) _errors.tryEmit(error)
+        if (causes.any { it is RepeatingStreamException } && slowTries == 0 && giveUp?.invoke() == true) { retries = 0; return }
+        if (!scheduleRetry() && (slowTries > 0 || giveUp?.invoke() != true) && !waitForConnection(error)) report(error)
     }
 
     /** How a .ts link whose server sends no TS is played instead. */
@@ -429,9 +430,35 @@ class PlayerManager(private val context: Context) {
     /** The stream didn't answer at all: no connection to its server, or no server. */
     val noAnswer: Boolean get() = generateSequence<Throwable>(lastError) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is org.imdtv.iptvtv.data.vpn.VpnException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }
     /** [giveUp] said it was handled, but nothing else was found to play: the error shows after all. */
-    fun nothingElse() { lastError?.let { if (!waitForConnection(it)) _errors.tryEmit(it) } }
+    fun nothingElse() { lastError?.let { if (!waitForConnection(it)) report(it) } }
     /** A backup copy just started: one more try is enough before the next. */
     fun fewerRetries() { retries = MAX_RETRIES - 1 }
+
+    /** When it is tried again by itself (elapsedRealtime); null = it isn't, or just now. */
+    val nextTry: kotlinx.coroutines.flow.StateFlow<Long?> get() = _nextTry
+    private val _nextTry = MutableStateFlow<Long?>(null)
+    private var slowTries = 0
+    // One request each: a provider counts them, and may shut out who asks too often.
+    private val slowRetry = Runnable { retries = MAX_RETRIES; retry.run() }
+    private fun noSlowTries() { handler.removeCallbacks(slowRetry); slowTries = 0; _nextTry.value = null }
+
+    /** Shows [error]; what may pass by itself is tried a few more times, further and further apart. */
+    private fun report(error: PlaybackException) {
+        _errors.tryEmit(error)
+        val wait = SLOW_TRIES_MS.getOrNull(slowTries)?.takeIf { url != null && playProblem(error).comesBack }
+        if (wait == null) { _nextTry.value = null; return }
+        slowTries++
+        _nextTry.value = android.os.SystemClock.elapsedRealtime() + wait
+        handler.postDelayed(slowRetry, wait)
+    }
+
+    /** Retry Now, under an error. */
+    fun retryNow() {
+        if (url == null || player.playbackState == Player.STATE_BUFFERING || resolving?.isActive == true) return
+        handler.removeCallbacks(retry); handler.removeCallbacks(slowRetry)
+        retries = MAX_RETRIES
+        if (player.mediaItemCount == 0) { _nextTry.value = null; start() } else retry.run()
+    }
 
     /** Queues the next retry (1s, 2s, 4s); false once they are used up. */
     private fun scheduleRetry(): Boolean {
@@ -446,6 +473,7 @@ class PlayerManager(private val context: Context) {
         if (vod || generateSequence<Throwable>(error) { it.cause }.none { it is java.net.UnknownHostException || it is java.net.ConnectException ||
                 it is org.imdtv.iptvtv.data.vpn.VpnException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }) return false
         if (!waiting) { waiting = true; Log.i(TAG, "no connection, trying again every ${WAIT_MS / 1000} s ${tail(url)}"); _errors.tryEmit(error) }
+        _nextTry.value = android.os.SystemClock.elapsedRealtime() + WAIT_MS
         handler.postDelayed(retry, WAIT_MS)
         return true
     }
@@ -619,7 +647,8 @@ class PlayerManager(private val context: Context) {
         swapped = false
         serverRecording = null
         handler.removeCallbacks(retry)
-        retries = 0; waiting = false
+        retries = 0; waiting = false; noSlowTries(); tooSlow.value = null
+        strain.reset(); handler.removeCallbacks(loadTick); handler.postDelayed(loadTick, LOAD_FIRST_MS)
         shiftBroken = false
         hlsForm = HlsForm.NONE; hlsTried = false; hlsPlayed = false
         applyDecoder() // a new stream: a pending decoder change takes effect now, before playWhenReady is set on it
@@ -640,6 +669,27 @@ class PlayerManager(private val context: Context) {
         frames.reset()
         handler.removeCallbacks(watchdog)
         if (!vod) handler.postDelayed(watchdog, WATCH_MS)
+    }
+
+    /** The link this device can't play smoothly, said once for each; set to null when it was read. */
+    val tooSlow = MutableStateFlow<String?>(null)
+    private val saidSlow = HashSet<String>()
+    private val strain = LoadWatch()
+    private val loadTick: Runnable = object : Runnable {
+        override fun run() {
+            val u = url ?: return
+            if (u in saidSlow) return
+            handler.postDelayed(this, LOAD_MS)
+            val surface = (view?.videoSurfaceView as? android.view.SurfaceView)?.holder?.surface?.isValid == true
+            if (!player.isPlaying || !surface || screenOff.value || _scan.value != 0 || player.videoSize.width == 0) return strain.reset()
+            val pictures = mpv?.pictures() ?: exo.videoDecoderCounters?.let { it.droppedBufferCount.toLong() to it.renderedOutputBufferCount.toLong() } ?: return strain.reset()
+            val now = android.os.SystemClock.elapsedRealtime()
+            // A live position counts from the start of what the server keeps, which moves along: only the pictures tell there.
+            if (strain.update(pictures.first, pictures.second, if (vod) player.currentPosition else now, now, if (vod) player.playbackParameters.speed else 1f)) {
+                Log.w(TAG, "too demanding for this device ${tail(u)}: ${stats().joinToString("; ")}")
+                saidSlow += u; tooSlow.value = u
+            }
+        }
     }
 
     private val stall = StallClock(START_STALL_MS, STALL_MS)
@@ -1053,6 +1103,7 @@ class PlayerManager(private val context: Context) {
 
     /** Moves the player to [view] without re-preparing, so playback continues uninterrupted. */
     fun attach(view: PlayerView) {
+        strain.reset()
         Log.i(TAG, "attach ${view.hashCode()} (was ${this.view?.hashCode()}, window ${view.isAttachedToWindow})")
         if (this.view === view) return
         // Compose sizes the view while drawing, after the pre-draw where a SurfaceView makes its surface: on a still screen no next
@@ -1143,7 +1194,7 @@ class PlayerManager(private val context: Context) {
         handler.removeCallbacks(retry)
         handler.removeCallbacks(watchdog)
         resolving?.cancel()
-        retries = 0; waiting = false
+        retries = 0; waiting = false; noSlowTries(); tooSlow.value = null; handler.removeCallbacks(loadTick)
         url = null
         resetFormats()
         player.stop()
@@ -1159,6 +1210,10 @@ class PlayerManager(private val context: Context) {
         /** Error codes the other engine may not have: reading the file, decoding it, the sound. Not the network, a refusal or DRM. */
         val PLAYS_NOT = 3000..5999
         const val WAIT_MS = 5_000L
+        val SLOW_TRIES_MS = listOf(30_000L, 60_000L, 120_000L, 180_000L)
+        const val LOAD_MS = 5_000L
+        /** Starting is hard work on any device. */
+        const val LOAD_FIRST_MS = 12_000L
         /** Longer than the gaps of providers that send in bursts, short enough that a dead stream is retried within the buffer. */
         const val READ_TIMEOUT_MS = 20_000
         const val LIVE_MS = 4_000L
@@ -1222,13 +1277,6 @@ class StallClock(private val startMs: Long, private val playingMs: Long) {
 
 /** A start failure with a message meant for the user (bad DRM data, a portal link that couldn't be fetched). */
 class StreamProblem(message: String, cause: Throwable? = null) : Exception(message, cause)
-
-/** The text the player shows for [e]. */
-fun playErrorText(context: Context, e: PlaybackException): String = (e.cause as? StreamProblem)?.message
-    ?: generateSequence<Throwable>(e) { it.cause }.filterIsInstance<org.imdtv.iptvtv.data.vpn.VpnException>().firstOrNull()?.uiText(context) ?: when (e.errorCode) {
-    in 6000..6999 -> context.getString(R.string.live_err_drm, e.errorCodeName)
-    else -> if (generateSequence<Throwable>(e) { it.cause }.any { it is NotTsException }) context.getString(R.string.live_err_no_video) else e.errorCodeName
-}
 
 /** An Xtream live link's HLS form: "…/123.ts" → "…/123.m3u8", keeping a query or "|headers". */
 internal fun m3u8Link(link: String) = link.replace(Regex("""\.ts(?=$|[?|])""", RegexOption.IGNORE_CASE), ".m3u8")

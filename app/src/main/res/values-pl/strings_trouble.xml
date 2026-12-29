@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Za dużo transmisji naraz</string>
+    <string name="err_many_body">Twój dostawca pozwala tylko na kilka naraz. Zatrzymaj tę na drugim urządzeniu albo chwilę poczekaj.</string>
+    <string name="err_refused">Dostawca odmówił</string>
+    <string name="err_refused_body">Abonament mógł się skończyć albo tego nie obejmuje. Sprawdź dane logowania playlisty w Ustawieniach lub zapytaj dostawcę.</string>
+    <string name="err_gone">Tego już nie ma</string>
+    <string name="err_gone_body">Dostawca to usunął lub przeniósł. Zaktualizuj playlistę w Ustawieniach albo wybierz coś innego.</string>
+    <string name="err_server">Dostawca ma problem</string>
+    <string name="err_server_body">Jego serwer nie działa teraz prawidłowo. Zwykle samo przechodzi.</string>
+    <string name="err_network">Dostawca nie odpowiada</string>
+    <string name="err_network_body">Sprawdź połączenie z internetem. Jeśli inne kanały działają, ten ma teraz awarię.</string>
+    <string name="err_no_video_body">Dostawca przysłał coś innego niż wideo. Często po chwili to mija.</string>
+    <string name="err_format">To urządzenie nie odtworzy tego filmu</string>
+    <string name="err_format_body">Spróbuj innej wersji, niższej jakości albo drugiego odtwarzacza w ustawieniach odtwarzania.</string>
+    <string name="err_unknown">To teraz nie działa</string>
+    <string name="err_unknown_body">Spróbuj ponownie albo wybierz coś innego.</string>
+    <string name="err_trying">Ponawianie…</string>
+    <string name="err_again_in">Kolejna próba za %1$d s</string>
+    <string name="err_retry">Ponów teraz</string>
+    <string name="err_retry_ok">OK: Ponów teraz</string>
+    <string name="err_hold_ok">Przytrzymaj OK, aby otworzyć menu kanału</string>
+    <string name="slow_title">Ten film jest za ciężki dla tego urządzenia</string>
+    <string name="slow_body">Gubi klatki i może się zacinać. Niższa jakość będzie działać lepiej.</string>
+    <string name="slow_channel">Jeśli ten kanał ma wersję SD lub HD, wybierz ją.</string>
+    <string name="slow_lower">Wybierz niższą jakość</string>
+    <string name="slow_lower_ok">OK: Wybierz niższą jakość</string>
+    <string name="sync_kept">Lista od dostawcy była dużo krótsza niż wcześniej, więc nic nie usunięto. Jeśli to prawidłowe, zaktualizuj jeszcze raz.</string>
+</resources>

@@ -133,7 +133,11 @@ private fun PreviewCard(live: LiveViewModel, id: Long?, now: Long, playing: Bool
                 Video(live.player, Modifier.fillMaxSize())
                 if (radio) ChannelLogo(ch, logos, Modifier.size(140.dp, 80.dp), 16.sp)
                 if (buffering && failed == null) Spinner(size = 30.dp)
-                failed?.let { Text(stringResource(R.string.live_err_cant_play, ch.displayName(strip), it), fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.background(Color(0xCC000000), CARD).padding(14.dp)) }
+                failed?.let { Column(Modifier.padding(horizontal = 16.dp).background(Color(0xCC000000), CARD).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.live_err_cant_play, ch.displayName(strip), it), fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.err_retry), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = LocalTheme.current.colors.accent,
+                        modifier = Modifier.clickable { live.player.retryNow() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                } }
                 Row(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xB3000000)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFFF3B3B)))
                     Text(stringResource(R.string.live_tab_live), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))

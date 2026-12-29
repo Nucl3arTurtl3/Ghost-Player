@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Demasiadas transmissões ao mesmo tempo</string>
+    <string name="err_many_body">O seu fornecedor só permite algumas de cada vez. Pare a do outro dispositivo ou espere um momento.</string>
+    <string name="err_refused">O fornecedor recusou</string>
+    <string name="err_refused_body">A subscrição pode ter terminado ou não incluir isto. Verifique os dados da lista nas Definições ou pergunte ao fornecedor.</string>
+    <string name="err_gone">Isto já não existe</string>
+    <string name="err_gone_body">O fornecedor retirou-o ou mudou-o de sítio. Atualize a lista nas Definições ou escolha outra coisa.</string>
+    <string name="err_server">O fornecedor tem um problema</string>
+    <string name="err_server_body">O servidor não está a funcionar bem agora. Normalmente passa sozinho.</string>
+    <string name="err_network">O fornecedor não responde</string>
+    <string name="err_network_body">Verifique a ligação à internet. Se outros canais funcionam, este está em baixo por agora.</string>
+    <string name="err_no_video_body">O fornecedor enviou algo que não é vídeo. Muitas vezes passa daí a pouco.</string>
+    <string name="err_format">Este dispositivo não consegue reproduzir o vídeo</string>
+    <string name="err_format_body">Experimente outra versão, uma qualidade mais baixa ou o outro leitor nas definições de reprodução.</string>
+    <string name="err_unknown">Isto não está a dar agora</string>
+    <string name="err_unknown_body">Tente de novo ou escolha outra coisa.</string>
+    <string name="err_trying">A tentar de novo…</string>
+    <string name="err_again_in">Nova tentativa em %1$d s</string>
+    <string name="err_retry">Tentar agora</string>
+    <string name="err_retry_ok">OK: Tentar agora</string>
+    <string name="err_hold_ok">Mantenha OK para o menu do canal</string>
+    <string name="slow_title">Este vídeo é demasiado pesado para o dispositivo</string>
+    <string name="slow_body">Perde imagens e pode engasgar. Uma qualidade mais baixa funcionará melhor.</string>
+    <string name="slow_channel">Se houver uma versão SD ou HD deste canal, experimente essa.</string>
+    <string name="slow_lower">Escolher uma qualidade mais baixa</string>
+    <string name="slow_lower_ok">OK: Escolher uma qualidade mais baixa</string>
+    <string name="sync_kept">A lista do fornecedor veio muito mais curta do que antes, por isso nada foi removido. Se estiver certo, atualize outra vez.</string>
+</resources>

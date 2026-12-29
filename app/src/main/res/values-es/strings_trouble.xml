@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Demasiadas emisiones a la vez</string>
+    <string name="err_many_body">Tu proveedor solo permite unas pocas a la vez. Detén la de tu otro dispositivo o espera un momento.</string>
+    <string name="err_refused">El proveedor lo ha rechazado</string>
+    <string name="err_refused_body">Puede que tu suscripción haya terminado o no incluya esto. Revisa los datos de la lista en Ajustes o pregunta a tu proveedor.</string>
+    <string name="err_gone">Esto ya no está</string>
+    <string name="err_gone_body">El proveedor lo ha quitado o movido. Actualiza la lista en Ajustes o elige otra cosa.</string>
+    <string name="err_server">El proveedor tiene un problema</string>
+    <string name="err_server_body">Su servidor no funciona bien ahora mismo. Suele pasar solo.</string>
+    <string name="err_network">El proveedor no responde</string>
+    <string name="err_network_body">Comprueba tu conexión a internet. Si otros canales se ven, este está caído por ahora.</string>
+    <string name="err_no_video_body">El proveedor envió algo que no es vídeo. Suele pasar en un momento.</string>
+    <string name="err_format">Este dispositivo no puede reproducir este vídeo</string>
+    <string name="err_format_body">Prueba otra versión, una calidad más baja o el otro reproductor en los ajustes de reproducción.</string>
+    <string name="err_unknown">Esto no se reproduce ahora</string>
+    <string name="err_unknown_body">Inténtalo de nuevo o elige otra cosa.</string>
+    <string name="err_trying">Reintentando…</string>
+    <string name="err_again_in">Nuevo intento en %1$d s</string>
+    <string name="err_retry">Reintentar ahora</string>
+    <string name="err_retry_ok">OK: Reintentar ahora</string>
+    <string name="err_hold_ok">Mantén OK para el menú del canal</string>
+    <string name="slow_title">Este vídeo es demasiado para este dispositivo</string>
+    <string name="slow_body">Pierde imágenes y puede ir a tirones. Una calidad más baja irá mejor.</string>
+    <string name="slow_channel">Si hay una versión SD o HD de este canal, prueba esa.</string>
+    <string name="slow_lower">Elegir una calidad más baja</string>
+    <string name="slow_lower_ok">OK: Elegir una calidad más baja</string>
+    <string name="sync_kept">La lista del proveedor llegó mucho más corta que antes, así que no se quitó nada. Si es correcto, actualiza otra vez.</string>
+</resources>

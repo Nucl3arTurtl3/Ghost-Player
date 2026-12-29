@@ -54,7 +54,7 @@ import org.imdtv.iptvtv.data.addons.SkipKind
 import org.imdtv.iptvtv.data.addons.SkipMode
 import org.imdtv.iptvtv.data.settings.VideoAspect
 import org.imdtv.iptvtv.player.nextShade
-import org.imdtv.iptvtv.player.playErrorText
+import org.imdtv.iptvtv.player.playTrouble
 import org.imdtv.iptvtv.ui.home.progressOf
 
 /** "1:02:03" */
@@ -87,8 +87,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
     var controls by remember { mutableStateOf(true) }
     var touch by remember { mutableIntStateOf(0) } // each touch starts the buttons' few seconds again
     var panel by remember { mutableStateOf<Panel?>(null) }
-    var failed by remember(playingUrl, ch?.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(playingUrl, ch?.id) { pm.errors.collect { e -> failed = e?.let { playErrorText(context, it) } } }
+    var failed by remember(playingUrl, ch?.id) { mutableStateOf<org.imdtv.iptvtv.player.PlayTrouble?>(null) }
+    LaunchedEffect(playingUrl, ch?.id) { pm.errors.collect { e -> failed = e?.let { playTrouble(context, it) } } }
     // Twice a second, and at once when something is pressed.
     var at by remember { mutableLongStateOf(0) }
     var length by remember { mutableLongStateOf(0) }
@@ -152,7 +152,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
             })
         val name = ch?.displayName(strip) ?: screen.title
         if (screen.live && locked != null) Text(stringResource(R.string.live_parental_locked, name), fontSize = 18.sp, color = Color.White, modifier = Modifier.align(Alignment.Center))
-        else failed?.let { Text(stringResource(R.string.live_err_cant_play, name, it), fontSize = 16.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).padding(top = 130.dp, start = 40.dp, end = 40.dp)) }
+        val slow = org.imdtv.iptvtv.ui.rememberTooSlow(pm, vod.takeIf { !screen.live })
+        var lower by remember { mutableStateOf<org.imdtv.iptvtv.ui.TooSlow?>(null) }
         if (buffering && failed == null && !controls) Spinner(Modifier.align(Alignment.Center), 44.dp)
         hint?.let { (icon, text, bar) ->
             Column(Modifier.align(Alignment.Center).clip(CARD).background(Color(0xD9101A1D)).padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -166,6 +167,10 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
             fav = ch?.id in favs, onBack = onBack, onToggle = ::toggle, onStep = { d -> if (screen.live) { live.zapBy(d); poke() } else skip(d) }, onSeek = { player.seekTo(it); read(); poke() },
             onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, onSound = onSound, onTouch = ::poke, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
         )
+
+        failed?.takeIf { !screen.live || locked == null }?.let { org.imdtv.iptvtv.ui.PlayTroublePanel(pm, name, it, tv = false, Modifier.align(Alignment.Center).padding(horizontal = 24.dp)) }
+        if (slow != null && failed == null) org.imdtv.iptvtv.ui.TooSlowPanel(slow, screen.live, tv = false, Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) { lower = slow; pm.tooSlow.value = null }
+        lower?.let { org.imdtv.iptvtv.ui.LowerQualityMenu(pm, vod, name, it) { lower = null } }
 
         // Skip intro, and the next episode in the last ten seconds: as on the TV, with the same switches in Settings.
         val skips = vod.skipParts.collectAsState().value

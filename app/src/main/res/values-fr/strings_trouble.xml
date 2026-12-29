@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Trop de flux en même temps</string>
+    <string name="err_many_body">Votre fournisseur n\'autorise que quelques flux à la fois. Arrêtez celui de votre autre appareil ou attendez un moment.</string>
+    <string name="err_refused">Le fournisseur a refusé</string>
+    <string name="err_refused_body">Votre abonnement est peut-être terminé ou n\'inclut pas ce contenu. Vérifiez les identifiants de la playlist dans les réglages ou demandez à votre fournisseur.</string>
+    <string name="err_gone">Ce contenu n\'existe plus</string>
+    <string name="err_gone_body">Le fournisseur l\'a retiré ou déplacé. Mettez la playlist à jour dans les réglages ou choisissez autre chose.</string>
+    <string name="err_server">Le fournisseur a un problème</string>
+    <string name="err_server_body">Son serveur ne fonctionne pas bien en ce moment. Cela passe en général tout seul.</string>
+    <string name="err_network">Le fournisseur ne répond pas</string>
+    <string name="err_network_body">Vérifiez votre connexion internet. Si d\'autres chaînes marchent, celle-ci est en panne pour l\'instant.</string>
+    <string name="err_no_video_body">Le fournisseur a envoyé autre chose que de la vidéo. Cela passe souvent après un moment.</string>
+    <string name="err_format">Cet appareil ne peut pas lire cette vidéo</string>
+    <string name="err_format_body">Essayez une autre version, une qualité plus basse ou l\'autre lecteur dans les réglages de lecture.</string>
+    <string name="err_unknown">Lecture impossible pour le moment</string>
+    <string name="err_unknown_body">Réessayez ou choisissez autre chose.</string>
+    <string name="err_trying">Nouvel essai…</string>
+    <string name="err_again_in">Nouvel essai dans %1$d s</string>
+    <string name="err_retry">Réessayer</string>
+    <string name="err_retry_ok">OK : Réessayer</string>
+    <string name="err_hold_ok">Maintenez OK pour le menu de la chaîne</string>
+    <string name="slow_title">Cette vidéo est trop lourde pour cet appareil</string>
+    <string name="slow_body">Il perd des images et peut saccader. Une qualité plus basse passera mieux.</string>
+    <string name="slow_channel">S\'il existe une version SD ou HD de cette chaîne, essayez-la.</string>
+    <string name="slow_lower">Choisir une qualité plus basse</string>
+    <string name="slow_lower_ok">OK : Choisir une qualité plus basse</string>
+    <string name="sync_kept">La liste du fournisseur est arrivée bien plus courte qu\'avant, donc rien n\'a été supprimé. Si c\'est normal, relancez la mise à jour.</string>
+</resources>

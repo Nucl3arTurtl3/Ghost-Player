@@ -70,7 +70,8 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
                  aspect: VideoAspect = VideoAspect.AUTO, onCategories: () -> Unit = onGuide, onSettings: () -> Unit = {},
                  /** The film's or episode's parts to skip (#71): a button shows while inside one. */ parts: List<SkipPart> = emptyList(), /** Intros and recaps are skipped without asking. */ autoSkip: Boolean = false,
                  /** The episode playing has one after it (#71): its pop-up shows near the end. */ next: NextUp? = null,
-                 /** 1.3 glass themes, movies and series: "2022 · Drama · ★ 7.7" for the info shown with the controls; null = none. */ glassInfo: String? = null) {
+                 /** 1.3 glass themes, movies and series: "2022 · Drama · ★ 7.7" for the info shown with the controls; null = none. */ glassInfo: String? = null,
+                 /** Movies and series: to offer a lower quality when the device can't keep up. */ vod: org.imdtv.iptvtv.ui.vod.VodViewModel? = null) {
     val live = liveVm != null
     val context = androidx.compose.ui.platform.LocalContext.current
     if (matchFrameRate) MatchFrameRate(player, context as? android.app.Activity)
@@ -80,11 +81,13 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
     val focused = liveVm?.focused?.collectAsState()?.value
     val name = focused?.displayName(liveVm.strip.collectAsState().value) ?: title
     // Kept with the channel it is for: a stream that fails inside play() reports before a zap's effects run.
-    var failure by remember { mutableStateOf<Pair<Long?, String>?>(null) }
-    val shownName by androidx.compose.runtime.rememberUpdatedState(if (live) name else title) // the zapped-to channel, not the first
+    var failure by remember { mutableStateOf<Pair<Long?, org.imdtv.iptvtv.player.PlayTrouble>?>(null) }
     // The view model's value, not the composed one: a zap sets it, then plays, before the next recomposition.
-    LaunchedEffect(Unit) { player.errors.collect { e -> failure = e?.let { liveVm?.focused?.value?.id to context.getString(R.string.live_err_cant_play, shownName, org.imdtv.iptvtv.player.playErrorText(context, it)) } } }
+    LaunchedEffect(Unit) { player.errors.collect { e -> failure = e?.let { liveVm?.focused?.value?.id to org.imdtv.iptvtv.player.playTrouble(context, it) } } }
     val error = failure?.takeIf { it.first == focused?.id }?.second
+    val slow = rememberTooSlow(player, vod)
+    var lower by remember { mutableStateOf<TooSlow?>(null) }
+    var okHeld by remember { mutableStateOf(false) }
 
     var overlay by remember { mutableStateOf(false) }
     var timing by remember { mutableStateOf(false) }
@@ -125,10 +128,13 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         }
     }
     val offerNext = next != null && nextShown && !stayed && error == null
+    BackHandler(enabled = slow != null && slow.lower.isNotEmpty()) { player.tooSlow.value = null }
     BackHandler(enabled = offerNext) { stayed = true; next?.onStay?.invoke() }
     val skip = androidx.compose.runtime.rememberUpdatedState(
         // The pop-up says more than Skip credits does.
-        if (offerNext && part?.kind.let { it == null || it == SkipKind.CREDITS }) next!!.onPlay
+        if (!live && error != null) player::retryNow
+        else if (!live && slow != null && slow.lower.isNotEmpty()) ({ lower = slow; player.tooSlow.value = null })
+        else if (offerNext && part?.kind.let { it == null || it == SkipKind.CREDITS }) next!!.onPlay
         else part?.let { p -> {
             part = null
             if (p.endsFilm(player.player.duration) && next != null) next.onPlay()
@@ -248,6 +254,12 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
                 }
                 when {
                     // A parental-locked channel: OK asks for the PIN again instead of opening the overlay.
+                    // A channel that doesn't play: OK tries it again, held it opens the overlay.
+                    e.key in OK && error != null && liveVm.lockedChannel.value == null -> {
+                        if (e.type == KeyEventType.KeyDown) { if (e.nativeKeyEvent.repeatCount > 0) okHeld = true }
+                        else if (e.type == KeyEventType.KeyUp) { if (okHeld) overlay = true else player.retryNow(); okHeld = false }
+                        true
+                    }
                     e.key in OK -> { if (e.type == KeyEventType.KeyUp) liveVm.lockedChannel.value?.let { liveVm.preview(it) } ?: run { overlay = true }; true }
                     // #202: paused, Left/Right skip through what live pause kept; playing, they keep their usual action.
                     shifting && !player.player.playWhenReady && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight) -> {
@@ -295,8 +307,10 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
             if (zapBanner && !overlay) org.imdtv.iptvtv.ui.live.ZapBanner(liveVm, Modifier.align(Alignment.BottomStart))
         }
         error?.let {
-            Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000)).padding(24.dp))
+            if (!overlay) PlayTroublePanel(player, if (live) name else title, it, tv = true, Modifier.align(Alignment.Center), menu = live)
         }
+        if (slow != null && error == null && !overlay) TooSlowPanel(slow, live, tv = true, Modifier.align(Alignment.TopCenter).padding(top = 40.dp)) { lower = slow; player.tooSlow.value = null }
+        if (vod != null) lower?.let { LowerQualityMenu(player, vod, title, it) { lower = null } }
         liveVm?.lockedChannel?.collectAsState()?.value?.let { ch ->
             val app = liveVm.settings.collectAsState().value.unlockFor == org.imdtv.iptvtv.data.parental.UnlockFor.APP
             Text(androidx.compose.ui.res.stringResource(org.imdtv.iptvtv.R.string.live_parental_locked, ch.displayName(liveVm.strip.collectAsState().value)) +
@@ -535,7 +549,7 @@ private class VodPlayerView(context: android.content.Context, private val skip: 
         if (ok && event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             swallowUp = false
             // At the end the player shows its controls by itself (focus on replay): OK still takes the button.
-            if (!isControllerFullyVisible || player?.playbackState == androidx.media3.common.Player.STATE_ENDED) skip()?.let { it(); swallowUp = true; return true }
+            if (!isControllerFullyVisible || player?.playbackState == androidx.media3.common.Player.STATE_ENDED || player?.playbackState == androidx.media3.common.Player.STATE_IDLE) skip()?.let { it(); swallowUp = true; return true }
         }
         if (ok && swallowUp) { if (event.action == android.view.KeyEvent.ACTION_UP) swallowUp = false; return true }
         return super.dispatchKeyEvent(event)

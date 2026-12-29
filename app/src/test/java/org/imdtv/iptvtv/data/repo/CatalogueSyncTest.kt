@@ -377,4 +377,70 @@ class CatalogueSyncTest {
         assertNull(db.providerDao().get(id))
         assertNull(repo.activeProviderId.first())
     }
+
+    private fun film(id: String, name: String, year: Int? = null, cat: String = "1") = Movie(id, cat, name, null, year, null, "http://h/movie/$id.mp4")
+    private var short = HashMap<Kind, Long>()
+    private fun guard(accept: Boolean = false, at: Long = 0) = ListGuard(accept, { at }, { short[it] }, { k, t -> if (t == null) short.remove(k) else short[k] = t })
+    private val vod = listOf(org.imdtv.iptvtv.data.model.Category("1", "Films", Kind.MOVIE))
+    private suspend fun fav(p: Long, name: String) { val id = db.movieDao().byProvider(p).single { it.name == name }.id
+        db.favouriteDao().add(FavouriteEntity(p, Kind.MOVIE, id, 1)); db.progressDao().upsert(org.imdtv.iptvtv.data.db.ProgressEntity(p, Kind.MOVIE, id, 5, 10, 1, false)) }
+    /** The favourite films' numbers. */
+    private suspend fun favs(p: Long): List<String> { val by = db.movieDao().byProvider(p).associateBy { it.id }
+        val f = db.favouriteDao().observe(p, Kind.MOVIE).first().map { by.getValue(it.itemId).remoteId }
+        assertEquals("progress stays with it", f.size, db.progressDao().all(p).count { it.itemId in by }); return f }
+
+    @Test fun aSuspiciouslyShortListRemovesNothingUntilItStaysShortOrIsAccepted() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard()); fav(p, "Film 50")
+        val empty = FakeSource()
+        assertEquals(60, sync.sync(p, empty, guard = guard()).kept)
+        assertEquals(listOf("50"), favs(p)); assertEquals(listOf("Films"), db.categoryDao().byRemoteIds(p, Kind.MOVIE).map { it.name })
+        assertTrue(db.movieDao().byProvider(p).all { it.categoryId != null })
+        // Back to normal: the count starts over.
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard(at = 10)).kept); assertTrue(short.isEmpty())
+        val few = FakeSource(vodCats = vod, movieList = all.take(20))
+        assertEquals(40, sync.sync(p, few, guard = guard(at = 100)).kept)
+        assertEquals(40, sync.sync(p, few, guard = guard(at = 100 + ListGuard.PATIENCE_MS - 1)).kept)
+        assertEquals(0, sync.sync(p, few, guard = guard(at = 100 + ListGuard.PATIENCE_MS)).kept)
+        assertEquals(20, db.movieDao().byProvider(p).size); assertTrue(favs(p).isEmpty())
+    }
+
+    @Test fun aShortListIsTakenWhenAcceptedAndAnOrdinaryOneAtOnce() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard())
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all.take(40)), guard = guard()).kept)
+        assertEquals(40, db.movieDao().byProvider(p).size)
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all.take(5)), guard = guard(accept = true)).kept)
+        assertEquals(5, db.movieDao().byProvider(p).size)
+        // Switched off by the user: gone, however many.
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard())
+        sync.sync(p, FakeSource(), loads = { false }, guard = guard()); assertEquals(0, db.movieDao().byProvider(p).size)
+    }
+
+    @Test fun aRenumberedFilmKeepsItsFavouriteAndProgress() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all + film("70", "Dune", 1984)), guard = guard()); fav(p, "Film 7"); fav(p, "Dune")
+        // One gets a new number, another film of the same name comes in another one's place.
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all.filter { it.remoteId != "7" } + film("907", "Film 7") + film("71", "Dune", 2021)), guard = guard())
+        assertEquals(listOf("907"), favs(p))
+    }
+
+    @Test fun aListNumberedAnewKeepsEveryFavourite() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard()); fav(p, "Film 7"); fav(p, "Film 58")
+        // Every number now belongs to another film, and the category's changed too; Film 58 is gone.
+        val new = (1..60).filter { it != 58 }.map { film("${61 - it}", "Film $it", cat = "9") }
+        sync.sync(p, FakeSource(vodCats = listOf(org.imdtv.iptvtv.data.model.Category("9", "Films", Kind.MOVIE)), movieList = new), guard = guard())
+        assertEquals(listOf("54"), favs(p))
+        assertEquals(new.associate { it.remoteId to it.name }, db.movieDao().byProvider(p).associate { it.remoteId to it.name })
+    }
+
+    @Test fun aRenamedChannelStaysTheSameChannel() {
+        fun i(id: String, name: String) = ListItem(id, name, null, "a")
+        val old = mapOf(1L to i("1", "PPV 1: Free"), 2L to i("2", "PPV 2: Duke vs UNC"), 3L to i("3", "News"))
+        assertEquals(emptyMap<Long, String>(), renumbered(old, listOf(i("1", "PPV 1: Duke vs UNC"), i("2", "PPV 2: Free"), i("3", "News"))))
+        // Two of a name: not sure which, so neither.
+        assertEquals(emptyMap<Long, String>(), renumbered(mapOf(1L to i("1", "News")), listOf(i("8", "News"), i("9", "News"))))
+        assertEquals(mapOf(3L to "9"), renumbered(old, listOf(i("1", "PPV 1: Free"), i("2", "PPV 2"), i("9", "news "))))
+    }
 }

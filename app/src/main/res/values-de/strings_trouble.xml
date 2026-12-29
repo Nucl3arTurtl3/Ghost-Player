@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Zu viele Streams gleichzeitig</string>
+    <string name="err_many_body">Dein Anbieter erlaubt nur wenige Streams gleichzeitig. Beende den auf deinem anderen Gerät oder warte einen Moment.</string>
+    <string name="err_refused">Der Anbieter hat abgelehnt</string>
+    <string name="err_refused_body">Dein Abo ist vielleicht abgelaufen oder enthält dies nicht. Prüfe die Zugangsdaten der Playlist in den Einstellungen oder frag deinen Anbieter.</string>
+    <string name="err_gone">Das gibt es nicht mehr</string>
+    <string name="err_gone_body">Der Anbieter hat es entfernt oder verschoben. Aktualisiere die Playlist in den Einstellungen oder wähle etwas anderes.</string>
+    <string name="err_server">Der Anbieter hat eine Störung</string>
+    <string name="err_server_body">Sein Server arbeitet gerade nicht richtig. Das geht meist von selbst vorbei.</string>
+    <string name="err_network">Keine Antwort vom Anbieter</string>
+    <string name="err_network_body">Prüfe deine Internetverbindung. Wenn andere Sender laufen, ist dieser gerade gestört.</string>
+    <string name="err_no_video_body">Der Anbieter hat etwas anderes als Video geschickt. Das geht oft nach einem Moment vorbei.</string>
+    <string name="err_format">Dieses Gerät kann das Video nicht abspielen</string>
+    <string name="err_format_body">Versuch eine andere Version, eine niedrigere Qualität oder den anderen Player in den Wiedergabe-Einstellungen.</string>
+    <string name="err_unknown">Das läuft gerade nicht</string>
+    <string name="err_unknown_body">Versuch es noch einmal oder wähle etwas anderes.</string>
+    <string name="err_trying">Neuer Versuch…</string>
+    <string name="err_again_in">Neuer Versuch in %1$d s</string>
+    <string name="err_retry">Jetzt wiederholen</string>
+    <string name="err_retry_ok">OK: Jetzt wiederholen</string>
+    <string name="err_hold_ok">OK halten für das Sendermenü</string>
+    <string name="slow_title">Dieses Video überfordert das Gerät</string>
+    <string name="slow_body">Es lässt Bilder aus und kann ruckeln. Eine niedrigere Qualität läuft besser.</string>
+    <string name="slow_channel">Wenn es diesen Sender in SD oder HD gibt, nimm den.</string>
+    <string name="slow_lower">Niedrigere Qualität wählen</string>
+    <string name="slow_lower_ok">OK: Niedrigere Qualität wählen</string>
+    <string name="sync_kept">Die Liste des Anbieters war viel kürzer als vorher, deshalb wurde nichts entfernt. Wenn das stimmt, aktualisiere noch einmal.</string>
+</resources>

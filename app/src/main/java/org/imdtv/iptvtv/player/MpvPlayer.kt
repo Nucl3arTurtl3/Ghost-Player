@@ -374,6 +374,12 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
     }
 
 
+    /** Pictures dropped, and those shown as far as the time played tells; null = not known. */
+    fun pictures(): Pair<Long, Long>? {
+        val dropped = number("frame-drop-count")?.toLong() ?: return null
+        return dropped to ((number("container-fps") ?: return null) * currentPosition / 1000).toLong()
+    }
+
     /** For Stats for geeks. */
     fun stats(): List<String> {
         fun mbit(bits: Double) = "%.1f Mbit/s".format(java.util.Locale.ROOT, bits / 1_000_000)
@@ -489,9 +495,10 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         /** What went wrong, from libmpv's own words, as the errors the rest of the app knows. */
         internal fun mpvError(said: List<String>, played: Boolean): PlaybackException {
             val all = said.joinToString("\n")
+            val refused = Regex("""(?:HTTP error|Server returned) ([45])(\d\d)?""").findAll(all).lastOrNull()?.let { (it.groupValues[1] + it.groupValues[2].ifEmpty { "00" }).toInt() }
             fun has(vararg s: String) = s.any { all.contains(it, ignoreCase = true) }
             return when {
-                Regex("""HTTP error [45]\d\d|Server returned [45]""").containsMatchIn(all) -> PlaybackException("libmpv: refused by the server", null, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+                refused != null -> PlaybackException("libmpv: refused by the server", RefusedException(refused), PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
                 has("Failed to resolve", "Connection refused", "Network is unreachable", "timed out", "No route to host") ->
                     PlaybackException("libmpv: no connection", java.net.ConnectException("libmpv"), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
                 played -> PlaybackException("libmpv: the stream ended", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)

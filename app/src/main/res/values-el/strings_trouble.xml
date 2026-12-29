@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Πάρα πολλές ροές ταυτόχρονα</string>
+    <string name="err_many_body">Ο πάροχός σου επιτρέπει λίγες ροές ταυτόχρονα. Σταμάτησε αυτήν στην άλλη συσκευή ή περίμενε λίγο.</string>
+    <string name="err_refused">Ο πάροχος αρνήθηκε</string>
+    <string name="err_refused_body">Η συνδρομή σου ίσως έληξε ή δεν το περιλαμβάνει. Έλεγξε τα στοιχεία της λίστας στις Ρυθμίσεις ή ρώτα τον πάροχό σου.</string>
+    <string name="err_gone">Αυτό δεν υπάρχει πια</string>
+    <string name="err_gone_body">Ο πάροχος το αφαίρεσε ή το μετακίνησε. Ενημέρωσε τη λίστα στις Ρυθμίσεις ή διάλεξε κάτι άλλο.</string>
+    <string name="err_server">Ο πάροχος έχει πρόβλημα</string>
+    <string name="err_server_body">Ο διακομιστής του δεν λειτουργεί σωστά τώρα. Συνήθως περνάει μόνο του.</string>
+    <string name="err_network">Καμία απάντηση από τον πάροχο</string>
+    <string name="err_network_body">Έλεγξε τη σύνδεσή σου στο διαδίκτυο. Αν παίζουν άλλα κανάλια, αυτό είναι προσωρινά εκτός.</string>
+    <string name="err_no_video_body">Ο πάροχος έστειλε κάτι που δεν είναι βίντεο. Συχνά περνάει σε λίγο.</string>
+    <string name="err_format">Η συσκευή δεν μπορεί να παίξει αυτό το βίντεο</string>
+    <string name="err_format_body">Δοκίμασε άλλη έκδοση, χαμηλότερη ποιότητα ή τον άλλο player στις ρυθμίσεις αναπαραγωγής.</string>
+    <string name="err_unknown">Αυτό δεν παίζει τώρα</string>
+    <string name="err_unknown_body">Δοκίμασε ξανά ή διάλεξε κάτι άλλο.</string>
+    <string name="err_trying">Νέα προσπάθεια…</string>
+    <string name="err_again_in">Νέα προσπάθεια σε %1$d δ.</string>
+    <string name="err_retry">Δοκιμή τώρα</string>
+    <string name="err_retry_ok">OK: Δοκιμή τώρα</string>
+    <string name="err_hold_ok">Κράτα το OK για το μενού του καναλιού</string>
+    <string name="slow_title">Αυτό το βίντεο είναι βαρύ για τη συσκευή</string>
+    <string name="slow_body">Χάνει εικόνες και μπορεί να κολλάει. Μια χαμηλότερη ποιότητα θα παίζει καλύτερα.</string>
+    <string name="slow_channel">Αν υπάρχει έκδοση SD ή HD του καναλιού, δοκίμασέ την.</string>
+    <string name="slow_lower">Επιλογή χαμηλότερης ποιότητας</string>
+    <string name="slow_lower_ok">OK: Επιλογή χαμηλότερης ποιότητας</string>
+    <string name="sync_kept">Η λίστα του παρόχου ήρθε πολύ μικρότερη από πριν, γι\' αυτό δεν αφαιρέθηκε τίποτα. Αν είναι σωστό, κάνε ξανά ενημέρωση.</string>
+</resources>

@@ -613,6 +613,13 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
     fun learnedHeight(item: VodItem): Int? = learnedHeights.value[heightKey(item)]
     private var learn: kotlinx.coroutines.Job? = null
+    private var started: Triple<String, VodItem, String>? = null
+    /** The lower qualities of the film or episode playing from [url], best first. */
+    suspend fun lowerThan(url: String): List<VersionChoice> {
+        val (_, item, id) = started?.takeIf { it.first == url } ?: return emptyList()
+        loadVersions(item)
+        return choicesFor(item, details.value[item.detailKey]?.episodes?.find { it.remoteId == id }).let { all -> lowerChoices(all, url) }
+    }
     /** #71: the link playing and its parts to skip (intro, recap, end credits). */
     val skipParts = MutableStateFlow<Pair<String, List<SkipPart>>?>(null)
     private var introJob: kotlinx.coroutines.Job? = null
@@ -752,6 +759,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         drawn = null
         playing = item?.takeIf { it.kind == Kind.SERIES }?.let { Triple(url, it, episode) }
+        started = item?.let { Triple(url, it, episode) }
         if (item == null) return
         p?.let { c.watchProgress.start(it.id, item.kind, item.id, episode, url) }
         val key = heightKey(item)

@@ -182,6 +182,24 @@ class MpvPlayerTest {
         job.cancel()
     }
 
+    @Test fun aBusyProviderIsAskedAgainFurtherAndFurtherApartThenLeftAlone() {
+        manager.play("http://x/film.mkv", null, vod = true)
+        fun busy() = fails("http: HTTP error 503 Service Unavailable")
+        repeat(3) { n -> busy(); org.junit.Assert.assertNull(manager.nextTry.value); settle(1000L shl n) }
+        busy(); var loads = core.loads().size
+        for (gap in listOf(30_000L, 60_000L, 120_000L, 180_000L)) {
+            assertEquals(loads, core.loads().size)
+            assertTrue(manager.nextTry.value!! - android.os.SystemClock.elapsedRealtime() in gap - 1_000..gap)
+            settle(gap); assertEquals("one request each", ++loads, core.loads().size)
+            org.junit.Assert.assertNull(manager.nextTry.value); busy()
+        }
+        org.junit.Assert.assertNull("enough", manager.nextTry.value)
+        settle(600_000); assertEquals(loads, core.loads().size)
+        // Retry Now still works, and doesn't pile up while it loads.
+        manager.retryNow(); manager.retryNow(); settle(); assertEquals(loads + 1, core.loads().size)
+        plays(); busy(); settle(1_000); assertEquals("played: the quick tries are back", loads + 2, core.loads().size)
+    }
+
     @Test fun playsPausesSeeksAndEnds() {
         val ended = mutableListOf<String>()
         val job = CoroutineScope(Dispatchers.Unconfined).launch { manager.ended.collect { ended += it } }

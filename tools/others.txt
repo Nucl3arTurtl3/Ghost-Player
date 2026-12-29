@@ -1,10 +1,10 @@
 # Other open-source players we compare with and take ideas from: address, and the last commit we have looked at.
 # "extra" = an update can go ahead when that one can't be reached; the others must always be checked.
 # tools/check-others.sh lists what is newer; tools/check-others.sh --seen moves these on once it has been looked through.
-https://github.com/ahXN00/OwnTV 52a28c43dd89375260e7e38fe840473ca252a7b5
-https://github.com/ahXN00/OwnTV_Core ae7993c34c4e63aefe77973e4e9654a5f6b89e6c
-https://github.com/ahXN00/OwnTV_Mobile 6e8c88b923b7bce0e6a6285722fd54f2316aa01d
+https://github.com/ahXN00/OwnTV 28d4e7a32b5741f97b2a4667f7371ec7d629ce94
+https://github.com/ahXN00/OwnTV_Core 2912f096a787e78bd8ed07020719f8c542ab2926
+https://github.com/ahXN00/OwnTV_Mobile 24b3c40c9626d179013febec9e8d5f49741a934a
 https://github.com/Amitk2108/tiviate 3306280227f9b0b6183b1344accf7c0d84b4e45f extra
-https://github.com/NoXqc/VesperTV 29df2089d25b5b69f34c11bf5849fde8373a7535
-https://github.com/4gray/iptvnator a2037c91a76f3260b10242957299efaf4c65e564 extra
+https://github.com/NoXqc/VesperTV d3358bba2c296188f39fe235c2dbf68a2b0e3dd3
+https://github.com/4gray/iptvnator 5f3d5b13b7c583187885a4914325b452db57e2c5 extra
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra

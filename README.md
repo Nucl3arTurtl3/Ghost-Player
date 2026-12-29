@@ -16,6 +16,12 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
 
+### New in 1.20
+
+- **Your favorites are safe** when a provider sends an empty or cut-short list, or gives its movies new numbers
+- **Errors in plain words**, with **Retry now** and a countdown to the next try
+- **A warning when a video is too much for your device**, with the lower qualities to pick from
+
 ### New in 1.16
 
 - **Fix Missing Guides** lists the channels with no TV guide and matches them for you
@@ -135,6 +141,8 @@ share it, even for money, but anyone you give the APK to must be able to get its
 Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
 
 The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it, and so is the WireGuard VPN for a playlist.
+
+The plain error messages with Retry now, the warning when a video is too much for the device, and keeping favorites safe from a provider's bad list are adapted from or follow [Nyx Player](https://github.com/kunai974/nyx-player) by kunai974, GPL-3.0-or-later.
 
 The ideas for sound with the phone locked, Multi-Watch on a phone and choosing the download folder come from OwnTV Mobile; no code was copied for them.
 

@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.20.0
+
+- **Your favorites are safer:** if your provider sends an empty or cut-short list, the app no longer removes the missing channels, movies and shows, or your favorites, lists and progress with them. A list that stays short for three days is accepted. If the short list is right, press Update again in the playlist's settings and it is taken at once
+- **Movies keep their place when the provider renumbers them:** a movie, show or channel that comes back under another number keeps its favorite, its lists and where you were. If the app can't be sure it is the same one, it is treated as new. Progress in single episodes can still be lost when a provider renumbers the episodes too
+- **Errors in plain words:** instead of a technical code, the player says what is wrong and what to do: too many streams at once, the provider said no, the title is gone, the provider has a problem, no answer, or a video this device can't play. The code is still there, small, for asking for help
+- **Retry now:** press OK on a TV or tap the button on a phone. Problems that often pass by themselves are tried again a few times, with a countdown. On a TV, hold OK for the channel's menu
+- **Too much for your device?** When a video keeps dropping pictures, the app says so. For movies and shows that your playlist also has in a lower quality, you can switch right there and carry on from the same place
+
 ## 1.19.0
 
 - **The TV guide stays loaded:** what the guide has shown is kept in memory until the guide is updated. Changing category, moving through the hours or coming back to the guide no longer loads it again

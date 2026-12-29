@@ -18,6 +18,7 @@ import org.imdtv.iptvtv.data.db.*
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.data.settings.ThemeId
 import org.imdtv.iptvtv.ui.live.LiveViewModel
+import org.imdtv.iptvtv.ui.vod.VodItem
 import org.imdtv.iptvtv.ui.vod.VodViewModel
 import org.imdtv.iptvtv.ui.xmb.XmbColumn
 import org.imdtv.iptvtv.ui.xmb.XmbState
@@ -148,5 +149,59 @@ class OnDemandTest {
         click(str(R.string.live_tab_series)); on(Kind.SERIES, "Show 1"); see(str(R.string.tab_vod)); picture("phone-shows")
         click(tab); see(str(R.string.vod_ask)); s.onActivity { ShadowDialog.getLatestDialog().onBackPressed() }; wait("closed") { !shown(hasText(str(R.string.vod_ask))) }
         assertEquals(Kind.SERIES, vod.kind.value); back(); assertEquals(listOf(Screen.Home), vm.stack.value)
+    }
+
+    /** Takes calls and never answers: what goes wrong is only what the test says. */
+    private val silent = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+    @org.junit.After fun hangUp() { silent.close(); s.close() }
+    private fun breaks(status: Int) = s.onActivity { vm.player.player.stop(); vm.player.streamError(androidx.media3.common.PlaybackException("x",
+        org.imdtv.iptvtv.player.RefusedException(status), androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)) }
+    private fun film(mode: DeviceMode) {
+        launch(mode); val link = "http://127.0.0.1:${silent.localPort}"
+        runBlocking { val c = app.container; val f = c.db.movieDao().byProvider(c.providerRepository.activeProviderId.first()!!).first()
+            c.db.movieDao().upsert(listOf("2160p", "1080p", "720p").map { f.copy(id = 0, remoteId = "d$it", name = "Dune (2021) $it", streamUrl = "$link/$it") }) }
+        var id = 0L; runBlocking { id = app.container.db.movieDao().titles(listOf(app.container.providerRepository.activeProviderId.first()!!)).single { it.name.endsWith("2160p") }.id }
+        s.onActivity { vod.play("$link/2160p", runBlocking { app.container.db.movieDao().byIds(listOf(id)).single().let { VodItem(it.id, Kind.MOVIE, it.remoteId, it.name, null, it.year, null, it.categoryId, it.streamUrl, it.providerId) } })
+            vm.playFullScreen("Dune", live = false) }
+        wait("plays") { vm.player.playingUrl.value == "$link/2160p" }
+        if (mode == DeviceMode.PHONE) see("Dune"); pass(500)
+    }
+    private fun fails(status: Int) { repeat(4) { breaks(status); pass(50) } }
+
+    @Test fun aFilmThatFailsSaysWhyAndOkTriesAgain() {
+        film(DeviceMode.TV); fails(458)
+        see(str(R.string.err_many)); see(str(R.string.err_many_body)); see(str(R.string.err_retry_ok)); see("HTTP 458"); picture("error-tv")
+        assertNotNull(vm.player.nextTry.value)
+        press(KeyEvent.KEYCODE_DPAD_CENTER); wait("tries again") { vm.player.player.playbackState == androidx.media3.common.Player.STATE_BUFFERING }; see(str(R.string.err_trying)); assertNull(vm.player.nextTry.value)
+        assertTrue("still in the film", vm.stack.value.last() is Screen.Player)
+    }
+
+    @Test fun aDeviceThatCantKeepUpIsOfferedALowerQuality() {
+        film(DeviceMode.TV); s.onActivity { vm.player.tooSlow.value = vm.player.playingUrl.value }
+        see(str(R.string.slow_title)); see(str(R.string.slow_lower_ok)); picture("slow-tv")
+        fun find(v: android.view.View): androidx.media3.ui.PlayerView? = v as? androidx.media3.ui.PlayerView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        s.onActivity { a -> find(a.window.decorView)!!.let { it.controllerShowTimeoutMs = 1; it.hideController() } }
+        wait("the controls are gone") { var up = true; s.onActivity { a -> up = find(a.window.decorView)!!.isControllerFullyVisible }; !up }
+        s.onActivity { a -> find(a.window.decorView)!!.let { it.isFocusableInTouchMode = true; assertTrue(it.requestFocus()) } }
+        press(KeyEvent.KEYCODE_DPAD_CENTER); see("Full HD"); wait("HD") { shown(hasText("HD")) }; assertFalse(shown(hasText("4K"))); picture("slow-menu")
+        click("Full HD"); wait("the lower one plays") { vm.player.playingUrl.value.orEmpty().endsWith("/1080p") }
+        assertTrue(vm.stack.value.last() is Screen.Player); assertFalse(shown(hasText(str(R.string.slow_title))))
+    }
+
+    @Test fun aChannelThatFailsTriesAgainWithOkAndKeepsItsMenu() {
+        launch(DeviceMode.TV); val link = "http://127.0.0.1:${silent.localPort}/live"
+        s.onActivity { val c = app.container; val ch = runBlocking { val dao = c.db.channelDao(); val p = c.providerRepository.activeProviderId.first()!!
+                val one = dao.byProvider(p).first().copy(streamUrl = link); dao.upsert(listOf(one)); dao.byProvider(p).first { it.id == one.id } }
+            live.startOn(ch); vm.playFullScreen(ch.name, live = true) }
+        wait("plays") { vm.player.playingUrl.value == link }; fails(403)
+        see(str(R.string.err_refused)); see(str(R.string.err_hold_ok)); picture("error-channel")
+        press(KeyEvent.KEYCODE_DPAD_CENTER); wait("tries again") { vm.player.player.playbackState == androidx.media3.common.Player.STATE_BUFFERING }; see(str(R.string.err_trying))
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xhdpi") fun onAPhoneRetryIsAButton() {
+        film(DeviceMode.PHONE); fails(503)
+        see(str(R.string.err_server)); see(app.getString(R.string.err_again_in, 30).takeWhile { !it.isDigit() }); picture("error-phone")
+        wait("Retry Now") { shown(hasText(str(R.string.err_retry))) }; rule.onAllNodes(hasText(str(R.string.err_retry))).onLast().performTouchInput { click() }
+        wait("tries again") { vm.player.player.playbackState == androidx.media3.common.Player.STATE_BUFFERING }
     }
 }

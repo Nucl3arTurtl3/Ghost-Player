@@ -26,7 +26,7 @@ class RepeatingStreamException : IOException("live stream repeats itself")
 
 /** The address answered with a short text instead of video: a playlist, or a refusal. Media3 doesn't retry a ParserException by itself. */
 @OptIn(UnstableApi::class)
-class NotTsException(val text: String, status: Int?, type: String?, bytes: Long) :
+class NotTsException(val text: String, val status: Int?, type: String?, bytes: Long) :
     androidx.media3.common.ParserException("no video: HTTP $status $type, $bytes bytes: ${safeText(text)}", null, false, C.DATA_TYPE_MEDIA) {
     val isPlaylist get() = text.removePrefix("\uFEFF").trimStart().startsWith("#EXTM3U")
 }

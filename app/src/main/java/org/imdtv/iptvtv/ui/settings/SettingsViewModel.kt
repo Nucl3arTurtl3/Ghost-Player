@@ -303,16 +303,19 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setEnabled(id: Long, on: Boolean) { viewModelScope.launch { c.db.providerDao().setEnabled(id, on) } }
 
+    /** Playlists whose last update came short: updating again accepts it. */
+    private val short = HashSet<Long>()
     fun updatePlaylist(id: Long) {
         if (!updating.add(id)) { again += id; return } // runs once more when this one ends, not two full syncs at once
         fun show(text: String) { playlistUpdate.value = playlistUpdate.value + (id to text) }
         show(str(R.string.set_b_updating))
         viewModelScope.launch {
             try {
-                val r = c.providerRepository.syncNow(id) { show(it) }
+                val r = c.providerRepository.syncNow(id, acceptShort = id in short) { show(it) }
                 c.epgMatcher.rematch(id)
                 if (settings.value.epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(getApplication())
-                show(r.summary())
+                if (r.kept > 0) short += id else short -= id
+                show(if (r.kept > 0) str(R.string.sync_kept) else r.summary())
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 show(str(R.string.set_b_update_failed, e.message ?: e::class.simpleName ?: ""))
