@@ -9,6 +9,7 @@ The section for a version becomes its release notes, which the app shows after u
 - **Play a Link:** play one address without adding a playlist, and keep the ones you want in a playlist of your own, My Links. On a TV you can send the address from your phone. Settings › Playlists
 - **Playlists are read better:** a channel in more than one group now shows in each of them, the guide is right for "+1" channels when the playlist says so, and channels that need special details sent along can now play
 - A group that is now split in two stays hidden or locked if it was
+- **Fixed:** in Gamestation on a slow TV box, OK pressed right after Up or Down could open the item before
 
 ## 1.23.1
 

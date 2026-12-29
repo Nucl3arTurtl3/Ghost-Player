@@ -198,10 +198,10 @@ fun XmbScreen(
             channels.indexOfFirst { it.id == live.focused.value?.id }.takeIf { it >= 0 }?.let { live.xmb = live.xmb.copy(folderItem = it) }
         }
     }
-    val focusedChannel = if (inFolder && x.column == XmbColumn.LIVE) channels.getOrNull(x.folderItem) else null
-    val focusedVod = if (inFolder && x.column != XmbColumn.LIVE && x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SEARCH) (vodMatches ?: grid).getOrNull(x.folderItem - 1) else null
-    val onVodBar = inFolder && x.column == XmbColumn.VOD && x.folderItem == 0
-    val searchHit = if (inFolder && x.column == XmbColumn.SEARCH) section((x.folder ?: 1) - 1).getOrNull(x.folderItem) else null
+    fun channelAt(x: XmbState) = if (x.folder != null && x.column == XmbColumn.LIVE) channels.getOrNull(x.folderItem) else null
+    fun vodAt(x: XmbState) = if (x.folder != null && x.column != XmbColumn.LIVE && x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SEARCH) (vodMatches ?: grid).getOrNull(x.folderItem - 1) else null
+    fun hitAt(x: XmbState) = if (x.folder != null && x.column == XmbColumn.SEARCH) section((x.folder ?: 1) - 1).getOrNull(x.folderItem) else null
+    val focusedChannel = channelAt(x); val focusedVod = vodAt(x); val searchHit = hitAt(x)
     LaunchedEffect(focusedChannel?.id) { focusedChannel?.let { live.focused.value = it } }
     LaunchedEffect(focusedVod?.id) { focusedVod?.let { vod.focused.value = it; vod.loadDetail(it) } }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -212,13 +212,19 @@ fun XmbScreen(
         live.xmb = x.back() ?: x
     }
 
-    val click = {
+    // Where the remote is now, not where it was drawn: on a slow box Down and OK can come within one frame, and OK then took the item before.
+    // In another column or folder the lists here are still the old ones: nothing to press yet.
+    val click = click@{
+        val drawn = x
+        val x = live.xmb
+        if (x.column != drawn.column || x.folder != drawn.folder) return@click
+        val focusedChannel = channelAt(x); val focusedVod = vodAt(x); val searchHit = hitAt(x)
         when {
             !inFolder && x.column == XmbColumn.SETTINGS -> org.imdtv.iptvtv.ui.settings.settingsGroups(home = false).getOrNull(x.item)?.let(onSettings)
             x.column == XmbColumn.SPORTS -> onSports()
             !inFolder && x.column == XmbColumn.RECORDINGS -> recordingMenu = recordings.getOrNull(x.item)
             !inFolder && x.column == XmbColumn.SEARCH && x.item == 0 -> { editing = true }
-            onVodBar -> { editing = true }
+            inFolder && x.column == XmbColumn.VOD && x.folderItem == 0 -> { editing = true }
             !inFolder && x.column == XmbColumn.SEARCH -> if (section(x.item - 1).isNotEmpty()) live.xmb = x.open()
             searchHit is ChannelEntity -> onSearchChannel(searchHit)
             searchHit is VodItem -> onOpen(searchHit)
@@ -240,6 +246,7 @@ fun XmbScreen(
             .focusRequester(focus).onFocusChanged { onFocused(it.hasFocus) }
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || editing) return@onPreviewKeyEvent false
+                val x = live.xmb
                 val count = if (inFolder) folderCount else items.size
                 when (e.key) {
                     Key.DirectionLeft -> { live.xmb = x.left(columns); true }
@@ -253,10 +260,11 @@ fun XmbScreen(
             // Touch: swipes move as the D-pad, content following the finger (finger left = Right, finger up = Down); a tap is OK.
             .onSwipe { dx, dy ->
                 if (editing) return@onSwipe
+                val x = live.xmb
                 val count = if (inFolder) folderCount else items.size
                 live.xmb = when { dx < 0 -> x.right(columns); dx > 0 -> x.left(columns); dy < 0 -> x.down(count); else -> x.up(count) }
             }
-            .onLongOk { (focusedChannel ?: searchHit as? ChannelEntity)?.let { guide.menu = GuideMenu.Channel(it) } }
+            .onLongOk { (channelAt(live.xmb) ?: hitAt(live.xmb) as? ChannelEntity)?.let { guide.menu = GuideMenu.Channel(it) } }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = click)
             .focusable(),
     ) {
