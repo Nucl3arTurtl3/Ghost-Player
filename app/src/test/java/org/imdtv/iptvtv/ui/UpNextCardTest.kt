@@ -53,7 +53,7 @@ class UpNextCardTest {
     /** Small: it covers little of the picture. A look: build/upnext.png */
     @Test @Config(qualifiers = "w960dp-h540dp-xhdpi") fun small() {
         rule.setContent { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF35506B))) {
-            UpNextCard(NextUp("u", true, ep, {}, {}), { .4f }, Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).testTag("card")) {} } }
+            UpNextCard(NextUp("u", true, ep, {}, {}), { .4f }, Modifier.align(androidx.compose.ui.Alignment.BottomEnd).upNextPlace(false).testTag("card")) {} } }
         val b = rule.onNodeWithTag("card").fetchSemanticsNode().size
         val d = rule.activity.window.decorView; val p = android.graphics.Bitmap.createBitmap(d.width, d.height, android.graphics.Bitmap.Config.ARGB_8888); d.draw(android.graphics.Canvas(p))
         java.io.File("build/upnext.png").outputStream().use { p.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

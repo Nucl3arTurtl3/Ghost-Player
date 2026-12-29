@@ -185,7 +185,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         val url = playingUrl
         if (after != null && shade != null && url != null) {
             fun playNext() { vod.playNext(url, pressed = true)?.let { (item, ep) -> app.retitlePlayer(context.getString(R.string.vod_episode_title, item.name, ep.season, ep.number)) } }
-            UpNextCard(NextUp(url, auto, after, onPlay = ::playNext, onStay = { vod.stayOn(url) }), { shade }, corner, ::playNext)
+            UpNextCard(NextUp(url, auto, after, onPlay = ::playNext, onStay = { vod.stayOn(url) }), { shade },
+                Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 14.dp, bottom = if (controls) 118.dp else 14.dp), ::playNext)
         } else if (part != null && s.skipIntro == SkipMode.BUTTON) Text(stringResource(when (part.kind) { SkipKind.INTRO -> R.string.vod_skip_intro; SkipKind.RECAP -> R.string.skip_recap; SkipKind.CREDITS -> R.string.skip_credits }),
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black, modifier = corner.clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { player.seekTo(part.end); read() }.padding(horizontal = 20.dp, vertical = 12.dp))
         ScreenOff(pm, stringResource(R.string.off_hint_phone)) // over everything else

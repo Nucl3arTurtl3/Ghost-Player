@@ -222,7 +222,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
             }), fontSize = 15.sp, color = Color.Black,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).background(Color.White, RoundedCornerShape(8.dp))
                 .onTouchTap { skip.value?.invoke() }.padding(horizontal = 18.dp, vertical = 9.dp))
-        else if (offerNext) UpNextCard(next!!, { shade }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp)) { skip.value?.invoke() }
+        else if (offerNext) UpNextCard(next!!, { shade }, Modifier.align(Alignment.BottomEnd).upNextPlace(controlsShown)) { skip.value?.invoke() }
         skipped?.let { Text(androidx.compose.ui.res.stringResource(if (it.kind == SkipKind.RECAP) org.imdtv.iptvtv.R.string.skip_recap_done else org.imdtv.iptvtv.R.string.skip_intro_done),
             fontSize = 14.sp, color = Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) }
         if (liveVm != null) {
@@ -363,6 +363,9 @@ internal fun partAt(parts: List<SkipPart>, positionMs: Long): SkipPart? = parts.
 
 /** The next episode: [url] is the one playing. [countdown]: [episode] starts by itself at the end. */
 class NextUp(val url: String, val countdown: Boolean, val episode: org.imdtv.iptvtv.data.model.Episode, val onPlay: () -> Unit, val onStay: () -> Unit)
+
+/** Down in the corner, just inside the edge some TVs cut off; above the time bar while the controls show. */
+internal fun Modifier.upNextPlace(controls: Boolean) = padding(end = 28.dp, bottom = if (controls) 110.dp else 20.dp)
 
 /** Whole seconds left at [shade] of the pop-up's time. */
 internal fun nextSeconds(shade: Float): Int = kotlin.math.ceil((1 - shade) * org.imdtv.iptvtv.player.NEXT_MS / 1000 - .001f).toInt().coerceAtLeast(0)
