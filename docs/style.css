@@ -83,6 +83,7 @@ a.card:hover { border-color: var(--glow); background: #0e2a30; color: var(--text
 
 .get2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; margin-top: 2.25rem; }
 .get2 > div { background: var(--panel); border: 1px solid #1a444b; border-radius: 22px; padding: clamp(1.5rem, 3.4vw, 2.4rem); }
+.scan { display: flex; gap: .7rem; align-items: center; margin-top: 1.25rem; color: var(--muted); } .scan .ic { color: var(--glow); width: 28px; height: 28px; flex: none; }
 .get2 h3 { font-size: 1.4rem; display: flex; gap: .7rem; align-items: center; } .get2 h3 .ic { color: var(--glow); width: 30px; height: 30px; } .get2 p { margin-top: .7rem; color: var(--muted); }
 .get2 .code, .code { font-size: clamp(2.9rem, 8.4vw, 5.4rem); font-weight: 780; letter-spacing: .01em; line-height: 1; color: var(--ghost); font-variant-numeric: tabular-nums; text-shadow: 0 0 44px #3fe6df66; margin: 1.3rem 0 .3rem; }
 .steps { margin: 1.5rem 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: .9rem; max-width: 46rem; }

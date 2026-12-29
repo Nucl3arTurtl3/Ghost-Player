@@ -4,6 +4,7 @@ import html, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
+SCAN = "https://www.virustotal.com/gui/url/33550a20d2e94c646eff6f2214e8250e297917bcc13de0ef3a20aedd327054c1/gti-summary"  # VirusTotal's report on APK, the download link
 COUNTER = "https://nucl3arturtl3.goatcounter.com/count"  # visits to the website, without cookies; the app is not counted
 SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
 
@@ -18,6 +19,7 @@ OWN = {  # not in the app
     "people": "M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0 2c4 0 7 2 7 5v2H2v-2c0-3 3-5 7-5zm8-2a3 3 0 0 0 0-6v6zm1 2.2c2.4.6 4 2.300 4 4.800v2h-4z",
     "globe": "M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM4.300 10a8 8 0 0 0 0 4h3a17 17 0 0 1 0-4zm5 0a15 15 0 0 0 0 4h5.400a15 15 0 0 0 0-4zm7.400 0a17 17 0 0 1 0 4h3a8 8 0 0 0 0-4zM9.700 8h4.600C13.800 5.900 12.800 4.400 12 4.100 11.200 4.400 10.200 5.900 9.700 8zm0 8c.5 2.100 1.500 3.600 2.300 3.900.8-.3 1.800-1.800 2.300-3.900z",
 }
+OWN["shield"] = "M12 2l8 3v6c0 5-3.400 9.200-8 11-4.600-1.800-8-6-8-11V5zm0 2.100L6 6.400V11c0 3.900 2.500 7.200 6 8.800 3.500-1.600 6-4.900 6-8.800V6.400zm-1.100 11.300l-3.300-3.300 1.400-1.400 1.900 1.900 4.100-4.100 1.400 1.400z"
 def own(n): return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="{OWN[n]}"/></svg>'
 
 NAV = [("index.html", "Home", ic("ic_tab_home")), ("features.html", "Features", ic("ic_ph_star")), ("screenshots.html", "Screenshots", own("pic")),
@@ -94,10 +96,12 @@ SETS = [("ic_ph_guide", "TV guide", "tv-guide", "The TV guide, with the channel 
         ("ic_download", "Downloads", "tv-downloads", "The Downloads page, with one episode downloading", "Save films, episodes or a whole season to watch offline.")]
 dial = "".join(f'<button type="button" aria-pressed="{str(k == 0).lower()}" data-src="screenshots/{s}.webp" data-alt="{alt}" data-says="{says}">{ic(i)}{n}</button>\n' for k, (i, n, s, alt, says) in enumerate(SETS))
 
+def scanned(): return f'<p class="scan">{own("shield")}<span>VirusTotal scanned our download link and it came back clean. <a href="{SCAN}">See the report</a></span></p>'
 def get(): return f'''<div class="get2">
     <div><h3>{ic("ic_tab_live")}On your TV</h3><p>Type this code in the free Downloader app:</p><p class="code">{CODE}</p><p><a href="download.html">Show me step by step</a></p></div>
     <div><h3>{ic("ic_ph_phone")}On your phone</h3><p>For Android phones and tablets.</p><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span></p></div>
-  </div>'''
+  </div>
+  {scanned()}'''
 
 page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phones", "A free, open-source IPTV player for Android TV, Google TV, Fire TV and Android phones. Bring your own playlist.", f'''
 <div class="hero"><div class="wrap">
@@ -167,7 +171,8 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
     <ol class="steps"><li>Install the free <strong>Downloader</strong> app by AFTVnews from your TV's app store.</li><li>Open it, type <strong>{CODE}</strong> and press <strong>Go</strong>.</li><li>Open the download. If your TV asks, allow installs from Downloader.</li><li>Open Ghost Cable TV and choose <strong>TV</strong>.</li></ol></div>
   <div><h3>{ic("ic_ph_phone")}On your phone or tablet</h3><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span>Android only. There is no iPhone version.</p>
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
-</div></div></section>
+</div>
+{scanned()}</div></section>
 <section class="band"><div class="wrap duo"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
   <ol class="steps"><li>Choose <strong>Xtream Codes</strong>, <strong>M3U</strong> or another kind.</li><li>Type your details, or scan the QR code and type them on your phone.</li><li>Wait for the first load. A big playlist can take a few minutes.</li></ol>
 </div></section>''')
