@@ -2,7 +2,7 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
-## 1.23.0
+## 1.23.1
 
 The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted into ours.
 
@@ -20,6 +20,7 @@ The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted in
 - **More choices:** another font, the title's own logo on movie pages, an audio language for movies and shows, no dark box behind subtitles, only the games you follow in SportsHub, backups to your network drive, and no update messages
 - **External Player** is now an extra button next to Play instead of taking its place, also on phones
 - Many fixes from the original app, for playback, recordings, the guide and encrypted channels
+- **Fixed:** when a channel refused a recording straight away, trying that channel again could hang
 
 ## 1.22.0
 

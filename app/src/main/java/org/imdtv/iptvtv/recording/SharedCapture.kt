@@ -3,11 +3,13 @@ package org.imdtv.iptvtv.recording
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.imdtv.iptvtv.data.source.StreamRequest
@@ -62,7 +64,8 @@ class SharedCapture(private val capture: StreamCapture, private val clock: () ->
         var line: Line
         while (true) {
             line = synchronized(lines) { lines.getOrPut(key) { Line(tap).also { start(key, it, open) } } }
-            if (line.add(tap)) break
+            // Already over before it had joined (refused at once): that is the answer, not a reason to connect again.
+            if (line.add(tap) || tap.end.isCompleted) break
             line.job.join() // closing: its connection goes first, the provider may allow only one
         }
         try {
@@ -73,9 +76,12 @@ class SharedCapture(private val capture: StreamCapture, private val clock: () ->
         }
     }
 
+    /** ATOMIC: stopped before it began, it still cleans up. Without, the line stayed in [lines], over, and the channel's next recording waited for ever. */
+    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun start(key: Long, line: Line, open: suspend () -> StreamRequest) {
-        line.job = scope.launch {
+        line.job = scope.launch(start = CoroutineStart.ATOMIC) {
             try {
+                ensureActive()
                 do {
                     val end = try { capture.capture(open(), line, line::deadline, { null }) {} }
                         catch (e: CancellationException) { throw e } catch (e: Exception) { CaptureEnd.NoLink(e.message) }
