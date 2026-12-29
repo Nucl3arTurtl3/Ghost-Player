@@ -140,6 +140,9 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Building the tests and the release at once (GitHub): the two compiles share one process, which ran out of memory. One after the other.
+tasks.matching { it.name == "compileReleaseKotlin" }.configureEach { mustRunAfter("compileDebugKotlin") }
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
     implementation(platform(libs.compose.bom))
