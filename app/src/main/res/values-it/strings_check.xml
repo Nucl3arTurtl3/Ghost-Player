@@ -15,8 +15,8 @@
     <string name="check_black">Schermo nero</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">NERO</string>
-    <string name="marks_title">Segni di qualità</string>
-    <string name="marks_expl">Un piccolo segno su canali e locandine: 4K, FHD, HD, SD, non funziona o schermo nero. Anche guardare un canale lo segna</string>
+    <string name="marks_title">Segni sui canali</string>
+    <string name="marks_expl">Un piccolo segno sui canali: 4K, FHD, HD, SD, non funziona o schermo nero. Anche guardare un canale lo segna</string>
     <string name="marks_clear">Cancella segni dei canali</string>
     <string name="marks_clear_expl">Finché un canale non viene controllato o guardato di nuovo</string>
     <string name="link_title">Riproduci un link</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Non è un link. Deve iniziare con http:// o https://</string>
     <string name="link_playlist">Sembra una playlist intera. Aggiungila come playlist per avere tutti i suoi canali.</string>
     <string name="link_hint">OK riproduce un link salvato. Tieni premuto OK per rimuoverlo.</string>
+    <string name="check_films_title">Controlla film</string>
+    <string name="check_films_expl">Apre ogni film di questa categoria per un momento e segna la locandina come 4K, FHD, HD, SD o non funziona</string>
+    <string name="check_films_ask">%1$d film, fino a circa %2$d min. Si aprono uno dopo l\'altro e intanto non viene riprodotto altro. Puoi fermarti quando vuoi e tenere ciò che è stato trovato.</string>
+    <string name="check_films_skipped">Film bloccati saltati: %1$d</string>
+    <string name="marks_vod_title">Segni su film e serie</string>
+    <string name="marks_vod_expl">Un piccolo segno sulle locandine: 4K, FHD, HD, SD o non funziona. Una serie ha il segno dell\'ultimo episodio riprodotto</string>
 </resources>

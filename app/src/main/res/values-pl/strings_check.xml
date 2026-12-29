@@ -15,8 +15,8 @@
     <string name="check_black">Czarny ekran</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">CZARNY</string>
-    <string name="marks_title">Znaczniki jakości</string>
-    <string name="marks_expl">Mały znacznik na kanałach i plakatach: 4K, FHD, HD, SD, nie działa lub czarny ekran. Oglądanie kanału też go oznacza</string>
+    <string name="marks_title">Znaczniki na kanałach</string>
+    <string name="marks_expl">Mały znacznik na kanałach: 4K, FHD, HD, SD, nie działa lub czarny ekran. Oglądanie kanału też go oznacza</string>
     <string name="marks_clear">Usuń znaczniki kanałów</string>
     <string name="marks_clear_expl">Do ponownego sprawdzenia lub obejrzenia kanału</string>
     <string name="link_title">Odtwórz link</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">To nie jest link. Powinien zaczynać się od http:// lub https://</string>
     <string name="link_playlist">To wygląda na całą playlistę. Dodaj ją jako playlistę, aby mieć wszystkie kanały.</string>
     <string name="link_hint">OK odtwarza zapisany link. Przytrzymaj OK, aby go usunąć.</string>
+    <string name="check_films_title">Sprawdź filmy</string>
+    <string name="check_films_expl">Otwiera na chwilę każdy film z tej kategorii i oznacza jego plakat jako 4K, FHD, HD, SD lub nie działa</string>
+    <string name="check_films_ask">Filmy: %1$d, do około %2$d min. Są otwierane po kolei i w tym czasie nic innego nie gra. Możesz przerwać w każdej chwili i zachować wyniki.</string>
+    <string name="check_films_skipped">Pominięte zablokowane filmy: %1$d</string>
+    <string name="marks_vod_title">Znaczniki na filmach i serialach</string>
+    <string name="marks_vod_expl">Mały znacznik na plakatach: 4K, FHD, HD, SD lub nie działa. Serial ma znacznik ostatnio odtwarzanego odcinka</string>
 </resources>

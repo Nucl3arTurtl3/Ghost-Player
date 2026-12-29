@@ -542,8 +542,10 @@ data class AppSettings(
     val arrowsSkip: Boolean = true,
     /** The resolution, frame rate and sound tags in the player's info. */
     val playerTags: Boolean = true,
-    /** The small quality mark on channels and posters. */
+    /** The small quality mark on channels. */
     val qualityMarks: Boolean = true,
+    /** And on the posters of movies and shows. */
+    val posterMarks: Boolean = true,
     /** What the programme on now is about, in the player's info. */
     val playerDescription: Boolean = false,
     /** The list of changes shown once after an update. */

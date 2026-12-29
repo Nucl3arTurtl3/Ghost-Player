@@ -31,6 +31,7 @@ import org.imdtv.iptvtv.ui.theme.themeBackground
 
 /** Seconds a channel takes, on the slow side: a good one is known as soon as its picture is there, one that doesn't answer takes the longest. */
 private const val SECONDS_EACH = 6
+private const val FILM_SECONDS = 8
 
 /** Check Channels: asks first, then shows the channel being looked at and what was found so far. The same page on a TV and a phone. */
 @Composable
@@ -44,15 +45,15 @@ fun CheckScreen(live: LiveViewModel, phone: Boolean, onClose: () -> Unit) {
     // The box's screensaver would end the check halfway.
     val view = LocalView.current
     DisposableEffect(r.phase) { view.keepScreenOn = r.phase == CheckPhase.RUNNING; onDispose { view.keepScreenOn = false } }
-    val head = @Composable { Text(stringResource(R.string.check_title) + if (r.title.isEmpty()) "" else " · ${r.title}", fontSize = if (phone) 22.sp else 26.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    val head = @Composable { Text(stringResource(if (r.films) R.string.check_films_title else R.string.check_title) + if (r.title.isEmpty()) "" else " · ${r.title}", fontSize = if (phone) 22.sp else 26.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val main = @Composable { mod: Modifier -> Column(mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (r.phase == CheckPhase.RUNNING) Now(live, r)
-        else Text(stringResource(when (r.phase) { CheckPhase.DONE -> R.string.check_done; CheckPhase.SERVER -> R.string.check_server; CheckPhase.BUSY -> R.string.check_busy; CheckPhase.OFFLINE -> R.string.check_offline; else -> R.string.check_expl }),
+        else Text(stringResource(when (r.phase) { CheckPhase.DONE -> R.string.check_done; CheckPhase.SERVER -> R.string.check_server; CheckPhase.BUSY -> R.string.check_busy; CheckPhase.OFFLINE -> R.string.check_offline; else -> if (r.films) R.string.check_films_expl else R.string.check_expl }),
             fontSize = 16.sp, lineHeight = 22.sp, color = Color.White)
         if (r.phase != CheckPhase.ASKING) Counts(r)
         when (r.phase) {
             CheckPhase.ASKING -> {
-                Text(stringResource(R.string.check_ask, r.channels.size, (r.channels.size * SECONDS_EACH + 59) / 60), fontSize = 14.sp, lineHeight = 20.sp, color = c.muted)
+                Text(stringResource(if (r.films) R.string.check_films_ask else R.string.check_ask, r.channels.size, (r.channels.size * (if (r.films) FILM_SECONDS else SECONDS_EACH) + 59) / 60), fontSize = 14.sp, lineHeight = 20.sp, color = c.muted)
                 val left by produceState<List<org.imdtv.iptvtv.data.db.ChannelEntity>?>(null, r) { val known = live.checkedBefore(); value = r.channels.filter { it.id !in known } }
                 FormButton(stringResource(R.string.check_all), Modifier.focusRequester(first)) { live.check.start() }
                 left?.takeIf { it.isNotEmpty() && it.size < r.channels.size }?.let { l -> FormButton(stringResource(R.string.check_new, l.size)) { live.check.start(l) } }
@@ -90,7 +91,7 @@ private fun Counts(r: CheckRun) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         StreamMark.entries.forEach { m -> n[m]?.let { k -> Row(verticalAlignment = Alignment.CenterVertically) { MarkTag(m, size = 11.sp); Text("$k", fontSize = 14.sp, color = Color.White, modifier = Modifier.padding(start = 6.dp)) } } }
     }
-    if (r.skipped > 0) Text(stringResource(R.string.check_skipped, r.skipped), fontSize = 13.sp, color = LocalTheme.current.colors.muted)
+    if (r.skipped > 0) Text(stringResource(if (r.films) R.string.check_films_skipped else R.string.check_skipped, r.skipped), fontSize = 13.sp, color = LocalTheme.current.colors.muted)
 }
 
 @Composable

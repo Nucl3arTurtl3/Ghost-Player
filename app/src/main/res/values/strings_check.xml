@@ -15,8 +15,8 @@
     <string name="check_black">Black screen</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">BLACK</string>
-    <string name="marks_title">Quality Marks</string>
-    <string name="marks_expl">A small mark on channels and posters: 4K, FHD, HD, SD, not working or black screen. Watching a channel marks it too</string>
+    <string name="marks_title">Marks on Channels</string>
+    <string name="marks_expl">A small mark on channels: 4K, FHD, HD, SD, not working or black screen. Watching a channel marks it too</string>
     <string name="marks_clear">Clear Channel Marks</string>
     <string name="marks_clear_expl">Until a channel is checked or watched again</string>
     <string name="link_title">Play a Link</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">That isn\'t a link. It should start with http:// or https://</string>
     <string name="link_playlist">This looks like a whole playlist. Use Add Playlist to get all its channels.</string>
     <string name="link_hint">OK plays a saved link. Hold OK to remove it.</string>
+    <string name="check_films_title">Check Movies</string>
+    <string name="check_films_expl">Opens every movie in this category for a moment and marks its poster 4K, FHD, HD, SD or not working</string>
+    <string name="check_films_ask">%1$d movies, up to about %2$d min. They are opened one after another, and nothing else plays meanwhile. You can stop at any time and keep what was found.</string>
+    <string name="check_films_skipped">Locked movies left out: %1$d</string>
+    <string name="marks_vod_title">Marks on Movies &amp; TV Shows</string>
+    <string name="marks_vod_expl">A small mark on posters: 4K, FHD, HD, SD or not working. A TV show has the mark of the episode played last</string>
 </resources>

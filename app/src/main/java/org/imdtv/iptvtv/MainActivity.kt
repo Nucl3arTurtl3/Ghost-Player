@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
                 org.imdtv.iptvtv.ui.LocalRailHoldJump provides app.settings.collectAsState().value.railHoldJump,
                 org.imdtv.iptvtv.ui.LocalShowCategoryCounts provides app.settings.collectAsState().value.showCategoryCounts,
                 org.imdtv.iptvtv.ui.LocalChannelMarks provides channelMarks,
-                org.imdtv.iptvtv.ui.LocalFilmHeights provides filmHeights.takeIf { app.settings.collectAsState().value.qualityMarks },
+                org.imdtv.iptvtv.ui.LocalFilmHeights provides filmHeights.takeIf { app.settings.collectAsState().value.posterMarks },
                 org.imdtv.iptvtv.ui.LocalPlayerTags provides app.settings.collectAsState().value.playerTags,
                 org.imdtv.iptvtv.ui.LocalArrowsSkip provides app.settings.collectAsState().value.arrowsSkip,
                 org.imdtv.iptvtv.ui.LocalShowNavHints provides app.settings.collectAsState().value.showNavHints,

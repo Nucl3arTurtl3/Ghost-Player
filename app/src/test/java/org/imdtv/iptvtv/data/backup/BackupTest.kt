@@ -376,6 +376,8 @@ class BackupTest {
 
     @Test fun oldBackupGuideOrderGainsUserSources() {
         val g = org.imdtv.iptvtv.data.settings.GuideKind.entries.associateBy { it.name }
+        assertEquals(false, BSettings(qualityMarks = false).toAppSettings(null).posterMarks) // 1.24.0: one switch
+        assertEquals(true, BSettings(qualityMarks = false, posterMarks = true).toAppSettings(null).posterMarks)
         val old = BSettings(guideOrder = listOf("PLAYLIST", "OPEN_SOURCE"), guideKinds = null)
         assertEquals(listOf(g["PLAYLIST"], g["USER"], g["OPEN_SOURCE"]), old.toAppSettings(null).guideOrder)
     }

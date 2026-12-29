@@ -15,8 +15,8 @@
     <string name="check_black">Ecran negru</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">NEGRU</string>
-    <string name="marks_title">Marcaje de calitate</string>
-    <string name="marks_expl">Un mic marcaj pe canale și postere: 4K, FHD, HD, SD, nu merge sau ecran negru. Și vizionarea unui canal îl marchează</string>
+    <string name="marks_title">Marcaje pe canale</string>
+    <string name="marks_expl">Un mic marcaj pe canale: 4K, FHD, HD, SD, nu merge sau ecran negru. Și vizionarea unui canal îl marchează</string>
     <string name="marks_clear">Șterge marcajele canalelor</string>
     <string name="marks_clear_expl">Până când un canal e verificat sau vizionat din nou</string>
     <string name="link_title">Redă un link</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Acesta nu e un link. Trebuie să înceapă cu http:// sau https://</string>
     <string name="link_playlist">Pare o listă întreagă. Adaug-o ca listă pentru a avea toate canalele.</string>
     <string name="link_hint">OK redă un link salvat. Ține apăsat OK pentru a-l elimina.</string>
+    <string name="check_films_title">Verifică filmele</string>
+    <string name="check_films_expl">Deschide fiecare film din această categorie pentru o clipă și îi marchează posterul 4K, FHD, HD, SD sau nu merge</string>
+    <string name="check_films_ask">%1$d filme, până la aproximativ %2$d min. Se deschid pe rând și între timp nu se redă altceva. Poți opri oricând și păstrezi ce s-a găsit.</string>
+    <string name="check_films_skipped">Filme blocate omise: %1$d</string>
+    <string name="marks_vod_title">Marcaje pe filme și seriale</string>
+    <string name="marks_vod_expl">Un mic marcaj pe postere: 4K, FHD, HD, SD sau nu merge. Un serial are marcajul ultimului episod redat</string>
 </resources>

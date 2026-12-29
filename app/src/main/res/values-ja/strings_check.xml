@@ -15,8 +15,8 @@
     <string name="check_black">黒い画面</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">黒</string>
-    <string name="marks_title">画質の印</string>
-    <string name="marks_expl">チャンネルとポスターに小さな印を表示: 4K、FHD、HD、SD、再生不可、黒い画面。チャンネルを見ても印が付きます</string>
+    <string name="marks_title">チャンネルの印</string>
+    <string name="marks_expl">チャンネルに小さな印を表示: 4K、FHD、HD、SD、再生不可、黒い画面。チャンネルを見ても印が付きます</string>
     <string name="marks_clear">チャンネルの印を消す</string>
     <string name="marks_clear_expl">次に確認または視聴するまで</string>
     <string name="link_title">リンクを再生</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">リンクではありません。http:// または https:// で始まる必要があります</string>
     <string name="link_playlist">プレイリスト全体のようです。プレイリストとして追加すると全チャンネルが使えます。</string>
     <string name="link_hint">OK で保存したリンクを再生します。長押しで削除します。</string>
+    <string name="check_films_title">映画を確認</string>
+    <string name="check_films_expl">このカテゴリの映画を少しだけ開き、ポスターに 4K、FHD、HD、SD、再生不可の印を付けます</string>
+    <string name="check_films_ask">映画 %1$d 本、最長で約 %2$d 分。1つずつ開くので、その間はほかの再生ができません。いつでも停止でき、結果は残ります。</string>
+    <string name="check_films_skipped">ロック中のため省いた映画: %1$d</string>
+    <string name="marks_vod_title">映画と番組の印</string>
+    <string name="marks_vod_expl">ポスターに小さな印を表示: 4K、FHD、HD、SD、再生不可。番組には最後に再生したエピソードの印が付きます</string>
 </resources>

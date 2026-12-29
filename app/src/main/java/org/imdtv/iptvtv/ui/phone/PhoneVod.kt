@@ -76,6 +76,8 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
             Chip(cat?.name ?: stringResource(R.string.phone_categories), icon = R.drawable.ic_ph_down, modifier = Modifier.weight(1f, fill = false)) { pick = true }
             if (cat?.ownListId() != null) IconTap(R.drawable.ic_ph_more, stringResource(R.string.lists_manage), size = 20.dp, target = 40.dp) { managing = true }
         }
+        cat?.takeIf { kind == Kind.MOVIE && it.id >= 0 && it.ownListId() == null && grid.isNotEmpty() && !simpleMode }?.let { l ->
+            Chip(stringResource(R.string.check_films_title), modifier = Modifier.padding(start = EDGE, bottom = 4.dp)) { vod.checkFilms(l) } }
         key(kind, cat?.id) {
             if (cat != null) LazyVerticalGrid(GridCells.Adaptive(104.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(grid, key = { it.id }) { PosterCard(it, null, progressFraction(it, progress)) { onOpen(it) } }

@@ -15,8 +15,8 @@
     <string name="check_black">Zwart beeld</string>
     <string name="check_dead_mark">UIT</string>
     <string name="check_black_mark">ZWART</string>
-    <string name="marks_title">Kwaliteitsmarkeringen</string>
-    <string name="marks_expl">Een kleine markering op zenders en posters: 4K, FHD, HD, SD, werkt niet of zwart beeld. Een zender bekijken markeert hem ook</string>
+    <string name="marks_title">Markeringen op zenders</string>
+    <string name="marks_expl">Een kleine markering op zenders: 4K, FHD, HD, SD, werkt niet of zwart beeld. Een zender bekijken markeert hem ook</string>
     <string name="marks_clear">Zendermarkeringen wissen</string>
     <string name="marks_clear_expl">Tot een zender weer wordt gecontroleerd of bekeken</string>
     <string name="link_title">Link afspelen</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Dat is geen link. Hij moet beginnen met http:// of https://</string>
     <string name="link_playlist">Dit lijkt een hele afspeellijst. Voeg hem toe als afspeellijst voor alle zenders.</string>
     <string name="link_hint">OK speelt een bewaarde link. Houd OK ingedrukt om hem te verwijderen.</string>
+    <string name="check_films_title">Films controleren</string>
+    <string name="check_films_expl">Opent elke film in deze categorie even en markeert de poster als 4K, FHD, HD, SD of werkt niet</string>
+    <string name="check_films_ask">%1$d films, tot ongeveer %2$d min. Ze worden één voor één geopend en intussen speelt er niets anders. Je kunt altijd stoppen en houdt wat gevonden is.</string>
+    <string name="check_films_skipped">Vergrendelde films overgeslagen: %1$d</string>
+    <string name="marks_vod_title">Markeringen op films en series</string>
+    <string name="marks_vod_expl">Een kleine markering op posters: 4K, FHD, HD, SD of werkt niet. Een serie krijgt de markering van de laatst afgespeelde aflevering</string>
 </resources>

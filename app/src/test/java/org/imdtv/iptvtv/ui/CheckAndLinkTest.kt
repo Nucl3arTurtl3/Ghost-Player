@@ -17,6 +17,7 @@ import org.imdtv.iptvtv.data.db.*
 import org.imdtv.iptvtv.data.model.Episode
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.data.settings.ThemeId
+import androidx.activity.compose.setContent
 import org.imdtv.iptvtv.ui.live.LiveViewModel
 import org.imdtv.iptvtv.ui.vod.VodDetail
 import org.imdtv.iptvtv.ui.vod.VodViewModel
@@ -133,7 +134,8 @@ class CheckAndLinkTest {
             c.movieDao().upsert(listOf(MovieEntity(providerId = p, categoryId = c.categoryDao().byRemoteIds(p, Kind.MOVIE).single().id, remoteId = "1", name = "4K | One", poster = null, year = null, rating = null, streamUrl = "http://h/1.mp4"))) }
         s.onActivity { vod.setKind(Kind.MOVIE); vm.selectTab(Tab.MOVIES) }
         fun tag(m: String) = rule.onAllNodes(hasContentDescription(m)).fetchSemanticsNodes().isNotEmpty()
-        wait("its mark") { tag("4K") }; runBlocking { app.container.settings.update { it.copy(qualityMarks = false) } }; wait("no mark") { !tag("4K") }
+        wait("its mark") { tag("4K") }; runBlocking { app.container.settings.update { it.copy(qualityMarks = false) } }; pass(300); assertTrue("the channels' switch leaves posters alone", tag("4K"))
+        runBlocking { app.container.settings.update { it.copy(posterMarks = false) } }; wait("no mark") { !tag("4K") }
         assertEquals("$p:MOVIE:Four", heightKey(film("Four")))
     }
 
@@ -173,4 +175,39 @@ class CheckAndLinkTest {
     }
     @Test fun looksOnATv() { launch(DeviceMode.TV); pictures("tv") }
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun looksOnAPhone() { launch(DeviceMode.PHONE); pictures("phone") }
+
+    /** Two movies, one with the size in its name; the check finds neither plays, and their posters say so. */
+    private fun films(open: (CategoryEntity) -> Unit) {
+        val p = runBlocking { app.container.providerRepository.activeProviderId.first()!! }
+        val cat = runBlocking { val c = app.container.db; c.categoryDao().upsert(listOf(CategoryEntity(providerId = p, kind = Kind.MOVIE, remoteId = "f", name = "Films")))
+            c.categoryDao().byRemoteIds(p, Kind.MOVIE).single().also { k -> c.movieDao().upsert(listOf("4K | One", "Two").map { MovieEntity(providerId = p, categoryId = k.id, remoteId = it, name = it, poster = null, year = null, rating = null, streamUrl = "http://h/$it.mp4") }
+                + MovieEntity(providerId = p, categoryId = k.id, remoteId = "add", name = "Add-on", poster = null, year = null, rating = null, streamUrl = "stremio:x")) } }
+        s.onActivity { vod.setKind(Kind.MOVIE); vm.selectTab(Tab.MOVIES) }; wait("the category") { vod.categories.value.any { it.category.id == cat.id } }
+        s.onActivity { vod.gridCategory.value = cat }; see("Two"); open(cat)
+        wait("its page") { vm.stack.value.last() == Screen.CheckChannels }; see(str(R.string.check_films_title) + " · Films"); see(str(R.string.check_films_ask, 2, 1))
+        click(str(R.string.check_all)); val end = System.currentTimeMillis() + 60_000
+        while (live.check.run.value?.phase == org.imdtv.iptvtv.player.CheckPhase.RUNNING && System.currentTimeMillis() < end) { refuse(); pass(100) }
+        see(str(R.string.check_done)); wait("kept") { vod.learnedHeights.value.count { it.value == 0 } == 2 }; assertTrue("no channel was marked", marks().isEmpty())
+        click(str(R.string.sports_channels_done)); wait("back") { vm.stack.value.last() != Screen.CheckChannels }
+        see(str(R.string.check_dead_mark)); assertNull("not a size", vod.learnedHeight(org.imdtv.iptvtv.ui.vod.VodItem(1, Kind.MOVIE, "Two", "Two", null, null, null, null, "", p)))
+        s.onActivity { vod.checkFilms(cat) }; wait("asks again") { live.check.run.value != null }; pass(200)
+        assertFalse("all are marked by now", shown("Not Marked Yet")); assertEquals(2, runBlocking { live.checkedBefore() }.size)
+    }
+    @Test fun moviesOnATv() { launch(DeviceMode.TV); films { cat -> s.onActivity { vod.checkFilms(cat) } } }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun moviesOnAPhone() { launch(DeviceMode.PHONE); films { click(str(R.string.check_films_title)) } }
+
+    /** Measured counts before the name; 0 and below are not sizes. */
+    @Test fun whatAPosterSays() = assertEquals(listOf(StreamMark.HD, StreamMark.UHD, StreamMark.DEAD, StreamMark.BLACK, null),
+        listOf(720 to "4K | Show", null to "4K | Show", 0 to "4K | Show", -1 to "Show", null to "Show").map { (h, name) -> titleMark(h, name) })
+
+    /** An episode played in HD: the show's own poster says HD, whatever its name says. */
+    @Test fun aShowHasTheMarkOfItsLastEpisode() {
+        app.getSharedPreferences("vod_heights", 0).edit().clear().commit()
+        launch(DeviceMode.TV); val p = runBlocking { app.container.providerRepository.activeProviderId.first()!! }
+        runBlocking { val c = app.container.db; c.categoryDao().upsert(listOf(CategoryEntity(providerId = p, kind = Kind.SERIES, remoteId = "k", name = "Shows")))
+            c.seriesDao().upsert(listOf(SeriesEntity(providerId = p, categoryId = c.categoryDao().byRemoteIds(p, Kind.SERIES).single().id, remoteId = "q", name = "4K | Quiet", poster = null, year = null, rating = null))) }
+        s.onActivity { vod.setKind(Kind.SERIES); vm.selectTab(Tab.SERIES) }
+        fun tag(m: String) = rule.onAllNodes(hasContentDescription(m)).fetchSemanticsNodes().isNotEmpty()
+        wait("its name's") { tag("4K") }; s.onActivity { vod.learnedHeights.value = mapOf("$p:SERIES:q" to 720) }; wait("the episode's") { tag("HD") && !tag("4K") }
+    }
 }

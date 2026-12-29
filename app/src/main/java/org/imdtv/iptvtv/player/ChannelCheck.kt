@@ -22,7 +22,8 @@ enum class CheckPhase { ASKING, RUNNING, DONE, /** One server stopped answering 
 
 /** Check Channels, as its page shows it. [done]: the latest first. */
 data class CheckRun(val title: String, val channels: List<ChannelEntity>, val phase: CheckPhase = CheckPhase.ASKING, val at: Int = 0, val skipped: Int = 0,
-                    val done: List<Pair<ChannelEntity, ChannelCheckEntity>> = emptyList()) {
+                    val done: List<Pair<ChannelEntity, ChannelCheckEntity>> = emptyList(),
+                    /** Movies, dressed up as channels: Check Movies. */ val films: Boolean = false) {
     val current: ChannelEntity? get() = channels.getOrNull(at).takeIf { phase == CheckPhase.RUNNING }
 }
 
@@ -42,12 +43,12 @@ class ChannelCheck(
     val run = MutableStateFlow<CheckRun?>(null)
     private var job: Job? = null
 
-    fun ask(title: String, channels: List<ChannelEntity>) { stop(); run.value = CheckRun(title, channels) }
+    fun ask(title: String, channels: List<ChannelEntity>, films: Boolean = false) { stop(); run.value = CheckRun(title, channels, films = films) }
 
     fun start(only: List<ChannelEntity>? = null) {
         val r = run.value ?: return
         job?.cancel()
-        run.value = CheckRun(r.title, only ?: r.channels, CheckPhase.RUNNING)
+        run.value = CheckRun(r.title, only ?: r.channels, CheckPhase.RUNNING, films = r.films)
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) { work() }
     }
 
@@ -107,6 +108,9 @@ class ChannelCheck(
 
     companion object { const val IN_A_ROW = 8; const val REFUSED_MS = 4_000L }
 }
+
+/** One category's movies to check: [films] with their own ids, [known] marked before, [save] for each one's height (0 = it doesn't play, -1 = no picture). */
+class FilmCheck(val title: String, val films: List<ChannelEntity>, val known: Set<Long>, val save: (Long, Int) -> Unit)
 
 /** Codes of a server that turns the viewer away, not of a channel that is gone. */
 private val REFUSALS = setOf(401, 403, 407, 429, 451, 456, 458, 461, 462, 509, 512, 513, 884)

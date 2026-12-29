@@ -704,11 +704,23 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     private var checkPlayer: org.imdtv.iptvtv.player.PlayerManager? = null
     /** The check's own player, for as long as its page is open. */
     fun checkPlayer(): org.imdtv.iptvtv.player.PlayerManager = checkPlayer ?: tilePlayer().also { it.player.volume = 0f; checkPlayer = it }
-    val check = org.imdtv.iptvtv.player.ChannelCheck(viewModelScope, ::probe, save = { c.db.channelCheckDao().save(it) }, blocked = ::checkBlocked,
+    val check = org.imdtv.iptvtv.player.ChannelCheck(viewModelScope, ::probe, save = ::saveCheck, blocked = ::checkBlocked,
         canSee = { seen.getBoolean("sees", false) }, nowCanSee = { seen.edit().putBoolean("sees", true).apply() })
     /** The page to open; the activity does. */
     val openCheck = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val checkRequests = viewModelScope.launch { c.checkAll.collect { p -> askCheck(c.db.providerDao().get(p)?.name.orEmpty(), c.db.channelDao().shownForGuide(p)) } }
+
+    private var films: org.imdtv.iptvtv.player.FilmCheck? = null
+    private val filmRequests = viewModelScope.launch { c.checkFilms.collect { f -> if (f.films.isNotEmpty()) { films = f; check.ask(f.title, f.films, films = true); openCheck.tryEmit(Unit) } } }
+    private suspend fun saveCheck(k: org.imdtv.iptvtv.data.db.ChannelCheckEntity) {
+        val f = films
+        if (f == null) { c.db.channelCheckDao().save(k); return }
+        when (k.state) {
+            org.imdtv.iptvtv.data.db.StreamState.DEAD -> f.save(k.channelId, 0)
+            org.imdtv.iptvtv.data.db.StreamState.OK -> if (k.height > 0) f.save(k.channelId, k.height)
+            else -> f.save(k.channelId, -1)
+        }
+    }
 
     fun askCheck(title: String, e: RailEntry) { viewModelScope.launch {
         askCheck(title, when (e) {
@@ -720,10 +732,10 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     } }
     private fun askCheck(title: String, list: List<ChannelEntity>) {
         val live = list.filter { it.vodOf() == null }.distinctBy { it.id }
-        if (live.isNotEmpty()) { check.ask(title, live); openCheck.tryEmit(Unit) }
+        if (live.isNotEmpty()) { films = null; check.ask(title, live); openCheck.tryEmit(Unit) }
     }
-    suspend fun checkedBefore(): Set<Long> = c.db.channelCheckDao().known().toSet()
-    fun closeCheck() { check.close(); checkPlayer?.release(); checkPlayer = null; c.tilesPlaying = 0 }
+    suspend fun checkedBefore(): Set<Long> = films?.known ?: c.db.channelCheckDao().known().toSet()
+    fun closeCheck() { check.close(); films = null; checkPlayer?.release(); checkPlayer = null; c.tilesPlaying = 0 }
 
     private suspend fun checkBlocked(ch: ChannelEntity): org.imdtv.iptvtv.player.CheckPhase? {
         if (getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork == null) return org.imdtv.iptvtv.player.CheckPhase.OFFLINE
@@ -732,7 +744,19 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         return org.imdtv.iptvtv.player.CheckPhase.BUSY.takeIf { recording > 0 && recording >= limit }
     }
 
+    /** A movie: a dark start is how many begin, so black says nothing; and its server may take a while to find it. */
+    private suspend fun probeFilm(ch: ChannelEntity): org.imdtv.iptvtv.player.Probed? {
+        val s = c.settings.settings.first()
+        val cat = ch.categoryId?.let { c.db.categoryDao().get(it) }
+        if (!c.parental.allow(s.parentalOn && s.parentalLocked(cat?.let { it.parentalLock || it.blocked } == true, null), "v${Kind.MOVIE}${ch.id}", Long.MAX_VALUE, ask = false)) return null
+        val p = c.db.providerDao().get(ch.providerId) ?: return null
+        c.downloads.makeWay(); c.tilesPlaying = 1
+        val pm = checkPlayer()
+        return org.imdtv.iptvtv.player.look(pm, radio = false, protected = true, timeoutMs = 25_000) { pm.play(ch.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, vod = true); true }
+    }
+
     private suspend fun probe(ch: ChannelEntity): org.imdtv.iptvtv.player.Probed? {
+        if (films != null) return probeFilm(ch)
         val on = if (c.settings.settings.first().parentalOn) onNow(ch) else null
         if (!c.parental.allow(lockedNow(ch, on), "c${ch.id}", on?.stop ?: 0, ask = false)) return null
         val p = c.db.providerDao().get(ch.providerId) ?: return null

@@ -15,8 +15,8 @@
     <string name="check_black">Siyah ekran</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">SİYAH</string>
-    <string name="marks_title">Kalite işaretleri</string>
-    <string name="marks_expl">Kanallarda ve afişlerde küçük bir işaret: 4K, FHD, HD, SD, çalışmıyor veya siyah ekran. Bir kanalı izlemek de onu işaretler</string>
+    <string name="marks_title">Kanallardaki işaretler</string>
+    <string name="marks_expl">Kanallarda küçük bir işaret: 4K, FHD, HD, SD, çalışmıyor veya siyah ekran. Bir kanalı izlemek de onu işaretler</string>
     <string name="marks_clear">Kanal işaretlerini temizle</string>
     <string name="marks_clear_expl">Bir kanal yeniden denetlenene veya izlenene kadar</string>
     <string name="link_title">Bağlantı oynat</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Bu bir bağlantı değil. http:// veya https:// ile başlamalı</string>
     <string name="link_playlist">Bu bütün bir listeye benziyor. Tüm kanalları için liste olarak ekle.</string>
     <string name="link_hint">OK kayıtlı bağlantıyı oynatır. Kaldırmak için OK\'u basılı tut.</string>
+    <string name="check_films_title">Filmleri denetle</string>
+    <string name="check_films_expl">Bu kategorideki her filmi kısa süre açar ve afişini 4K, FHD, HD, SD veya çalışmıyor olarak işaretler</string>
+    <string name="check_films_ask">%1$d film, en fazla yaklaşık %2$d dk. Filmler sırayla açılır ve bu sırada başka bir şey oynatılmaz. İstediğin zaman durdurabilir, bulunanları koruyabilirsin.</string>
+    <string name="check_films_skipped">Atlanan kilitli filmler: %1$d</string>
+    <string name="marks_vod_title">Film ve dizilerdeki işaretler</string>
+    <string name="marks_vod_expl">Afişlerde küçük bir işaret: 4K, FHD, HD, SD veya çalışmıyor. Bir dizi, en son oynatılan bölümün işaretini taşır</string>
 </resources>

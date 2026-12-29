@@ -303,6 +303,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         catMenu?.takeIf { it.ownListId() != null }?.let { l -> ListManager(vm, false, l.ownListId()!!, l.name) { catMenu = null } }
         catMenu?.takeIf { it.ownListId() == null }?.let { cat -> org.imdtv.iptvtv.ui.ContextMenu(cat.name, listOfNotNull(
             stringResource(R.string.live_menu_rename) to { renaming = cat; catMenu = null },
+            if (kind != Kind.MOVIE || org.imdtv.iptvtv.ui.simpleMode) null else stringResource(R.string.check_films_title) to { vm.checkFilms(cat); catMenu = null },
             if (!parentalOn) null else
                 stringResource(if (cat.parentalLock) R.string.live_menu_parental_off else R.string.live_menu_parental_on) to { vm.setParentalLock(cat, !cat.parentalLock); catMenu = null })) { catMenu = null } }
         renaming?.let { cat -> org.imdtv.iptvtv.ui.TextPrompt(stringResource(R.string.set_a_rename_title, cat.name), cat.name, stringResource(R.string.live_menu_rename_hint),

@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.25.0
+
+- **A smaller Up Next pop-up:** at the end of an episode it now sits small in the bottom right corner, so it covers much less of the show. It moves up while the player's controls are open
+- **Check Movies:** opens the movies of one category one after another and marks each poster **4K**, **FHD**, **HD**, **SD** or **OFF** (not working). On a TV: hold OK on a movie category. On a phone: open a category and tap Check Movies. You can stop at any time and keep what was found
+- **Quality marks on TV shows:** a show has the mark of the episode you played last
+- **Two switches for the marks:** Marks on Channels, and Marks on Movies & TV Shows. Both are on unless you turned Quality Marks off. On a TV under Settings › Channels & Categories, on a phone in Settings
+
 ## 1.24.0
 
 - **Check Channels:** opens the channels of a category one after another and marks each one **4K**, **FHD**, **HD**, **SD**, **OFF** (not working) or **BLACK** (black screen). On a TV: hold OK on a category, or Settings › Channels & Categories for the whole playlist. On a phone: the Check Channels button on the Live page. Nothing else plays meanwhile, and you can stop at any time and keep what was found. If the playlist's server goes down halfway, it stops instead of marking every channel as not working

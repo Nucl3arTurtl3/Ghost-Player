@@ -54,6 +54,14 @@ class SettingsRepositoryTest {
         assertEquals(false to false, repo.settings.first().let { it.railDocked to it.leftHoldCatchUp })
     }
 
+    @Test fun marksSwitchedOffIn1240StayOffOnPosters() = runTest {
+        assertEquals(true to true, repo.settings.first().let { it.qualityMarks to it.posterMarks })
+        prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("quality_marks")] = false }
+        assertEquals(false to false, repo.settings.first().let { it.qualityMarks to it.posterMarks })
+        repo.update { it.copy(posterMarks = true) }
+        assertEquals(false to true, repo.settings.first().let { it.qualityMarks to it.posterMarks })
+    }
+
     @Test fun oldPlayerClockOnReadsUniversal() = runTest {
         prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("player_clock")] = true }
         assertEquals(PlayerClock.ALL, repo.settings.first().playerClock)

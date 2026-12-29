@@ -18,7 +18,6 @@ import androidx.tv.material3.Text
 import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.db.ChannelCheckEntity
 import org.imdtv.iptvtv.data.db.StreamState
-import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.ui.vod.VodItem
 
 /** What the small mark in a channel's or poster's corner says. */
@@ -29,6 +28,8 @@ enum class StreamMark(val text: String?, val textRes: Int?, val colour: Color, v
     companion object {
         /** The same steps as the player's own tag (resolutionLabel). */
         fun of(height: Int) = when { height < 720 -> SD; height == 720 -> HD; height <= 1440 -> FHD; else -> UHD }
+        /** As kept for a movie or show: 0 = it doesn't play, below = no picture. */
+        fun ofTitle(height: Int) = when { height == 0 -> DEAD; height < 0 -> BLACK; else -> of(height) }
         fun of(c: ChannelCheckEntity): StreamMark? = when (c.state) { StreamState.DEAD -> DEAD; StreamState.BLACK -> BLACK; StreamState.AUDIO -> RADIO; StreamState.OK -> c.height.takeIf { it > 0 }?.let(::of) }
     }
 }
@@ -40,12 +41,15 @@ val LocalFilmHeights = compositionLocalOf<Map<String, Int>?> { null }
 
 internal fun heightKey(item: VodItem) = "${item.providerId}:${item.kind}:${item.remoteId}"
 
-/** What was measured, else what the title's own name says ("4K | Film"); most say nothing. */
+/** What was measured (a show: its episode played last), else what the title's own name says ("4K | Film"); most say nothing. */
+internal fun titleMark(measured: Int?, name: String): StreamMark? =
+    if (measured != null) StreamMark.ofTitle(measured) else org.imdtv.iptvtv.ui.vod.nameHeight(name)?.let(StreamMark::of)
+
 @Composable
 internal fun posterMark(item: VodItem): StreamMark? {
     val heights = LocalFilmHeights.current ?: return null
-    (if (item.kind == Kind.MOVIE) heights[heightKey(item)] else null)?.let { return StreamMark.of(it) }
-    return androidx.compose.runtime.remember(item.name) { org.imdtv.iptvtv.ui.vod.nameHeight(item.name)?.let(StreamMark::of) }
+    val measured = heights[heightKey(item)]
+    return androidx.compose.runtime.remember(measured, item.name) { titleMark(measured, item.name) }
 }
 
 @Composable

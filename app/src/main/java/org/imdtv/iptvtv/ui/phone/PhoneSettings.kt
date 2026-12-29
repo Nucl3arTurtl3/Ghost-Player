@@ -156,6 +156,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
                 Line(stringResource(R.string.set_h_theme), value = stringResource(s.theme.labelRes)) { sheet = "theme" }
                 Line(stringResource(R.string.set_a_channel_numbers), on = s.showChannelNumbers) { vm.update { it.copy(showChannelNumbers = !it.showChannelNumbers) } }
                 Line(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), on = s.qualityMarks) { vm.update { it.copy(qualityMarks = !it.qualityMarks) } }
+                Line(stringResource(R.string.marks_vod_title), stringResource(R.string.marks_vod_expl), on = s.posterMarks) { vm.update { it.copy(posterMarks = !it.posterMarks) } }
                 Line(stringResource(R.string.set_b_language)) { sheet = "language" }
                 Line(stringResource(R.string.device_row), stringResource(R.string.device_row_expl), R.drawable.ic_tab_live, value = stringResource(R.string.device_phone)) { sheet = "tv" }
             }

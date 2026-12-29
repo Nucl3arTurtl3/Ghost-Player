@@ -134,6 +134,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val arrowsSkip = booleanPreferencesKey("arrows_skip")
     private val playerTags = booleanPreferencesKey("player_tags")
     private val qualityMarks = booleanPreferencesKey("quality_marks")
+    private val posterMarks = booleanPreferencesKey("poster_marks")
     private val playerDescription = booleanPreferencesKey("player_description")
     private val whatsNewOn = booleanPreferencesKey("whats_new_on")
     private val channelTiles = booleanPreferencesKey("channel_tiles")
@@ -350,6 +351,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             backLastChannel = this[backLastChannel] ?: d.backLastChannel,
             arrowsSkip = this[arrowsSkip] ?: d.arrowsSkip,
             playerTags = this[playerTags] ?: d.playerTags, qualityMarks = this[qualityMarks] ?: d.qualityMarks,
+            posterMarks = this[posterMarks] ?: this[qualityMarks] ?: d.posterMarks, // one switch for both in 1.24.0
             playerDescription = this[playerDescription] ?: d.playerDescription,
             whatsNewOn = this[whatsNewOn] ?: d.whatsNewOn,
             channelTiles = this[channelTiles] ?: d.channelTiles,
@@ -530,7 +532,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[upToPreview] = s.upToPreview
         this[backLastChannel] = s.backLastChannel
         this[arrowsSkip] = s.arrowsSkip
-        this[playerTags] = s.playerTags; this[qualityMarks] = s.qualityMarks
+        this[playerTags] = s.playerTags; this[qualityMarks] = s.qualityMarks; this[posterMarks] = s.posterMarks
         this[playerDescription] = s.playerDescription
         this[whatsNewOn] = s.whatsNewOn
         this[channelTiles] = s.channelTiles

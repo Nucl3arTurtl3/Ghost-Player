@@ -5,8 +5,8 @@ https://github.com/ahXN00/OwnTV 28d4e7a32b5741f97b2a4667f7371ec7d629ce94
 https://github.com/ahXN00/OwnTV_Core 2912f096a787e78bd8ed07020719f8c542ab2926
 https://github.com/ahXN00/OwnTV_Mobile 24b3c40c9626d179013febec9e8d5f49741a934a
 https://github.com/Amitk2108/tiviate c4411af437c8dc03753fae3c349e432ce359e97c extra
-https://github.com/NoXqc/VesperTV d3358bba2c296188f39fe235c2dbf68a2b0e3dd3
-https://github.com/4gray/iptvnator 4dd90ef87f38e90df1a10c0b619a2608256e7241 extra
+https://github.com/NoXqc/VesperTV c91290c6ca92f266e748f558e1e9e07cac413fe4
+https://github.com/4gray/iptvnator 15b2c1d6e06078fd5b7556fe084e7aa4a6164596 extra
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
 https://github.com/opentvproject/opentv 39deb1f87bb9ae833f2c1701525ec9191266adb4 extra
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.

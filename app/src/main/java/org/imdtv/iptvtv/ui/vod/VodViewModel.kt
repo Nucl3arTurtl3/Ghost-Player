@@ -575,7 +575,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             }
         }.onSuccess { d -> details.value = details.value + (item.detailKey to d)
                 // For its poster's mark; what was measured while playing stays.
-                d.height?.takeIf { item.kind == Kind.MOVIE && learnedHeight(item) == null }?.let { learnHeight(item, it) }
+                d.height?.takeIf { item.kind == Kind.MOVIE && org.imdtv.iptvtv.ui.heightKey(item) !in learnedHeights.value }?.let { learnHeight(item, it) }
                 if (item.kind == Kind.SERIES) c.trakt.opened(item.id, item.providerId, item.name, item.year, d.episodes) }
             .onFailure { e ->
                 Log.w("IptvVod", "Detail failed for ${item.name}", e)
@@ -712,7 +712,15 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             learnedHeights.value = heightPrefs.all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap() + learnedHeights.value
         }
     }
-    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(item)]
+    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(item)]?.takeIf { it > 0 }
+    /** Hold OK on a movie category › Check Movies. Add-on titles are left out: they are looked up only when played. */
+    fun checkFilms(cat: CategoryEntity) { viewModelScope.launch {
+        val films = c.db.movieDao().observeByCategory(cat.id).first().filter { !it.streamUrl.isNullOrEmpty() && !it.streamUrl.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) }.map { it.item() }
+        val byId = films.associateBy { it.id }
+        val known = learnedHeights.value.let { h -> films.filter { org.imdtv.iptvtv.ui.heightKey(it) in h }.mapTo(HashSet()) { it.id } }
+        c.checkFilms.emit(org.imdtv.iptvtv.player.FilmCheck(cat.name, films.map { f ->
+            org.imdtv.iptvtv.data.db.ChannelEntity(id = f.id, providerId = f.providerId, categoryId = f.categoryId, remoteId = f.remoteId, name = f.name, logo = null, number = null, tvgId = null, streamUrl = f.streamUrl!!) }, known) { id, h -> byId[id]?.let { learnHeight(it, h) } })
+    } }
     private fun learnHeight(item: VodItem, h: Int) { val key = org.imdtv.iptvtv.ui.heightKey(item)
         if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) } }
     private var learn: kotlinx.coroutines.Job? = null

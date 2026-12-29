@@ -15,8 +15,8 @@
     <string name="check_black">Écran noir</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">NOIR</string>
-    <string name="marks_title">Marques de qualité</string>
-    <string name="marks_expl">Une petite marque sur les chaînes et les affiches : 4K, FHD, HD, SD, hors service ou écran noir. Regarder une chaîne la marque aussi</string>
+    <string name="marks_title">Marques sur les chaînes</string>
+    <string name="marks_expl">Une petite marque sur les chaînes : 4K, FHD, HD, SD, hors service ou écran noir. Regarder une chaîne la marque aussi</string>
     <string name="marks_clear">Effacer les marques des chaînes</string>
     <string name="marks_clear_expl">Jusqu\'à ce qu\'une chaîne soit testée ou regardée à nouveau</string>
     <string name="link_title">Lire un lien</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Ce n\'est pas un lien. Il doit commencer par http:// ou https://</string>
     <string name="link_playlist">Cela ressemble à une playlist entière. Ajoutez-la comme playlist pour avoir toutes ses chaînes.</string>
     <string name="link_hint">OK lit un lien enregistré. Maintenez OK pour le retirer.</string>
+    <string name="check_films_title">Tester les films</string>
+    <string name="check_films_expl">Ouvre chaque film de cette catégorie un instant et marque son affiche 4K, FHD, HD, SD ou hors service</string>
+    <string name="check_films_ask">%1$d films, jusqu\'à environ %2$d min. Ils sont ouverts l\'un après l\'autre et rien d\'autre n\'est lu pendant ce temps. Vous pouvez arrêter à tout moment et garder les résultats.</string>
+    <string name="check_films_skipped">Films verrouillés ignorés : %1$d</string>
+    <string name="marks_vod_title">Marques sur les films et séries</string>
+    <string name="marks_vod_expl">Une petite marque sur les affiches : 4K, FHD, HD, SD ou hors service. Une série porte la marque du dernier épisode lu</string>
 </resources>

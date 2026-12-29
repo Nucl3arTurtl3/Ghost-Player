@@ -15,8 +15,8 @@
     <string name="check_black">Ekran i zi</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">I ZI</string>
-    <string name="marks_title">Shenjat e cilësisë</string>
-    <string name="marks_expl">Një shenjë e vogël te kanalet dhe posterat: 4K, FHD, HD, SD, nuk punon ose ekran i zi. Edhe shikimi i një kanali e shënon</string>
+    <string name="marks_title">Shenjat te kanalet</string>
+    <string name="marks_expl">Një shenjë e vogël te kanalet: 4K, FHD, HD, SD, nuk punon ose ekran i zi. Edhe shikimi i një kanali e shënon</string>
     <string name="marks_clear">Fshi shenjat e kanaleve</string>
     <string name="marks_clear_expl">Derisa një kanal të kontrollohet ose shihet përsëri</string>
     <string name="link_title">Luaj një lidhje</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Kjo nuk është lidhje. Duhet të fillojë me http:// ose https://</string>
     <string name="link_playlist">Kjo duket si një listë e tërë. Shtoje si listë për të pasur të gjitha kanalet.</string>
     <string name="link_hint">OK luan një lidhje të ruajtur. Mbaj OK për ta hequr.</string>
+    <string name="check_films_title">Kontrollo filmat</string>
+    <string name="check_films_expl">Hap çdo film të kësaj kategorie për një çast dhe e shënon posterin 4K, FHD, HD, SD ose nuk punon</string>
+    <string name="check_films_ask">%1$d filma, deri në rreth %2$d min. Hapen një nga një dhe ndërkohë nuk luhet asgjë tjetër. Mund të ndalosh kur të duash dhe të mbash çfarë u gjet.</string>
+    <string name="check_films_skipped">Filma të kyçur të lënë jashtë: %1$d</string>
+    <string name="marks_vod_title">Shenjat te filmat dhe serialet</string>
+    <string name="marks_vod_expl">Një shenjë e vogël te posterat: 4K, FHD, HD, SD ose nuk punon. Një serial ka shenjën e episodit të luajtur së fundi</string>
 </resources>

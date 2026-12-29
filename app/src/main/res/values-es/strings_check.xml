@@ -15,8 +15,8 @@
     <string name="check_black">Pantalla negra</string>
     <string name="check_dead_mark">OFF</string>
     <string name="check_black_mark">NEGRO</string>
-    <string name="marks_title">Marcas de calidad</string>
-    <string name="marks_expl">Una pequeña marca en canales y pósteres: 4K, FHD, HD, SD, no funciona o pantalla negra. Ver un canal también lo marca</string>
+    <string name="marks_title">Marcas en canales</string>
+    <string name="marks_expl">Una pequeña marca en los canales: 4K, FHD, HD, SD, no funciona o pantalla negra. Ver un canal también lo marca</string>
     <string name="marks_clear">Borrar marcas de canales</string>
     <string name="marks_clear_expl">Hasta que un canal se compruebe o se vea de nuevo</string>
     <string name="link_title">Reproducir un enlace</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Eso no es un enlace. Debe empezar por http:// o https://</string>
     <string name="link_playlist">Parece una lista entera. Usa Añadir lista para tener todos sus canales.</string>
     <string name="link_hint">OK reproduce un enlace guardado. Mantén OK para quitarlo.</string>
+    <string name="check_films_title">Comprobar películas</string>
+    <string name="check_films_expl">Abre cada película de esta categoría un momento y marca su póster como 4K, FHD, HD, SD o no funciona</string>
+    <string name="check_films_ask">%1$d películas, hasta unos %2$d min. Se abren una tras otra y mientras tanto no se reproduce nada más. Puedes parar cuando quieras y conservar lo encontrado.</string>
+    <string name="check_films_skipped">Películas bloqueadas omitidas: %1$d</string>
+    <string name="marks_vod_title">Marcas en películas y series</string>
+    <string name="marks_vod_expl">Una pequeña marca en los pósteres: 4K, FHD, HD, SD o no funciona. Una serie lleva la marca del último episodio visto</string>
 </resources>

@@ -15,8 +15,8 @@
     <string name="check_black">Svart bild</string>
     <string name="check_dead_mark">AV</string>
     <string name="check_black_mark">SVART</string>
-    <string name="marks_title">Kvalitetsmärken</string>
-    <string name="marks_expl">Ett litet märke på kanaler och affischer: 4K, FHD, HD, SD, fungerar inte eller svart bild. Att titta på en kanal märker den också</string>
+    <string name="marks_title">Märken på kanaler</string>
+    <string name="marks_expl">Ett litet märke på kanaler: 4K, FHD, HD, SD, fungerar inte eller svart bild. Att titta på en kanal märker den också</string>
     <string name="marks_clear">Rensa kanalmärken</string>
     <string name="marks_clear_expl">Tills en kanal kontrolleras eller visas igen</string>
     <string name="link_title">Spela en länk</string>
@@ -30,4 +30,10 @@
     <string name="link_bad">Det där är ingen länk. Den ska börja med http:// eller https://</string>
     <string name="link_playlist">Det här ser ut som en hel spellista. Lägg till den som spellista för att få alla kanaler.</string>
     <string name="link_hint">OK spelar en sparad länk. Håll OK för att ta bort den.</string>
+    <string name="check_films_title">Kontrollera filmer</string>
+    <string name="check_films_expl">Öppnar varje film i den här kategorin en kort stund och märker affischen 4K, FHD, HD, SD eller fungerar inte</string>
+    <string name="check_films_ask">%1$d filmer, upp till cirka %2$d min. De öppnas en i taget och under tiden spelas inget annat. Du kan stoppa när du vill och behålla det som hittats.</string>
+    <string name="check_films_skipped">Låsta filmer som hoppades över: %1$d</string>
+    <string name="marks_vod_title">Märken på filmer och serier</string>
+    <string name="marks_vod_expl">Ett litet märke på affischer: 4K, FHD, HD, SD eller fungerar inte. En serie har märket från det senast spelade avsnittet</string>
 </resources>

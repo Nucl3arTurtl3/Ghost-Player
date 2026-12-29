@@ -299,6 +299,8 @@ class AppContainer(context: Context) {
     } }
     /** Settings asks for a check of a playlist's channels; the Live view model does it. */
     val checkAll = kotlinx.coroutines.flow.MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    /** Check Movies, asked for from a category. */
+    val checkFilms = kotlinx.coroutines.flow.MutableSharedFlow<org.imdtv.iptvtv.player.FilmCheck>(extraBufferCapacity = 1)
     /** Multi-Watch's streams, each on its own player. */
     @Volatile var tilesPlaying = 0
 
