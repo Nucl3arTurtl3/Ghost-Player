@@ -85,6 +85,8 @@ data class TmdbActor(val name: String, val role: String?, val photo: String?, va
 enum class TmdbJob(val tmdb: String) { DIRECTOR("Director"), PRODUCER("Producer"), EXECUTIVE_PRODUCER("Executive Producer") }
 /** A title TMDB names, by its [tmdbKey]. */
 data class TmdbRef(val series: Boolean, val key: String)
+/** What Discover asks for: any of [genres], none of [without]. */
+data class TmdbWish(val genres: List<Int> = emptyList(), val without: List<Int> = emptyList(), val minutes: IntRange? = null, val years: IntRange? = null, val score: Double = 6.2, val votes: Int = 100)
 data class TmdbPerson(val id: Long, val name: String)
 
 class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "https://api.themoviedb.org/".toHttpUrl()) {
@@ -183,6 +185,22 @@ class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "ht
     suspend fun discover(key: String, series: Boolean, genre: Int, page: Int): List<TmdbTitle> = titles(series, get(key,
         base.newBuilder().addPathSegments(if (series) "3/discover/tv" else "3/discover/movie").addQueryParameter("with_genres", "$genre")
             .addQueryParameter("sort_by", "popularity.desc").addQueryParameter("page", "$page").build()))
+
+    /** One page of what fits [w], most popular first: each title by its name in [language] and by its own, as a playlist may have either. */
+    suspend fun suggest(key: String, series: Boolean, w: TmdbWish, page: Int, language: String): List<List<TmdbRef>> {
+        val date = if (series) "first_air_date" else "primary_release_date"
+        val url = base.newBuilder().addPathSegments(if (series) "3/discover/tv" else "3/discover/movie").addQueryParameter("sort_by", "popularity.desc").addQueryParameter("include_adult", "false")
+            .addQueryParameter("vote_average.gte", "${w.score}").addQueryParameter("vote_count.gte", "${w.votes}").addQueryParameter("language", language).addQueryParameter("page", "$page")
+        fun and(name: String, v: Any?) { if (v != null) url.addQueryParameter(name, "$v") }
+        and("with_genres", w.genres.joinToString("|").ifEmpty { null }); and("without_genres", w.without.joinToString(",").ifEmpty { null })
+        and("with_runtime.gte", w.minutes?.first); and("with_runtime.lte", w.minutes?.last)
+        and("$date.gte", w.years?.first?.let { "$it-01-01" }); and("$date.lte", w.years?.last?.let { "$it-12-31" })
+        return json.parseToJsonElement(get(key, url.build())).jsonObject["results"]?.jsonArray.orEmpty().map { e ->
+            val o = e.jsonObject
+            val year = o[if (series) "first_air_date" else "release_date"]?.jsonPrimitive?.contentOrNull?.take(4)?.toIntOrNull()
+            (if (series) listOf("name", "original_name") else listOf("title", "original_title")).mapNotNull { n -> o[n]?.jsonPrimitive?.contentOrNull?.let { tmdbKey(series, it, year) } }.distinct().map { TmdbRef(series, it) }
+        }.filter { it.isNotEmpty() }
+    }
 
     /** One page of this week's trending titles, in TMDB's order. */
     suspend fun trending(key: String, series: Boolean, page: Int): List<TmdbTitle> = titles(series, get(key,

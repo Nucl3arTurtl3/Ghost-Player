@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Entdecken</string>
+    <string name="discover_help">Hilf mir beim Aussuchen</string>
+    <string name="discover_help_expl">Ein paar Fragen, dann fünf Vorschläge aus deiner Playlist</string>
+    <string name="discover_q_mood">Worauf hast du Lust?</string>
+    <string name="discover_q_time">Wie viel Zeit hast du?</string>
+    <string name="discover_q_age">Neu oder alt?</string>
+    <string name="discover_funny">Etwas Lustiges</string>
+    <string name="discover_action">Action</string>
+    <string name="discover_tense">Spannung</string>
+    <string name="discover_scary">Etwas Gruseliges</string>
+    <string name="discover_romance">Romantik</string>
+    <string name="discover_family">Für die Familie</string>
+    <string name="discover_fantasy">Sci-Fi &amp; Fantasy</string>
+    <string name="discover_true">Wahre Geschichten</string>
+    <string name="discover_drama">Drama</string>
+    <string name="discover_surprise">Überrasch mich</string>
+    <string name="discover_short">Bis anderthalb Stunden</string>
+    <string name="discover_two_hours">Etwa zwei Stunden</string>
+    <string name="discover_long">Ein langer Film</string>
+    <string name="discover_half_hour">Etwa eine halbe Stunde</string>
+    <string name="discover_hour">Etwa eine Stunde</string>
+    <string name="discover_any">Egal</string>
+    <string name="discover_new">Ganz neu</string>
+    <string name="discover_recent">Ab 2000</string>
+    <string name="discover_old">Vor 2000</string>
+    <string name="discover_results">Probier einen davon</string>
+    <string name="discover_more">Andere zeigen</string>
+    <string name="discover_again">Antworten ändern</string>
+    <string name="discover_none">Nichts in deiner Playlist passt. Versuch andere Antworten</string>
+    <string name="discover_over">Das war alles, was passt. Versuch andere Antworten</string>
+    <string name="discover_key">Mit einem kostenlosen TMDB-Schlüssel werden die Vorschläge besser, und du kannst nach Länge wählen. Du kannst ihn in den Einstellungen hinzufügen</string>
+</resources>

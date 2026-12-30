@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Scopri</string>
+    <string name="discover_help">Aiutami a scegliere</string>
+    <string name="discover_help_expl">Qualche domanda, poi cinque proposte dalla tua playlist</string>
+    <string name="discover_q_mood">Di cosa hai voglia?</string>
+    <string name="discover_q_time">Quanto tempo hai?</string>
+    <string name="discover_q_age">Nuovo o vecchio?</string>
+    <string name="discover_funny">Qualcosa di divertente</string>
+    <string name="discover_action">Azione</string>
+    <string name="discover_tense">Suspense</string>
+    <string name="discover_scary">Qualcosa di spaventoso</string>
+    <string name="discover_romance">Romantico</string>
+    <string name="discover_family">Per la famiglia</string>
+    <string name="discover_fantasy">Fantascienza e fantasy</string>
+    <string name="discover_true">Storie vere</string>
+    <string name="discover_drama">Dramma</string>
+    <string name="discover_surprise">Sorprendimi</string>
+    <string name="discover_short">Fino a un’ora e mezza</string>
+    <string name="discover_two_hours">Circa due ore</string>
+    <string name="discover_long">Uno lungo</string>
+    <string name="discover_half_hour">Circa mezz’ora</string>
+    <string name="discover_hour">Circa un’ora</string>
+    <string name="discover_any">Non importa</string>
+    <string name="discover_new">Appena uscito</string>
+    <string name="discover_recent">Dal 2000 in poi</string>
+    <string name="discover_old">Prima del 2000</string>
+    <string name="discover_results">Prova uno di questi</string>
+    <string name="discover_more">Mostrane altri</string>
+    <string name="discover_again">Cambia risposte</string>
+    <string name="discover_none">Niente nella tua playlist corrisponde. Prova altre risposte</string>
+    <string name="discover_over">Era tutto quello che corrisponde. Prova altre risposte</string>
+    <string name="discover_key">Con una chiave TMDB gratuita le proposte migliorano e puoi scegliere in base alla durata. Aggiungila nelle Impostazioni</string>
+</resources>

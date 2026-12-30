@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">見つける</string>
+    <string name="discover_help">選ぶのを手伝って</string>
+    <string name="discover_help_expl">いくつかの質問のあと、プレイリストから5本を提案します</string>
+    <string name="discover_q_mood">どんな気分ですか？</string>
+    <string name="discover_q_time">時間はどのくらいありますか？</string>
+    <string name="discover_q_age">新しいもの？古いもの？</string>
+    <string name="discover_funny">笑えるもの</string>
+    <string name="discover_action">アクション</string>
+    <string name="discover_tense">サスペンス</string>
+    <string name="discover_scary">怖いもの</string>
+    <string name="discover_romance">ロマンス</string>
+    <string name="discover_family">家族向け</string>
+    <string name="discover_fantasy">SF・ファンタジー</string>
+    <string name="discover_true">実話</string>
+    <string name="discover_drama">ドラマ</string>
+    <string name="discover_surprise">おまかせ</string>
+    <string name="discover_short">1時間半まで</string>
+    <string name="discover_two_hours">約2時間</string>
+    <string name="discover_long">長めのもの</string>
+    <string name="discover_half_hour">約30分</string>
+    <string name="discover_hour">約1時間</string>
+    <string name="discover_any">どちらでもいい</string>
+    <string name="discover_new">最新</string>
+    <string name="discover_recent">2000年以降</string>
+    <string name="discover_old">2000年より前</string>
+    <string name="discover_results">この中からどうぞ</string>
+    <string name="discover_more">ほかを表示</string>
+    <string name="discover_again">回答を変える</string>
+    <string name="discover_none">プレイリストに合うものがありません。別の回答を試してください</string>
+    <string name="discover_over">合うものはこれで全部です。別の回答を試してください</string>
+    <string name="discover_key">無料のTMDBキーがあると提案がよくなり、長さでも選べます。設定で追加できます</string>
+</resources>

@@ -336,7 +336,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         val sameName = HashMap<String, List<ChannelEntity>>()
         for ((h, m) in hits.values.toList()) {
             val key = org.imdtv.iptvtv.data.logos.logoKey(h.ch.name)?.key ?: continue
-            sameName.getOrPut(key) { searchOrEmpty { c.search.universal(pid, strip, key.replace('-', ' '), cap = 100, vod = { emptyList() }).channels.items } }
+            sameName.getOrPut(key) { searchOrEmpty { c.search.universal(pid, strip, key.replace('-', ' '), cap = 100, vod = { emptyList() }, exact = true).channels.items } }
                 // Not another country's channel of that name: "DE: Sky Sport Mix" isn't "UK: Sky Sport Mix" (26 Nov).
                 .filter { !hits.containsKey(it.id) && org.imdtv.iptvtv.data.logos.logoKey(it.name)?.key == key &&
                     sameCountry(org.imdtv.iptvtv.data.catalogue.detectCountry(it.name), org.imdtv.iptvtv.data.catalogue.detectCountry(h.ch.name)) }
@@ -344,7 +344,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Event channels with no guide, named for the game ("EPL 03: Wolves v Leeds"): on from kick-off for 3 hours.
         for (q in names) {
-            searchOrEmpty { c.search.universal(pid, strip, q, cap = 100, vod = { emptyList() }).channels.items }
+            searchOrEmpty { c.search.universal(pid, strip, q, cap = 100, vod = { emptyList() }, exact = true).channels.items }
                 // Not one the provider has renamed as over ("ENDED | Australia - New Zealand", "End | …"): user, 18 Dec.
                 .filter { !hits.containsKey(it.id) && !ENDED_EVENT.containsMatchIn(it.name) }
                 .forEach { ch -> val m = strength(ch.name) ?: return@forEach; hits[ch.id] = org.imdtv.iptvtv.data.search.GuideHit(ch, GuideProgramme(ch.name, null, null, g.start, g.start + 3 * 3_600_000L)) to m }
@@ -374,7 +374,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         if (over(g)) return emptyList()
         val pid = c.providerRepository.activeProviderId.first() ?: return emptyList()
         val lang = org.imdtv.iptvtv.data.catalogue.tvLanguage(); val keep = settings.value.matchTvLanguage
-        suspend fun find(q: String) = searchOrEmpty { c.search.universal(pid, strip, q, cap = 200, vod = { emptyList() }).channels.items }
+        suspend fun find(q: String) = searchOrEmpty { c.search.universal(pid, strip, q, cap = 200, vod = { emptyList() }, exact = true).channels.items }
         val named = org.imdtv.iptvtv.data.sports.competitionNames(g.league).flatMap { find(it) }.filter { org.imdtv.iptvtv.data.sports.namedFor(it.name, g.league) }
         val casts = g.broadcasts.distinct().take(4).flatMap { b -> find(b).filter { org.imdtv.iptvtv.data.sports.broadcasterChannel(it.name, b) } }
         return (named + casts).distinctBy { it.id }.filter { !ENDED_EVENT.containsMatchIn(it.name) && !isRadio(it.name) &&

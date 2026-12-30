@@ -388,6 +388,15 @@ abstract class ChannelDao {
 
 @Dao
 abstract class MovieDao {
+    /** Discover: the shown, unlocked titles of [providerIds] with what the playlist itself says of them. */
+    suspend fun picks(providerIds: List<Long>): List<PickRow> {
+        val all = ArrayList<PickRow>()
+        do { val l = picks(providerIds, all.lastOrNull()?.id ?: 0, TITLES_PAGE); all += l } while (l.size == TITLES_PAGE)
+        return all
+    }
+    @Query("""SELECT m.id, m.name, m.year, m.rating, m.genre, c.name AS category, m.durationSecs AS seconds FROM movie m JOIN category c ON c.id = m.categoryId
+              WHERE +m.providerId IN (:providerIds) AND m.id > :after AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.id LIMIT :limit""")
+    protected abstract suspend fun picks(providerIds: List<Long>, after: Long, limit: Int): List<PickRow>
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
     suspend fun titles(providerIds: List<Long>): List<TitleRow> = allTitles { titles(providerIds, it, TITLES_PAGE) }
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM movie m JOIN category c ON c.id = m.categoryId
@@ -449,6 +458,15 @@ abstract class MovieDao {
 
 @Dao
 abstract class SeriesDao {
+    /** Discover: the shown, unlocked titles of [providerIds] with what the playlist itself says of them. */
+    suspend fun picks(providerIds: List<Long>): List<PickRow> {
+        val all = ArrayList<PickRow>()
+        do { val l = picks(providerIds, all.lastOrNull()?.id ?: 0, TITLES_PAGE); all += l } while (l.size == TITLES_PAGE)
+        return all
+    }
+    @Query("""SELECT m.id, m.name, m.year, m.rating, m.genre, c.name AS category, NULL AS seconds FROM series m JOIN category c ON c.id = m.categoryId
+              WHERE +m.providerId IN (:providerIds) AND m.id > :after AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.id LIMIT :limit""")
+    protected abstract suspend fun picks(providerIds: List<Long>, after: Long, limit: Int): List<PickRow>
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
     suspend fun titles(providerIds: List<Long>): List<TitleRow> = allTitles { titles(providerIds, it, TITLES_PAGE) }
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM series m JOIN category c ON c.id = m.categoryId
@@ -833,4 +851,5 @@ private suspend fun allTitles(page: suspend (after: Long) -> List<TitleRow>): Li
     return all.sortedByDescending { it.addedAt }
 }
 /** Automatic library: what it needs of a movie or series. */
+data class PickRow(val id: Long, val name: String, val year: Int?, val rating: Double?, val genre: String?, val category: String, val seconds: Int?)
 data class TitleRow(val id: Long, val providerId: Long, val name: String, val year: Int?, val addedAt: Long)

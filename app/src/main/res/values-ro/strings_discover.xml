@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Descoperă</string>
+    <string name="discover_help">Ajută-mă să aleg</string>
+    <string name="discover_help_expl">Câteva întrebări, apoi cinci propuneri din lista ta</string>
+    <string name="discover_q_mood">Ce ai chef să vezi?</string>
+    <string name="discover_q_time">Cât timp ai?</string>
+    <string name="discover_q_age">Nou sau vechi?</string>
+    <string name="discover_funny">Ceva amuzant</string>
+    <string name="discover_action">Acțiune</string>
+    <string name="discover_tense">Suspans</string>
+    <string name="discover_scary">Ceva înfricoșător</string>
+    <string name="discover_romance">Romantic</string>
+    <string name="discover_family">Pentru familie</string>
+    <string name="discover_fantasy">SF și fantasy</string>
+    <string name="discover_true">Povești adevărate</string>
+    <string name="discover_drama">Dramă</string>
+    <string name="discover_surprise">Surprinde-mă</string>
+    <string name="discover_short">Până la o oră și jumătate</string>
+    <string name="discover_two_hours">Cam două ore</string>
+    <string name="discover_long">Unul lung</string>
+    <string name="discover_half_hour">Cam o jumătate de oră</string>
+    <string name="discover_hour">Cam o oră</string>
+    <string name="discover_any">Nu contează</string>
+    <string name="discover_new">Foarte nou</string>
+    <string name="discover_recent">Din 2000 încoace</string>
+    <string name="discover_old">Înainte de 2000</string>
+    <string name="discover_results">Încearcă unul dintre acestea</string>
+    <string name="discover_more">Arată altele</string>
+    <string name="discover_again">Schimbă răspunsurile</string>
+    <string name="discover_none">Nimic din lista ta nu se potrivește. Încearcă alte răspunsuri</string>
+    <string name="discover_over">Asta a fost tot ce se potrivește. Încearcă alte răspunsuri</string>
+    <string name="discover_key">Cu o cheie TMDB gratuită propunerile sunt mai bune și poți alege după durată. Adaug-o în Setări</string>
+</resources>

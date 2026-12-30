@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Discover</string>
+    <string name="discover_help">Help Me Choose</string>
+    <string name="discover_help_expl">A few questions, then five picks from your playlist</string>
+    <string name="discover_q_mood">What are you in the mood for?</string>
+    <string name="discover_q_time">How much time do you have?</string>
+    <string name="discover_q_age">New or old?</string>
+    <string name="discover_funny">Something Funny</string>
+    <string name="discover_action">Action</string>
+    <string name="discover_tense">Suspense</string>
+    <string name="discover_scary">Something Scary</string>
+    <string name="discover_romance">Romance</string>
+    <string name="discover_family">For the Family</string>
+    <string name="discover_fantasy">Sci-Fi &amp; Fantasy</string>
+    <string name="discover_true">True Stories</string>
+    <string name="discover_drama">Drama</string>
+    <string name="discover_surprise">Surprise Me</string>
+    <string name="discover_short">Up to an Hour and a Half</string>
+    <string name="discover_two_hours">About Two Hours</string>
+    <string name="discover_long">A Long One</string>
+    <string name="discover_half_hour">About Half an Hour</string>
+    <string name="discover_hour">About an Hour</string>
+    <string name="discover_any">Doesn’t Matter</string>
+    <string name="discover_new">Brand New</string>
+    <string name="discover_recent">From 2000 On</string>
+    <string name="discover_old">Before 2000</string>
+    <string name="discover_results">Try one of these</string>
+    <string name="discover_more">Show Others</string>
+    <string name="discover_again">Change Answers</string>
+    <string name="discover_none">Nothing in your playlist fits. Try other answers</string>
+    <string name="discover_over">That was everything that fits. Try other answers</string>
+    <string name="discover_key">A free TMDB key gives better picks, and lets you choose by length. Add one in Settings</string>
+</resources>

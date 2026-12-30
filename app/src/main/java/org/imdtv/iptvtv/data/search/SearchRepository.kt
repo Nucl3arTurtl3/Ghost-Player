@@ -47,6 +47,8 @@ internal fun <T> share(lists: List<List<T>>, cap: Int): List<T> {
  * hide/show, rename) or a clean-up list change, so a query is a scan of folded strings in memory, off the main thread.
  */
 class SearchRepository(private val db: AppDatabase) {
+    private companion object { /** Fewer guide matches than this: other spellings are looked for too. */ const val FEW = 20 }
+
     /** Bumped by every write that could change results; screens re-run their query on it. */
     val version = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
@@ -67,7 +69,8 @@ class SearchRepository(private val db: AppDatabase) {
 
     private fun tableOf(kind: Kind) = when (kind) { Kind.LIVE -> "channel"; Kind.MOVIE -> "movie"; Kind.SERIES -> "series" }
 
-    private class Entry(val id: Long, val folded: String, val number: Int?, val categoryId: Long?, val blocked: Boolean = false)
+    /** [exact]: channels only, the name as written, for SportsHub's lookups. */
+    private class Entry(val id: Long, val loose: String, val number: Int?, val categoryId: Long?, val blocked: Boolean = false, val exact: String = loose)
     private class Index(val key: String, val entries: List<Entry>)
 
     private val lock = Mutex()
@@ -79,10 +82,11 @@ class SearchRepository(private val db: AppDatabase) {
 
     /** Channels, movies and series from every playlist [vod] gives per kind (that one's matches first; channels: [providerId] only by default). */
     suspend fun universal(providerId: Long, strip: List<String>, query: String, cap: Int = 50,
-                          vod: suspend (Kind) -> List<Long> = { listOf(providerId) }, live: Boolean = false): SearchResults = withContext(Dispatchers.Default) {
-        val words = queryWords(query)
+                          vod: suspend (Kind) -> List<Long> = { listOf(providerId) }, live: Boolean = false,
+                          /** SportsHub: the channel names letter for letter. */ exact: Boolean = false): SearchResults = withContext(Dispatchers.Default) {
+        val words = looseWords(query)
         if (words.isEmpty()) return@withContext SearchResults.EMPTY
-        val ch = (if (live) vod(Kind.LIVE) else listOf(providerId)).map { find(it, Kind.LIVE, strip, words, null) }
+        val ch = (if (live) vod(Kind.LIVE) else listOf(providerId)).map { find(it, Kind.LIVE, strip, if (exact) queryWords(query) else words, null, exact) }
         val mv = vod(Kind.MOVIE).map { find(it, Kind.MOVIE, strip, words, null) }
         val se = vod(Kind.SERIES).map { find(it, Kind.SERIES, strip, words, null) }
         SearchResults(
@@ -99,28 +103,41 @@ class SearchRepository(private val db: AppDatabase) {
     suspend fun guide(providerId: Long, strip: List<String>, query: String, now: Long, cap: Int = 300,
                       /** SportsHub: descriptions count too, and only programmes starting by [startsBy] (and at most a day before). */
                       inDesc: Boolean = false, startsBy: Long = Long.MAX_VALUE / 2,
-                      /** Recording rules: only these channels (channel id, category id). */ keep: (Long, Long?) -> Boolean = { _, _ -> true }, /** Channels a child may not see too: a recording is the household's. */ blocked: Boolean = false): List<GuideHit> = withContext(Dispatchers.Default) {
+                      /** Recording rules: only these channels (channel id, category id). */ keep: (Long, Long?) -> Boolean = { _, _ -> true }, /** Channels a child may not see too: a recording is the household's. */ blocked: Boolean = false,
+                      /** The search box: as [looseForSearch]. */ loose: Boolean = false): List<GuideHit> = withContext(Dispatchers.Default) {
         val words = queryWords(query)
-        if (words.isEmpty()) return@withContext emptyList()
+        val near = if (loose) looseWords(query) else words
+        if (near.isEmpty()) return@withContext emptyList()
         val order = index(providerId, Kind.LIVE, strip, blocked).filter { keep(it.id, it.categoryId) }.withIndex().associate { (i, e) -> e.id to i }
         val links = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }
             .sortedBy { order[it.channelId] }.distinctBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
         if (links.isEmpty()) return@withContext emptyList()
         val byKey = links.associateBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
-        // shortcut: SQLite LIKE folds ASCII case only, so the longest word narrows in SQL and the rest (and non-ASCII case) are checked here.
-        val longest = words.maxBy { it.length }
-        val pattern = "%" + longest.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
         // Rows are on the guide's clock until shifted below: widen by the largest offset, so none ending "now" is missed.
         val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L
-        val rows = byKey.keys.chunked(SQL_CHUNK).flatMap { if (inDesc) db.programmeDao().searchWithDesc(it, now - slack, pattern, cap, startsBy - 86_400_000L - slack, startsBy + slack) else db.programmeDao().search(it, now - slack, pattern, cap) }
+        val rows = if (!loose) byKey.keys.chunked(SQL_CHUNK).flatMap { val pattern = like(words.maxBy { w -> w.length })
+                if (inDesc) db.programmeDao().searchWithDesc(it, now - slack, pattern, cap, startsBy - 86_400_000L - slack, startsBy + slack) else db.programmeDao().search(it, now - slack, pattern, cap) }
             .filter { matchesAll(foldForSearch(if (inDesc) it.title + " " + it.desc.orEmpty() else it.title), words) }
+        else looseRows(words, near) { pattern -> byKey.keys.chunked(SQL_CHUNK).flatMap { db.programmeDao().search(it, now - slack, pattern, cap) } }
         val channels = rows.mapNotNull { byKey[it.epgChannelKey]?.channelId }.distinct().chunked(SQL_CHUNK).flatMap { db.channelDao().byIds(it) }.associateBy { it.id }
         rows.mapNotNull { r ->
             val ch = channels[byKey[r.epgChannelKey]?.channelId] ?: return@mapNotNull null
             val off = sources[r.sourceId]?.let { effectiveOffsetMinutes(ch, it) * 60_000L } ?: 0L
             GuideHit(ch, org.imdtv.iptvtv.data.repo.GuideProgramme(r.title, r.desc, r.episodeNum, r.start + off, r.stop + off, r.ageRating, icon = r.icon))
         }.filter { it.p.stop > now }.sortedBy { it.p.start }.take(cap)
+    }
+
+    /** SQLite's LIKE folds ASCII case only, so the longest word narrows in SQL and the rest (and non-ASCII case) are checked after it. */
+    private fun like(word: String) = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+    /** Programmes by [looseForSearch]. As typed first; only when that finds few is the guide gone through again for other spellings, which takes longer. */
+    private suspend fun looseRows(words: List<String>, near: List<String>, ask: suspend (String) -> List<ProgrammeEntity>): List<ProgrammeEntity> {
+        val found = LinkedHashMap<List<Any>, ProgrammeEntity>()
+        suspend fun add(pattern: String) = ask(pattern).forEach { if (matchesLoose(looseForSearch(it.title), near)) found.putIfAbsent(listOf(it.epgChannelKey, it.start, it.title), it) }
+        listOfNotNull(words.maxByOrNull { it.length }, near.maxBy { it.length }).distinct().forEach { add(like(it)) }
+        if (found.size < FEW) loosePatterns(near.maxBy { it.length }).forEach { add(it) }
+        return found.values.toList()
     }
 
     /** SportsHub › On now: every programme on at some time in [from]..[to], on the playlist's searchable channels ([keep] by name), once per guide channel. */
@@ -166,17 +183,16 @@ class SearchRepository(private val db: AppDatabase) {
     /** Catch-up (#75): programmes that are over, still in their channel's archive, whose title has every word; newest first. */
     suspend fun past(providerId: Long, strip: List<String>, query: String, now: Long, cap: Int = 300): List<GuideHit> = withContext(Dispatchers.Default) {
         val words = queryWords(query)
-        if (words.isEmpty()) return@withContext emptyList()
+        val near = looseWords(query)
+        if (near.isEmpty()) return@withContext emptyList()
         val visible = index(providerId, Kind.LIVE, strip).mapTo(HashSet()) { it.id }
         val channels = db.channelDao().withArchive(providerId).filter { it.id in visible }.associateBy { it.id }
         val byKey = channels.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.filter { !it.isNoGuide }.groupBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
         if (byKey.isEmpty()) return@withContext emptyList()
         val sources = db.epgDao().sources(providerId).associateBy { it.id }
-        val pattern = "%" + words.maxBy { it.length }.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" // as in guide()
         val slack = (db.channelDao().maxEpgOffset(providerId) + (sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0)) * 60_000L
         val from = now - channels.values.maxOf { it.archiveDays ?: 0 } * 86_400_000L
-        byKey.keys.chunked(SQL_CHUNK).flatMap { db.programmeDao().searchPast(it, from - slack, now + slack, pattern, cap) }
-            .filter { matchesAll(foldForSearch(it.title), words) }
+        looseRows(words, near) { pattern -> byKey.keys.chunked(SQL_CHUNK).flatMap { db.programmeDao().searchPast(it, from - slack, now + slack, pattern, cap) } }
             .mapNotNull { r ->
                 // One result per programme: the channel (HD, SD…) keeping it longest.
                 val ch = byKey[r.epgChannelKey].orEmpty().mapNotNull { channels[it.channelId] }.maxByOrNull { it.archiveDays ?: 0 } ?: return@mapNotNull null
@@ -187,7 +203,7 @@ class SearchRepository(private val db: AppDatabase) {
 
     /** [categoryId] null = every visible item of [kind]. No cap. */
     suspend fun inCategory(providerId: Long, kind: Kind, categoryId: Long?, query: String): List<VodItem> {
-        val words = queryWords(query)
+        val words = looseWords(query)
         if (words.isEmpty()) return emptyList()
         val ids = find(providerId, kind, emptyList(), words, categoryId)
         return withContext(Dispatchers.Default) { ids.chunked(500).flatMap { part ->
@@ -196,11 +212,11 @@ class SearchRepository(private val db: AppDatabase) {
     }
 
     /** Ranked ids of the matches. */
-    private suspend fun find(providerId: Long, kind: Kind, strip: List<String>, words: List<String>, categoryId: Long?): List<Long> {
+    private suspend fun find(providerId: Long, kind: Kind, strip: List<String>, words: List<String>, categoryId: Long?, exact: Boolean = false): List<Long> {
         val entries = index(providerId, kind, strip)
         return withContext(Dispatchers.Default) {
-            val hits = entries.filter { (categoryId == null || it.categoryId == categoryId) && matchesAll(it.folded, words) }
-            rank(hits.map { Hit(it.id, it.folded, it.number) }, words)
+            val hits = entries.filter { (categoryId == null || it.categoryId == categoryId) && if (exact) matchesAll(it.exact, words) else matchesLoose(it.loose, words) }
+            if (exact) rank(hits.map { Hit(it.id, it.exact, it.number) }, words) else rankLoose(hits.map { Hit(it.id, it.loose, it.number) }, words)
         }
     }
 
@@ -220,10 +236,10 @@ class SearchRepository(private val db: AppDatabase) {
         val entries = withContext(Dispatchers.Default) {
             rows.mapNotNull { r ->
                 when {
-                    kind != Kind.LIVE -> Entry(r.id, foldForSearch(r.name), null, r.categoryId)
+                    kind != Kind.LIVE -> Entry(r.id, looseForSearch(r.name), null, r.categoryId)
                     isHeaderChannel(r.name) -> null // "#### SKY CINEMA ####" divider rows are not channels
                     // Shown name first (ranking reads its start), then the provider name so a stripped tag still matches.
-                    else -> Entry(r.id, foldForSearch(displayName(r.name, r.customName, strip)) + " " + foldForSearch(r.name), r.number, r.categoryId, r.blocked)
+                    else -> displayName(r.name, r.customName, strip).let { shown -> Entry(r.id, looseForSearch(shown) + " " + looseForSearch(r.name), r.number, r.categoryId, r.blocked, foldForSearch(shown) + " " + foldForSearch(r.name)) }
                 }
             }
         }

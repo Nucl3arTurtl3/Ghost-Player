@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Odkrywaj</string>
+    <string name="discover_help">Pomóż mi wybrać</string>
+    <string name="discover_help_expl">Kilka pytań, a potem pięć propozycji z twojej playlisty</string>
+    <string name="discover_q_mood">Na co masz ochotę?</string>
+    <string name="discover_q_time">Ile masz czasu?</string>
+    <string name="discover_q_age">Nowe czy stare?</string>
+    <string name="discover_funny">Coś zabawnego</string>
+    <string name="discover_action">Akcja</string>
+    <string name="discover_tense">Coś trzymającego w napięciu</string>
+    <string name="discover_scary">Coś strasznego</string>
+    <string name="discover_romance">Romans</string>
+    <string name="discover_family">Dla rodziny</string>
+    <string name="discover_fantasy">Science fiction i fantasy</string>
+    <string name="discover_true">Prawdziwe historie</string>
+    <string name="discover_drama">Dramat</string>
+    <string name="discover_surprise">Zaskocz mnie</string>
+    <string name="discover_short">Do półtorej godziny</string>
+    <string name="discover_two_hours">Około dwóch godzin</string>
+    <string name="discover_long">Coś długiego</string>
+    <string name="discover_half_hour">Około pół godziny</string>
+    <string name="discover_hour">Około godziny</string>
+    <string name="discover_any">Bez znaczenia</string>
+    <string name="discover_new">Zupełnie nowe</string>
+    <string name="discover_recent">Od 2000 roku</string>
+    <string name="discover_old">Sprzed 2000 roku</string>
+    <string name="discover_results">Spróbuj czegoś z tych</string>
+    <string name="discover_more">Pokaż inne</string>
+    <string name="discover_again">Zmień odpowiedzi</string>
+    <string name="discover_none">Nic na twojej playliście nie pasuje. Spróbuj innych odpowiedzi</string>
+    <string name="discover_over">To już wszystko, co pasuje. Spróbuj innych odpowiedzi</string>
+    <string name="discover_key">Z darmowym kluczem TMDB propozycje są lepsze i można wybierać według długości. Dodaj go w Ustawieniach</string>
+</resources>

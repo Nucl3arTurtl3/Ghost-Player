@@ -518,6 +518,7 @@ class MainActivity : ComponentActivity() {
                         }, onOpen = app::open, onActor = { app.openActor(it.id, it.name) }, onDownloads = app::openDownloads, onMulti = app::addToMulti,
                             onExternal = if (settings.externalPlayer && !vod.usesVpn(top.item)) ({ url, title, episode, startMs -> vod.play(url, top.item, episode, startMs, external = title) }) else null)
                         is Screen.Actor -> org.imdtv.iptvtv.ui.vod.ActorScreen(vod, top.id, top.name, app::open)
+                        Screen.Discover -> org.imdtv.iptvtv.ui.vod.DiscoverScreen(vod, onOpen = app::open)
                         Screen.Downloads -> org.imdtv.iptvtv.ui.vod.DownloadsScreen(vod) { app.playFullScreen(it, live = false) }
                         Screen.MultiWatch -> MultiWatchHost()
                         Screen.CheckChannels -> {
@@ -618,7 +619,7 @@ class MainActivity : ComponentActivity() {
                             androidx.compose.ui.res.stringResource(R.string.live_menu_from_start) to { askStart = null; live.jumpBack(ch, fromStart = true) })) { askStart = null }
                     }
                     org.imdtv.iptvtv.ui.live.NumberEntryBox(live)
-                    if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }) {
+                    if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }, onDiscover = { vod.discover.open(); app.openDiscover(vod.kind.value) }) {
                         if (settings.theme == ThemeId.CELESTIAL_Q) live.qOpenVodRail = true // its categories open in the column, as the guide's do
                         selectTab(org.imdtv.iptvtv.ui.vodTab(it))
                     }

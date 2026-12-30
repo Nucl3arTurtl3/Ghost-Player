@@ -24,7 +24,7 @@ import org.imdtv.iptvtv.data.catalogue.parseStripList
 import org.imdtv.iptvtv.data.search.SearchResults
 import org.imdtv.iptvtv.data.search.GuideHit
 import org.imdtv.iptvtv.data.search.Section
-import org.imdtv.iptvtv.data.search.queryWords
+import org.imdtv.iptvtv.data.search.looseWords
 import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.data.settings.LogoKind
 import org.imdtv.iptvtv.data.settings.tmdbInUse
@@ -35,11 +35,11 @@ import org.imdtv.iptvtv.data.settings.tmdbInUse
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 fun <T> searchFlow(query: Flow<String>, version: Flow<Long> = kotlinx.coroutines.flow.flowOf(0L), search: suspend (String) -> T): Flow<T?> =
-    query.debounce { if (queryWords(it).isEmpty()) 0L else 300L }
+    query.debounce { if (looseWords(it).isEmpty()) 0L else 300L }
         .distinctUntilChanged()
         .combine(version) { q, v -> q to v }
         .distinctUntilChanged()
-        .mapLatest { (q, _) -> if (queryWords(q).isEmpty()) null else search(q) }
+        .mapLatest { (q, _) -> if (looseWords(q).isEmpty()) null else search(q) }
 
 data class GuideResults(val today: Section<GuideHit>, val later: Section<GuideHit>) {
     companion object { val EMPTY = GuideResults(Section(emptyList(), 0), Section(emptyList(), 0)) }
@@ -81,7 +81,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         val p = c.providerRepository.activeProviderId.first() ?: return@searchFlow GuideResults.EMPTY
         val strip = org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(p)?.nameStrip, c.settings.settings.first().removeNameSymbols, c.settings.settings.first().capitaliseNames)
         val now = System.currentTimeMillis()
-        guideResults(c.providerRepository.inUse(p, Kind.LIVE).flatMap { c.search.guide(it, strip, q, now) }.sortedBy { it.p.start }, now)
+        guideResults(c.providerRepository.inUse(p, Kind.LIVE).flatMap { c.search.guide(it, strip, q, now, loose = true) }.sortedBy { it.p.start }, now)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Catch-up matches (#75), newest first; empty with catch-up off. */

@@ -61,6 +61,8 @@ sealed interface Screen {
     data class Actor(val id: Long, val name: String) : Screen
     /** What was saved to watch without the internet. */
     data object Downloads : Screen
+    /** A few questions, then five titles to choose from. */
+    data object Discover : Screen
     /** [recordingId]: a recording is playing; its position is saved on Back. */
     data class Player(val title: String, val live: Boolean, val recordingId: Long? = null) : Screen
     data object Recordings : Screen
@@ -295,6 +297,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(item: VodItem) = push(Screen.Detail(item))
     fun openActor(id: Long, name: String) = push(Screen.Actor(id, name))
+    /** Over the page of films or series, so Back lands there. */
+    fun openDiscover(kind: org.imdtv.iptvtv.data.model.Kind) { selectTab(org.imdtv.iptvtv.ui.vodTab(kind)); if (stack.value.last() == Screen.Vod) push(Screen.Discover) }
     fun openDownloads() { if (stack.value.last() != Screen.Downloads) push(Screen.Downloads) }
 
     /** Check Channels needs the login's connection to itself, which many have only one of. */

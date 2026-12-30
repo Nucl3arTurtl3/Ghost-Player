@@ -37,7 +37,7 @@ private val KINDS = listOf(Triple(Kind.MOVIE, R.drawable.ic_tab_movies, R.string
 
 /** Videos on Demand was picked: Movies or TV Shows? A window in the middle of the screen, on a TV and a phone; [last] (looked at before) has the focus. */
 @Composable
-fun VodAsk(last: Kind, onDismiss: () -> Unit, onPick: (Kind) -> Unit) = CompositionLocalProvider(LocalMenuCentred provides true, LocalMenuAnchor provides null) {
+fun VodAsk(last: Kind, onDismiss: () -> Unit, /** Can't decide: a few questions. */ onDiscover: () -> Unit, onPick: (Kind) -> Unit) = CompositionLocalProvider(LocalMenuCentred provides true, LocalMenuAnchor provides null) {
     MenuFrame(stringResource(R.string.vod_ask), onDismiss) { first ->
         val c = LocalTheme.current.colors
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -49,6 +49,16 @@ fun VodAsk(last: Kind, onDismiss: () -> Unit, onPick: (Kind) -> Unit) = Composit
                         Icon(painterResource(icon), null, tint = if (f) Color.Black else c.accent, modifier = Modifier.size(40.dp))
                         Text(stringResource(label), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = if (f) Color.Black else Color.White)
                     }
+                }
+            }
+        }
+        FocusBox(onClick = onDiscover, modifier = Modifier.padding(top = 12.dp)) { f ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (f) Color.White else Color(0x1AFFFFFF)).border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(14.dp))
+                .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Icon(painterResource(R.drawable.ic_discover), null, tint = if (f) Color.Black else c.accent, modifier = Modifier.size(30.dp))
+                Column {
+                    Text(stringResource(R.string.discover_help), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (f) Color.Black else Color.White)
+                    Text(stringResource(R.string.discover_help_expl), fontSize = 13.sp, lineHeight = 17.sp, color = if (f) Color(0xCC000000) else c.muted)
                 }
             }
         }

@@ -22,13 +22,17 @@ class TitleFinder(private val c: AppContainer) {
     }
 
     /** Those of [refs] the playlists have, in that order. */
-    suspend fun find(refs: List<TmdbRef>): List<VodItem> = withContext(Dispatchers.Default) {
-        val byKind = refs.groupBy { if (it.series) Kind.SERIES else Kind.MOVIE }.flatMap { (k, l) ->
+    suspend fun find(refs: List<TmdbRef>): List<VodItem> = byKey(refs).let { m -> refs.mapNotNull { m[it.key] }.distinctBy { it.detailKey } }
+
+    /** Each title once, by the first of its names the playlists have. */
+    suspend fun findAny(titles: List<List<TmdbRef>>): List<VodItem> = byKey(titles.flatten()).let { m -> titles.mapNotNull { t -> t.firstNotNullOfOrNull { m[it.key] } }.distinctBy { it.detailKey } }
+
+    private suspend fun byKey(refs: List<TmdbRef>): Map<String, VodItem> = withContext(Dispatchers.Default) {
+        refs.groupBy { if (it.series) Kind.SERIES else Kind.MOVIE }.flatMap { (k, l) ->
             val index = index(k)
             val ids = l.mapNotNull { r -> index.idOf(r.key)?.let { r.key to it } }
             val items = ids.map { it.second }.distinct().chunked(500).flatMap { if (k == Kind.MOVIE) c.db.movieDao().byIds(it).map { m -> m.item() } else c.db.seriesDao().byIds(it).map { s -> s.item() } }.associateBy { it.id }
             ids.mapNotNull { (key, id) -> items[id]?.let { key to it } }
         }.toMap()
-        refs.mapNotNull { byKind[it.key] }.distinctBy { it.detailKey }
     }
 }

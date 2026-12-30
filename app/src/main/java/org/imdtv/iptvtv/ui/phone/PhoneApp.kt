@@ -171,6 +171,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                     Screen.Station -> Box(sides) { PhoneStation(live) { if (app.stack.value.last() == Screen.Station) app.back() } }
                     Screen.Vod -> Box(sides) { PhoneVod(vod, onOpen = app::open, onSearch = app::openSearch, onDownloads = app::openDownloads) }
                     is Screen.Actor -> Box(sides) { PhoneActor(vod, shown.id, shown.name, onBack = { app.back() }, onOpen = app::open) }
+                    Screen.Discover -> Box(sides) { Column(Modifier.fillMaxSize()) { PageBar(stringResource(R.string.discover_title), { if (!vod.discover.back()) app.back() }); org.imdtv.iptvtv.ui.vod.DiscoverScreen(vod, phone = true, onOpen = app::open) } }
                     Screen.Downloads -> Box(sides) { PhoneDownloads(vod, onBack = { app.back(); hush() }) { app.playFullScreen(it, live = false) } }
                     is Screen.Detail -> Box(Modifier.fillMaxSize()) { PhoneDetail(vod, shown.item, onBack = { app.back(); hush() }, onOpen = app::open, onActor = { app.openActor(it.id, it.name) }, onDownloads = app::openDownloads,
                         onExternal = if (s.externalPlayer && !vod.usesVpn(shown.item)) ({ version, url, title, episode, startMs -> vod.play(url, version, episode, startMs, external = title) }) else null) { version, url, title, episode, startMs ->
@@ -202,7 +203,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
         } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) }
 
         CompositionLocalProvider(LocalMenuCentred provides true) { Prompts(m, top, s, fromElsewhere) }
-        if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }) { guide = false; vod.setKind(it); app.selectTab(vodTab(it)) }
+        if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }, onDiscover = { guide = false; vod.discover.open(); app.openDiscover(vod.kind.value) }) { guide = false; vod.setKind(it); app.selectTab(vodTab(it)) }
     }
 }
 

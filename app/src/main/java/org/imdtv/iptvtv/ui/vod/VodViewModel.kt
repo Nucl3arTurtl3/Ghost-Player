@@ -110,10 +110,10 @@ fun vodMatches(query: kotlinx.coroutines.flow.Flow<String>, scope: kotlinx.corou
                version: kotlinx.coroutines.flow.Flow<Long> = flowOf(0L),
                search: suspend (Kind, Long?, String) -> List<VodItem>): kotlinx.coroutines.flow.Flow<List<VodItem>?> =
     combine(query, scope) { q, s -> q to s }
-        .debounce { (q, _) -> if (org.imdtv.iptvtv.data.search.queryWords(q).isEmpty()) 0L else 300L }
+        .debounce { (q, _) -> if (org.imdtv.iptvtv.data.search.looseWords(q).isEmpty()) 0L else 300L }
         .distinctUntilChanged()
         .combine(version) { qs, _ -> qs } // a catalogue write re-runs the same query
-        .mapLatest { (q, s) -> if (org.imdtv.iptvtv.data.search.queryWords(q).isEmpty()) null else search(s.first, s.second, q) }
+        .mapLatest { (q, s) -> if (org.imdtv.iptvtv.data.search.looseWords(q).isEmpty()) null else search(s.first, s.second, q) }
 
 /** A new kind or category starts with an empty search bar. */
 suspend fun clearQueryOnScopeChange(scope: kotlinx.coroutines.flow.Flow<Pair<Kind, Long?>>, query: MutableStateFlow<String>) =
@@ -276,6 +276,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     val actorPages = HashMap<Long, ActorPage>()
+    /** Discover's questions and its five. What was watched, or started, isn't offered. */
+    val discover by lazy { Discover(c, viewModelScope, { progress.value.mapTo(HashSet()) { it.kind to it.itemId } }) }
     /** The title opened from an actor's page, and the download last highlighted: Back lands on them. */
     val actorFocus = HashMap<Long, Pair<Kind, Long>>()
     var downloadFocus: Long? = null

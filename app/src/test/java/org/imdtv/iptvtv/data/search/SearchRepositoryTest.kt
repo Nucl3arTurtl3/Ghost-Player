@@ -167,4 +167,25 @@ class SearchRepositoryTest {
         db.programmeDao().insertAll(listOf(prog("one", now - 5 * h), prog("one", now - 3 * h), prog("one", now - h / 2), prog("one", now - 60 * h), prog("two", now - 5 * h)))
         assertEquals(listOf(now - 3 * h to "One SD", now - 5 * h to "One SD"), repo.past(p, emptyList(), "doctor", now).map { it.p.start to it.ch.name })
     }
+
+    /** The search box finds a name however it is written; SportsHub and recording rules go on asking letter for letter. */
+    @Test fun loose() = runTest {
+        val films = cat(Kind.MOVIE, "films"); db.movieDao().upsert(listOf(movie(films, "1", "Spider-Man (2002)"), movie(films, "2", "Pokémon"), movie(films, "3", "Dune")))
+        val news = cat(Kind.LIVE, "news"); channels(news, ch("1", "Tele-Sport"), ch("2", "Télé 5"))
+        suspend fun films(q: String) = repo.universal(p, emptyList(), q).movies.items.map { it.name }
+        assertEquals(listOf("Spider-Man (2002)"), films("spiderman")); assertEquals(listOf("Pokémon"), films("pokemon")); assertEquals(1, repo.inCategory(p, Kind.MOVIE, films, "spider man").size)
+        assertEquals(2, repo.universal(p, emptyList(), "tele").channels.total); assertEquals(1, repo.universal(p, emptyList(), "telesport").channels.total)
+        assertEquals(1, repo.universal(p, emptyList(), "tele", exact = true).channels.total); assertEquals(0, repo.universal(p, emptyList(), "telesport", exact = true).channels.total)
+
+        val src = db.epgDao().insertSource(org.imdtv.iptvtv.data.db.EpgSourceEntity(providerId = p, url = "u", priority = 0))
+        val id = db.channelDao().searchable(p).first { it.name == "Tele-Sport" }.id
+        db.epgDao().upsertLinks(listOf(org.imdtv.iptvtv.data.db.EpgLinkEntity(id, src, "t", false)))
+        val h = 3_600_000L; val now = 100 * h
+        db.programmeDao().insertAll(listOf("Spider-Man", "Pokémon", "Ocean's Eleven", "Tele Shop", "Télé Matin", "News").mapIndexed { i, t -> org.imdtv.iptvtv.data.db.ProgrammeEntity(sourceId = src,
+            epgChannelKey = org.imdtv.iptvtv.data.db.ProgrammeEntity.key(src, "t"), start = now + i * h, stop = now + (i + 1) * h, title = t, desc = null, episodeNum = null, icon = null) })
+        suspend fun guide(q: String, loose: Boolean = true) = repo.guide(p, emptyList(), q, now, loose = loose).map { it.p.title }
+        assertEquals(listOf("Spider-Man"), guide("spiderman")); assertEquals(listOf("Pokémon"), guide("pokemon")); assertEquals(listOf("Ocean's Eleven"), guide("oceans eleven"))
+        assertEquals(listOf("Tele Shop", "Télé Matin"), guide("tele")); assertEquals(listOf("Télé Matin", "Tele Shop").sorted(), guide("télé").sorted())
+        assertEquals(emptyList<String>(), guide("spiderman", loose = false)); assertEquals(listOf("Tele Shop"), guide("tele", loose = false))
+    }
 }

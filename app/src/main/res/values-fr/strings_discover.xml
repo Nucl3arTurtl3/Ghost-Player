@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Découvrir</string>
+    <string name="discover_help">Aide-moi à choisir</string>
+    <string name="discover_help_expl">Quelques questions, puis cinq idées tirées de ta playlist</string>
+    <string name="discover_q_mood">De quoi as-tu envie ?</string>
+    <string name="discover_q_time">Combien de temps as-tu ?</string>
+    <string name="discover_q_age">Récent ou ancien ?</string>
+    <string name="discover_funny">Quelque chose de drôle</string>
+    <string name="discover_action">Action</string>
+    <string name="discover_tense">Suspense</string>
+    <string name="discover_scary">Quelque chose qui fait peur</string>
+    <string name="discover_romance">Romance</string>
+    <string name="discover_family">En famille</string>
+    <string name="discover_fantasy">Science-fiction et fantastique</string>
+    <string name="discover_true">Histoires vraies</string>
+    <string name="discover_drama">Drame</string>
+    <string name="discover_surprise">Surprends-moi</string>
+    <string name="discover_short">Jusqu’à une heure et demie</string>
+    <string name="discover_two_hours">Environ deux heures</string>
+    <string name="discover_long">Un long film</string>
+    <string name="discover_half_hour">Environ une demi-heure</string>
+    <string name="discover_hour">Environ une heure</string>
+    <string name="discover_any">Peu importe</string>
+    <string name="discover_new">Tout récent</string>
+    <string name="discover_recent">Depuis 2000</string>
+    <string name="discover_old">Avant 2000</string>
+    <string name="discover_results">Essaie l’un de ceux-ci</string>
+    <string name="discover_more">En voir d’autres</string>
+    <string name="discover_again">Changer les réponses</string>
+    <string name="discover_none">Rien dans ta playlist ne correspond. Essaie d’autres réponses</string>
+    <string name="discover_over">C’était tout ce qui correspond. Essaie d’autres réponses</string>
+    <string name="discover_key">Avec une clé TMDB gratuite, les idées sont meilleures et tu peux choisir selon la durée. Ajoute-la dans les Paramètres</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Zbulo</string>
+    <string name="discover_help">Më ndihmo të zgjedh</string>
+    <string name="discover_help_expl">Disa pyetje, pastaj pesë propozime nga lista jote</string>
+    <string name="discover_q_mood">Çfarë ke qejf të shohësh?</string>
+    <string name="discover_q_time">Sa kohë ke?</string>
+    <string name="discover_q_age">E re apo e vjetër?</string>
+    <string name="discover_funny">Diçka për të qeshur</string>
+    <string name="discover_action">Aksion</string>
+    <string name="discover_tense">Tension</string>
+    <string name="discover_scary">Diçka e frikshme</string>
+    <string name="discover_romance">Romancë</string>
+    <string name="discover_family">Për familjen</string>
+    <string name="discover_fantasy">Fantashkencë dhe fantazi</string>
+    <string name="discover_true">Histori të vërteta</string>
+    <string name="discover_drama">Dramë</string>
+    <string name="discover_surprise">Më befaso</string>
+    <string name="discover_short">Deri në një orë e gjysmë</string>
+    <string name="discover_two_hours">Rreth dy orë</string>
+    <string name="discover_long">Një i gjatë</string>
+    <string name="discover_half_hour">Rreth gjysmë ore</string>
+    <string name="discover_hour">Rreth një orë</string>
+    <string name="discover_any">S’ka rëndësi</string>
+    <string name="discover_new">Krejt e re</string>
+    <string name="discover_recent">Nga viti 2000 e tutje</string>
+    <string name="discover_old">Para vitit 2000</string>
+    <string name="discover_results">Provo një nga këto</string>
+    <string name="discover_more">Shfaq të tjera</string>
+    <string name="discover_again">Ndrysho përgjigjet</string>
+    <string name="discover_none">Asgjë në listën tënde nuk përshtatet. Provo përgjigje të tjera</string>
+    <string name="discover_over">Kaq ishte gjithçka që përshtatet. Provo përgjigje të tjera</string>
+    <string name="discover_key">Me një çelës TMDB falas propozimet janë më të mira dhe mund të zgjedhësh sipas kohëzgjatjes. Shtoje te Cilësimet</string>
+</resources>
