@@ -92,6 +92,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
 
     var overlay by remember { mutableStateOf(false) }
     var timing by remember { mutableStateOf(false) }
+    var vodView by remember { mutableStateOf<PlayerView?>(null) }
     var controlsShown by remember { mutableStateOf(false) } // Media3's controls (movies and series)
     var lastKey by remember { mutableLongStateOf(0L) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -130,6 +131,10 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
             delay(if (at == null) 500 else 100)
         }
     }
+    // Another episode (or quality) starts with a clear picture.
+    val nowPlaying by player.playingUrl.collectAsState()
+    val firstPlayed = remember { arrayOf(nowPlaying) }
+    LaunchedEffect(nowPlaying) { if (nowPlaying != firstPlayed[0]) { firstPlayed[0] = nowPlaying; (vodView as? VodPlayerView)?.clearControls() } }
     val offerNext = next != null && nextShown && !stayed && error == null
     BackHandler(enabled = slow != null && slow.lower.isNotEmpty()) { player.tooSlow.value = null }
     BackHandler(enabled = offerNext) { stayed = true; next?.onStay?.invoke() }
@@ -174,7 +179,6 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
     var arrowed by remember { mutableStateOf<Long?>(null) }
     var arrowedAt by remember { mutableLongStateOf(0L) }
     // #275: back from the screensaver, the stopped player's buttons had lost the focus, so no key reached the film: give it back and show them.
-    var vodView by remember { mutableStateOf<PlayerView?>(null) }
     androidx.lifecycle.compose.LifecycleResumeEffect(vodView) {
         val v = vodView
         if (v != null && wasPaused[0]) v.post { v.showController(); if (v.findViewById<android.view.View>(androidx.media3.ui.R.id.exo_play_pause)?.requestFocus() != true) v.requestFocus() }
@@ -581,18 +585,39 @@ fun keepFocusWhenControlsHide(view: PlayerView, onShown: (Boolean) -> Unit = {})
 
 
 /** OK presses [skip] while it's offered and the controls are hidden: the view keeps the focus, which the D-pad needs to bring the controls back. */
-private class VodPlayerView(context: android.content.Context, /** Left (-1) / Right (1) with the controls hidden; false = not taken. */ private val arrow: (Int) -> Boolean,
+internal class VodPlayerView(context: android.content.Context, /** Left (-1) / Right (1) with the controls hidden; false = not taken. */ private val arrow: (Int) -> Boolean,
                             private val skip: () -> (() -> Unit)?) : PlayerView(context) {
     private var arrowDown = false
     /** Android lays a faint white over whatever has the focus: over the film it made black grey. */
     init { if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false }
     private var swallowUp = false
     private var backHid = false
+    private val controls: android.view.View? get() = findViewById(androidx.media3.ui.R.id.exo_controller)
+    private val controlsUp get() = useController && controls?.visibility == VISIBLE
+
+    /** Gone now, whatever they were in the middle of: fading in at an episode's end they lost their time limit and stayed over the next one. */
+    fun clearControls() { (controls as? androidx.media3.ui.PlayerControlView)?.hideImmediately() }
+
+    // By themselves the controls come up for a pause only. At the end of an episode the next one may be starting: only when nothing did.
+    private val atEnd = Runnable { player?.let { if (it.playbackState == androidx.media3.common.Player.STATE_ENDED) { controllerAutoShow = true; showController() } } }
+    private val watch = object : androidx.media3.common.Player.Listener {
+        override fun onPlaybackStateChanged(state: Int) { follow(); removeCallbacks(atEnd); if (state == androidx.media3.common.Player.STATE_ENDED) postDelayed(atEnd, 1_000) }
+        override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) = follow()
+    }
+    private fun follow() { controllerAutoShow = player?.playWhenReady == false }
+    override fun setPlayer(player: androidx.media3.common.Player?) {
+        this.player?.removeListener(watch); removeCallbacks(atEnd)
+        player?.addListener(watch) // before the view's own, which asks controllerAutoShow at once
+        controllerAutoShow = player?.playWhenReady == false
+        super.setPlayer(player)
+    }
+    override fun onDetachedFromWindow() { removeCallbacks(atEnd); super.onDetachedFromWindow() }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // Back with the controls up hides them; the next Back leaves the video. Here, not a BackHandler: the activity's own one comes first.
         if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
-            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) backHid = useController && isControllerFullyVisible
-            if (backHid) { if (event.action == android.view.KeyEvent.ACTION_UP) { hideController(); backHid = false }; return true }
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) backHid = controlsUp
+            if (backHid) { if (event.action == android.view.KeyEvent.ACTION_UP) { clearControls(); backHid = false }; return true }
         }
         val dir = when (event.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
         if (dir != 0 && event.action == android.view.KeyEvent.ACTION_UP && arrowDown) { arrowDown = false; return true }

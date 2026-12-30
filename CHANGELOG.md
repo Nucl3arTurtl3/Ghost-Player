@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.25.1
+
+- **The next episode starts with a clear picture:** on a TV, the play and pause buttons and the settings no longer come up when an episode ends and the next one starts by itself, and they no longer stay on the screen
+- **Back always clears the player's buttons:** one press takes everything off the picture, also while the buttons are fading in or only the time bar is left. The next press leaves the video, as before
+
 ## 1.25.0
 
 - **A smaller Up Next pop-up:** at the end of an episode it now sits small in the bottom right corner, so it covers much less of the show. It moves up while the player's controls are open
