@@ -53,13 +53,13 @@ Every version is described in [What's new](CHANGELOG.md).
 
 | Movies | Choose the quality |
 |:---:|:---:|
-| <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies in rows by category"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
+| <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies with the categories on the left"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
 | **TV shows** | **On Soon** |
 | <img src="docs/screenshots/tv-series.webp" width="100%" alt="A TV show's page with seasons and episodes, and buttons for Shuffle, Trailer and Download"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
 | **Save an episode or a season** | **Downloads** |
 | <img src="docs/screenshots/tv-download.webp" width="100%" alt="A menu to download one episode or the whole season"> | <img src="docs/screenshots/tv-downloads.webp" width="100%" alt="The Downloads page, with one episode downloading and others waiting"> |
 | **Your own lists** | **Profiles, with one for kids** |
-| <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list called For the weekend at the top of Movies"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
+| <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list of your own called For the weekend, among the categories"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
 | **SportsHub** | **Subtitle Timing** |
 | <img src="docs/screenshots/tv-sportshub.webp" width="100%" alt="SportsHub with the day's games and scores by league, and a live game playing on the channel that shows it"> | <img src="docs/screenshots/tv-subtitle-timing.webp" width="100%" alt="A menu over a film to show its subtitles earlier or later"> |
 | **Movies, TV shows, or help choosing** | **Discover: five picks from your playlist** |
