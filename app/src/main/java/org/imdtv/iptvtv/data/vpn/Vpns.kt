@@ -64,6 +64,9 @@ class Vpns(
     private val locks = ConcurrentHashMap<String, Any>()
     private val clients = ConcurrentHashMap<String, OkHttpClient>()
 
+    /** Each VPN's own open connections, whichever client made them. */
+    private val pools = ConcurrentHashMap<String, ConnectionPool>()
+
     private val _list = MutableStateFlow(read())
     val list: StateFlow<List<Vpn>> = _list
 
@@ -84,6 +87,7 @@ class Vpns(
         prefs.edit().remove(id).commit()
         _list.value = read()
         synchronized(lock(id)) { running.remove(id)?.process?.destroy() }
+        pools[id]?.evictAll() // the program takes a moment to end: nothing more goes over what was left open to it
     }
 
     private fun lock(id: String) = locks.getOrPut(id) { Any() }
@@ -98,7 +102,7 @@ class Vpns(
     /** [base] with every connection made inside VPN [id]. */
     fun through(id: String, base: OkHttpClient): OkHttpClient {
         require(id.isNotEmpty())
-        return base.newBuilder().proxy(Proxy.NO_PROXY).dns(TunnelDns()).connectionPool(ConnectionPool())
+        return base.newBuilder().proxy(Proxy.NO_PROXY).dns(TunnelDns()).connectionPool(pools.getOrPut(id) { ConnectionPool() })
             .socketFactory(object : SocketFactory() {
                 override fun createSocket(): Socket = TunnelSocket(id)
                 override fun createSocket(host: String, port: Int) = throw UnsupportedOperationException()

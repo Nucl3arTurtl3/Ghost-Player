@@ -6,6 +6,7 @@ The section for a version becomes its release notes, which the app shows after u
 
 - **The next episode starts with a clear picture:** on a TV, the play and pause buttons and the settings no longer come up when an episode ends and the next one starts by itself, and they no longer stay on the screen
 - **Back always clears the player's buttons:** one press takes everything off the picture, also while the buttons are fading in or only the time bar is left. The next press leaves the video, as before
+- **VPN:** a VPN you delete stops being used at once. For a split second a playlist could still ask one more thing through it
 
 ## 1.25.0
 

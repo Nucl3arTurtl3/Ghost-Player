@@ -89,6 +89,17 @@ class VpnsTest {
         assertEquals("taken away: nothing goes out, also not on a connection left over", R.string.vpn_missing, why { c.newBuilder().build().get("http://tv.wg.test/playlist.m3u") })
     }
 
+    /** Its program takes a moment to end, a second here: a connection left open to it carried one more request. */
+    @Test fun takenAwayItIsGoneAtOnce() {
+        val file = peerFile() // and the engine is built
+        val slow = File(context.cacheDir, "slow").apply { writeText("#!/bin/sh\n(cat; sleep 1) | '${engine.path}'\n"); setExecutable(true) }
+        val v = Vpns(context, http, slow)
+        val id = v.add(file).id; val c = v.client(id)
+        assertTrue(c.get("http://tv.wg.test/playlist.m3u").startsWith("#EXTM3U"))
+        v.remove(id)
+        assertEquals(R.string.vpn_missing, why { c.get("http://tv.wg.test/playlist.m3u") })
+    }
+
     @Test fun thePlayerReadsThroughItAndLetsGoAtOnce() {
         val id = vpns.add(peerFile()).id
         val sources = TunnelSources(vpns.client(id), mapOf("User-Agent" to "UA"), null)
