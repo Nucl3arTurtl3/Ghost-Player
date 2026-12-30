@@ -43,6 +43,14 @@ IMD TV
 Copyright (C) 2026 Jonathan Whittall
 Licensed under the GNU General Public License, version 3 (see LICENSE).
 
+Anybody (docs/assets/anybody.woff2, on the website)
+Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
+SIL Open Font License, version 1.1: https://openfontlicense.org
+
+Atkinson Hyperlegible Next (docs/assets/atkinson.woff2, on the website)
+Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+SIL Open Font License, version 1.1: https://openfontlicense.org
+
 Dosis (app/src/main/res/font/dosis.ttf)
 Copyright 2011 The Dosis Project Authors (https://github.com/googlefonts/dosis-vf)
 SIL Open Font License, version 1.1: https://openfontlicense.org

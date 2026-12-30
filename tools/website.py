@@ -37,13 +37,14 @@ def page(f, title, desc, body):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#050e11">
+<meta name="theme-color" content="#07272d">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="{SITE}assets/share.jpg">
 <meta property="og:url" content="{SITE}{"" if f == "index.html" else f}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.className = "js"</script>
 <script src="site.js" defer></script>
@@ -83,108 +84,100 @@ def img(n, alt, cls="", lazy=True):
     w, h = (540, 1080) if n.startswith("phone") else (1440, 810) if n == "tv-guide" else (1280, 720)
     return f'<img{f" class={chr(34)}{cls}{chr(34)}" if cls else ""} src="screenshots/{n}.webp" alt="{alt}" width="{w}" height="{h}"{" loading=" + chr(34) + "lazy" + chr(34) if lazy else ""}>'
 def head(t, lead): return f'<div class="pagehead"><div class="wrap"><div><h1>{t}</h1><p class="lead">{lead}</p></div><img src="assets/ghost.webp" alt="" width="1400" height="1008"></div></div>'
-def card(i, t, p, pic=None, href=None):
-    tag = f'a class="card{" big" if pic else ""}" href="{href}"' if href else f'div class="card{" big" if pic else ""}"'
-    return f'<{tag}>' + (f'<div class="pic">{img(pic, "")}</div>' if pic else "") + f'<div class="t">{"" if pic else i}<h3>{t}</h3><p>{p}</p></div></{"a" if href else "div"}>\n'
 def ph(n, alt): return f'<div class="phone">{img(n, alt)}</div>'
+def side(l, body): return '<div class="wrap side"><nav class="pills" aria-label="On this page">' + "".join(f'<a href="#{h}">{i}{n}</a>' for h, i, n in l) + f'</nav><div>{body}</div></div>'
 
-SETS = [("ic_ph_guide", "TV guide", "tv-guide", "The TV guide, with the channel playing behind it", "Every channel and what's on, with your channel still playing behind it."),
-        ("ic_tab_sports", "SportsHub", "tv-sportshub", "SportsHub with games and scores by league, and a live game playing", "The day's games and scores, and the channels likely to show them."),
-        ("ic_tab_movies", "Movies", "tv-movies", "Movies with the categories on the left", "Your categories stay on the left, with one poster for each film."),
-        ("ic_tab_series", "TV shows", "tv-series", "A TV show's page with seasons, episodes, Shuffle, Trailer and Download", "Seasons and episodes, trailers, and Shuffle for a random one."),
-        ("ic_soon", "On soon", "tv-on-soon", "What just started or starts soon, by kind", "What just started or starts next, sorted by kind."),
-        ("ic_download", "Downloads", "tv-downloads", "The Downloads page, with one episode downloading", "Save films, episodes or a whole season to watch offline.")]
-dial = "".join(f'<button type="button" aria-pressed="{str(k == 0).lower()}" data-src="screenshots/{s}.webp" data-alt="{alt}" data-says="{says}">{ic(i)}{n}</button>\n' for k, (i, n, s, alt, says) in enumerate(SETS))
+# The home page's guide. Each channel is (icon, name, programmes); a programme is (length in half hours, title) and, for the one
+# that is shown on the television, (picture, its alt text, what to say about it). Those follow each other, two half hours each.
+GUIDE = [("ic_tab_live", "Live TV", [(2, "The full TV guide", "tv-guide", "The TV guide, with the channel playing behind it", "Every channel and what's on, while your channel keeps playing."), (3, "Multi-Watch: several channels at once"), (3, "A backup when a channel stops"), (3, "Catch-up and live pause"), (3, "Search by voice")]),
+         ("ic_tab_sports", "SportsHub", [(2, "Calendar"), (2, "Games and scores", "tv-sportshub", "SportsHub with games and scores by league, and a live game playing", "The day's games, and the channels likely to show them."), (2, "Standings and team pages"), (4, "College and smaller leagues"), (4, "Add a game that's missing")]),
+         ("ic_tab_movies", "Movies", [(4, "Choose HD or 4K when you press play"), (2, "One poster per film", "tv-movies", "Movies with the categories on the left", "Your categories stay on the left. The HD and 4K copies share a poster."), (3, "Trailers and actor pages"), (3, "Move the subtitles until they match"), (2, "Your own lists")]),
+         ("ic_tab_series", "TV shows", [(3, "Skip Intro"), (3, "The next episode, ready to play"), (2, "Season by season", "tv-series", "A TV show's page with seasons, episodes, Shuffle, Trailer and Download", "Pick up where you left off, or let Shuffle choose an episode."), (3, "Save a whole season"), (3, "Kids profiles")]),
+         ("ic_tab_radio", "Radio", [(3, "A place of its own"), (5, "Keeps playing while you look around"), (2, "Radio stations", "tv-radio", "The Radio page with one station playing", "The stations in your playlist, apart from the TV channels."), (4, "Sound with the phone locked")]),
+         ("ic_tab_recordings", "Save it", [(4, "Record live TV"), (3, "To a USB drive or a folder"), (3, "Recordings past 4 GB"), (2, "Downloads", "tv-downloads", "The Downloads page, with one episode downloading", "Films, episodes and seasons to watch without internet."), (2, "Shows you record by name")])]
+def guide():
+    out = ""
+    for icon, name, shows in GUIDE:
+        t = 0; row = ""
+        for n, title, *pic in shows:
+            put = f'style="--at:{t};--for:{n}" data-at="{t}" data-for="{n}"'
+            row += (f'<li {put}><button type="button" aria-pressed="{str(t == 0).lower()}" data-src="screenshots/{pic[0]}.webp" data-alt="{pic[1]}" data-says="{pic[2]}"><span>{title}</span></button></li>' if pic else f'<li {put}><span>{title}</span></li>')
+            t += n
+        assert t == 14, (name, t)
+        out += f'<div class="row"><p>{ic(icon)}<span>{name}</span></p><div class="lane"><ul aria-label="{name}">{row}</ul></div></div>\n'
+    return out
 
 digits = f'<span class="say">{CODE}</span>' + "".join(f'<span aria-hidden="true" style="--i:{i}">{c}</span>' for i, c in enumerate(CODE))
 def scanned(): return f'<p class="scan">{own("shield")}<span>VirusTotal scanned our download link and it came back clean. <a href="{SCAN}">See the report</a></span></p>'
-def get(): return f'''<div class="get2">
-    <div><h3>{ic("ic_tab_live")}On your TV</h3><p>Type this code in the free Downloader app:</p><p class="code">{digits}</p><p><a href="download.html">Show me step by step</a></p></div>
-    <div><h3>{ic("ic_ph_phone")}On your phone</h3><p>For Android phones and tablets.</p><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span></p></div>
+def apk(): return f'<a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a>'
+def get(): return f"""<div class="lit">
+    <div><h2>Get it on your TV</h2><p>Type this code in the free Downloader app.</p><p class="code">{digits}</p><p><a href="download.html">Show me step by step</a></p></div>
+    <div><h2>Or on your phone</h2><p>For Android phones and tablets.</p>{apk()}<p class="small"><span data-version></span></p></div>
   </div>
-  {scanned()}'''
+  {scanned()}"""
 
-page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phones", "A free, open-source IPTV player for Android TV, Google TV, Fire TV and Android phones. Bring your own playlist.", f'''
+page("index.html", "Ghost Cable TV: IPTV player for Android TV, Fire TV and phones", "A free, open-source IPTV player for Android TV, Google TV, Fire TV and Android phones. Bring your own playlist.", f"""
 <div class="hero"><div class="wrap">
-  <div>
-    <h1>Your playlist, on a proper TV guide</h1>
+  <h1>Your playlist, on <br>a proper TV guide</h1>
+  <div class="intro">
     <p class="lead">A free player for Android TV, Google TV, Fire TV and Android phones. Bring your own playlist.</p>
     <div class="actions"><a class="btn" href="download.html">{ic("ic_download")}Get the app</a><a class="btn quiet" href="features.html">See the features</a></div>
     <p class="small"><span data-version></span>Free, with no ads.</p>
   </div>
   <img class="art" src="assets/ghost.webp" alt="A glowing ghost, startled, watching a TV guide on an old television" width="1400" height="1008">
 </div></div>
-<section class="band flip"><div class="wrap stage">
-  <div class="flip-t"><h2>Flip through the channels</h2><p class="lead">These are real screens from the app.</p></div>
-  <div class="set"><div class="glass">{img("tv-guide", SETS[0][3], lazy=False)}</div><div class="dial" role="group" aria-label="Pick a screen">{dial}</div></div>
-  <p class="says" aria-live="polite"><strong>TV guide. </strong>{SETS[0][4]}</p>
+<section class="tv" aria-label="What's in the app"><div class="stage">
+  <div class="wrap now"><div class="about" aria-live="polite"><h2>{GUIDE[0][2][0][1]}</h2><p>{GUIDE[0][2][0][4]}</p></div><div class="glass">{img("tv-guide", GUIDE[0][2][0][3], lazy=False)}</div></div>
+  <div class="grid"><div class="wrap"><div class="row times"><p></p><div class="lane"><ul aria-hidden="true"></ul></div></div>
+{guide()}<i class="line"></i></div></div>
 </div></section>
-<section class="light"><div class="wrap duo even">
-  <div><h2>No hardcoded links</h2><p class="lead">No playlists or channel links are built into the app. You decide what goes in it.</p></div>
-  <div><h2>Unlimited accounts</h2><p class="lead">Add as many different accounts and playlists as you want, use them side by side, and remove any of them whenever you like.</p></div>
+<section class="own"><div class="wrap">
+  <h2>No hardcoded links. <br>Unlimited accounts.</h2>
+  <p class="lead">No playlists or channel links are built into the app, so you decide what goes in it. Add as many different accounts as you want, use them side by side, and remove any of them whenever you like.</p>
 </div></section>
-<section class="band"><div class="wrap">
-  <h2>Everything in one place</h2>
-  <div class="cards">
-    {card("", "Movies and TV shows", "One poster per film. Press play and choose HD or 4K, then let Skip Intro do its job.", "tv-quality", "features.html#films")}{card("", "SportsHub", "Scores, tables and the channels likely to show each game.", "tv-sportshub", "features.html#sport")}
-    {card(ic("ic_ph_guide"), "Fills in the guide", "Matches channels to their TV guide, with free guides by country for the gaps.", href="features.html#live")}{card(ic("ic_tab_recordings"), "Record and download", "Record live TV, or save episodes to watch offline.", href="features.html#later")}{card(own("people"), "A profile each", "Kids profiles show only the categories you pick.", href="features.html#profiles")}
-  </div>
-  <p style="margin-top:2rem"><a href="features.html">All the features</a></p>
-</div></section>
-<section><div class="wrap duo">
-  <div><h2>And in your pocket</h2><p class="lead">The same app on your phone, laid out for your thumb. Lock the screen and the sound keeps playing.</p><div class="actions"><a class="btn quiet" href="screenshots.html#phone">See it on a phone</a></div></div>
+<section class="pocket"><div class="wrap">
+  <div><h2>The same app, in your pocket</h2><p class="lead">Laid out for your thumb. Lock the screen and the sound keeps playing.</p><div class="actions"><a class="btn quiet" href="screenshots.html#phone">See it on a phone</a></div></div>
   <div class="trio">{ph("phone-live", "Live TV on a phone")}{ph("phone-guide", "The TV guide on a phone")}{ph("phone-movies", "Movies on a phone")}</div>
 </div></section>
-<section class="band"><div class="wrap"><h2>Get Ghost Cable TV</h2>{get()}</div></section>''')
+<section><div class="wrap">{get()}</div></section>""")
 
-def jump(l, cls="", label="On this page"): return f'<nav class="pills {cls}" aria-label="{label}">' + "".join(f'<a href="#{h}">{i}{n}</a>' for h, i, n in l) + "</nav>"
-def pair(id, icon, t, p, items, pic, alt, flip): return f'''<div class="pair{" flip" if flip else ""}" id="{id}"><div>{icon}<h2>{t}</h2><p class="lead">{p}</p><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>{img(pic, alt, "shot")}</div>
-'''
-page("features.html", "Features of Ghost Cable TV", "TV guide, SportsHub, movies and TV shows, recording, downloads, profiles and more.", head("Features", "Everything here is in the free app. There is no paid version.") + f'''
-<section><div class="wrap">
-{jump([("live", ic("ic_ph_guide"), "Live TV"), ("sport", ic("ic_tab_sports"), "SportsHub"), ("films", ic("ic_tab_movies"), "Movies and TV shows"), ("later", ic("ic_tab_recordings"), "Watch it later"), ("profiles", own("people"), "Profiles"), ("rest", ic("ic_ph_star"), "And the rest")])}
-{pair("live", ic("ic_ph_guide"), "Live TV and the guide", "A full TV guide with the channel still playing behind it.", ["Uses your playlist's own guide, and any guide links you add", "Free guides by country, and one page to fix channels that have none", "Catch-up and live pause, where your provider supports them", "Multi-Watch: several channels at once", "Switches to a backup channel when one stops working"], "tv-guide", "The TV guide, with the channel playing behind it", False)}
-{pair("sport", ic("ic_tab_sports"), "SportsHub", "The day's games and scores, with the channels likely to show them.", ["Football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more", "Calendar, standings and team pages", "College and smaller leagues, and “Missing a game?” to add others"], "tv-sportshub", "SportsHub with games and scores by league", True)}
-{pair("films", ic("ic_tab_movies"), "Movies and TV shows", "HD, 4K and other copies of a film share one poster. Press play and choose.", ["Skip Intro, and a “playing next” button you can turn off", "Trailers, and actor pages", "Shuffle, for a random episode", "Your own lists, such as “For the weekend”"], "tv-series", "A series page with seasons and episodes", False)}
-{pair("later", ic("ic_tab_recordings"), "Watch it later", "Record live TV, or download films, an episode or a whole season.", ["Save to the device, a USB drive or a folder you choose", "Recordings can run past the 4 GB limit of many USB drives"], "tv-downloads", "The Downloads page, with one episode downloading", True)}
-{pair("profiles", own("people"), "One for everyone at home", "Each profile has its own favourites and history.", ["Kids profiles show only the categories you pick", "Parental lock with a PIN"], "tv-profiles", "Choosing who is watching: Main or Kids", False)}
-</div></section>
-<section class="band"><div class="wrap"><h2 id="rest">And the rest</h2><div class="cards">
-{card(ic("ic_cat_folder"), "Playlists and servers", "Xtream Codes, M3U, Stalker, Plex, Jellyfin, Emby, Stremio and network shares.")}{card(own("people"), "As many accounts as you want", "Add or remove different accounts at any time.")}{card(ic("ic_ph_star"), "No hardcoded links", "No playlists or channel links are built in.")}{card(own("globe"), "A VPN for each playlist", "Add your own WireGuard file. If the VPN stops, the playlist stops too.")}{card(ic("ic_ph_play"), "Two players in one", "ExoPlayer starts channels fast. libmpv steps in for anything it can't play.")}{card(ic("ic_subtitle_timing"), "Subtitle Timing", "Move subtitles earlier or later until they match.")}
-{card(ic("ic_ph_volume"), "Remembers your choices", "Sound and subtitle language are kept for each TV show, movie and channel.")}{card(ic("ic_tab_live"), "Check Channels and Movies", "Tests your channels, or the movies of a category, and marks each one 4K, FHD, HD, SD or not working.")}{card(ic("ic_ph_play"), "Play a Link", "Play one address without adding a playlist, and keep the ones you like in your own list.")}{card(ic("ic_tab_radio"), "Radio", "The radio stations in your playlist have their own place. They play on while you look around.")}{card(ic("ic_mic"), "Voice search", "Find channels, movies and TV shows by speaking.")}{card(ic("ic_ph_phone"), "Sound with the screen off", "Keep listening with your phone locked.")}
-{card(ic("ic_restart"), "Tells you about updates", "The app says when a new version is out.")}{card(own("globe"), "14 languages", "Including Spanish, French, German and Japanese.")}{card(ic("ic_ph_bright"), "Nine themes", "Ghost Glass is the one in the pictures.")}
-</div></div></section>
-<section><div class="wrap"><h2>Get Ghost Cable TV</h2>{get()}</div></section>''')
+def part(id, t, p, items, pic, alt): return f"""<article id="{id}"><h2>{t}</h2><p class="lead">{p}</p>{img(pic, alt, "shot")}<ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></article>
+"""
+REST = [("Playlists and servers", "Xtream Codes, M3U, Stalker, Plex, Jellyfin, Emby, Stremio and network shares."), ("As many accounts as you want", "Add or remove different accounts at any time."), ("No hardcoded links", "No playlists or channel links are built in."), ("A VPN for each playlist", "Add your own WireGuard file. If the VPN stops, the playlist stops too."), ("Two players in one", "ExoPlayer starts channels fast. libmpv steps in for anything it can't play."), ("Subtitle Timing", "Move subtitles earlier or later until they match."), ("Remembers your choices", "Sound and subtitle language are kept for each TV show, movie and channel."), ("Check Channels and Movies", "Tests your channels, or the movies of a category, and marks each one 4K, FHD, HD, SD or not working."), ("No black screen between channels", "The last picture stays until the next channel starts."), ("Play a Link", "Play one address without adding a playlist, and keep the ones you like in your own list."), ("Radio", "The radio stations in your playlist have their own place. They play on while you look around."), ("Voice search", "Find channels, movies and TV shows by speaking."), ("Sound with the screen off", "Keep listening with your phone locked."), ("Tells you about updates", "The app says when a new version is out."), ("14 languages", "Including Spanish, French, German and Japanese."), ("Nine themes", "Ghost Glass is the one in the pictures.")]
+page("features.html", "Features of Ghost Cable TV", "TV guide, SportsHub, movies and TV shows, recording, downloads, profiles and more.", head("Features", "Everything here is in the free app. There is no paid version.") + "<section>" + side([("live", ic("ic_ph_guide"), "Live TV"), ("sport", ic("ic_tab_sports"), "SportsHub"), ("films", ic("ic_tab_movies"), "Movies and shows"), ("later", ic("ic_tab_recordings"), "Watch it later"), ("profiles", own("people"), "Profiles"), ("rest", ic("ic_ph_star"), "And the rest")],
+    part("live", "Live TV and the guide", "A full TV guide with the channel still playing behind it.", ["Uses your playlist's own guide, and any guide links you add", "Free guides by country, and one page to fix channels that have none", "Catch-up and live pause, where your provider supports them", "Multi-Watch: several channels at once", "Switches to a backup channel when one stops working"], "tv-guide", "The TV guide, with the channel playing behind it") +
+    part("sport", "SportsHub", "The day's games and scores, with the channels likely to show them.", ["Football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more", "Calendar, standings and team pages", "College and smaller leagues, and “Missing a game?” to add others"], "tv-sportshub", "SportsHub with games and scores by league") +
+    part("films", "Movies and TV shows", "HD, 4K and other copies of a film share one poster. Press play and choose.", ["Your categories stay beside the posters", "Skip Intro, and a “playing next” button you can turn off", "Trailers, and actor pages", "Discover, for when you can't decide", "Shuffle, for a random episode", "Your own lists, such as “For the weekend”"], "tv-movies", "Movies with the categories on the left") +
+    part("later", "Watch it later", "Record live TV, or download films, an episode or a whole season.", ["Save to the device, a USB drive or a folder you choose", "Recordings can run past the 4 GB limit of many USB drives"], "tv-downloads", "The Downloads page, with one episode downloading") +
+    part("profiles", "One for everyone at home", "Each profile has its own favourites and history.", ["Kids profiles show only the categories you pick", "Parental lock with a PIN"], "tv-profiles", "Choosing who is watching: Main or Kids") +
+    '<article id="rest"><h2>And the rest</h2><dl>' + "".join(f"<div><dt>{t}</dt><dd>{p}</dd></div>" for t, p in REST) + "</dl></article>") + f'</section>\n<section><div class="wrap">{get()}</div></section>')
 
 def wall(l, cls=""): return f'<div class="wall {cls}">' + "".join(f'<a href="screenshots/{n}.webp">{img(n, alt)}{cap}</a>\n' for n, cap, alt in l) + "</div>"
-page("screenshots.html", "Screenshots of Ghost Cable TV", "Ghost Cable TV on a TV and on a phone.", head("Screenshots", "Tap a picture to see it large.") + f'''
-<section><div class="wrap">{jump([("tv", ic("ic_tab_live"), "On a TV"), ("phone", ic("ic_ph_phone"), "On a phone")])}<h2 id="tv">On a TV</h2>{wall([("tv-guide", "TV guide", "The TV guide, with the channel playing behind it"), ("tv-sportshub", "SportsHub", "SportsHub with games and scores by league"), ("tv-movies", "Movies", "Movies with the categories on the left"), ("tv-quality", "Choose the quality", "A pop-up asking which quality to play"), ("tv-series", "TV shows", "A TV show's page with seasons and episodes"), ("tv-on-soon", "On Soon", "What just started or starts soon, by kind"), ("tv-lists", "Your own lists", "A list called For the weekend at the top of Movies"), ("tv-profiles", "Profiles", "Choosing who is watching: Main or Kids"), ("tv-download", "Save an episode or a season", "A menu to download one episode or the whole season"), ("tv-downloads", "Downloads", "The Downloads page, with one episode downloading"), ("tv-subtitle-timing", "Subtitle Timing", "A menu over a film to show its subtitles earlier or later"), ("tv-on-demand", "Movies, TV shows, or help choosing", "A pop-up asking for Movies or TV Shows, with Help Me Choose below"), ("tv-discover", "Discover", "Five films that fit the answers"), ("tv-check-channels", "Check Channels", "Each channel marked 4K, FHD, HD, SD or not working"), ("tv-up-next", "Up Next", "A small pop-up with the next episode and Play Now"), ("tv-radio", "Radio", "The Radio page with one station playing"), ("tv-radio-station", "A radio station", "A radio station with the song it plays")])}</div></section>
-<section class="band"><div class="wrap"><h2 id="phone">On a phone</h2>{wall([("phone-home", "Home", "Home on a phone"), ("phone-live", "Live TV", "Live TV on a phone"), ("phone-guide", "TV guide", "The TV guide on a phone"), ("phone-movies", "Movies and TV shows", "Movies on a phone"), ("phone-film", "Film page", "A film page on a phone, with Play and Download"), ("phone-downloads", "Downloads", "Downloads on a phone"), ("phone-discover", "Discover", "Five films picked by Discover, on a phone"), ("phone-radio", "Radio", "Radio stations on a phone"), ("phone-radio-station", "A radio station", "A radio station on a phone, with the song it plays")], "ph")}</div></section>
+page("screenshots.html", "Screenshots of Ghost Cable TV", "Ghost Cable TV on a TV and on a phone.", head("Screenshots", 'Tap a picture to see it large. <a href="#phone">Go to the phone ones</a>') + f'''
+<section><div class="wrap"><h2 id="tv">On a TV</h2>{wall([("tv-guide", "TV guide", "The TV guide, with the channel playing behind it"), ("tv-sportshub", "SportsHub", "SportsHub with games and scores by league"), ("tv-movies", "Movies", "Movies with the categories on the left"), ("tv-quality", "Choose the quality", "A pop-up asking which quality to play"), ("tv-series", "TV shows", "A TV show's page with seasons and episodes"), ("tv-on-soon", "On Soon", "What just started or starts soon, by kind"), ("tv-lists", "Your own lists", "A list called For the weekend at the top of Movies"), ("tv-profiles", "Profiles", "Choosing who is watching: Main or Kids"), ("tv-download", "Save an episode or a season", "A menu to download one episode or the whole season"), ("tv-downloads", "Downloads", "The Downloads page, with one episode downloading"), ("tv-subtitle-timing", "Subtitle Timing", "A menu over a film to show its subtitles earlier or later"), ("tv-on-demand", "Movies, TV shows, or help choosing", "A pop-up asking for Movies or TV Shows, with Help Me Choose below"), ("tv-discover", "Discover", "Five films that fit the answers"), ("tv-check-channels", "Check Channels", "Each channel marked 4K, FHD, HD, SD or not working"), ("tv-up-next", "Up Next", "A small pop-up with the next episode and Play Now"), ("tv-radio", "Radio", "The Radio page with one station playing"), ("tv-radio-station", "A radio station", "A radio station with the song it plays")])}</div></section>
+<section><div class="wrap"><h2 id="phone">On a phone</h2>{wall([("phone-home", "Home", "Home on a phone"), ("phone-live", "Live TV", "Live TV on a phone"), ("phone-guide", "TV guide", "The TV guide on a phone"), ("phone-movies", "Movies and TV shows", "Movies on a phone"), ("phone-film", "Film page", "A film page on a phone, with Play and Download"), ("phone-downloads", "Downloads", "Downloads on a phone"), ("phone-discover", "Discover", "Five films picked by Discover, on a phone"), ("phone-radio", "Radio", "Radio stations on a phone"), ("phone-radio-station", "A radio station", "A radio station on a phone, with the song it plays")], "ph")}</div></section>
 <dialog aria-label="Screenshot"><img src="data:," alt=""><div class="row"><p></p><button class="btn quiet" type="button" data-prev>Back</button><button class="btn quiet" type="button" data-next>Next</button><button class="btn" type="button" data-close>Close</button></div></dialog>''')
 
 def md(s): return re.sub(r"`(.+?)`", r"\1", re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(s, quote=False)))
 log = [(v, [md(x) for x in re.findall(r"^- (.+)$", b, re.M)]) for v, b in re.findall(r"^## (\S+)\n(.*?)(?=^## |\Z)", open("CHANGELOG.md").read(), re.M | re.S)]
 page("whats-new.html", "What's new in Ghost Cable TV", "What changed in each version of Ghost Cable TV.", head("What's New", "The app tells you when a new version is out.") + '\n<section><div class="wrap">\n' +
-     "".join(f'<article class="ver{" new" if k == 0 else ""}"><h2>{v}</h2><ul>{"".join(f"<li>{x}</li>" for x in l)}</ul></article>\n' for k, (v, l) in enumerate(log[:8])) +
-     f'<p style="margin-top:2.5rem"><a href="{REPO}/blob/main/CHANGELOG.md">Older versions</a></p></div></section>')
+     "".join(f'<article class="ver"><h2>{v}</h2><ul>{"".join(f"<li>{x}</li>" for x in l)}</ul></article>\n' for v, l in log[:8]) +
+     f'<p><a href="{REPO}/blob/main/CHANGELOG.md">Older versions</a></p></div></section>')
 
-page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire TV, Android TV, Google TV or an Android phone.", head("Download", "For Android 7.1 or newer: Fire TV, Android TV, Google TV, phones and tablets.") + f'''
-<section><div class="wrap"><div class="get2" style="margin-top:0">
-  <div><h3>{ic("ic_tab_live")}On your TV</h3><p class="code">{digits}</p><p>Type this code in the Downloader app. It always gets the newest version.</p>
+page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire TV, Android TV, Google TV or an Android phone.", head("Download", "For Android 7.1 or newer: Fire TV, Android TV, Google TV, phones and tablets.") + f"""
+<section><div class="wrap"><div class="lit">
+  <div><h2>On your TV</h2><p>Type this code in the Downloader app. It always gets the newest version.</p><p class="code">{digits}</p>
     <ol class="steps"><li>Install the free <strong>Downloader</strong> app by AFTVnews from your TV's app store.</li><li>Open it, type <strong>{CODE}</strong> and press <strong>Go</strong>.</li><li>Open the download. If your TV asks, allow installs from Downloader.</li><li>Open Ghost Cable TV and choose <strong>TV</strong>.</li></ol></div>
-  <div><h3>{ic("ic_ph_phone")}On your phone or tablet</h3><div class="actions"><a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a></div><p class="small"><span data-version></span>Android only. There is no iPhone version.</p>
+  <div><h2>On your phone or tablet</h2><p>Android only. There is no iPhone version.</p>{apk()}<p class="small"><span data-version></span></p>
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
 </div>
 {scanned()}</div></section>
-<section class="band"><div class="wrap duo"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
+<section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
   <ol class="steps"><li>Choose <strong>Xtream Codes</strong>, <strong>M3U</strong> or another kind.</li><li>Type your details, or scan the QR code and type them on your phone.</li><li>Wait for the first load. A big playlist can take a few minutes.</li></ol>
-</div></section>''')
+</div></section>""")
 
 def q(s, a): return f"<details><summary>{s}</summary><p>{a}</p></details>\n"
-page("support.html", "Support for Ghost Cable TV", "Answers to common questions about installing and using Ghost Cable TV.", head("Support", f'Start with the answers below. If yours isn\'t here, <a href="{CHAT}">ask in the chat</a>.') + f'''
-<section><div class="wrap faq">
-{jump([("install", ic("ic_download"), "Installing"), ("playlists", ic("ic_tab_live"), "Playlists"), ("vpn", own("shield"), "VPN"), ("guide", ic("ic_ph_guide"), "Guide, sport and subtitles"), ("layout", ic("ic_ph_phone"), "Layout")])}
-<h2 id="install">Installing and updating</h2>
+page("support.html", "Support for Ghost Cable TV", "Answers to common questions about installing and using Ghost Cable TV.", head("Support", f'Start with the answers below. If yours isn\'t here, <a href="{CHAT}">ask in the chat</a>.') + '<section>' + side([("install", ic("ic_download"), "Installing"), ("playlists", ic("ic_tab_live"), "Playlists"), ("vpn", own("shield"), "VPN"), ("guide", ic("ic_ph_guide"), "Guide and sport"), ("layout", ic("ic_ph_phone"), "Layout")], f'''<h2 id="install">Installing and updating</h2>
 {q("My TV says it blocked the install", "Fire TV and Android TV block apps from outside their store until you allow it. When the message appears, choose Settings and turn on the switch next to Downloader, then open the download again.")}{q("How do I update?", f"The app tells you when a new version is out, and you can install it from there. You can also type the Downloader code {CODE} again. Your playlists and settings stay.")}{q("Is there an iPhone, Samsung or LG version?", "No. It runs on Android only: Fire TV, Android TV, Google TV, and Android phones and tablets.")}
 <h2 id="playlists">Playlists and channels</h2>
 {q("Does it come with channels?", f'No. No playlists or channel links are hardcoded in the app. It plays only what you add. If you\'re looking for playlists and services, visit <a href="{SHOP}">GhostCable.vip</a>.')}{q("Can I use more than one account?", "Yes, as many as you want. Open Settings and choose Add Playlist for each one. To remove one, open it in Settings and choose Delete Playlist. That also removes its channels and favourites from the app.")}{q("My playlist won't load", "Check the address, username and password for typing mistakes. Scanning the QR code and typing on your phone makes that easier. If they're right, ask your provider whether your login is active and how many devices it allows at once.")}{q("A channel won't play", "Try another channel. If only one fails, the problem is usually at the provider. If many fail, change the player in Settings, and tell us in the chat which kind of channel it is.")}
@@ -194,12 +187,17 @@ page("support.html", "Support for Ghost Cable TV", "Answers to common questions 
 {q("Some channels have no TV guide", "Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.")}{q("A game is missing from SportsHub", "Open SportsHub, pick the sport and choose “Missing a game?” to add more competitions. Some leagues need your own free key from TheSportsDB, which you can add in Settings.")}{q("Subtitles don't match the speech", "While the film plays, open the Subtitles menu and choose Subtitle Timing.")}
 <h2 id="layout">Changing the layout</h2>
 {q("I chose TV instead of phone, or the other way round", "You can change it in Settings at any time.")}
-</div></section>
-<section class="band"><div class="wrap"><h2>Still stuck?</h2><p class="lead">Tell us your device, the app version (Settings, About) and what happened. Never share your playlist link, username, password or VPN file.</p>
+''') + f'''</section>
+<section><div class="wrap"><h2>Still stuck?</h2><p class="lead">Tell us your device, the app version (Settings, About) and what happened. Never share your playlist link, username, password or VPN file.</p>
 <div class="actions"><a class="btn" href="{CHAT}">{ic("ic_ph_chat")}Ask in the chat</a><a class="btn quiet" href="{REPO}/issues">Report a bug</a></div></div></section>''')
 
-def way(i, t, p, b, h, quiet=""): return f'<div class="card"><div class="t">{i}<h2>{t}</h2><p>{p}</p><a class="btn {quiet}" href="{h}">{b}</a></div></div>\n'
-page("contact.html", "Contact Ghost Cable TV", "Reach Ghost Cable TV by chat or on GitHub.", head("Contact", "For help, ideas, or to say hello.") + f'''
-<section><div class="wrap"><div class="ways">
-{way(ic("ic_ph_chat"), "Chat", "The quickest way: questions, suggestions and playlists. It's on Cipherline.", "Join the chat", CHAT)}{way(own("help"), "Bugs and ideas", "Write them down on GitHub, where others can add to them. You need a free GitHub account.", "Open GitHub", REPO + "/issues", "quiet")}{way(ic("ic_tab_live"), "Playlists and services", "The app has no channels of its own. See what's available on our other site.", "Visit GhostCable.vip", SHOP, "quiet")}
-</div><p class="small" style="margin-top:1.75rem">The chat and GitHub are open to others. Never post your playlist link, username or password there.</p></div></section>''')
+
+page("contact.html", "Contact Ghost Cable TV", "Reach Ghost Cable TV by chat or on GitHub.", head("Contact", "For help, ideas, or to say hello.") + f"""
+<section><div class="wrap"><div class="lit">
+  <div><h2>Join the chat</h2><p>The quickest way: questions, suggestions and playlists. It's on Cipherline.</p><a class="btn" href="{CHAT}">{ic("ic_ph_chat")}Join the chat</a></div>
+  <div><p class="care">The chat and GitHub are open to others. Never post your playlist link, username or password there.</p></div>
+</div></div></section>
+<section><div class="wrap two">
+  <div><h2>Bugs and ideas</h2><p class="lead">Write them down on GitHub, where others can add to them. You need a free GitHub account.</p><div class="actions"><a class="btn quiet" href="{REPO}/issues">Open GitHub</a></div></div>
+  <div><h2>Playlists and services</h2><p class="lead">The app has no channels of its own. See what's available on our other site.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Visit GhostCable.vip</a></div></div>
+</div></section>""")

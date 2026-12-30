@@ -25,45 +25,70 @@ $$("a:not(.get)", nav).forEach(a => { a.addEventListener("pointerenter", () => s
 nav.addEventListener("pointerleave", () => rest()); nav.addEventListener("focusout", () => rest());
 rest("now"); document.fonts?.ready.then(() => rest("now")); addEventListener("resize", () => rest("now"));
 
-// The television on the home page: press a channel, or scroll through them
-const glass = $(".glass");
-if (glass) {
-  const keys = $$(".dial button"), flip = $(".flip"), stage = $(".stage"); let on = 0;
+// The guide on the home page: scrolling moves the time, and what comes on is shown on the television
+const tv = $(".tv");
+if (tv) {
+  const keys = $$(".lane button", tv), glass = $(".glass"), about = $(".about"), all = 14, end = 12;
+  // Its hours start at your own half hour
+  const from = new Date(); from.setMinutes(from.getMinutes() < 30 ? 0 : 30, 0, 0);
+  $(".times ul").append(...Array.from({ length: all }, (_, i) => {
+    const li = document.createElement("li"), s = li.appendChild(document.createElement("span"));
+    li.style.cssText = `--at:${i};--for:1`; s.textContent = new Date(+from + i * 18e5).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); return li;
+  }));
+  let on = 0;
   const pick = async i => {
     if (i === on) return; on = i; const b = keys[i];
     keys.forEach(o => o.setAttribute("aria-pressed", o === b));
+    $("h2", about).textContent = b.textContent; $("p", about).textContent = b.dataset.says;
     const next = new Image(); next.src = b.dataset.src;
     await next.decode().catch(() => {});
-    if (on !== i) return; // another channel was picked meanwhile
+    if (on !== i) return; // another one came on meanwhile
     const img = $("img", glass); img.src = b.dataset.src; img.alt = b.dataset.alt;
-    $(".says").innerHTML = ""; $(".says").append(Object.assign(document.createElement("strong"), { textContent: b.textContent.trim() + ". " }), b.dataset.says);
     glass.classList.remove("zap"); void glass.offsetWidth; glass.classList.add("zap");
   };
-  const room = () => flip.offsetHeight - innerHeight, riding = () => flip.classList.contains("ride");
-  const fits = () => { if (still) return; flip.classList.add("ride"); if (innerHeight < 600 || stage.scrollHeight > innerHeight + 1) flip.classList.remove("ride"); };
-  const ride = () => { if (!riding()) return; const p = (scrollY - flip.offsetTop) / room(); if (p > -.2 && p < 1.2) pick(Math.min(keys.length - 1, Math.max(0, Math.floor(p * keys.length)))); };
-  keys.forEach((b, i) => b.addEventListener("click", () => riding() ? scrollTo({ top: flip.offsetTop + room() * (i + .5) / keys.length, behavior: "instant" }) : pick(i)));
-  let wide = innerWidth; fits(); ride();
-  addEventListener("scroll", ride, { passive: true });
-  addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fits(); ride(); } }); // a phone's address bar only changes the height
-  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); keys.forEach(b => { new Image().src = b.dataset.src; }); } }, { rootMargin: "600px" }).observe(flip);
+  const lists = $$(".lane ul", tv), line = $(".line"), stage = $(".stage");
+  let shows = [], u, view, chan;
+  const riding = () => tv.classList.contains("ride"), room = () => tv.offsetHeight - innerHeight;
+  const ride = () => {
+    if (!riding()) return;
+    const p = Math.min(1, Math.max(0, (scrollY - tv.offsetTop) / room())), t = .3 + p * (end - .6), shift = p * Math.max(0, all * u - view);
+    lists.forEach(l => { l.style.transform = `translateX(${-shift}px)`; });
+    line.style.transform = `translateX(${t * u - shift}px)`;
+    // A programme's name stays in sight while any of it does
+    shows.forEach(s => { s.name.style.transform = `translateX(${Math.max(0, Math.min(shift - s.at * u, s.spare))}px)`; s.li.classList.toggle("on", s.at <= t && t < s.at + s.for); });
+    pick(Math.min(keys.length - 1, Math.floor(t / 2)));
+  };
+  const fits = () => {
+    tv.classList.toggle("ride", !still); if (innerHeight < 560 || stage.scrollHeight > innerHeight + 1) tv.classList.remove("ride");
+    view = $(".lane", tv).clientWidth; u = lists[0].offsetWidth / all;
+    if (!riding()) { [...lists, ...shows.map(s => s.name)].forEach(e => { e.style.transform = ""; }); shows.forEach(s => s.li.classList.remove("on")); return; }
+    shows = $$(".lane li[data-at]", tv).map(li => { const name = $("span", li); return { li, name, at: +li.dataset.at, for: +li.dataset.for, spare: Math.max(0, li.offsetWidth - name.offsetWidth - (name.parentNode === li ? 0 : 14)) }; });
+    ride();
+  };
+  const go = i => riding() ? scrollTo({ top: tv.offsetTop + room() * (2 * i + .7) / (end - .6), behavior: "instant" }) : pick(i);
+  keys.forEach((b, i) => { b.addEventListener("click", () => go(i)); b.addEventListener("focus", () => { if (b.matches(":focus-visible")) go(i); }); });
+  let wide = innerWidth, due = false; fits(); document.fonts?.ready.then(fits);
+  addEventListener("scroll", () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; ride(); }); } }, { passive: true });
+  addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fits(); } }); // a phone's address bar only changes the height
+  addEventListener("load", () => keys.forEach(b => { new Image().src = b.dataset.src; }));
 }
 
-// Things move into place as you reach them
+// The pill beside the text lights up for the part you are reading
+const parts = $$(".side .pills a").map(a => [a, document.getElementById(a.hash.slice(1))]);
+if (parts.length) {
+  const read = () => { let at = parts[0]; for (const p of parts) if (p[1].getBoundingClientRect().top < innerHeight * .4) at = p; if (scrollY + innerHeight > document.documentElement.scrollHeight - 4) at = parts.at(-1); parts.forEach(p => p[0].classList.toggle("at", p === at)); };
+  addEventListener("scroll", read, { passive: true }); read();
+}
+
+// Pictures switch on, the phones fan out and the code is typed in as you reach them
 if (!still && "IntersectionObserver" in window) {
   const below = e => e.getBoundingClientRect().top > innerHeight * .92;
+  const start = { ".trio": e => e.classList.remove("shut"), ".code": e => { e.classList.remove("wait"); e.classList.add("type"); }, img: e => { e.classList.remove("off"); e.classList.add("lights"); } };
   const seen = new IntersectionObserver(es => es.forEach(({ isIntersecting, boundingClientRect: r, target: t }) => {
     if (!isIntersecting && r.top > 0) return;
-    seen.unobserve(t);
-    if (t.matches(".trio")) return t.classList.remove("shut");
-    if (t.matches(".code")) return t.classList.add("roll");
-    t.classList.add("in");
-    setTimeout(() => { t.classList.remove("rv", "in"); t.style.removeProperty("--d"); }, 1700); // hovering has its own movement
-  }), { rootMargin: "0px 0px -8% 0px" });
-  for (const group of $$(".cards, .wall, .pair ul, .steps, .get2, .ways")) [...group.children].forEach((e, i) => e.style.setProperty("--d", (i % (group.matches(".pair ul, .steps") ? 9 : 3)) * .08 + "s"));
-  $$(".card, .wall a, .pair li, .steps li, .get2 > div, .shot, .ver").filter(below).forEach(e => { e.classList.add("rv"); seen.observe(e); });
-  $$(".trio").filter(below).forEach(e => { e.classList.add("shut"); seen.observe(e); });
-  $$(".code").forEach(e => seen.observe(e));
+    seen.unobserve(t); start[Object.keys(start).find(k => t.matches(k))](t);
+  }), { rootMargin: "0px 0px -12% 0px" });
+  for (const [what, name] of [[".trio", "shut"], [".code", "wait"], [".shot, .wall img", "off"]]) $$(what).filter(below).forEach(e => { e.classList.add(name); seen.observe(e); });
 }
 
 // Screenshots open large
