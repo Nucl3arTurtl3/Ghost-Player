@@ -258,6 +258,10 @@ class OnDemandTest {
         press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in the list again") { shown(row(str(R.string.vod_all))) }
         press(KeyEvent.KEYCODE_DPAD_RIGHT); poster("Comedy 1")
         press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN); wait("on Comedy, not ${focus()}") { shown(row("Comedy")) }; picture("films-in-$name")
+        // A slow box draws nothing between quick presses: they still count, in and out.
+        fun quick(vararg k: Int) = s.onActivity { a -> k.forEach { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, it)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, it)) } }
+        press(KeyEvent.KEYCODE_BACK); poster("Comedy 1")
+        quick(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN); wait("quickly on Comedy, not ${focus()}") { shown(row("Comedy")) }
         press(KeyEvent.KEYCODE_DPAD_CENTER); wait("Comedy is open") { vod.gridCategory.value?.name == "Comedy" }; poster("Comedy 1"); assertTrue("the list is still there", shown(hasText("Crime"))); pass(500); picture("films-grid-$name")
         // From one category straight to the next: the focus goes with it.
         press(KeyEvent.KEYCODE_DPAD_DOWN); wait("the second line") { vod.focused.value?.name != "Comedy 1" }; val second = vod.focused.value!!.name

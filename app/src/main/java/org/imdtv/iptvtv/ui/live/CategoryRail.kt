@@ -212,13 +212,14 @@ private const val ACTIVE_HEADER_KEY = "pactive"
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun Modifier.railFocusTrap(enterable: Boolean = true, /** Celestial Q: Up from the top reaches the column's heading. */ trapUp: Boolean = true,
                                     /** Up from the top row calls this instead of staying put. */ onUpOut: (() -> Unit)? = null,
-                                    /** Closed, Right still goes in (TV Friend's menu beside the posters): what to focus. */ onRightIn: (() -> FocusRequester)? = null) = focusProperties {
+                                    /** Closed, Right still goes in (TV Friend's menu beside the posters): what to focus. */ onRightIn: (() -> FocusRequester)? = null,
+                                    /** Asked at the very moment, for a list opened and entered at once. */ mayEnter: () -> Boolean = { enterable }) = focusProperties {
     exit = {
         if (it == androidx.compose.ui.focus.FocusDirection.Up && onUpOut != null) { onUpOut(); FocusRequester.Cancel }
         else if (it == androidx.compose.ui.focus.FocusDirection.Up && trapUp || it == androidx.compose.ui.focus.FocusDirection.Down) FocusRequester.Cancel else FocusRequester.Default
     }
     // A docked rail is entered only through railOpen (Left at the grid's start), never by a focus search from the nav bar.
-    if (!enterable) enter = { if (it == androidx.compose.ui.focus.FocusDirection.Right && onRightIn != null) onRightIn() else FocusRequester.Cancel }
+    enter = { if (mayEnter()) FocusRequester.Default else if (it == androidx.compose.ui.focus.FocusDirection.Right && onRightIn != null) onRightIn() else FocusRequester.Cancel }
 }.focusGroup()
 
 /** Ends move mode; Back (cancel) puts the category back where it started. */
