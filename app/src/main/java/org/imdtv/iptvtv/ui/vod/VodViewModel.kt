@@ -412,16 +412,18 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
     /** #134: All shows one grid (Settings › Movies & Series › All as one list). */
     val allOneList: StateFlow<Boolean> = c.settings.settings.map { it.vodAllOneList }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val grid: StateFlow<List<VodItem>> = combine(gridCategory, allOneList, categories) { cat, one, cats -> Triple(cat, one, cats) }
-        .flatMapLatest { (cat, one, cats) -> cat?.id?.let(::ownList) ?: kotlinx.coroutines.flow.flow {
+    /** [grid] with the category it is of: just after another one is picked it is still the last one's. */
+    val gridOf: StateFlow<Pair<Long?, List<VodItem>>> = combine(gridCategory, allOneList, categories) { cat, one, cats -> Triple(cat, one, cats) }
+        .flatMapLatest { (cat, one, cats) -> (cat?.id?.let(::ownList) ?: kotlinx.coroutines.flow.flow {
             // The first screens at once, then all of it: a media server's library is one category, and stopped at 600 (Discord, 24 Dec).
             for (limit in listOf(GRID_LIMIT, GRID_MAX)) {
                 val l = cat?.let { inCategory(it.id, limit) } ?: if (one) inCategories(cats.map { it.category.id }.filter { it >= 0 }, limit) else emptyList()
                 emit(l)
                 if (l.size < limit && !onePoster()) break // one poster a film: fewer than asked for needn't be all
             }
-        } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        }).map { cat?.id to it } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null to emptyList())
+    val grid: StateFlow<List<VodItem>> = gridOf.map { it.second }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The in-category search bar's text; [matches] null = no query, show the normal rows/grid. */
     val query = MutableStateFlow("")

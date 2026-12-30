@@ -453,4 +453,5 @@
     <string name="set_a_desc_scroll">Väntetid före rullning</string>
     <string name="set_a_desc_scroll_expl">Hur länge en lång programbeskrivning väntar innan den rullar</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Visar alltid kategorilistan bredvid affischerna; Vänster från den första affischen går in i den</string>
 </resources>

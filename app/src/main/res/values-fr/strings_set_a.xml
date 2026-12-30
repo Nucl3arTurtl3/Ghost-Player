@@ -453,4 +453,5 @@
     <string name="set_a_desc_scroll">Délai avant défilement</string>
     <string name="set_a_desc_scroll_expl">Temps d’attente avant qu’une longue description ne défile</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Affiche toujours la liste des catégories à côté des affiches ; Gauche depuis la première affiche y entre</string>
 </resources>

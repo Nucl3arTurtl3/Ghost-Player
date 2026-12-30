@@ -37,6 +37,8 @@ import org.imdtv.iptvtv.ui.cleanTabName
 import org.imdtv.iptvtv.ui.moveTab
 import org.imdtv.iptvtv.ui.topMenuOrder
 
+/** The themes with room for the category list beside the posters: those that have it beside the guide. */
+internal fun AppSettings.vodRailFits() = glass() || theme == ThemeId.TV_FRIEND
 internal fun AppSettings.glass() = theme.isCelestialGlass || theme == ThemeId.LIQUID_GLASS
 /** #86/#92: the themes that take Theme colour and mode (the others are their colours by design). */
 private fun AppSettings.colourable() = glass() || theme == ThemeId.GAMESTATION || theme == ThemeId.TV_FRIEND
@@ -151,6 +153,7 @@ fun AppearanceVodRows(vm: SettingsViewModel, first: FocusRequester) {
     val s by vm.settings.collectAsState()
     ChoiceRow(stringResource(R.string.set_a_vod_rows), stringResource(R.string.set_a_vod_rows_expl), listOf(false, true), s.vodTwoRows, { if (it) stringResource(R.string.set_a_vod_rows_2) else stringResource(R.string.set_a_vod_rows_1) }, Modifier.focusRequester(first), default = AppSettings().vodTwoRows, onPick = { v -> vm.update { it.copy(vodTwoRows = v) } })
     ChoiceRow(stringResource(R.string.set_a_title_size), stringResource(R.string.set_a_title_size_vod_expl), TitleSize.entries, s.vodTitleSize, { stringResource(it.labelRes) }, default = AppSettings().vodTitleSize, onPick = { v -> vm.update { it.copy(vodTitleSize = v) } })
+    if (s.vodRailFits()) SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_vod_rail_expl), s.vodRailDocked) { on -> vm.update { it.copy(vodRailDocked = on) } }
 }
 
 /** Appearance › App › Top Menu (glass themes): the bar's look, then each tab under its heading: rename, position, show. */

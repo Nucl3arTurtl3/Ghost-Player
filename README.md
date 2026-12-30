@@ -31,6 +31,7 @@ Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV
 - **Fix Missing Guides** lists the channels with no TV guide and matches them for you
 - **Free Guides by Country**, networks and sports, picked from a list
 - **Fewer blank guides:** the guide updates by itself before it runs out
+- **Categories always in view:** the list stays on the left of Live TV, Movies and TV Shows on a TV, and can be switched off for each
 - **The guide stays loaded** while you move between categories and pages, and you can choose to update it only yourself
 
 ### New in 1.15

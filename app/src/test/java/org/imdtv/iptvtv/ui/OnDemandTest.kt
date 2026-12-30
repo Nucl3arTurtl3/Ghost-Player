@@ -238,4 +238,46 @@ class OnDemandTest {
     @Test fun categoriesStayInGhostGlass() = categoriesStay(ThemeId.CELESTIAL_GLASS)
     @Test fun categoriesStayInLiquidGlass() = categoriesStay(ThemeId.LIQUID_GLASS)
     @Test fun categoriesStayInTvFriend() = categoriesStay(ThemeId.TV_FRIEND)
+
+    /** Beside the posters as beside the guide: Left goes in, a category opens and the list stays, and without picking you are back on the same poster. */
+    private fun categoriesStayBesideFilms(theme: ThemeId) {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        launch(DeviceMode.TV, theme)
+        runBlocking { val c = app.container; val p = c.providerRepository.activeProviderId.first()!!
+            c.db.categoryDao().upsert(listOf("Comedy", "Crime", "Documentary", "Family", "Horror", "Kids", "Musicals", "New", "Romance", "Sci-Fi", "Thrillers", "War", "Westerns", "Winter with a very long name indeed").mapIndexed { i, n -> CategoryEntity(providerId = p, kind = Kind.MOVIE, remoteId = "3$i", name = n) })
+            c.db.movieDao().upsert(c.db.categoryDao().byRemoteIds(p, Kind.MOVIE).filter { it.remoteId.length > 1 }.flatMap { cat -> (1..12).map { MovieEntity(providerId = p, categoryId = cat.id, remoteId = "x${cat.id}-$it", name = "${cat.name} $it", poster = null, year = 2021, rating = 7.5, streamUrl = "http://h/x") } }) }
+        s.onActivity { vm.selectTab(Tab.MOVIES) }; on(Kind.MOVIE, "Film 1"); wait("the list") { vod.categories.value.size > 10 }
+        val name = theme.name.lowercase()
+        val row = { t: String -> isFocused() and (hasText(t) or hasAnyDescendant(hasText(t))) }
+        fun poster(t: String) = wait("$t has the focus, not ${focus()}") { vod.focused.value?.name == t && shown(row(t)) }
+        poster("Film 1"); pass(800); picture("films-$name")
+        press(KeyEvent.KEYCODE_DPAD_DOWN); poster("Comedy 1")
+        press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in the list, on All") { shown(row(str(R.string.vod_all))) }
+        press(KeyEvent.KEYCODE_BACK)
+        poster("Comedy 1")
+        press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in the list again") { shown(row(str(R.string.vod_all))) }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); poster("Comedy 1")
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN); wait("on Comedy, not ${focus()}") { shown(row("Comedy")) }; picture("films-in-$name")
+        press(KeyEvent.KEYCODE_DPAD_CENTER); wait("Comedy is open") { vod.gridCategory.value?.name == "Comedy" }; poster("Comedy 1"); assertTrue("the list is still there", shown(hasText("Crime"))); pass(500); picture("films-grid-$name")
+        // From one category straight to the next: the focus goes with it.
+        press(KeyEvent.KEYCODE_DPAD_DOWN); wait("the second line") { vod.focused.value?.name != "Comedy 1" }; val second = vod.focused.value!!.name
+        press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in the list, on Comedy") { shown(row("Comedy")) }; press(KeyEvent.KEYCODE_DPAD_RIGHT); poster(second)
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN); wait("on Crime") { shown(row("Crime")) }; press(KeyEvent.KEYCODE_DPAD_RIGHT); poster("Crime 1")
+        // Up from the top goes to the menu, and Down from the menu comes back in.
+        if (theme != ThemeId.TV_FRIEND) {
+            press(KeyEvent.KEYCODE_DPAD_LEFT); repeat(6) { press(KeyEvent.KEYCODE_DPAD_UP) }; val tab = isFocused() and (hasText(str(R.string.tab_vod), substring = true) or hasAnyDescendant(hasText(str(R.string.tab_vod), substring = true)))
+            wait("the menu, not ${focus()}") { shown(tab) }; press(KeyEvent.KEYCODE_DPAD_DOWN); wait("in the list from the menu, not ${focus()}") { shown(row("Crime")) }
+        } else {
+            press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_LEFT); wait("out of the list") { !shown(row("Crime")) }; press(KeyEvent.KEYCODE_DPAD_RIGHT); wait("in from the side menu, not ${focus()}") { shown(row("Crime")) }
+        }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); poster("Crime 1")
+        // Movies | TV Shows is over the posters, and Left from it goes in too.
+        press(KeyEvent.KEYCODE_DPAD_UP); wait("the choice") { shown(chip(R.string.live_tab_movies) and isFocused()) }; press(KeyEvent.KEYCODE_DPAD_LEFT); wait("in from the choice") { shown(row("Crime")) }
+        // Switched off, it is only there when asked for.
+        runBlocking { app.container.settings.update { it.copy(vodRailDocked = false) } }; press(KeyEvent.KEYCODE_DPAD_RIGHT); poster("Crime 1"); wait("gone") { !shown(hasText("Horror")) }
+        press(KeyEvent.KEYCODE_DPAD_LEFT); wait("popped out") { shown(row("Crime")) }
+    }
+    @Test fun filmCategoriesStayInGhostGlass() = categoriesStayBesideFilms(ThemeId.CELESTIAL_GLASS)
+    @Test fun filmCategoriesStayInLiquidGlass() = categoriesStayBesideFilms(ThemeId.LIQUID_GLASS)
+    @Test fun filmCategoriesStayInTvFriend() = categoriesStayBesideFilms(ThemeId.TV_FRIEND)
 }

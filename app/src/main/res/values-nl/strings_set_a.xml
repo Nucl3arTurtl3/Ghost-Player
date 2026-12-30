@@ -453,4 +453,5 @@
     <string name="set_a_desc_scroll">Wachttijd voor scrollen</string>
     <string name="set_a_desc_scroll_expl">Hoelang een lange programmabeschrijving wacht voordat die scrolt</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Toont de categorielijst altijd naast de posters; Links vanaf de eerste poster gaat erin</string>
 </resources>

@@ -492,7 +492,7 @@ class MainActivity : ComponentActivity() {
                         else when {
                             card != null -> XcubeVod(vod, card, app::open, onKind = { selectTab(org.imdtv.iptvtv.ui.vodTab(it)) }, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) })
                             themeId == ThemeId.CELESTIAL_RETRO && grid == null -> retroMenu(tab)
-                            else -> VodHomeScreen(vod, nav, onOpen = app::open, onKind = { selectTab(org.imdtv.iptvtv.ui.vodTab(it)) }, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) }, onDownloads = app::openDownloads)
+                            else -> VodHomeScreen(vod, nav, onOpen = app::open, onKind = { selectTab(org.imdtv.iptvtv.ui.vodTab(it)) }, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) }, onDownloads = app::openDownloads, menu = menuFocus)
                         }
                         Screen.Search -> when {
                             card != null -> org.imdtv.iptvtv.ui.search.SearchScreen(searchVm, {}, searchChannel, app::open, live = live, lists = true,

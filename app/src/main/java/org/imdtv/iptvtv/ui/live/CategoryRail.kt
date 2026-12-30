@@ -123,8 +123,7 @@ internal fun Rail(
         Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else 260.dp).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut)
             // Docked beside the grid it takes the grid's look (#101): Liquid's plain glass panel, or Glass's cell colour.
             // Celestial Glass and TV Friend: a little darker than the guide, so it reads as the category list.
-            .then(if (inColumn) Modifier else if (docked) { if (LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) Modifier.background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) // the light edge the guide's cells have (user, 15 Dec)
-                else if (LocalGlassBackdrop.current != null) Modifier.glass(RAIL_PANEL, blur = false) else Modifier.background(LocalTheme.current.colors.cellDim, RAIL_PANEL).background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) } // the guide cells' faint edge
+            .then(if (inColumn) Modifier else if (docked) Modifier.railPanel()
                 else if (LocalGlassBackdrop.current != null) Modifier.glass(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
                 else Modifier.shadow(30.dp).background(LocalTheme.current.colors.panel))
             .padding(horizontal = if (inColumn) 0.dp else if (docked) 12.dp else 20.dp, vertical = if (inColumn) 0.dp else if (docked) 12.dp else 35.dp)
@@ -212,13 +211,14 @@ private const val ACTIVE_HEADER_KEY = "pactive"
 /** Up/Down past the rail's ends stay in it: Up from the top row went to the nav bar and left the rail open (26 Nov). */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun Modifier.railFocusTrap(enterable: Boolean = true, /** Celestial Q: Up from the top reaches the column's heading. */ trapUp: Boolean = true,
-                                    /** Up from the top row calls this instead of staying put. */ onUpOut: (() -> Unit)? = null) = focusProperties {
+                                    /** Up from the top row calls this instead of staying put. */ onUpOut: (() -> Unit)? = null,
+                                    /** Closed, Right still goes in (TV Friend's menu beside the posters): what to focus. */ onRightIn: (() -> FocusRequester)? = null) = focusProperties {
     exit = {
         if (it == androidx.compose.ui.focus.FocusDirection.Up && onUpOut != null) { onUpOut(); FocusRequester.Cancel }
         else if (it == androidx.compose.ui.focus.FocusDirection.Up && trapUp || it == androidx.compose.ui.focus.FocusDirection.Down) FocusRequester.Cancel else FocusRequester.Default
     }
     // A docked rail is entered only through railOpen (Left at the grid's start), never by a focus search from the nav bar.
-    if (!enterable) enter = { FocusRequester.Cancel }
+    if (!enterable) enter = { if (it == androidx.compose.ui.focus.FocusDirection.Right && onRightIn != null) onRightIn() else FocusRequester.Cancel }
 }.focusGroup()
 
 /** Ends move mode; Back (cancel) puts the category back where it started. */
@@ -324,6 +324,12 @@ internal fun SectionRowBox(title: String, trailing: String, header: Boolean, nes
 /** The entry's title in the current language: app-defined titles come from resources, category and group names as they are. */
 @Composable
 fun RailEntry.titleText(): String = if (titleRes != 0) stringResource(titleRes) else title
+
+/** The docked list's look, beside the guide and beside the posters. */
+@Composable
+internal fun Modifier.railPanel(): Modifier = if (LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND) background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) // the light edge the guide's cells have (user, 15 Dec)
+    else if (LocalGlassBackdrop.current != null) glass(RAIL_PANEL, blur = false)
+    else background(LocalTheme.current.colors.cellDim, RAIL_PANEL).background(RAIL_SHADE, RAIL_PANEL).border(1.dp, Color.White.copy(alpha = .16f), RAIL_PANEL) // the guide cells' faint edge
 
 /** The docked list's panel: the menu bar's rounding. */
 private val RAIL_PANEL = RoundedCornerShape(22.dp)

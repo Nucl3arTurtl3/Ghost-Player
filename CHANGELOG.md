@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.27.0
+
+- **Categories beside your movies and shows:** on a TV, Movies and TV Shows now have the category list on the left, just like Live TV. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category. Leave without picking one and you are back on the same poster. In Ghost Glass, Liquid Glass and TV Friend
+- Down from the menu goes into the categories, and Up from the top of the list goes back to the menu. Movies, TV Shows and the search box are above the posters
+- Want the wider page back? Turn off **Keep Categories on the Left** under Settings › Appearance › Movies & TV Shows
+
 ## 1.26.0
 
 - **Discover:** can't decide? Pick Videos on Demand and choose **Help Me Choose**. Answer a few questions (movies or TV shows, what you're in the mood for, how much time you have, new or old) and get five titles from your own playlist. Show Others gives five more. Nothing you already watched, nothing that Check Movies found not working, and no hidden or locked category. It works without a key, from what your playlist says; with a free TMDB key in Settings the picks are better and you can also choose by length

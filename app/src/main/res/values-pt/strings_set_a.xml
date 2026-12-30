@@ -453,4 +453,5 @@
     <string name="set_a_desc_scroll">Espera antes de deslizar</string>
     <string name="set_a_desc_scroll_expl">Quanto tempo uma descrição longa espera antes de deslizar</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Mostra sempre a lista de categorias ao lado dos cartazes; Esquerda no primeiro cartaz entra nela</string>
 </resources>

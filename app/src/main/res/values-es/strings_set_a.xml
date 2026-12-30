@@ -453,4 +453,5 @@
     <string name="set_a_desc_scroll">Espera antes de desplazar</string>
     <string name="set_a_desc_scroll_expl">Cuánto espera una descripción larga antes de desplazarse</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Muestra siempre la lista de categorías junto a los carteles; Izquierda desde el primer cartel entra en ella</string>
 </resources>

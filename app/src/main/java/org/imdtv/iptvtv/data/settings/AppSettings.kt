@@ -293,6 +293,8 @@ data class AppSettings(
     val playlistInGuide: Boolean = false,
     /** #101: Celestial Glass / Liquid Glass keep the category list on the left of the guide. */
     val railDocked: Boolean = true,
+    /** The same list beside the posters of Movies and TV Shows. */
+    val vodRailDocked: Boolean = true,
     /** The menu (top bar or TV Friend's side menu) fades out until focus moves onto it, like an auto-hiding taskbar. */
     val autoHideMenu: Boolean = false,
     /** #146: moving onto a category in the list shows its channels in the guide straight away, without OK. */
@@ -610,7 +612,7 @@ data class AppSettings(
     /** Appearance › Reset: every Appearance setting (all themes' looks too) back to its default. */
     fun resetAppearance() = AppSettings().let { d ->
         copy(theme = d.theme, appFont = d.appFont, themeColour = d.themeColour, themeDark = d.themeDark, guideRows = d.guideRows, headerSize = d.headerSize,
-            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, channelWidth = d.channelWidth, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
+            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, channelWidth = d.channelWidth, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, vodRailDocked = d.vodRailDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
             showDate = d.showDate, clock24h = d.clock24h, playerClock = d.playerClock, epgTextSize = d.epgTextSize, logoSize = d.logoSize, customColours = d.customColours, clock12Colon = d.clock12Colon, dateFormat = d.dateFormat,
             topMenuOrder = d.topMenuOrder, topMenuNames = d.topMenuNames, topMenuHidden = d.topMenuHidden, topMenuStyle = d.topMenuStyle, topMenuDim = d.topMenuDim, topMenuOpenOnHighlight = d.topMenuOpenOnHighlight, homeHidden = d.homeHidden, homeOrder = d.homeOrder)
     }

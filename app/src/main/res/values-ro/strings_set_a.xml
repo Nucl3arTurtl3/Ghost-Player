@@ -464,4 +464,5 @@
     <string name="set_a_desc_scroll">Așteptare înainte de derulare</string>
     <string name="set_a_desc_scroll_expl">Cât așteaptă o descriere lungă înainte să se deruleze</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Arată mereu lista de categorii lângă postere; Stânga de pe primul poster intră în ea</string>
 </resources>

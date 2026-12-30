@@ -206,6 +206,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val playlistInPlayer = booleanPreferencesKey("playlist_in_player")
     private val playlistInGuide = booleanPreferencesKey("playlist_in_guide")
     private val railDocked = booleanPreferencesKey("rail_docked_121")
+    private val vodRailDocked = booleanPreferencesKey("vod_rail_docked")
     private val autoHideMenu = booleanPreferencesKey("auto_hide_menu")
     private val railOpenOnFocus = booleanPreferencesKey("rail_open_on_focus")
     private val autoplayNext = booleanPreferencesKey("autoplay_next_episode")
@@ -411,7 +412,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             playlistUpdateOnStart = this[playlistOnStart] ?: d.playlistUpdateOnStart, vodAudioLanguage = this[vodAudioLanguage],
             timeshiftMinutes = this[timeshiftMinutes] ?: d.timeshiftMinutes,
             markPlaying = this[markPlaying] ?: d.markPlaying,
-            playlistInPlayer = this[playlistInPlayer] ?: d.playlistInPlayer, playlistInGuide = this[playlistInGuide] ?: d.playlistInGuide, railDocked = this[railDocked] ?: d.railDocked, autoHideMenu = this[autoHideMenu] ?: d.autoHideMenu, railOpenOnFocus = this[railOpenOnFocus] ?: d.railOpenOnFocus,
+            playlistInPlayer = this[playlistInPlayer] ?: d.playlistInPlayer, playlistInGuide = this[playlistInGuide] ?: d.playlistInGuide, railDocked = this[railDocked] ?: d.railDocked, vodRailDocked = this[vodRailDocked] ?: d.vodRailDocked, autoHideMenu = this[autoHideMenu] ?: d.autoHideMenu, railOpenOnFocus = this[railOpenOnFocus] ?: d.railOpenOnFocus,
             autoplayNext = this[autoplayNext] ?: d.autoplayNext, upNextPopup = this[upNextPopup] ?: d.upNextPopup, stillWatching = this[stillWatching] ?: d.stillWatching, newEpisodeAlerts = this[newEpisodeAlerts] ?: d.newEpisodeAlerts, downloadWifiOnly = this[downloadWifiOnly] ?: d.downloadWifiOnly, backupChannel = this[backupChannel] ?: d.backupChannel, askQuality = this[askQuality] ?: d.askQuality, onePoster = this[onePoster] ?: d.onePoster,
             skipIntro = org.imdtv.iptvtv.data.addons.SkipMode.entries.find { it.name == this[skipIntro] } ?: d.skipIntro, askProfile = this[askProfile] ?: d.askProfile, externalPlayer = this[externalPlayer] ?: d.externalPlayer,
             guideRows = this[guideRows] ?: d.guideRows,
@@ -584,7 +585,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[categoriesAz] = s.categoriesAz
         this[channelWidth] = s.channelWidth.name
         this[markPlaying] = s.markPlaying
-        this[playlistInPlayer] = s.playlistInPlayer; this[playlistInGuide] = s.playlistInGuide; this[railDocked] = s.railDocked; this[autoHideMenu] = s.autoHideMenu; this[railOpenOnFocus] = s.railOpenOnFocus
+        this[playlistInPlayer] = s.playlistInPlayer; this[playlistInGuide] = s.playlistInGuide; this[railDocked] = s.railDocked; this[vodRailDocked] = s.vodRailDocked; this[autoHideMenu] = s.autoHideMenu; this[railOpenOnFocus] = s.railOpenOnFocus
         this[timeshiftMinutes] = s.timeshiftMinutes
         this[multiLayout] = s.multiLayout.name
         this[multiFrame] = s.multiFrame

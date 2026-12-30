@@ -475,4 +475,5 @@
     <string name="set_a_desc_scroll">Czas do przewijania opisu</string>
     <string name="set_a_desc_scroll_expl">Jak długo długi opis programu czeka, zanim zacznie się przewijać</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Zawsze pokazuje listę kategorii obok plakatów; W lewo z pierwszego plakatu przechodzi do niej</string>
 </resources>

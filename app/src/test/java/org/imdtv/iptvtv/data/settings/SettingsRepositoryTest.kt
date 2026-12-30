@@ -54,6 +54,12 @@ class SettingsRepositoryTest {
         assertEquals(false to false, repo.settings.first().let { it.railDocked to it.leftHoldCatchUp })
     }
 
+    @Test fun categoriesBesideThePostersAreOnUntilSwitchedOffOnTheirOwn() = runTest {
+        assertEquals(true, repo.settings.first().vodRailDocked)
+        repo.update { it.copy(vodRailDocked = false) }
+        assertEquals(false to true, repo.settings.first().let { it.vodRailDocked to it.railDocked })
+    }
+
     @Test fun marksSwitchedOffIn1240StayOffOnPosters() = runTest {
         assertEquals(true to true, repo.settings.first().let { it.qualityMarks to it.posterMarks })
         prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("quality_marks")] = false }
