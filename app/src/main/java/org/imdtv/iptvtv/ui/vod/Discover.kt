@@ -62,6 +62,9 @@ enum class Question(val text: Int) { KIND(R.string.vod_ask), MOOD(R.string.disco
 
 data class Answers(val kind: Kind = Kind.MOVIE, val mood: Mood = Mood.SURPRISE, val time: Span = Span.ANY, val age: Age = Age.ANY)
 
+/** One title, whichever copy: without its quality, language and year. */
+private fun titleOf(kind: Kind, name: String): String = tmdbKey(kind == Kind.SERIES, name, null)?.substringBeforeLast('|') ?: "$kind|$name"
+
 /** Without TMDB, or when it names too little: what the playlist itself says of its titles, best rated first, each title once. */
 internal fun ownPicks(rows: List<PickRow>, a: Answers, year: Int): List<Long> {
     val said = HashMap<String, Boolean>() // the same few categories over and over
@@ -71,11 +74,12 @@ internal fun ownPicks(rows: List<PickRow>, a: Answers, year: Int): List<Long> {
             (years == null || (yearIn(r.name)?.let { r.name.substring(it + 1, it + 5).toInt() } ?: r.year)?.let { it in years } == true) &&
             // The playlist tells a film's length once its page was opened: not known, not a match.
             (range == null || r.seconds?.let { it / 60 in range } == true)
-    }.sortedByDescending { it.rating ?: 0.0 }.distinctBy { tmdbKey(a.kind == Kind.SERIES, it.name, null)?.substringBeforeLast('|') ?: it.id }.map { it.id }.toList()
+    }.sortedByDescending { it.rating ?: 0.0 }.distinctBy { titleOf(a.kind, it.name) }.map { it.id }.toList()
 }
 
 /** Discover: a few questions, then five titles from the playlists in use that fit. Kept while the app runs, so Back from a title finds the five again. */
 class Discover(private val c: AppContainer, private val scope: CoroutineScope, private val seen: () -> Set<Pair<Kind, Long>>,
+               /** Check Movies, or playing it, found that it doesn't play or has no picture. */ private val broken: (VodItem) -> Boolean = { false },
                private val random: kotlin.random.Random = kotlin.random.Random.Default, private val year: Int = java.time.Year.now().value) {
     /** TMDB knows how long things are; the playlist hardly does, so without it that isn't asked. */
     var questions by mutableStateOf(Question.entries.toList()); private set
@@ -92,8 +96,8 @@ class Discover(private val c: AppContainer, private val scope: CoroutineScope, p
     /** Came to this question by Back: what was answered is where the remote starts. */
     var returned = false; private set
 
-    private val shown = HashSet<Pair<Kind, Long>>() // since the app opened: Discover never says the same twice while there is something else
-    private var pool = LinkedHashMap<Pair<Kind, Long>, VodItem>()
+    private val shown = HashSet<String>() // since the app opened: Discover never says the same twice while there is something else
+    private val pool = LinkedHashMap<String, VodItem>() // by title
     private var page = 1
     private var ownDone = false
     private var job: Job? = null
@@ -125,14 +129,16 @@ class Discover(private val c: AppContainer, private val scope: CoroutineScope, p
             val a = if (Question.TIME in questions) answers else answers.copy(time = Span.ANY)
             val l = pick(a)
             over = l.isEmpty() && five != null; five = l; looking = false
-            shown += l.map { it.detailKey }
+            shown += l.map { titleOf(it.kind, it.name) }
         }
     }
 
     private suspend fun pick(a: Answers): List<VodItem> {
-        val done = seen()
-        fun add(l: List<VodItem>) = l.forEach { if (it.detailKey !in done) pool.putIfAbsent(it.detailKey, it) }
-        fun fresh() = pool.values.filter { it.detailKey !in shown }
+        val ids = seen().filter { it.first == a.kind }.map { it.second }
+        // Watched in 4K is watched: its other copies aren't offered either.
+        val done = ids.chunked(500).flatMap { l -> if (a.kind == Kind.SERIES) c.db.seriesDao().byIds(l).map { it.name } else c.db.movieDao().byIds(l).map { it.name } }.mapTo(HashSet()) { titleOf(a.kind, it) }
+        fun add(l: List<VodItem>) = l.forEach { i -> titleOf(i.kind, i.name).let { if (it !in done && !broken(i)) pool.putIfAbsent(it, i) } }
+        fun fresh() = pool.filterKeys { it !in shown }.values
         val key = c.settings.settings.first().tmdbInUse
         if (key.isNotBlank()) try {
             val g = a.mood.genres(a.kind) ?: MoodGenres(emptyList())

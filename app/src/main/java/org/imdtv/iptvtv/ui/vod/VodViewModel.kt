@@ -277,7 +277,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val actorPages = HashMap<Long, ActorPage>()
     /** Discover's questions and its five. What was watched, or started, isn't offered. */
-    val discover by lazy { Discover(c, viewModelScope, { progress.value.mapTo(HashSet()) { it.kind to it.itemId } }) }
+    val discover by lazy { Discover(c, viewModelScope, { progress.value.mapTo(HashSet()) { it.kind to it.itemId } }, { i -> learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(i)]?.let { it <= 0 } == true }) }
     /** The title opened from an actor's page, and the download last highlighted: Back lands on them. */
     val actorFocus = HashMap<Long, Pair<Kind, Long>>()
     var downloadFocus: Long? = null

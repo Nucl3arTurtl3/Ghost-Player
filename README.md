@@ -12,7 +12,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Play a Link:** play one address without adding a playlist, and keep your own list of links
 - **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
-- **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
+- **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, help choosing what to watch, search that finds a name however you type it (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
 - **SportsHub:** scores, calendar, standings and team pages for football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more, with the channels likely to show each game. Pick one sport to see its college and smaller leagues too, and use **Missing a game?** to add more competitions. Your own TheSportsDB key, if you have one, fills in leagues the free source cuts short
 - **Films in several qualities:** HD, 4K and other copies of a film share one poster, and the app asks which one to play
 - **Sound and subtitles:** make subtitles earlier or later when they don't match the speech. The languages you pick are remembered for each TV show, movie and channel
@@ -61,6 +61,12 @@ Every version is described in [What's new](CHANGELOG.md).
 | <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list called For the weekend at the top of Movies"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
 | **SportsHub** | **Subtitle Timing** |
 | <img src="docs/screenshots/tv-sportshub.webp" width="100%" alt="SportsHub with the day's games and scores by league, and a live game playing on the channel that shows it"> | <img src="docs/screenshots/tv-subtitle-timing.webp" width="100%" alt="A menu over a film to show its subtitles earlier or later"> |
+| **Movies, TV shows, or help choosing** | **Discover: five picks from your playlist** |
+| <img src="docs/screenshots/tv-on-demand.webp" width="100%" alt="A pop-up asking for Movies or TV Shows, with Help Me Choose below"> | <img src="docs/screenshots/tv-discover.webp" width="100%" alt="Five films that fit the answers, with the chosen one described below"> |
+| **Which channels work, and how sharp they are** | **Up Next** |
+| <img src="docs/screenshots/tv-check-channels.webp" width="100%" alt="Check Channels, marking each channel 4K, FHD, HD, SD or not working"> | <img src="docs/screenshots/tv-up-next.webp" width="100%" alt="A small pop-up at the bottom of an episode with the next one and Play Now"> |
+| **Radio** | **A station with the song it plays** |
+| <img src="docs/screenshots/tv-radio.webp" width="100%" alt="The Radio page with six stations, one of them playing"> | <img src="docs/screenshots/tv-radio-station.webp" width="100%" alt="A radio station's page with the song title, Sleep Timer and Stop"> |
 
 ### On a phone
 
@@ -69,6 +75,8 @@ Every version is described in [What's new](CHANGELOG.md).
 | <img src="docs/screenshots/phone-live.webp" width="100%" alt="Live TV on a phone"> | <img src="docs/screenshots/phone-guide.webp" width="100%" alt="The TV guide on a phone"> | <img src="docs/screenshots/phone-movies.webp" width="100%" alt="Movies on a phone"> |
 | **Home** | **Film page** | **Downloads** |
 | <img src="docs/screenshots/phone-home.webp" width="100%" alt="Home on a phone, with the watchlist, a list and downloads"> | <img src="docs/screenshots/phone-film.webp" width="100%" alt="A film page on a phone, with Play and Download"> | <img src="docs/screenshots/phone-downloads.webp" width="100%" alt="Downloads on a phone"> |
+| **Discover** | **Radio** | **A station** |
+| <img src="docs/screenshots/phone-discover.webp" width="100%" alt="Five films picked by Discover, on a phone"> | <img src="docs/screenshots/phone-radio.webp" width="100%" alt="Radio stations on a phone, with one playing in the bar below"> | <img src="docs/screenshots/phone-radio-station.webp" width="100%" alt="A radio station's page on a phone, with the song it plays"> |
 
 The channels, films, teams and artwork shown are made up for these pictures. The app comes with no content.
 

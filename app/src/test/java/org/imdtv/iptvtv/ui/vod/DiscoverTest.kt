@@ -64,10 +64,13 @@ class DiscoverTest {
 
     @Test fun questionsThenFiveThenOthersAndNeverTheSame() {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false) // as with a remote
-        val p = films((1..12).map { "Funny $it" })
+        val p = films((1..13).map { "Funny $it" } + "Funny 1 4K")
         val vm = VodViewModel(app); val opened = ArrayList<VodItem>()
         val watched = runBlocking { app.container.db.movieDao().byProvider(p).first { it.name == "Funny 1" }.item() }
         vm.setWatched(watched, true); until { vm.progress.value.isNotEmpty() }
+        // Found not working, and one that does.
+        val all0 = runBlocking { app.container.db.movieDao().byProvider(p).associate { it.name to org.imdtv.iptvtv.ui.heightKey(it.item()) } }
+        vm.learnedHeights.value = mapOf(all0.getValue("Funny 13") to 0, all0.getValue("Funny 2") to 720)
         vm.discover.open()
         rule.setContent { CompositionLocalProvider(LocalTheme provides themeOf(ThemeId.CELESTIAL_GLASS)) { DiscoverScreen(vm) { opened += it } } }
         until { vm.discover.noKey }
@@ -86,7 +89,7 @@ class DiscoverTest {
         val two = vm.discover.five!!.map { it.name }
         press(org.imdtv.iptvtv.R.string.discover_more); until { vm.discover.five!!.size == 1 && !vm.discover.looking }
         val all = one + two + vm.discover.five!!.map { it.name }
-        assertEquals("each once; not the watched one, nor a hidden category's", (2..12).map { "Funny $it" }.toSet(), all.toSet()); assertEquals(11, all.size)
+        assertEquals("each once; not the watched one, the one that doesn't play, nor a hidden category's", (2..12).map { "Funny $it" }.toSet(), all.toSet()); assertEquals(11, all.size)
         press(org.imdtv.iptvtv.R.string.discover_more); until { vm.discover.over }
         rule.onNodeWithText(s(org.imdtv.iptvtv.R.string.discover_over)).assertExists()
         press(org.imdtv.iptvtv.R.string.discover_again); until { rule.onAllNodesWithText(s(org.imdtv.iptvtv.R.string.vod_ask)).fetchSemanticsNodes().isNotEmpty() }

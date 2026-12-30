@@ -4,7 +4,7 @@ The section for a version becomes its release notes, which the app shows after u
 
 ## 1.26.0
 
-- **Discover:** can't decide? Pick Videos on Demand and choose **Help Me Choose**. Answer a few questions (movies or TV shows, what you're in the mood for, how much time you have, new or old) and get five titles from your own playlist. Show Others gives five more. Nothing you already watched, and no hidden or locked category. It works without a key, from what your playlist says; with a free TMDB key in Settings the picks are better and you can also choose by length
+- **Discover:** can't decide? Pick Videos on Demand and choose **Help Me Choose**. Answer a few questions (movies or TV shows, what you're in the mood for, how much time you have, new or old) and get five titles from your own playlist. Show Others gives five more. Nothing you already watched, nothing that Check Movies found not working, and no hidden or locked category. It works without a key, from what your playlist says; with a free TMDB key in Settings the picks are better and you can also choose by length
 - **Search is more forgiving:** "spiderman" finds Spider-Man, "pokemon" finds Pokémon, "oceans eleven" finds Ocean's Eleven and "fast and furious" finds Fast & Furious. For channels, movies, TV shows, the guide and catch-up. Recording rules still look for exactly what you typed
 
 ## 1.25.2
