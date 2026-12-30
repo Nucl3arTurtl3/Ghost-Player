@@ -85,6 +85,7 @@ class RadioTest {
         s = ActivityScenario.launch(MainActivity::class.java)
         s.onActivity { a -> ViewModelProvider(a).let { vm = it[AppViewModel::class.java]; live = it[LiveViewModel::class.java] } }
         wait("started") { vm.stack.value.last() != Screen.Loading }
+        if (stations > 0) wait("the stations are read") { live.stations.value.isNotEmpty() }
     }
     private fun plays(n: Int) = wait("Station $n") { live.station.value?.name == "Station $n" && vm.player.playingUrl.value == "http://h/r$n" }
 
