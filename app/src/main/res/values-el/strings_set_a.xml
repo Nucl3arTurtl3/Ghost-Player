@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Πόση ώρα περιμένει μια μεγάλη περιγραφή προγράμματος πριν αρχίσει να κυλά</string>
     <string name="set_a_desc_scroll_sec">%1$d δ.</string>
     <string name="set_a_vod_rail_expl">Δείχνει τη λίστα κατηγοριών πάντα δίπλα στις αφίσες· το Αριστερά από την πρώτη αφίσα σε πάει σε αυτήν</string>
+    <string name="set_a_keep_picture">Διατήρηση εικόνας στην αλλαγή καναλιού</string>
+    <string name="set_a_keep_picture_expl">Η τελευταία εικόνα μένει μέχρι να έρθει του επόμενου καναλιού, αντί για μαύρη οθόνη</string>
 </resources>

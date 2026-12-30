@@ -60,6 +60,12 @@ class SettingsRepositoryTest {
         assertEquals(false to true, repo.settings.first().let { it.vodRailDocked to it.railDocked })
     }
 
+    @Test fun theLastPictureStaysUntilSwitchedOff() = runTest {
+        assertEquals(true, repo.settings.first().keepLastPicture)
+        repo.update { it.copy(keepLastPicture = false) }
+        assertEquals(false, repo.settings.first().keepLastPicture)
+    }
+
     @Test fun marksSwitchedOffIn1240StayOffOnPosters() = runTest {
         assertEquals(true to true, repo.settings.first().let { it.qualityMarks to it.posterMarks })
         prefs.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("quality_marks")] = false }

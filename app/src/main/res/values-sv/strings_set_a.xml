@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Hur länge en lång programbeskrivning väntar innan den rullar</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
     <string name="set_a_vod_rail_expl">Visar alltid kategorilistan bredvid affischerna; Vänster från den första affischen går in i den</string>
+    <string name="set_a_keep_picture">Behåll bilden vid kanalbyte</string>
+    <string name="set_a_keep_picture_expl">Den sista bilden ligger kvar tills nästa kanal har en, i stället för en svart skärm</string>
 </resources>

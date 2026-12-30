@@ -64,6 +64,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val sportsReminders = booleanPreferencesKey("sports_reminders")
     private val sportsAlerts = booleanPreferencesKey("sports_alerts")
     private val matchFrameRate = booleanPreferencesKey("match_frame_rate")
+    private val keepLastPicture = booleanPreferencesKey("keep_last_picture")
     private val homeLive = booleanPreferencesKey("home_live")
     private val homeVod = booleanPreferencesKey("home_vod")
     private val nameGuideAuto = booleanPreferencesKey("name_guide_auto")
@@ -399,7 +400,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             onlineSubs = this[onlineSubs] ?: d.onlineSubs,
             globalGroups = this[globalGroups] ?: d.globalGroups,
             groupsAbovePlaylists = this[groupsAbovePlaylists] ?: d.groupsAbovePlaylists,
-            subtitleBackground = this[subtitleBackground] ?: d.subtitleBackground,
+            subtitleBackground = this[subtitleBackground] ?: d.subtitleBackground, keepLastPicture = this[keepLastPicture] ?: d.keepLastPicture,
             favouritesPerPlaylist = this[favouritesPerPlaylist] ?: d.favouritesPerPlaylist,
             customColours = this[customColours] ?: d.customColours,
             railOtherPlaylists = this[railOtherPlaylists] ?: d.railOtherPlaylists,
@@ -576,7 +577,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[onlineSubs] = s.onlineSubs
         this[globalGroups] = s.globalGroups
         this[groupsAbovePlaylists] = s.groupsAbovePlaylists
-        this[subtitleBackground] = s.subtitleBackground
+        this[subtitleBackground] = s.subtitleBackground; this[keepLastPicture] = s.keepLastPicture
         this[favouritesPerPlaylist] = s.favouritesPerPlaylist
         this[customColours] = s.customColours
         this[railOtherPlaylists] = s.railOtherPlaylists

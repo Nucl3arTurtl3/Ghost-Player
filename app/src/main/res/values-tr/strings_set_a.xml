@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Uzun bir program açıklamasının kaymadan önce ne kadar bekleyeceği</string>
     <string name="set_a_desc_scroll_sec">%1$d sn</string>
     <string name="set_a_vod_rail_expl">Kategori listesini her zaman afişlerin yanında gösterir; ilk afişte Sol tuşu listeye geçer</string>
+    <string name="set_a_keep_picture">Kanal değişirken görüntüyü koru</string>
+    <string name="set_a_keep_picture_expl">Siyah ekran yerine, sonraki kanalın görüntüsü gelene kadar son görüntü kalır</string>
 </resources>

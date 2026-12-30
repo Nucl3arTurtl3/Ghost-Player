@@ -210,6 +210,7 @@ data class BSettings(
     val sportsReminders: Boolean = DEFAULTS.sportsReminders,
     val sportsAlerts: Boolean = DEFAULTS.sportsAlerts,
     val matchFrameRate: Boolean = DEFAULTS.matchFrameRate,
+    val keepLastPicture: Boolean = DEFAULTS.keepLastPicture,
     val skipForwardS: Int = DEFAULTS.skipForwardS,
     val skipBackS: Int = DEFAULTS.skipBackS,
     val mediaKeysSkip: Boolean = DEFAULTS.mediaKeysSkip,
@@ -455,7 +456,7 @@ data class BSettings(
             keepAwake = keepAwake,
             smbServer = smbServer, smbShare = smbShare, smbFolder = smbFolder, smbUser = smbUser,
             playlistUpdateHours = playlistUpdateHours, serverUpdateHours = serverUpdateHours ?: playlistUpdateHours, serverUpdateOnStart = serverUpdateOnStart, multiAddTile = multiAddTile, playlistUpdateOnStart = playlistUpdateOnStart, vodAudioLanguage = vodAudioLanguage, remoteButtons = remoteButtons, numberButtonsForChannels = numberButtonsForChannels,
-            sportsTab = sportsTab, vodTabs = vodTabs, vodAllOneList = vodAllOneList, vodTidyTitles = vodTidyTitles, vodRecentlyAdded = vodRecentlyAdded, vodTrending = vodTrending, vodAutoLibrary = vodAutoLibrary, vodAutoLibraryAll = vodAutoLibraryAll, spoilerFree = spoilerFree, okFullScreen = okFullScreen, sportsReminders = sportsReminders, sportsAlerts = sportsAlerts, matchFrameRate = matchFrameRate, skipForwardS = skipForwardS, skipBackS = skipBackS, mediaKeysSkip = mediaKeysSkip, homeLive = homeLive, homeVod = homeVod, nameGuideAuto = nameGuideAuto, sports = sports.toSet(), sportsSport = sportsSport, sportsLeagues = sportsLeagues.toSet(), homeSportCats = homeSportCats.toSet(),
+            keepLastPicture = keepLastPicture, sportsTab = sportsTab, vodTabs = vodTabs, vodAllOneList = vodAllOneList, vodTidyTitles = vodTidyTitles, vodRecentlyAdded = vodRecentlyAdded, vodTrending = vodTrending, vodAutoLibrary = vodAutoLibrary, vodAutoLibraryAll = vodAutoLibraryAll, spoilerFree = spoilerFree, okFullScreen = okFullScreen, sportsReminders = sportsReminders, sportsAlerts = sportsAlerts, matchFrameRate = matchFrameRate, skipForwardS = skipForwardS, skipBackS = skipBackS, mediaKeysSkip = mediaKeysSkip, homeLive = homeLive, homeVod = homeVod, nameGuideAuto = nameGuideAuto, sports = sports.toSet(), sportsSport = sportsSport, sportsLeagues = sportsLeagues.toSet(), homeSportCats = homeSportCats.toSet(),
             sportsTeams = sportsTeams.toSet(), sportsPreviewFade = sportsPreviewFade, sportsTeamResults = sportsTeamResults, sportsFocusPreview = sportsFocusPreview,
         ).clamped()
     }
@@ -479,7 +480,7 @@ data class BSettings(
             removeNameSymbols = s.removeNameSymbols, capitaliseNames = s.capitaliseNames, mergeChannels = s.mergeChannels, mergeAcross = s.mergeAcross, mergeBy = s.mergeBy.name,
             recordingOn = s.recordingOn, recordButtons = s.recordButtons, recordTo = s.recordTo.name, shiftTo = s.shiftTo.name, startEarlyMin = s.startEarlyMin, endLateMin = s.endLateMin,
             keepAwake = s.keepAwake, smbServer = s.smbServer, smbShare = s.smbShare, smbFolder = s.smbFolder, smbUser = s.smbUser, playlistUpdateHours = s.playlistUpdateHours, serverUpdateHours = s.serverUpdateHours, serverUpdateOnStart = s.serverUpdateOnStart, multiAddTile = s.multiAddTile, playlistUpdateOnStart = s.playlistUpdateOnStart, vodAudioLanguage = s.vodAudioLanguage, remoteButtons = s.remoteButtons, numberButtonsForChannels = s.numberButtonsForChannels,
-            sportsTab = s.sportsTab, vodTabs = s.vodTabs, vodAllOneList = s.vodAllOneList, vodTidyTitles = s.vodTidyTitles, vodRecentlyAdded = s.vodRecentlyAdded, vodTrending = s.vodTrending, vodAutoLibrary = s.vodAutoLibrary, vodAutoLibraryAll = s.vodAutoLibraryAll, spoilerFree = s.spoilerFree, okFullScreen = s.okFullScreen, sportsReminders = s.sportsReminders, sportsAlerts = s.sportsAlerts, matchFrameRate = s.matchFrameRate, skipForwardS = s.skipForwardS, skipBackS = s.skipBackS, mediaKeysSkip = s.mediaKeysSkip, homeLive = s.homeLive, homeVod = s.homeVod, nameGuideAuto = s.nameGuideAuto, sports = s.sports.toList(), sportsSport = s.sportsSport, sportsLeagues = s.sportsLeagues.toList(), homeSportCats = s.homeSportCats.toList(),
+            keepLastPicture = s.keepLastPicture, sportsTab = s.sportsTab, vodTabs = s.vodTabs, vodAllOneList = s.vodAllOneList, vodTidyTitles = s.vodTidyTitles, vodRecentlyAdded = s.vodRecentlyAdded, vodTrending = s.vodTrending, vodAutoLibrary = s.vodAutoLibrary, vodAutoLibraryAll = s.vodAutoLibraryAll, spoilerFree = s.spoilerFree, okFullScreen = s.okFullScreen, sportsReminders = s.sportsReminders, sportsAlerts = s.sportsAlerts, matchFrameRate = s.matchFrameRate, skipForwardS = s.skipForwardS, skipBackS = s.skipBackS, mediaKeysSkip = s.mediaKeysSkip, homeLive = s.homeLive, homeVod = s.homeVod, nameGuideAuto = s.nameGuideAuto, sports = s.sports.toList(), sportsSport = s.sportsSport, sportsLeagues = s.sportsLeagues.toList(), homeSportCats = s.homeSportCats.toList(),
             sportsTeams = s.sportsTeams.toList(), sportsPreviewFade = s.sportsPreviewFade, sportsTeamResults = s.sportsTeamResults, sportsFocusPreview = s.sportsFocusPreview,
         )
     }

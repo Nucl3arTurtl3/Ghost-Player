@@ -404,6 +404,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         SettingsHeading(R.string.set_h_picture, top = false)
                         SwitchRow(stringResource(R.string.set_b_match_fps), stringResource(R.string.set_b_match_fps_expl),
                             s.matchFrameRate, first) { on -> vm.update { it.copy(matchFrameRate = on) } }
+                        SwitchRow(stringResource(R.string.set_a_keep_picture), stringResource(R.string.set_a_keep_picture_expl), s.keepLastPicture) { on -> vm.update { it.copy(keepLastPicture = on) } }
                         SettingsHeading(R.string.set_h_sound)
                         ChoiceRow(stringResource(R.string.set_b_audio_decoder), stringResource(R.string.set_b_audio_decoder_expl),
                             listOf(AudioDecoder.SOFTWARE, AudioDecoder.HARDWARE), s.audioDecoder,

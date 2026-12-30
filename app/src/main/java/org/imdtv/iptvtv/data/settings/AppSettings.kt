@@ -448,6 +448,8 @@ data class AppSettings(
     val sportsAlerts: Boolean = false,
     /** Playback › Match frame rate (#100): full screen asks the TV for a mode at the stream's rate (25 fps → 50 Hz). */
     val matchFrameRate: Boolean = false,
+    /** Changing channels: the last picture stays until the next channel's first, instead of black. */
+    val keepLastPicture: Boolean = true,
     /** Playback › OK opens full screen (#97): one OK on a channel goes full screen, no preview first. */
     val okFullScreen: Boolean = false,
     /** App behaviour › home screen (#67): the TV's Play Next row shows the last channel / movies and series part-way. */

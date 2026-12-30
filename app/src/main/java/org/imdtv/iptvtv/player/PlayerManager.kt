@@ -357,6 +357,9 @@ class PlayerManager(private val context: Context) {
     private val scope = kotlinx.coroutines.MainScope()
     private var resolving: kotlinx.coroutines.Job? = null
     private var view: PlayerView? = null
+    private val kept = KeptPicture(handler)
+    /** The last picture stays while another channel starts. */
+    var keepPicture: Boolean by kept::on
 
     private val _ended = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
     /** A movie, episode or recording played to its end: its link. */
@@ -384,6 +387,7 @@ class PlayerManager(private val context: Context) {
             override fun onTracksChanged(tracks: Tracks) {
                 // Tracks there are, but this box plays none of them: libmpv decodes almost anything.
                 for (t in listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)) if (tracks.containsType(t) && !tracks.isTypeSupported(t) && swapEngine("a format this box can't play")) return
+                if (!tracks.isEmpty && !tracks.containsType(C.TRACK_TYPE_VIDEO)) kept.drop() // radio
                 useMemory(tracks)
                 readFormats() // Rich (Dispatcharr): a TS stream starting with a sound-only table is handled in VideoPmtWait
             }
@@ -398,6 +402,7 @@ class PlayerManager(private val context: Context) {
             override fun onPlayerError(error: PlaybackException) = streamError(error)
 
             override fun onRenderedFirstFrame() {
+                if (!vod) kept.arrived()
                 if (attachedAt > 0) Log.i(TAG, "first frame ${android.os.SystemClock.elapsedRealtime() - attachedAt} ms after attach")
                 attachedAt = 0
             }
@@ -460,6 +465,7 @@ class PlayerManager(private val context: Context) {
 
     /** Shows [error]; what may pass by itself is tried a few more times, further and further apart. */
     private fun report(error: PlaybackException) {
+        kept.drop()
         _errors.tryEmit(error)
         val wait = SLOW_TRIES_MS.getOrNull(slowTries)?.takeIf { url != null && playProblem(error).comesBack }
         if (wait == null) { _nextTry.value = null; return }
@@ -661,6 +667,7 @@ class PlayerManager(private val context: Context) {
         if (url == this.url && vpn == this.vpn && player.playbackState != Player.STATE_IDLE && !shiftChanged) { player.playWhenReady = true; return }
         shiftChanged = false
         if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs, vpn) } == true) return
+        if (vod || this.vod || drm != null) kept.stopped() else kept.changing(view, moving?.surface)
         startAt = startMs
         swapped = false
         serverRecording = null
@@ -1067,6 +1074,7 @@ class PlayerManager(private val context: Context) {
     /** Ends the start of the current stream with [message] shown to the user (see [StreamProblem]). */
     private fun fail(message: String, cause: Throwable?, code: Int) {
         url = null
+        kept.stopped()
         closeShift()
         player.stop(); player.clearMediaItems()
         mpv?.unload()?.let { closing = it }
@@ -1166,6 +1174,7 @@ class PlayerManager(private val context: Context) {
         if (exo.videoFormat != null) moved.surfaceMoved(attachedAt)
         this.view?.keepScreenOn = false
         this.view = view
+        kept.moved(view)
         view.keepScreenOn = player.isPlaying
     }
 
@@ -1292,6 +1301,7 @@ class PlayerManager(private val context: Context) {
     fun stop() {
         fallback = null; clipMs = 0
         beforeStop()
+        kept.stopped()
         closeShift()
         handler.removeCallbacks(retry)
         handler.removeCallbacks(watchdog)

@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Quanto attende una descrizione lunga prima di scorrere</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
     <string name="set_a_vod_rail_expl">Mostra sempre l’elenco delle categorie accanto alle locandine; Sinistra dalla prima locandina ci entra</string>
+    <string name="set_a_keep_picture">Mantieni l’immagine al cambio canale</string>
+    <string name="set_a_keep_picture_expl">L’ultima immagine resta finché non arriva quella del canale successivo, invece dello schermo nero</string>
 </resources>

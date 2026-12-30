@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.28.0
+
+- **No more black screen between channels:** the last picture stays until the next channel has one. In full screen, in the guide and on phones. A channel that takes longer than 5 seconds, or doesn't play, lets it go
+- Rather have it black? Turn off **Keep the Picture While Changing Channels** under Settings › Picture & Sound
+
 ## 1.27.0
 
 - **Categories beside your movies and shows:** on a TV, Movies and TV Shows now have the category list on the left, just like Live TV. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category. Leave without picking one and you are back on the same poster. In Ghost Glass, Liquid Glass and TV Friend

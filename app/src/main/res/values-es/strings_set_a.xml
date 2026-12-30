@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Cuánto espera una descripción larga antes de desplazarse</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
     <string name="set_a_vod_rail_expl">Muestra siempre la lista de categorías junto a los carteles; Izquierda desde el primer cartel entra en ella</string>
+    <string name="set_a_keep_picture">Mantener la imagen al cambiar de canal</string>
+    <string name="set_a_keep_picture_expl">La última imagen se queda hasta que el siguiente canal tenga la suya, en vez de una pantalla negra</string>
 </resources>

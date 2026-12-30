@@ -454,4 +454,6 @@
     <string name="set_a_desc_scroll_expl">Hoelang een lange programmabeschrijving wacht voordat die scrolt</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
     <string name="set_a_vod_rail_expl">Toont de categorielijst altijd naast de posters; Links vanaf de eerste poster gaat erin</string>
+    <string name="set_a_keep_picture">Beeld houden bij het zappen</string>
+    <string name="set_a_keep_picture_expl">Het laatste beeld blijft staan tot het volgende kanaal beeld heeft, in plaats van een zwart scherm</string>
 </resources>
