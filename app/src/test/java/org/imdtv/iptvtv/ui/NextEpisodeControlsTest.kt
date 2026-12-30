@@ -70,6 +70,11 @@ class NextEpisodeControlsTest {
         fake.now { at = Player.STATE_READY }; idle(10_000); assertFalse(shown())
     }
 
+    @Test fun noSecondFullScreenButtonInTheCorner() {
+        view.setFullscreenButtonClickListener { }; view.showController(); idle(500); assertTrue(shown())
+        assertNotNull(view.findViewById<View>(androidx.media3.ui.R.id.exo_fullscreen)); assertNull(view.findViewById<View>(androidx.media3.ui.R.id.exo_minimal_fullscreen))
+    }
+
     @Test fun pausedTheyStayAndBackClearsThem() {
         view.hideController(); idle(8_000)
         fake.now { playing = false }; idle(20_000); assertTrue("paused: they stay", shown())

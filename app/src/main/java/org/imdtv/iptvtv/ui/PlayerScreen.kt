@@ -594,6 +594,8 @@ internal class VodPlayerView(context: android.content.Context, /** Left (-1) / R
         if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
         // At once, no fading: hidden halfway through a fade, Media3's fade still ran to its end, brought the controls back and left them without a time limit.
         setControllerAnimationEnabled(false)
+        // Media3's one button for a tiny player: only its fades kept that out of the corner of a full screen.
+        findViewById<android.view.ViewGroup>(androidx.media3.ui.R.id.exo_minimal_controls)?.removeAllViews()
     }
     private var swallowUp = false
     private var backHid = false
