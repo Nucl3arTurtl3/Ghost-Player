@@ -9,5 +9,6 @@ https://github.com/NoXqc/VesperTV 66e451415999ab2f0af028e81b530b56cb11072b
 https://github.com/4gray/iptvnator 15b2c1d6e06078fd5b7556fe084e7aa4a6164596 extra
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
 https://github.com/opentvproject/opentv 39deb1f87bb9ae833f2c1701525ec9191266adb4 extra
+https://github.com/Emrodev/IPVIO-Stream 9a6f79dfabe84661ccac53f780757b691cf1b1f0 extra
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
 https://github.com/Davidona/StreamVault-IPTV da59994cf26747e019902f764d36152f28bd8044 extra

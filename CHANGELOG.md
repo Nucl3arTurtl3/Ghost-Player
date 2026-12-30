@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.25.2
+
+- **The next episode starts with a clear picture, on slower TVs too:** on a device that needed more than a second to start the next episode, the play, pause and settings buttons still came up in 1.25.1 and stayed there. They no longer do
+- **Back clears the player's buttons every time:** pressed at the wrong moment, the buttons could come straight back. They now come and go at once instead of fading
+
 ## 1.25.1
 
 - **The next episode starts with a clear picture:** on a TV, the play and pause buttons and the settings no longer come up when an episode ends and the next one starts by itself, and they no longer stay on the screen

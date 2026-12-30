@@ -752,6 +752,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         return item to next
     }
 
+    /** Whether another episode starts by itself when the one at [url] ends. */
+    fun goesOnAfter(url: String): Boolean = autoplayNext.value && url != stayedOn && !asksNext() && nextAfter(url) != null
+
     /** The episode after the one playing from [url]; null = the last one, or not an episode. */
     fun nextAfter(url: String?): org.imdtv.iptvtv.data.model.Episode? = playing?.takeIf { it.first == url }
         ?.let { if (shuffling != null) return shuffling else it }?.let { (_, item, id) -> org.imdtv.iptvtv.player.episodeAfter(details.value[item.detailKey]?.episodes.orEmpty(), id) }

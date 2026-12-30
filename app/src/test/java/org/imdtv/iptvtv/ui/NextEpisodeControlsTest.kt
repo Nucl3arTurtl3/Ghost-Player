@@ -30,8 +30,11 @@ class NextEpisodeControlsTest {
         override fun handleClearVideoOutput(videoOutput: Any?): ListenableFuture<*> = Futures.immediateVoidFuture()
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> { playing = playWhenReady; return Futures.immediateVoidFuture() }
     }
+    /** Fades take their time, frame by frame, as on a device: otherwise they are over at once here, and nothing can come in the middle of one. */
+    @org.junit.Before fun realFades() { org.robolectric.shadows.ShadowChoreographer.setPaused(true); org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(16)) }
     private val fake = Fake()
-    private val view = Robolectric.buildActivity(Activity::class.java).setup().get().let { a -> VodPlayerView(a, { false }) { null }.also { a.setContentView(it); it.player = fake } }
+    private var more = false // another episode follows by itself
+    private val view = Robolectric.buildActivity(Activity::class.java).setup().get().let { a -> VodPlayerView(a, { false }, { more }) { null }.also { a.setContentView(it); it.player = fake } }
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
     private fun shown() = view.findViewById<View>(androidx.media3.ui.R.id.exo_controller).visibility == View.VISIBLE
     private fun back() = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).map { view.dispatchKeyEvent(KeyEvent(it, KeyEvent.KEYCODE_BACK)) }.any { it }
@@ -46,6 +49,26 @@ class NextEpisodeControlsTest {
     @Test fun atOnce() = nextAfter(0)
     @Test fun aMomentLater() = nextAfter(100)
     @Test fun afterAFewFrames() = nextAfter(400)
+
+    /** A slow device: the next one takes longer than a second, and the player's own "another one plays" comes [clear] ms later. */
+    @Test fun aSlowDeviceWhateverTheMoment() {
+        val bad = ArrayList<String>()
+        for (gap in listOf(900L, 990L, 1_010L, 1_050L, 1_100L, 1_200L, 1_300L, 1_600L, 3_000L)) for (clear in listOf(0L, 20L, 100L, 200L)) {
+            view.clearControls(); idle(8_000)
+            fake.now { at = Player.STATE_ENDED }; idle(gap)
+            fake.now { item++; at = Player.STATE_BUFFERING }; idle(clear); view.clearControls(); idle(100)
+            fake.now { at = Player.STATE_READY }; idle(700)
+            if (shown()) bad += "$gap/$clear"
+        }
+        assertEquals("up over the next one (ms until it / until it is noticed)", "", bad.joinToString())
+    }
+
+    @Test fun anotherOneComesTheyStayDownHoweverLongItTakes() {
+        more = true; view.hideController(); idle(8_000)
+        fake.now { at = Player.STATE_ENDED }; repeat(20) { idle(500); assertFalse("up ${it * 500} ms after the end", shown()) }
+        fake.now { item = 2; at = Player.STATE_BUFFERING }; idle(500); assertFalse(shown())
+        fake.now { at = Player.STATE_READY }; idle(10_000); assertFalse(shown())
+    }
 
     @Test fun pausedTheyStayAndBackClearsThem() {
         view.hideController(); idle(8_000)

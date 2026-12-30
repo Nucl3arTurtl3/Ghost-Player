@@ -198,7 +198,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
             factory = { ctx -> VodPlayerView(ctx, { dir -> arrowSkips.value && !live && player.player.isCurrentMediaItemSeekable && run {
                 val ms = dir * player.skipMs(dir, if (dir < 0) 5_000 else 15_000) // the buttons' own amounts
                 player.seekBy(ms); arrowed = (arrowed?.takeIf { it > 0 == ms > 0 } ?: 0) + ms; arrowedAt = System.nanoTime(); true
-            } }) { skip.value }.also {
+            } }, { !live && player.playingUrl.value?.let { vod?.goesOnAfter(it) } == true }) { skip.value }.also {
                 if (!live) vodView = it
                 it.useController = !live
                 if (!live) { insetControls(it); val clock = timingButton(it) { timing = true }; styleControls(it, ring); shapeButton(it) { shape = VideoAspect.entries.let { l -> l[(shape.ordinal + 1) % l.size] }; shape }; it.setShowSubtitleButton(true)
@@ -586,20 +586,25 @@ fun keepFocusWhenControlsHide(view: PlayerView, onShown: (Boolean) -> Unit = {})
 
 /** OK presses [skip] while it's offered and the controls are hidden: the view keeps the focus, which the D-pad needs to bring the controls back. */
 internal class VodPlayerView(context: android.content.Context, /** Left (-1) / Right (1) with the controls hidden; false = not taken. */ private val arrow: (Int) -> Boolean,
+                            /** Another episode starts by itself when this one ends, however long the device takes over it. */ private val goesOn: () -> Boolean = { false },
                             private val skip: () -> (() -> Unit)?) : PlayerView(context) {
     private var arrowDown = false
     /** Android lays a faint white over whatever has the focus: over the film it made black grey. */
-    init { if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false }
+    init {
+        if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
+        // At once, no fading: hidden halfway through a fade, Media3's fade still ran to its end, brought the controls back and left them without a time limit.
+        setControllerAnimationEnabled(false)
+    }
     private var swallowUp = false
     private var backHid = false
     private val controls: android.view.View? get() = findViewById(androidx.media3.ui.R.id.exo_controller)
     private val controlsUp get() = useController && controls?.visibility == VISIBLE
 
-    /** Gone now, whatever they were in the middle of: fading in at an episode's end they lost their time limit and stayed over the next one. */
+    /** Gone now, not after their few seconds. */
     fun clearControls() { (controls as? androidx.media3.ui.PlayerControlView)?.hideImmediately() }
 
-    // By themselves the controls come up for a pause only. At the end of an episode the next one may be starting: only when nothing did.
-    private val atEnd = Runnable { player?.let { if (it.playbackState == androidx.media3.common.Player.STATE_ENDED) { controllerAutoShow = true; showController() } } }
+    // By themselves the controls come up for a pause only. At the end only when nothing comes after it.
+    private val atEnd = Runnable { player?.let { if (it.playbackState == androidx.media3.common.Player.STATE_ENDED && !goesOn()) { controllerAutoShow = true; showController() } } }
     private val watch = object : androidx.media3.common.Player.Listener {
         override fun onPlaybackStateChanged(state: Int) { follow(); removeCallbacks(atEnd); if (state == androidx.media3.common.Player.STATE_ENDED) postDelayed(atEnd, 1_000) }
         override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) = follow()
