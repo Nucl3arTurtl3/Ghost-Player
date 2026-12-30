@@ -55,7 +55,14 @@ internal class KeptPicture(
         val mine = number
         handler.postDelayed(end, KEEP_MS)
         // An IllegalArgumentException: the surface went away in between.
-        try { copy(from, own, into) { ok -> if (ok && mine == number) { still = into; put(view) } } } catch (e: IllegalArgumentException) { drop() }
+        try {
+            copy(from, own, into) { ok ->
+                if (mine != number) return@copy
+                if (ok) image?.setImageBitmap(into) else { android.util.Log.i("IptvPlayer", "last picture can't be read"); drop() }
+            }
+        } catch (e: IllegalArgumentException) { return drop() }
+        // At once: the picture is there by now (until Android 13), while the answer comes a frame later, after a black one.
+        if (mine == number) { still = into; put(view) }
     }
 
     /** The picture goes along when the video moves to another view (guide to full screen). */

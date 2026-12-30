@@ -59,6 +59,9 @@ class KeptPictureTest {
         kept.on = true; kept.arrived(); kept.stopped(); change(); assertNull("nothing played just before", shown())
     }
 
+    /** Shown only with the answer, it came a frame after the black. */
+    @Test fun isThereBeforeTheAnswer() { late = true; kept.arrived(); change(); assertNotNull(shown()); waiting.single()(true); assertNotNull(shown()) }
+
     @Test fun aLateCopyIsNotShown() {
         late = true; kept.arrived(); change(); kept.stopped(); waiting.single()(true); assertNull(shown())
         kept.arrived(); change(); waiting.last()(false); assertNull("it couldn't be read", shown())
