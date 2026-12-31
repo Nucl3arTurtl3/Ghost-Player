@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Opgeslagen bestanden</string>
+    <string name="tidy_channel">Opgeslagen bestanden</string>
+    <string name="tidy_drive">Opslaan in Google Drive</string>
+    <string name="tidy_drive_first">Verbind eerst Google Drive, bij Back-up en synchronisatie</string>
+    <string name="tidy_drive_expl">Verplaatst ze naar je eigen Google Drive zodra ze zijn opgeslagen, zodat dit apparaat ruimte krijgt. Ze spelen nog steeds hier af, via internet</string>
+    <string name="tidy_drive_rec">Opnamen</string>
+    <string name="tidy_drive_all">Opnamen, films en series</string>
+    <string name="tidy_old">Na een maand</string>
+    <string name="tidy_old_expl">Wat er gebeurt met opnamen, films en series die een maand geleden zijn opgeslagen. Kleinere bestanden nemen ongeveer de helft van de ruimte in en houden het beeld en het eerste geluidsspoor, niet de ondertitels in het bestand. Het gebeurt als er niets speelt en begint een dag na je keuze</string>
+    <string name="tidy_old_keep">Laten staan</string>
+    <string name="tidy_old_shrink">Kleiner maken</string>
+    <string name="tidy_old_delete">Verwijderen</string>
+    <string name="tidy_cant">Dit apparaat kan video’s niet kleiner maken: het heeft er geen videochip voor</string>
+    <string name="tidy_uploading">Opslaan in Google Drive</string>
+    <string name="tidy_shrinking">Een oude opname wordt kleiner gemaakt</string>
+    <string name="tidy_doing_upload">%1$s opslaan in Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">%1$s kleiner maken: %2$d%%</string>
+    <string name="tidy_full">Je Google Drive is vol. De bestanden blijven op dit apparaat</string>
+    <string name="tidy_away">Google Drive was niet bereikbaar. Het wordt opnieuw geprobeerd</string>
+    <string name="tidy_pin">Altijd zo bewaren</string>
+    <string name="tidy_unpin">Niet altijd bewaren</string>
+</resources>

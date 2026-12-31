@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Gespeicherte Dateien</string>
+    <string name="tidy_channel">Gespeicherte Dateien</string>
+    <string name="tidy_drive">In Google Drive speichern</string>
+    <string name="tidy_drive_first">Verbinde zuerst Google Drive unter Sicherung &amp; Sync</string>
+    <string name="tidy_drive_expl">Verschiebt sie nach dem Speichern in dein eigenes Google Drive und macht so auf diesem Gerät Platz. Sie laufen weiterhin von hier, über das Internet</string>
+    <string name="tidy_drive_rec">Aufnahmen</string>
+    <string name="tidy_drive_all">Aufnahmen, Filme und Serien</string>
+    <string name="tidy_old">Nach einem Monat</string>
+    <string name="tidy_old_expl">Was mit Aufnahmen, Filmen und Serien geschieht, die vor einem Monat gespeichert wurden. Kleinere Dateien brauchen etwa halb so viel Platz und behalten Bild und erste Tonspur, aber keine Untertitel in der Datei. Das läuft, während nichts abgespielt wird, und beginnt einen Tag nach der Auswahl</string>
+    <string name="tidy_old_keep">So lassen</string>
+    <string name="tidy_old_shrink">Verkleinern</string>
+    <string name="tidy_old_delete">Löschen</string>
+    <string name="tidy_cant">Dieses Gerät kann Videos nicht verkleinern: Es hat keinen Videochip dafür</string>
+    <string name="tidy_uploading">Wird in Google Drive gespeichert</string>
+    <string name="tidy_shrinking">Eine alte Aufnahme wird verkleinert</string>
+    <string name="tidy_doing_upload">%1$s wird in Google Drive gespeichert: %2$d%%</string>
+    <string name="tidy_doing_shrink">%1$s wird verkleinert: %2$d%%</string>
+    <string name="tidy_full">Dein Google Drive ist voll. Die Dateien bleiben auf diesem Gerät</string>
+    <string name="tidy_away">Google Drive war nicht erreichbar. Es wird erneut versucht</string>
+    <string name="tidy_pin">Immer so behalten</string>
+    <string name="tidy_unpin">Nicht mehr immer behalten</string>
+</resources>

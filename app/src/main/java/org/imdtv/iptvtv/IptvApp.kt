@@ -23,6 +23,7 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             org.imdtv.iptvtv.data.support.LogCollector.start(this@IptvApp)
             container.sync.start()
+            container.startTidy()
             container.vpnForPicture("") // read before the first picture asks on another thread
             container.search // created here, not lazily on the main thread (it registers a Room observer)
             runCatching { container.providerRepository.sealOldRows() }.onFailure { android.util.Log.e("IptvApp", "Sealing logins failed", it) }

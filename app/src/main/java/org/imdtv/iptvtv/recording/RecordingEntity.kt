@@ -68,6 +68,8 @@ interface RecordingDao {
     @Query("SELECT * FROM recording WHERE channelId = :channelId AND status IN (:statuses) ORDER BY scheduledStart")
     suspend fun onChannel(channelId: Long, statuses: List<RecStatus>): List<RecordingEntity>
     @Query("UPDATE recording SET positionMs = :ms WHERE id = :id") suspend fun setPosition(id: Long, ms: Long)
+    /** Its file is somewhere else now; 0 = it's gone, or its file isn't at [from] any more. */
+    @Query("UPDATE recording SET location = :to, bytes = :bytes WHERE id = :id AND location = :from") suspend fun move(id: Long, from: String, to: String, bytes: Long): Int
     @Query("UPDATE recording SET bytes = :bytes WHERE id = :id") suspend fun setBytes(id: Long, bytes: Long)
 }
 

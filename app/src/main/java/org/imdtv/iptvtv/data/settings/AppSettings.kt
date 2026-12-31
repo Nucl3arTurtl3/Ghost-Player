@@ -159,6 +159,12 @@ enum class GuideChannelDisplay(@StringRes val labelRes: Int) { NAME(R.string.set
 /** [folder]: the backup folder, or the network share when that's on. */
 enum class BackupTo(val folder: Boolean, val drive: Boolean) { FOLDER(true, false), DRIVE(false, true), BOTH(true, true) }
 
+/** What goes to Google Drive by itself once it is saved. */
+enum class DriveSave(@StringRes val labelRes: Int) { OFF(R.string.set_b_off), RECORDINGS(R.string.tidy_drive_rec), ALL(R.string.tidy_drive_all) }
+
+/** What happens to recordings and downloads a month old. */
+enum class WhenOld(@StringRes val labelRes: Int) { KEEP(R.string.tidy_old_keep), SHRINK(R.string.tidy_old_shrink), DELETE(R.string.tidy_old_delete) }
+
 /** An arrow key while live TV plays full screen (#21). */
 enum class Dpad { UP, DOWN, LEFT, RIGHT }
 
@@ -337,6 +343,8 @@ data class AppSettings(
     val recordingOn: Boolean = false,
     /** #254: Record / Stop recording in the live player; off hides them only (recording and catch-up downloads stay). */
     val recordButtons: Boolean = true,
+    /** Not backed up: per box, as the sign-in and the files are. */
+    val driveSave: DriveSave = DriveSave.OFF, val whenOld: WhenOld = WhenOld.KEEP,
     val recordTo: org.imdtv.iptvtv.recording.RecStorage = org.imdtv.iptvtv.recording.RecStorage.INTERNAL,
     /** The chosen USB drive's recordings folder; null = the first drive found. Not backed up: per box. */
     val recordUsbPath: String? = null,

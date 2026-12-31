@@ -27,7 +27,8 @@ interface RecordingStore {
 class FileStore(override val kind: RecStorage, private val dir: File) : RecordingStore {
     override fun create(fileName: String): Pair<String, OutputStream> {
         dir.mkdirs()
-        val f = File(dir, uniqueName(fileName) { File(dir, it).exists() })
+        // Two of the same name may begin at the same moment: only one gets to make each file.
+        val f = generateSequence { File(dir, uniqueName(fileName) { File(dir, it).exists() }) }.first { it.createNewFile() }
         return f.path to FileOutputStream(f)
     }
     override fun size(location: String): Long? = File(location).length()
@@ -62,4 +63,4 @@ fun freeSpaceText(context: Context, bytes: Long?): String {
 }
 
 /** A recording's or download's file (path, content:// or smb://), as opposed to a provider stream the player is showing. */
-fun isRecordingLocation(url: String) = url.startsWith("/") || url.startsWith("content://") || url.startsWith("smb://")
+fun isRecordingLocation(url: String) = url.startsWith("gdrive://") || url.startsWith("/") || url.startsWith("content://") || url.startsWith("smb://")

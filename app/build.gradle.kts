@@ -28,17 +28,17 @@ android {
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 42
-        versionName = "1.29.0"
+        versionCode = 43
+        versionName = "1.30.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
-        // Google Drive backup: the "TVs and Limited Input devices" client file from Google, kept outside the repo in
-        // ~/.config/ghost-cable-tv/google-client.json. Without it the app builds as before and leaves Google Drive out.
+        // Google Drive (recordings, backup, sync): a "TVs and Limited Input devices" client from Google, from the GOOGLE_CLIENT_ID and
+        // GOOGLE_CLIENT_SECRET secrets on GitHub, or its file kept outside the repo in ~/.config/ghost-cable-tv/google-client.json. Without it the app builds as before and leaves Google Drive out.
         val google = File(System.getProperty("user.home"), ".config/ghost-cable-tv/google-client.json").takeIf { it.isFile }
             ?.let { (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["installed"] as Map<*, *> }
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${google?.get("client_id") ?: ""}\"")
-        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${google?.get("client_secret") ?: ""}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${(google?.get("client_id")?.toString() ?: providers.environmentVariable("GOOGLE_CLIENT_ID").getOrElse("")).filter { it.isLetterOrDigit() || it in "._-" }}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${(google?.get("client_secret")?.toString() ?: providers.environmentVariable("GOOGLE_CLIENT_SECRET").getOrElse("")).filter { it.isLetterOrDigit() || it in "._-" }}\"")
         // Trakt: the id of this app's own registration there (trakt.tv/oauth/applications). Empty: Trakt is left out.
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${providers.environmentVariable("TRAKT_CLIENT_ID").getOrElse("").filter { it.isLetterOrDigit() || it in "_-" }}\"")
     }
@@ -172,6 +172,7 @@ dependencies {
     implementation(libs.media3.okhttp) // streams of a playlist with a VPN
     implementation(libs.media3.ui)
     implementation(libs.media3.ffmpeg)
+    implementation(libs.media3.transformer) // makes old recordings smaller
     implementation(libs.libmpv) // the second engine, for what ExoPlayer can't play. 1.x needs a newer Kotlin than this project has
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)

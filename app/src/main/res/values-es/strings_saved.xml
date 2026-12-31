@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Archivos guardados</string>
+    <string name="tidy_channel">Archivos guardados</string>
+    <string name="tidy_drive">Guardar en Google Drive</string>
+    <string name="tidy_drive_first">Conecta primero Google Drive, en Copia y sincronización</string>
+    <string name="tidy_drive_expl">Los pasa a tu propio Google Drive cuando terminan de guardarse y libera este dispositivo. Se siguen viendo desde aquí, por internet</string>
+    <string name="tidy_drive_rec">Grabaciones</string>
+    <string name="tidy_drive_all">Grabaciones, películas y series</string>
+    <string name="tidy_old">Después de un mes</string>
+    <string name="tidy_old_expl">Qué pasa con las grabaciones, películas y series guardadas hace un mes. Los archivos más pequeños ocupan más o menos la mitad y conservan la imagen y la primera pista de sonido, no los subtítulos del archivo. Se hace mientras no se reproduce nada y empieza un día después de elegirlo</string>
+    <string name="tidy_old_keep">Dejarlos</string>
+    <string name="tidy_old_shrink">Hacerlos más pequeños</string>
+    <string name="tidy_old_delete">Borrarlos</string>
+    <string name="tidy_cant">Este dispositivo no puede reducir vídeos: no tiene un chip para ello</string>
+    <string name="tidy_uploading">Guardando en Google Drive</string>
+    <string name="tidy_shrinking">Reduciendo una grabación antigua</string>
+    <string name="tidy_doing_upload">Guardando %1$s en Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">Reduciendo %1$s: %2$d%%</string>
+    <string name="tidy_full">Tu Google Drive está lleno. Los archivos se quedan en este dispositivo</string>
+    <string name="tidy_away">No se pudo conectar con Google Drive. Se volverá a intentar</string>
+    <string name="tidy_pin">Conservar siempre así</string>
+    <string name="tidy_unpin">No conservar siempre</string>
+</resources>

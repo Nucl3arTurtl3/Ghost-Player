@@ -142,6 +142,9 @@ internal fun downloadText(context: Context, d: DownloadEntity?, holding: Boolean
 internal fun DownloadMenu(vm: VodViewModel, d: DownloadEntity, title: String, phone: Boolean, onPlay: (() -> Unit)?, onAll: (() -> Unit)?, onDismiss: () -> Unit) {
     var sure by remember(d.id) { mutableStateOf(false) }
     if (sure) return ActionMenu(phone, stringResource(R.string.dl_delete_q, title), listOf(stringResource(R.string.live_cancel) to onDismiss, stringResource(R.string.dl_delete) to { vm.deleteDownload(d.id); onDismiss() }), onDismiss)
+    val c = (LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container
+    val old = c.settings.settings.collectAsState(null).value?.whenOld.let { it != null && it != org.imdtv.iptvtv.data.settings.WhenOld.KEEP }
+    val pinned = "d${d.id}" in c.tidy.kept.collectAsState().value
     ActionMenu(phone, title, listOfNotNull(
         if (d.status == DownloadStatus.DONE && onPlay != null) stringResource(R.string.vod_btn_play) to { onDismiss(); onPlay() } else null,
         when (d.status) {
@@ -150,6 +153,7 @@ internal fun DownloadMenu(vm: VodViewModel, d: DownloadEntity, title: String, ph
             DownloadStatus.FAILED -> stringResource(R.string.dl_retry) to { vm.resumeDownload(d.id); onDismiss() }
             DownloadStatus.DONE -> null
         },
+        if (d.status == DownloadStatus.DONE && old) stringResource(if (pinned) R.string.tidy_unpin else R.string.tidy_pin) to { c.tidy.keep("d${d.id}", !pinned); onDismiss() } else null,
         stringResource(R.string.dl_delete) to { sure = true },
         onAll?.let { stringResource(R.string.dl_see) to { onDismiss(); it() } },
     ), onDismiss)

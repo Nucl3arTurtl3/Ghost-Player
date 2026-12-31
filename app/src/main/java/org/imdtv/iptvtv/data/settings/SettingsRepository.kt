@@ -231,6 +231,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val backupFolder = stringPreferencesKey("backup_folder")
     private val recordingOn = booleanPreferencesKey("recording_on")
     private val recordButtons = booleanPreferencesKey("record_buttons")
+    private val driveSave = stringPreferencesKey("drive_save"); private val whenOld = stringPreferencesKey("when_old")
     private val recordTo = stringPreferencesKey("record_to")
     private val shiftTo = stringPreferencesKey("shift_to")
     private val recordUsbPath = stringPreferencesKey("record_usb_path")
@@ -425,6 +426,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             backupFolder = this[backupFolder],
             recordingOn = this[recordingOn] ?: d.recordingOn,
             recordButtons = this[recordButtons] ?: d.recordButtons,
+            driveSave = DriveSave.entries.find { it.name == this[driveSave] } ?: d.driveSave, whenOld = WhenOld.entries.find { it.name == this[whenOld] } ?: d.whenOld,
             recordTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[recordTo] } ?: d.recordTo,
             shiftTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[shiftTo] } ?: d.shiftTo,
             recordUsbPath = this[recordUsbPath],
@@ -605,6 +607,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         s.lastLiveEntryKey?.let { this[lastEntry] = it } ?: remove(lastEntry)
         this[recordingOn] = s.recordingOn
         this[recordButtons] = s.recordButtons
+        this[driveSave] = s.driveSave.name; this[whenOld] = s.whenOld.name
         this[recordTo] = s.recordTo.name
         this[shiftTo] = s.shiftTo.name
         s.recordUsbPath?.let { this[recordUsbPath] = it } ?: remove(recordUsbPath)

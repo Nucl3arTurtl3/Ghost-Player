@@ -159,6 +159,7 @@ fun DrivePage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, 
                 vm.update { it.copy(backupTo = if (on) BackupTo.BOTH else BackupTo.FOLDER) } }
             SwitchRow(stringResource(R.string.set_b_sync), stringResource(R.string.drive_sync_expl) + "\n" + stringResource(R.string.sync_via_both_expl), sync.via.drive) { on ->
                 scope.launch { vm.sync.setVia(if (on) SyncVia.BOTH else SyncVia.LOCAL) } }
+            org.imdtv.iptvtv.recording.SavedFilesRows(vm, old = false)
         }
     }
 }

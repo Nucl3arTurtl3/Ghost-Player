@@ -59,5 +59,8 @@ interface DownloadDao {
     @Query("UPDATE download SET status = 'WAITING' WHERE id = :id AND status = 'RUNNING'") suspend fun backToWaiting(id: Long)
     @Query("UPDATE download SET location = :location WHERE id = :id") suspend fun setLocation(id: Long, location: String)
     @Query("UPDATE download SET bytes = :bytes, total = :total WHERE id = :id") suspend fun setBytes(id: Long, bytes: Long, total: Long?)
+    @Query("SELECT * FROM download WHERE status = 'DONE' AND location IS NOT NULL ORDER BY addedAt") suspend fun finished(): List<DownloadEntity>
+    /** Its file is somewhere else now; 0 = it's gone, or its file isn't at [from] any more. */
+    @Query("UPDATE download SET location = :to, bytes = :bytes, total = :bytes WHERE id = :id AND location = :from AND status = 'DONE'") suspend fun move(id: Long, from: String, to: String, bytes: Long): Int
     @Query("DELETE FROM download WHERE id = :id") suspend fun delete(id: Long)
 }

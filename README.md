@@ -41,6 +41,7 @@ Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV
 - **Subtitle Timing**, in the player's Subtitles menu
 - **Your sound and subtitle choices are remembered**
 - **One Poster per Film**, however many qualities your playlist has
+- **Saved files look after themselves:** a month after saving, recordings, movies and TV shows can be made smaller or deleted, and they can move to your own Google Drive
 - **Better recordings:** sound is kept on channels that send it separately, and long recordings carry on past the 4 GB limit of many USB drives
 - **ExoPlayer plays everything by default**, and libmpv steps in for what it can't play
 - **More games in SportsHub:** North American evening games show on the right day, more leagues show without following them, and **Missing a game?** adds others

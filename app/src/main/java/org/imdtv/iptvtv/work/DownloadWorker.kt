@@ -26,7 +26,7 @@ import org.imdtv.iptvtv.home.WatchNext
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         show(null)
-        (applicationContext as IptvApp).container.downloads.run { show(it) }
+        (applicationContext as IptvApp).container.apply { downloads.run { show(it) }; startTidy() }
         return Result.success()
     }
 

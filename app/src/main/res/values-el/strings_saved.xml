@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Αποθηκευμένα αρχεία</string>
+    <string name="tidy_channel">Αποθηκευμένα αρχεία</string>
+    <string name="tidy_drive">Αποθήκευση στο Google Drive</string>
+    <string name="tidy_drive_first">Συνδέστε πρώτα το Google Drive, στα Αντίγραφα και συγχρονισμός</string>
+    <string name="tidy_drive_expl">Τα μεταφέρει στο δικό σας Google Drive μόλις αποθηκευτούν, ώστε να ελευθερωθεί χώρος σε αυτή τη συσκευή. Παίζουν ακόμη από εδώ, μέσω διαδικτύου</string>
+    <string name="tidy_drive_rec">Εγγραφές</string>
+    <string name="tidy_drive_all">Εγγραφές, ταινίες και σειρές</string>
+    <string name="tidy_old">Μετά από έναν μήνα</string>
+    <string name="tidy_old_expl">Τι γίνεται με εγγραφές, ταινίες και σειρές που αποθηκεύτηκαν πριν από έναν μήνα. Τα μικρότερα αρχεία πιάνουν περίπου τον μισό χώρο και κρατούν την εικόνα και τον πρώτο ήχο, όχι τους υπότιτλους μέσα στο αρχείο. Γίνεται όταν δεν παίζει τίποτα και ξεκινά μία ημέρα μετά την επιλογή</string>
+    <string name="tidy_old_keep">Να μείνουν</string>
+    <string name="tidy_old_shrink">Να μικρύνουν</string>
+    <string name="tidy_old_delete">Να διαγραφούν</string>
+    <string name="tidy_cant">Αυτή η συσκευή δεν μπορεί να μικρύνει βίντεο: δεν έχει κατάλληλο τσιπ</string>
+    <string name="tidy_uploading">Αποθήκευση στο Google Drive</string>
+    <string name="tidy_shrinking">Μια παλιά εγγραφή μικραίνει</string>
+    <string name="tidy_doing_upload">Αποθήκευση στο Google Drive: %1$s, %2$d%%</string>
+    <string name="tidy_doing_shrink">Σμίκρυνση: %1$s, %2$d%%</string>
+    <string name="tidy_full">Το Google Drive σας είναι γεμάτο. Τα αρχεία μένουν σε αυτή τη συσκευή</string>
+    <string name="tidy_away">Δεν ήταν δυνατή η σύνδεση με το Google Drive. Θα γίνει νέα προσπάθεια</string>
+    <string name="tidy_pin">Να μένει πάντα ως έχει</string>
+    <string name="tidy_unpin">Να μη μένει πάντα</string>
+</resources>

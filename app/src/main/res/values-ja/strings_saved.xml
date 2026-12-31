@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">保存したファイル</string>
+    <string name="tidy_channel">保存したファイル</string>
+    <string name="tidy_drive">Google ドライブに保存</string>
+    <string name="tidy_drive_first">先に「バックアップと同期」で Google ドライブに接続してください</string>
+    <string name="tidy_drive_expl">保存が終わると自分の Google ドライブへ移し、この端末の空きを増やします。インターネット経由で引き続きここから再生できます</string>
+    <string name="tidy_drive_rec">録画</string>
+    <string name="tidy_drive_all">録画、映画、テレビ番組</string>
+    <string name="tidy_old">1か月後</string>
+    <string name="tidy_old_expl">保存から1か月たった録画、映画、テレビ番組の扱いです。小さくすると容量は約半分になり、映像と最初の音声は残りますが、ファイル内の字幕は残りません。何も再生していないときに行い、選んだ1日後から始まります</string>
+    <string name="tidy_old_keep">そのままにする</string>
+    <string name="tidy_old_shrink">小さくする</string>
+    <string name="tidy_old_delete">削除する</string>
+    <string name="tidy_cant">この端末は動画を小さくできません。対応する映像チップがありません</string>
+    <string name="tidy_uploading">Google ドライブに保存中</string>
+    <string name="tidy_shrinking">古い録画を小さくしています</string>
+    <string name="tidy_doing_upload">%1$s を Google ドライブに保存中：%2$d%%</string>
+    <string name="tidy_doing_shrink">%1$s を小さくしています：%2$d%%</string>
+    <string name="tidy_full">Google ドライブがいっぱいです。ファイルはこの端末に残ります</string>
+    <string name="tidy_away">Google ドライブに接続できませんでした。もう一度試します</string>
+    <string name="tidy_pin">常にこのまま残す</string>
+    <string name="tidy_unpin">常に残すのをやめる</string>
+</resources>

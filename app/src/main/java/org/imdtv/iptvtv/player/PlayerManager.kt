@@ -121,7 +121,7 @@ class PlayerManager(private val context: Context) {
     private var swapped = false // this stream has had its second engine
 
     /** DRM, network shares, folders the user picked and live pause are ExoPlayer's. */
-    private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && !address.startsWith("content://") && (vod || timeshiftMinutes == 0)
+    private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && !address.startsWith("gdrive://") && !address.startsWith("content://") && (vod || timeshiftMinutes == 0)
     private fun wantsMpv(address: String): Boolean = engine != PlayerEngine.EXOPLAYER && mpvCan(address) &&
         (learned[url] ?: (engine == PlayerEngine.MPV)) && mpvMade.value != null
 
@@ -870,6 +870,7 @@ class PlayerManager(private val context: Context) {
                 androidx.media3.datasource.DataSource.Factory { TimeshiftDataSource(ts, shiftFrom) }
             }
             liveTs -> afterLast { LiveTsDataSource(http.createDataSource()).also { live = it } }
+            req.url.startsWith("gdrive://") -> androidx.media3.datasource.DataSource.Factory { org.imdtv.iptvtv.data.saved.DriveDataSource(drive()) }
             // A file on a network share playlist (#27), read with that playlist's login.
             req.url.startsWith("smb://") -> { val l = login
                 androidx.media3.datasource.DataSource.Factory { org.imdtv.iptvtv.recording.SmbDataSource { org.imdtv.iptvtv.recording.SmbSettings("", "", "", l?.username.orEmpty(), l?.password.orEmpty()) } } }
@@ -1113,6 +1114,9 @@ class PlayerManager(private val context: Context) {
             }
         } ?: DefaultDrmSessionManagerProvider().apply { setDrmHttpDataSourceFactory(http) }
 
+    /** Google Drive, for recordings and downloads kept there (set by the app container). */
+    var drive: () -> org.imdtv.iptvtv.data.backup.GoogleDrive? = { null }
+
     /** Network-share login for smb:// recordings (set by the app container). */
     var smbSettings: () -> org.imdtv.iptvtv.recording.SmbSettings = { org.imdtv.iptvtv.recording.SmbSettings("", "", "", "", "") }
 
@@ -1140,16 +1144,18 @@ class PlayerManager(private val context: Context) {
         closeShift()
         resetFormats()
         val smb = location.startsWith("smb://")
+        val far = location.startsWith("gdrive://")
         val web = location.startsWith("http://") || location.startsWith("https://")
         serverRecording = if (web) location to headers else null
         val factory: androidx.media3.datasource.DataSource.Factory = when {
+            far -> androidx.media3.datasource.DataSource.Factory { org.imdtv.iptvtv.data.saved.DriveDataSource(drive()) }
             smb -> androidx.media3.datasource.DataSource.Factory { org.imdtv.iptvtv.recording.SmbDataSource(smbSettings) }
             // No redirects across http/https; the key header is never put in the URL.
             // shortcut: a same-protocol redirect to another host would still carry the key (Dispatcharr serves the file itself); upgrade to an OkHttp data source with redirects off if it ever redirects.
             web -> httpSources(headers, otherProtocol = false)
             else -> DefaultDataSource.Factory(context)
         }
-        val uri = if (smb || web || location.startsWith("content://")) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
+        val uri = if (smb || far || web || location.startsWith("content://")) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
         exo.setMediaSource(androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(uri)))
         player.prepare()
         if (startMs > 0) player.seekTo(startMs)

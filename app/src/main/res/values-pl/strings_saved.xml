@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Zapisane pliki</string>
+    <string name="tidy_channel">Zapisane pliki</string>
+    <string name="tidy_drive">Zapisuj na Dysku Google</string>
+    <string name="tidy_drive_first">Najpierw połącz Dysk Google w sekcji Kopia i synchronizacja</string>
+    <string name="tidy_drive_expl">Po zapisaniu przenosi je na Twój własny Dysk Google i zwalnia miejsce na tym urządzeniu. Nadal odtwarzasz je stąd, przez internet</string>
+    <string name="tidy_drive_rec">Nagrania</string>
+    <string name="tidy_drive_all">Nagrania, filmy i seriale</string>
+    <string name="tidy_old">Po miesiącu</string>
+    <string name="tidy_old_expl">Co dzieje się z nagraniami, filmami i serialami zapisanymi miesiąc temu. Mniejsze pliki zajmują około połowy miejsca i zachowują obraz oraz pierwszą ścieżkę dźwiękową, ale nie napisy w pliku. Dzieje się to, gdy nic nie jest odtwarzane, i zaczyna się dzień po wyborze</string>
+    <string name="tidy_old_keep">Zostaw</string>
+    <string name="tidy_old_shrink">Zmniejsz</string>
+    <string name="tidy_old_delete">Usuń</string>
+    <string name="tidy_cant">To urządzenie nie może zmniejszać filmów: nie ma do tego układu wideo</string>
+    <string name="tidy_uploading">Zapisywanie na Dysku Google</string>
+    <string name="tidy_shrinking">Zmniejszanie starego nagrania</string>
+    <string name="tidy_doing_upload">Zapisywanie %1$s na Dysku Google: %2$d%%</string>
+    <string name="tidy_doing_shrink">Zmniejszanie %1$s: %2$d%%</string>
+    <string name="tidy_full">Twój Dysk Google jest pełny. Pliki zostają na tym urządzeniu</string>
+    <string name="tidy_away">Nie udało się połączyć z Dyskiem Google. Próba zostanie ponowiona</string>
+    <string name="tidy_pin">Zawsze zachowuj bez zmian</string>
+    <string name="tidy_unpin">Nie zachowuj zawsze</string>
+</resources>
