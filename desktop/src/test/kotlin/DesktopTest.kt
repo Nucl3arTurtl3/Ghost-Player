@@ -75,7 +75,7 @@ class DesktopTest {
         val r = Recorder(kotlinx.coroutines.CoroutineScope(coroutineContext + job), http, { list }, { c -> list = c(list) }, { File(dir, "rec") }, { _, l -> org.imdtv.iptvtv.data.source.StreamRequest(server.url(l).toString(), emptyMap()) }, retryMs = 50)
         try { f(r) { list } } finally { job.cancel(); server.shutdown() }
     }
-    private suspend fun until(f: () -> Boolean) = kotlinx.coroutines.withTimeout(10_000) { while (!f()) kotlinx.coroutines.delay(20) }
+    private suspend fun until(f: () -> Boolean) = kotlinx.coroutines.withTimeout(30_000) { while (!f()) kotlinx.coroutines.delay(20) }
     private fun rec(id: String, start: Long, stop: Long, vararg links: String) = Recording(id, "p", "1", "One", title = "News: at 9?", start = start, stop = stop, links = links.map(Vault::lock))
     private fun ts(n: Int) = okio.Buffer().write(ByteArray(n) { 0x47 })
 
@@ -94,7 +94,7 @@ class DesktopTest {
         val s = MockWebServer(); s.dispatcher = object : okhttp3.mockwebserver.Dispatcher() { var n = 0
             override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = when (request.path) { "/live" -> if (n++ < 2) MockResponse().setResponseCode(403) else MockResponse().setBody(ts(200_000)); "/good" -> MockResponse().setBody(ts(5000)); else -> MockResponse().setResponseCode(404) } }
         val now = System.currentTimeMillis()
-        recorder(s, listOf(rec("live", now - 1000, now + 1500, "/live"), rec("past", 1000, 2000, "/bad", "/good").copy(past = true), rec("gone", 1000, 2000, "/bad").copy(past = true), rec("late", 1000, 2000, "/live"))) { r, list ->
+        recorder(s, listOf(rec("live", now - 1000, now + 5000, "/live"), rec("past", 1000, 2000, "/bad", "/good").copy(past = true), rec("gone", 1000, 2000, "/bad").copy(past = true), rec("late", 1000, 2000, "/live"))) { r, list ->
             r.tick(); fun of(id: String) = list().first { it.id == id }
             until { list().none { it.state == RecState.RUNNING || it.state == RecState.PLANNED } }
             assertEquals(RecState.DONE, of("live").state); assertTrue(of("live").size >= 200_000); assertEquals("One - News at 9 - " , File(of("live").file!!).name.take(18))

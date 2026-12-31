@@ -65,7 +65,7 @@ dependencies {
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 
-tasks.test { environment("GHOST_DATA", layout.buildDirectory.dir("test-data").get().asFile.path) } // never the user's own
+tasks.test { testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }; environment("GHOST_DATA", layout.buildDirectory.dir("test-data").get().asFile.path) } // never the user's own
 
 /** VideoLAN's own Windows build of VLC's engine, bundled so users needn't install VLC. */
 val vlcVersion = "3.0.24"
