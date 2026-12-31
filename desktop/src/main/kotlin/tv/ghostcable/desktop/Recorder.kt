@@ -70,7 +70,9 @@ class Recorder(
         jobs[r.id] = scope.launch {
             var file: File? = null; var note: String? = null; var whole = false
             try {
-                file = withContext(Dispatchers.IO) { val dir = folder().apply { mkdirs() }; File(dir, uniqueName(recordingFileName(r.channel, r.title, r.start)) { File(dir, it).exists() }).apply { createNewFile() } }
+                file = withContext(Dispatchers.IO) { val dir = folder().apply { mkdirs() }; val name = recordingFileName(r.channel, r.title, r.start)
+                    // Two of the same name may begin at the same moment: only one gets to make each file.
+                    generateSequence { File(dir, uniqueName(name) { File(dir, it).exists() }) }.first { it.createNewFile() } }
                 update(r.id) { it.copy(file = file.path) }
                 val end = save(r, file)
                 whole = end == CaptureEnd.Finished
