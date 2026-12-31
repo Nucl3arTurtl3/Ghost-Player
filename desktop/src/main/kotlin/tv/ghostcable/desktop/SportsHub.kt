@@ -74,7 +74,7 @@ class SportsHub(private val app: App, private val scope: CoroutineScope, dir: Fi
     private fun key(): String? { val saved = app.config.sportsDbKey; val o = opened?.takeIf { it.first == saved } ?: (saved to Vault.open(saved)).also { opened = it }; return o.second.trim().ifEmpty { null } }
 
     val client = EspnClient(http.newBuilder().addInterceptor { c ->
-        val r = c.request().newBuilder().header("User-Agent", "Ghost Cable TV/$VERSION (Windows)")
+        val r = c.request().newBuilder().header("User-Agent", "Ghost Cable TV/$VERSION ($SYSTEM)")
         // The build machines' walk through the app answers for the scores services itself.
         System.getenv("GHOST_SELF_TEST_SERVER")?.let { s -> val u = c.request().url; r.url(s.toHttpUrl().newBuilder().encodedPath("/scores" + u.encodedPath).encodedQuery(u.encodedQuery).build()) }
         c.proceed(r.build())

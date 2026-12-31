@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -45,8 +46,8 @@ fun Screen(app: App) = Box(Modifier.fillMaxSize(), Alignment.Center) {
     when {
         p.broken != null -> T(p.broken!!, Modifier.padding(24.dp), lines = 3)
         p.state == PlayState.LOADING -> CircularProgressIndicator(Modifier.size(38.dp), strokeWidth = 3.dp)
-        p.state == PlayState.FAILED -> Column(horizontalAlignment = Alignment.CenterHorizontally) { T("This isn't playing right now", weight = FontWeight.SemiBold); Spacer(Modifier.height(10.dp)); Btn("Try again", icon = Icons.Filled.Refresh) { p.retry() } }
-        p.state == PlayState.ENDED -> Btn("Play again", icon = Icons.Filled.Replay) { p.retry() }
+        p.state == PlayState.FAILED -> Column(horizontalAlignment = Alignment.CenterHorizontally) { T(p.trouble?.title ?: "This doesn't play right now", size = 16.sp, weight = FontWeight.SemiBold); p.trouble?.let { T(it.body, Modifier.widthIn(max = 420.dp).padding(16.dp, 6.dp, 16.dp, 0.dp), 13.sp, C.muted, lines = 3) }; Spacer(Modifier.height(10.dp)); Btn("Try again", icon = Icons.Filled.Refresh) { p.retry() } }
+        p.state == PlayState.ENDED && app.playing?.next == null || p.state == PlayState.ENDED && app.noNext -> Btn("Play again", icon = Icons.Filled.Replay) { p.retry() }
     }
 }
 
@@ -94,13 +95,23 @@ fun Theatre(app: App) {
                         }
                         on.channel?.let { c -> val f = app.isFavourite(c); IconBtn(if (f) Icons.Filled.Star else Icons.Filled.StarBorder, "Favourite", tint = if (f) C.accent else C.text) { app.favourite(c) } }
                         Box {
+                            IconBtn(Icons.Filled.Bedtime, "Sleep timer", tint = if (app.sleepAt != null) C.accent else C.text) { menu = "sleep" }
+                            DropdownMenu(menu == "sleep", { menu = "" }, shape = RoundedCornerShape(12.dp)) { for (m in listOf(null, 15, 30, 60, 90, 120)) DropdownMenuItem({ T(if (m == null) "Off" else "$m minutes") }, { app.sleepIn(m); menu = "" }) }
+                        }
+                        Box {
                             IconBtn(Icons.Filled.Subtitles, "Sound and subtitles") { menu = "tracks" }
                             DropdownMenu(menu == "tracks", { menu = "" }, shape = RoundedCornerShape(12.dp)) {
                                 @Composable fun line(name: String, chosen: Boolean, f: () -> Unit) = DropdownMenuItem({ T(name, weight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }, { f(); menu = "" }, trailingIcon = { if (chosen) Icon(Icons.Filled.Check, null, tint = C.accent) })
                                 T("Sound", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); if (p.audio.isEmpty()) T("Nothing to choose", Modifier.padding(14.dp, 6.dp), color = C.muted)
-                                for (t in p.audio) line(t.name, t.id == p.audioNow) { p.chooseAudio(t.id) }
-                                T("Subtitles", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); line("Off", p.subtitleNow < 0) { p.chooseSubtitle(-1) }
-                                for (t in p.subtitles) line(t.name, t.id == p.subtitleNow) { p.chooseSubtitle(t.id) }
+                                for (t in p.audio) line(t.name, t.id == p.audioNow) { app.chooseAudio(t) }
+                                T("Subtitles", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); line("Off", p.subtitleNow < 0) { app.chooseSubtitle(null) }
+                                for (t in p.subtitles) line(t.name, t.id == p.subtitleNow) { app.chooseSubtitle(t) }
+                                @Composable fun step(name: String, value: String, less: () -> Unit, more: () -> Unit) = Row(Modifier.width(290.dp).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) { T(name, Modifier.weight(1f), 13.sp); IconBtn(Icons.Filled.Remove, "$name less", size = 18.dp, onClick = less); T(value, size = 13.sp, color = C.accent); IconBtn(Icons.Filled.Add, "$name more", size = 18.dp, onClick = more) }
+                                fun seconds(ms: Long) = if (ms == 0L) "0 s" else "%+.1f s".format(ms / 1000.0)
+                                T("Timing", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent)
+                                step("Sound later", seconds(p.audioDelay), { p.delayAudio(p.audioDelay - 100) }) { p.delayAudio(p.audioDelay + 100) }
+                                if (p.subtitles.isNotEmpty()) step("Subtitles later", seconds(p.subtitleDelay), { p.delaySubtitle(p.subtitleDelay - 500) }) { p.delaySubtitle(p.subtitleDelay + 500) }
+                                if (on.channel == null) step("Speed", "%.2f×".format(p.speed), { p.changeSpeed((p.speed - .25f).coerceAtLeast(.5f)) }) { p.changeSpeed((p.speed + .25f).coerceAtMost(2f)) }
                             }
                         }
                         IconBtn(if (app.fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, "Full screen") { app.fullscreen = !app.fullscreen }
@@ -108,6 +119,18 @@ fun Theatre(app: App) {
                 }
             }
         }
+    }
+}
+
+/** The small window in an episode's last 10 seconds. */
+@Composable
+fun UpNext(app: App, modifier: Modifier) {
+    val on = app.playing ?: return; val next = on.next ?: return; val p = app.player
+    val left = p.length - p.position
+    if (!app.config.upNext || app.noNext || p.length < 60_000 || left > 10_500 || p.state != PlayState.PLAYING) return
+    Column(modifier.padding(end = 26.dp, bottom = 130.dp).width(280.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xF20C262B)).padding(14.dp)) {
+        T("Up next in ${(left / 1000).coerceAtLeast(0)} s", size = 12.sp, color = C.accent); T(on.nextTitle.orEmpty(), Modifier.padding(top = 2.dp, bottom = 10.dp), 14.sp, weight = FontWeight.SemiBold, lines = 2)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Play Now") { app.keepPlace(ended = true); next() }; Btn("Stop After", main = false) { app.noNext = true } }
     }
 }
 

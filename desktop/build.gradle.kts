@@ -8,8 +8,8 @@ plugins {
     id("org.jetbrains.compose") version "1.8.2"
 }
 
-/** The Windows app's own version, apart from the Android one. Released as "windows-v<version>". */
-val appVersion = "0.2.0"
+/** The computer app's own version (Windows and Linux), apart from the Android one. Released as "windows-v<version>", which 0.1 and 0.2 look for. */
+val appVersion = "0.3.0"
 val appDir = file("../app/src/main")
 
 /** Code shared with the Android app, compiled from where it is: playlists, guide and quality names behave the same in both. */
@@ -20,6 +20,7 @@ val sharedFiles = listOf(
     "data/epg/XmltvParser.kt", "data/epg/NameNormaliser.kt", "data/epg/BuiltinRule.kt",
     "data/net/LenientTls.kt", "data/security/Secrets.kt", "ui/vod/VodVersions.kt",
     "data/source/CatchUp.kt", "data/source/M3uCatchUp.kt", "recording/StreamCapture.kt", "recording/HlsPlaylist.kt", "recording/RecordingNames.kt",
+    "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 
@@ -54,6 +55,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     implementation("io.coil-kt.coil3:coil-compose:3.2.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.2.0")
+    implementation("com.google.code.gson:gson:2.11.0") // its JsonReader is the one Android has
     implementation("net.sf.kxml:kxml2:2.3.0")
     implementation("uk.co.caprica:vlcj:4.8.3") // GPL-3.0, as this app is
     implementation("net.java.dev.jna:jna-platform:5.14.0") // Windows' own encryption for saved logins
@@ -62,6 +64,8 @@ dependencies {
 }
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+
+tasks.test { environment("GHOST_DATA", layout.buildDirectory.dir("test-data").get().asFile.path) } // never the user's own
 
 /** VideoLAN's own Windows build of VLC's engine, bundled so users needn't install VLC. */
 val vlcVersion = "3.0.24"
@@ -82,13 +86,16 @@ compose.desktop.application {
     jvmArgs += listOf("-Xmx2g", "-XX:+UseG1GC", "-Dfile.encoding=UTF-8")
     buildTypes.release.proguard.isEnabled.set(false)
     nativeDistributions {
-        targetFormats(TargetFormat.Exe)
+        targetFormats(TargetFormat.Exe, TargetFormat.Deb)
         packageName = "Ghost Cable TV"
         packageVersion = appVersion
         description = "IPTV player"; vendor = "Ghost Cable TV"
         licenseFile.set(file("../LICENSE"))
         modules("java.naming", "java.logging", "java.management", "java.instrument", "jdk.unsupported", "jdk.crypto.ec", "jdk.accessibility")
         appResourcesRootDir.set(layout.buildDirectory.dir("vlc"))
+        linux {
+            iconFile.set(file("../art/mark.png")); packageName = "ghost-cable-tv"; debMaintainer = "Nucl3arTurtl3@users.noreply.github.com"; menuGroup = "AudioVideo;Video;TV;"; appCategory = "video"; shortcut = true
+        }
         windows {
             iconFile.set(file("icon.ico"))
             menu = true; shortcut = true; dirChooser = true; perUserInstall = true; menuGroup = "Ghost Cable TV"

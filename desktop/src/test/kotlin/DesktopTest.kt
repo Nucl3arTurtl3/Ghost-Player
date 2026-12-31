@@ -12,7 +12,7 @@ class DesktopTest {
     private fun t(ms: Long) = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(java.time.ZoneOffset.UTC).format(java.time.Instant.ofEpochMilli(ms)) + " +0000"
 
     @Test fun theCatalogueComesBackAsSaved() {
-        val c = Catalogue(listOf(Category("1", "News é", Kind.LIVE)), listOf(channel("a", "One", "x").copy(number = 7)), listOf(Category("2", "M", Kind.MOVIE)), listOf(Movie("m", null, "Film", "p", 2024, 7.5, "u", 5L)),
+        val c = Catalogue(listOf(Category("1", "News é", Kind.LIVE)), listOf(channel("a", "One", "x").copy(number = 7, epgShiftMinutes = 60, radio = true)), listOf(Category("2", "M", Kind.MOVIE)), listOf(Movie("m", null, "Film", "p", 2024, 7.5, "u", 5L)),
             emptyList(), listOf(Series("s", "3", "Show", null, null, null)), listOf("http://epg"), 99)
         val f = File(dir, "c"); CatalogueFile.write(f, c); val r = CatalogueFile.read(f)!!
         assertEquals(c.channels, r.channels); assertEquals(c.movies, r.movies); assertEquals(c.series, r.series); assertEquals(c.liveCategories, r.liveCategories); assertEquals(c.epgUrls, r.epgUrls); assertEquals(99, r.loadedAt)
@@ -79,6 +79,17 @@ class DesktopTest {
     private fun rec(id: String, start: Long, stop: Long, vararg links: String) = Recording(id, "p", "1", "One", title = "News: at 9?", start = start, stop = stop, links = links.map(Vault::lock))
     private fun ts(n: Int) = okio.Buffer().write(ByteArray(n) { 0x47 })
 
+    @Test fun onlyFinishedUnpinnedRecordingsWithAnOldFileAreOld() {
+        val now = System.currentTimeMillis(); File(dir, "rec").mkdirs()
+        fun saved(id: String, days: Int, state: RecState = RecState.DONE, keep: Boolean = false) =
+            rec(id, 0, 1, "/x").copy(state = state, keep = keep, file = File(dir, "rec/$id.ts").apply { writeText(id); setLastModified(now - days * 86_400_000L) }.path)
+        val gone = rec("unplugged", 0, 1, "/x").copy(state = RecState.DONE, file = File(dir, "rec/none.ts").path)
+        recorder(MockWebServer(), listOf(saved("old", 31), saved("cut", 40, RecState.CUT), saved("new", 29), saved("pinned", 60, keep = true), saved("running", 60, RecState.RUNNING), rec("missed", 0, 1, "/x").copy(state = RecState.MISSED), gone)) { r, list ->
+            assertEquals(listOf("old", "cut"), r.old(30).map { it.id })
+            r.old(30).forEach { r.delete(it.id) }
+            assertEquals(listOf("new", "pinned", "running", "missed", "unplugged"), list().map { it.id }); assertEquals(false, File(dir, "rec/old.ts").exists()); assertEquals(true, File(dir, "rec/new.ts").exists())
+        }
+    }
     @Test fun aRefusedRecordingGoesOnTryingAndAPastOneTriesItsNextLink() {
         val s = MockWebServer(); s.dispatcher = object : okhttp3.mockwebserver.Dispatcher() { var n = 0
             override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = when (request.path) { "/live" -> if (n++ < 2) MockResponse().setResponseCode(403) else MockResponse().setBody(ts(200_000)); "/good" -> MockResponse().setBody(ts(5000)); else -> MockResponse().setResponseCode(404) } }
@@ -116,5 +127,31 @@ class DesktopTest {
         // Over: only where catch-up has it.
         assertEquals(listOf("e"), whereToWatch(g.copy(state = org.imdtv.iptvtv.data.sports.GameState.POST), all, guide, now + 5 * h).map { it.channel.remoteId })
         assertEquals(listOf("c", "e"), likelyChannels(g, all).map { it.remoteId })
+    }
+
+    @Test fun aShorterListIsOnlyDoubtedWhenMostOfItIsGone() {
+        fun c(n: Int, m: Int = 0) = Catalogue(emptyList(), (0 until n).map { channel("$it", "C$it") }, emptyList(), (0 until m).map { Movie("$it", null, "M", null, null, null, null) }, emptyList(), emptyList(), emptyList(), 1)
+        assertTrue(isCutShort(c(100), c(40))); assertTrue(isCutShort(c(100, 60), c(100, 0))); assertFalse(isCutShort(c(100), c(60))); assertFalse(isCutShort(c(20), c(2))); assertFalse(isCutShort(c(60), c(600)))
+    }
+
+    @Test fun marksComeFromThePictureOrTheName() {
+        assertEquals(listOf("4K", "FHD", "FHD", "HD", "SD"), listOf(2160, 1080, 1920 * 9 / 16, 720, 576).map(::markOf))
+        assertEquals("4K", nameMark("Lantern Bay 4K DV")); assertEquals("FHD", nameMark("Film [1080p]")); assertEquals("HD", nameMark("Film HD")); assertNull(nameMark("Shadhd Film"))
+    }
+
+    @Test fun aPlusOneChannelsGuideIsAnHourLater() {
+        val h = 3_600_000L; val now = 1_800_000_000_000L
+        val xml = """<tv><programme start="${t(now)}" stop="${t(now + h)}" channel="a"><title>X</title></programme></tv>"""
+        val one = channel("1", "One", "a"); val later = channel("2", "One +1", "a").copy(epgShiftMinutes = 60); val g = readGuides(listOf { xml.byteInputStream() }, listOf(one, later), now)
+        assertEquals(now, g.day(one).single().start); assertEquals(now + h, g.day(later).single().start)
+    }
+
+    @Test fun theBackupAddressAnswersWhenTheFirstIsGone() = runBlocking {
+        val s = MockWebServer(); s.dispatcher = object : okhttp3.mockwebserver.Dispatcher() { override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = MockResponse().setBody("#EXTM3U\n#EXTINF:-1,Chan\nhttp://h/live.ts\n") }; s.start()
+        val gone = java.net.ServerSocket(0).use { it.localPort }
+        val p = Playlist("b", "n", PlaylistType.M3U, "http://127.0.0.1:$gone/l.m3u", "", "", "", s.url("/").toString())
+        assertEquals(p, p.saved().opened()); Net.playlists(listOf(p))
+        assertEquals(listOf("Chan"), Library(p, false, File(dir, "y").apply { mkdirs() }).load {}.channels.map { it.name })
+        assertEquals(s.port, java.net.URI(Net.forVlc("http://127.0.0.1:$gone/x.ts").first).port); Net.playlists(emptyList()); s.shutdown()
     }
 }

@@ -31,6 +31,9 @@ import org.imdtv.iptvtv.data.model.Channel
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.data.model.Movie
 import org.imdtv.iptvtv.data.model.Series
+import org.imdtv.iptvtv.data.search.looseForSearch
+import org.imdtv.iptvtv.data.search.looseWords
+import org.imdtv.iptvtv.data.search.matchesLoose
 
 /** The time, kept current for "now" and the progress bars. */
 val LocalNow = compositionLocalOf { 0L }
@@ -46,6 +49,8 @@ fun Shell(app: App, onClose: () -> Unit) {
                 app.config.playlists.isEmpty() || app.adding || app.editing != null -> PlaylistForm(app)
                 else -> Row(Modifier.fillMaxSize()) { Rail(app); Box(Modifier.weight(1f).fillMaxHeight()) { PageContent(app) } }
             }
+            if (app.radioOn != null && (app.page != Page.RADIO && app.page != Page.LIVE)) RadioBar(app, Modifier.align(Alignment.BottomEnd))
+            if (app.theatre) UpNext(app, Modifier.align(Alignment.BottomEnd))
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
             if (app.closing) CloseWindow(app, onClose)
@@ -60,15 +65,15 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
         val on = app.page == p
         Column(Modifier.padding(vertical = 2.dp).size(82.dp, 60.dp).pressable(on, 12.dp) {
             // A film goes on only in the big player; a channel keeps playing small, on Live TV.
-            if (p != Page.LIVE && app.playing != null) app.stop()
+            if (p != Page.LIVE && app.playing != null && app.radioOn == null) app.stop()
             if (on) app.closeDetail(); app.page = p
         }, Arrangement.Center, Alignment.CenterHorizontally) {
             Icon(icon, null, Modifier.size(24.dp), if (on) C.accent else C.muted); Spacer(Modifier.height(4.dp)); T(name, size = 12.sp, color = if (on) C.text else C.muted)
         }
     }
-    tab(Page.LIVE, Icons.Filled.LiveTv, "Live TV"); tab(Page.GUIDE, Icons.Filled.CalendarViewDay, "Guide")
+    tab(Page.LIVE, Icons.Filled.LiveTv, "Live TV"); if (app.stations.isNotEmpty()) tab(Page.RADIO, Icons.Filled.Radio, "Radio"); tab(Page.GUIDE, Icons.Filled.CalendarViewDay, "Guide")
     tab(Page.SPORTS, Icons.Filled.EmojiEvents, "Sports")
-    tab(Page.MOVIES, Icons.Filled.Movie, "Movies"); tab(Page.SERIES, Icons.Filled.VideoLibrary, "Series")
+    tab(Page.MOVIES, Icons.Filled.Movie, "Movies"); tab(Page.SERIES, Icons.Filled.VideoLibrary, "TV Shows")
     tab(Page.RECORDINGS, Icons.Filled.FiberSmartRecord, "Recordings")
     Spacer(Modifier.weight(1f)); tab(Page.SETTINGS, Icons.Filled.Settings, "Settings")
 }
@@ -84,7 +89,7 @@ private fun PageContent(app: App) {
             Btn("Try again") { app.config.active?.let(app::choose) }; Spacer(Modifier.height(8.dp)); Btn("Playlists", main = false) { app.page = Page.SETTINGS }
         }
     when (app.page) {
-        Page.LIVE -> LivePage(app, c); Page.GUIDE -> GuidePage(app, c); Page.SPORTS -> SportsPage(app); Page.MOVIES -> if (app.movie != null) MoviePage(app) else MoviesPage(app, c)
+        Page.LIVE -> LivePage(app, c); Page.RADIO -> RadioPage(app, c); Page.GUIDE -> GuidePage(app, c); Page.SPORTS -> SportsPage(app); Page.MOVIES -> if (app.movie != null) MoviePage(app) else MoviesPage(app, c)
         Page.SERIES -> if (app.show != null) ShowPage(app) else SeriesPage(app, c); else -> {}
     }
 }
@@ -99,25 +104,27 @@ internal fun Bar(state: LazyListState, modifier: Modifier) = VerticalScrollbar(r
 private val bar = ScrollbarStyle(40.dp, 8.dp, RoundedCornerShape(4.dp), 200, C.line, C.accent)
 
 @Composable
-private fun Categories(list: List<Category>, chosen: String, counts: Map<String?, Int>, total: Int, favourites: Int?, onChoose: (String) -> Unit) = Box(Modifier.width(230.dp).fillMaxHeight()) {
+private fun Categories(list: List<Category>, chosen: String, counts: Map<String?, Int>, total: Int, favourites: Int?, begun: Int = 0, onChoose: (String) -> Unit) = Box(Modifier.width(230.dp).fillMaxHeight()) {
     val state = rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), state) {
         @Composable fun line(id: String, name: String, n: Int) = Row(Modifier.fillMaxWidth().height(40.dp).pressable(id == chosen) { onChoose(id) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             T(name, Modifier.weight(1f), 13.5.sp, weight = if (id == chosen) FontWeight.SemiBold else FontWeight.Normal); T("$n", Modifier.padding(start = 8.dp), 11.sp, C.muted)
         }
         item { line(ALL, "All", total) }
-        if (favourites != null) item { line(FAVOURITES, "Favourites", favourites) }
+        if (favourites != null) item { line(FAVOURITES, "Favorites", favourites) }
+        if (begun > 0) item { line(CONTINUE, "Continue Watching", begun) }
         items(list) { line(it.remoteId, it.name, counts[it.remoteId] ?: 0) }
     }
     Bar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
 }
 
-/** [items] whose name has every word of [text], off the UI thread as lists can hold 100,000. */
+/** [items] whose name fits [text] as people type it ("spiderman" finds Spider-Man), off the UI thread as lists can hold 100,000. */
 @Composable
 private fun <X> found(items: List<X>, text: String, name: (X) -> String): List<X> {
+    val folded = remember(items) { lazy { items.map { looseForSearch(name(it)) } } }
     val r by produceState(items, items, text) {
-        val words = text.trim().split(' ').filter { it.isNotEmpty() }
-        value = if (words.isEmpty()) items else { delay(150); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { items.filter { i -> val n = name(i); words.all { n.contains(it, true) } } } }
+        val words = looseWords(text)
+        value = if (words.isEmpty()) items else { delay(150); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val f = folded.value; items.filterIndexed { i, _ -> matchesLoose(f[i], words) } } }
     }
     return if (text.isBlank()) items else r
 }
@@ -132,8 +139,12 @@ private fun LivePage(app: App, c: Catalogue) {
     Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(12.dp)) {
         Categories(c.liveCategories, if (text.isBlank()) app.liveCategory else "", counts, c.channels.size, favourites) { text = ""; app.liveCategory = it }
         Column(Modifier.weight(1f)) {
-            Search(text, "Search all channels") { text = it }; Spacer(Modifier.height(10.dp))
-            if (list.isEmpty()) Hint(if (text.isNotBlank()) "Nothing found" else "No channels here", if (app.liveCategory == FAVOURITES) "Use the star beside a channel to add it to Favourites." else "Try another category or search.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Search(text, "Search all channels", Modifier.weight(1f)) { text = it }; Spacer(Modifier.width(10.dp))
+                val on = app.checking
+                if (on == null) Btn("Check Channels", main = false, enabled = list.isNotEmpty()) { app.checkChannels(list) } else Btn("Stop (${on.first + 1} of ${on.second})", icon = Icons.Filled.StopCircle) { app.stopCheck() }
+            }; Spacer(Modifier.height(10.dp))
+            if (list.isEmpty()) Hint(if (text.isNotBlank()) "Nothing found" else "No channels here", if (app.liveCategory == FAVOURITES) "Use the star beside a channel to add it to Favorites." else "Try another category or search.")
             else Box {
                 val state = rememberLazyListState()
                 LaunchedEffect(app.liveCategory) { state.scrollToItem(0) }
@@ -149,14 +160,14 @@ private fun LivePage(app: App, c: Catalogue) {
 private fun ChannelRow(app: App, c: Channel) {
     if (isDivider(c)) return Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) { T(c.name.trim(' ', '#'), color = C.accent, weight = FontWeight.SemiBold) }
     val now = LocalNow.current; val on = app.guide?.at(c, now)
-    Row(Modifier.fillMaxWidth().height(58.dp).pressable(app.playing?.channel?.remoteId == c.remoteId, idle = C.cell) { app.watch(c, full = app.playing?.channel?.remoteId == c.remoteId) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(58.dp).pressable(app.playing?.channel?.remoteId == c.remoteId, idle = C.cell) { app.watch(c, asked = app.playing?.channel?.remoteId == c.remoteId) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Picture(c.logo, c.name, Modifier.size(54.dp, 40.dp), fit = true, small = true); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            T(c.name, weight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) { T(c.name, Modifier.weight(1f, false), weight = FontWeight.Medium); app.markOf(c)?.let { Spacer(Modifier.width(8.dp)); Mark(it) } }
             if (on != null) { Spacer(Modifier.height(2.dp)); T(on.title, size = 12.sp, color = C.muted); Spacer(Modifier.height(4.dp)); Progress((now - on.start).toFloat() / (on.stop - on.start)) }
         }
         val fav = app.isFavourite(c)
-        IconBtn(if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder, if (fav) "Remove from Favourites" else "Add to Favourites", tint = if (fav) C.accent else C.muted, size = 20.dp) { app.favourite(c) }
+        IconBtn(if (fav) Icons.Filled.Star else Icons.Outlined.StarBorder, if (fav) "Remove from Favorites" else "Add to Favorites", tint = if (fav) C.accent else C.muted, size = 20.dp) { app.favourite(c) }
     }
 }
 
@@ -166,8 +177,8 @@ internal fun Progress(part: Float, modifier: Modifier = Modifier.fillMaxWidth())
 @Composable
 private fun ColumnScope.Preview(app: App) {
     val c = app.playing?.channel; val now = LocalNow.current
-    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(12.dp)).background(Color.Black).clickable(enabled = c != null) { app.theatre = true }, Alignment.Center) {
-        if (c == null) Image(painterResource("mark.png"), null, Modifier.size(130.dp), alpha = .5f) else Screen(app)
+    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(12.dp)).background(Color.Black).clickable(enabled = c != null && !app.isStation(c)) { app.theatre = true }, Alignment.Center) {
+        if (c == null) Image(painterResource("mark.png"), null, Modifier.size(130.dp), alpha = .5f) else if (app.isStation(c)) Picture(c.logo, c.name, Modifier.size(150.dp), fit = true) else Screen(app)
     }
     Spacer(Modifier.height(12.dp))
     if (c == null) { app.problem?.let { T(it, color = C.bad, lines = 4) } ?: T("Choose a channel to watch it here. Click it again for the full window.", color = C.muted, lines = 3); return }
@@ -175,7 +186,7 @@ private fun ColumnScope.Preview(app: App) {
         T(c.name, Modifier.weight(1f), 17.sp, weight = FontWeight.SemiBold)
         IconBtn(if (app.player.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", size = 20.dp) { app.player.mute() }
         app.isRecording(c).let { rec -> IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text, size = 20.dp) { app.recordNow(c) } }
-        IconBtn(Icons.Filled.Stop, "Stop", size = 20.dp) { app.stop() }; IconBtn(Icons.Filled.OpenInFull, "Full window", size = 20.dp) { app.theatre = true }
+        IconBtn(Icons.Filled.Stop, "Stop", size = 20.dp) { app.stop() }; if (!app.isStation(c)) IconBtn(Icons.Filled.OpenInFull, "Full window", size = 20.dp) { app.theatre = true }
     }
     val day = remember(app.guide, c, now) { app.guide?.day(c).orEmpty().filter { it.stop > now } }
     if (day.isEmpty()) T(if (app.guideLoading) "Loading the guide…" else "No guide for this channel", color = C.muted)
@@ -195,11 +206,11 @@ private fun ColumnScope.Preview(app: App) {
 internal fun ProgrammeButtons(app: App, ch: Channel, p: Programme) {
     val now = LocalNow.current; val past = ch.archiveDays?.let { now - p.start < it * 86_400_000L } == true
     if (p.stop <= now) {
-        if (past) { Btn("Watch", icon = Icons.Filled.PlayArrow) { app.watchPast(ch, p) }; Btn("Save to this PC", main = false, icon = Icons.Filled.Download) { app.record(ch, p.title, p.start, p.stop) } }
+        if (past) { Btn("Watch", icon = Icons.Filled.PlayArrow) { app.watchPast(ch, p) }; Btn("Save to this computer", main = false, icon = Icons.Filled.Download) { app.record(ch, p.title, p.start, p.stop) } }
         else T("Over", color = C.muted)
         return
     }
-    if (p.start <= now) { Btn("Watch channel", icon = Icons.Filled.PlayArrow) { app.watch(ch, full = true) }; if (past) Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.watchPast(ch, p) } }
+    if (p.start <= now) { Btn("Watch channel", icon = Icons.Filled.PlayArrow) { app.watch(ch, asked = true) }; if (past) Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.watchPast(ch, p) } }
     val rec = app.recording(ch, p.start, p.stop)
     if (rec == null) Btn("Record", main = false, icon = Icons.Filled.FiberManualRecord) { app.record(ch, p.title, p.start, p.stop) } else Btn(if (rec.state == RecState.RUNNING) "Stop recording" else "Don't record", main = false, icon = Icons.Filled.StopCircle) { app.recorder.stop(rec.id) }
 }
@@ -228,7 +239,7 @@ private fun RecordingsPage(app: App) = Column(Modifier.fillMaxSize().padding(24.
     val now = LocalNow.current; var deleting by remember { mutableStateOf<String?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { T("Recordings", size = 26.sp, weight = FontWeight.Bold); T("Saved in ${app.recordFolder().path}", Modifier.padding(top = 2.dp), 12.5.sp, C.muted) }
-        Btn("Open folder", main = false, icon = Icons.Filled.FolderOpen) { runCatching { java.awt.Desktop.getDesktop().open(app.recordFolder().apply { mkdirs() }) }.onFailure { app.say("The folder couldn't be opened.") } }
+        Btn("Open folder", main = false, icon = Icons.Filled.FolderOpen) { if (!openFolder(app.recordFolder().apply { mkdirs() })) app.say("The folder couldn't be opened.") }
         Spacer(Modifier.width(8.dp)); Btn("Change folder", main = false) { chooseFolder(app.recordFolder())?.let { f -> app.set { it.copy(recordTo = f.path) } } }
     }
     Spacer(Modifier.height(16.dp)); val all = app.config.recordings
@@ -253,7 +264,7 @@ private fun RecordingsPage(app: App) = Column(Modifier.fillMaxSize().padding(24.
                         r.state == RecState.RUNNING -> Btn("Stop", main = false, icon = Icons.Filled.StopCircle) { app.recorder.stop(r.id) }
                         r.state == RecState.PLANNED -> Btn("Don't record", main = false) { app.recorder.stop(r.id) }
                         deleting == r.id -> { Btn("Delete") { deleting = null; app.recorder.delete(r.id) }; Spacer(Modifier.width(8.dp)); Btn("Keep", main = false) { deleting = null } }
-                        else -> { if (ready) IconBtn(Icons.Filled.PlayArrow, "Play") { app.play(r) }; IconBtn(Icons.Filled.Delete, "Delete", size = 20.dp) { if (r.file == null) app.recorder.delete(r.id) else deleting = r.id } }
+                        else -> { if (ready) { IconBtn(Icons.Filled.PushPin, if (r.keep) "Kept: never deleted for its age" else "Always keep", tint = if (r.keep) C.accent else C.muted, size = 20.dp) { app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == r.id) it.copy(keep = !r.keep) else it }) } }; IconBtn(Icons.Filled.PlayArrow, "Play") { app.play(r) } }; IconBtn(Icons.Filled.Delete, "Delete", size = 20.dp) { if (r.file == null) app.recorder.delete(r.id) else deleting = r.id } }
                     }
                 }
             }
@@ -304,15 +315,15 @@ private fun GuidePage(app: App, c: Catalogue) {
                     LazyColumn(Modifier.fillMaxSize().padding(end = 12.dp), state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(list, key = { it.remoteId }) { ch ->
                             Row(Modifier.fillMaxWidth().height(50.dp)) {
-                                Row(Modifier.width(names - 6.dp).fillMaxHeight().pressable(idle = C.cell) { app.watch(ch, full = true) }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Picture(ch.logo, ch.name, Modifier.size(40.dp, 30.dp), fit = true, small = true); Spacer(Modifier.width(8.dp)); T(ch.name, size = 13.sp, weight = FontWeight.Medium, lines = 2)
+                                Row(Modifier.width(names - 6.dp).fillMaxHeight().pressable(idle = C.cell) { app.watch(ch, asked = true) }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Picture(ch.logo, ch.name, Modifier.size(40.dp, 30.dp), fit = true, small = true); Spacer(Modifier.width(8.dp)); T(ch.name, Modifier.weight(1f), 13.sp, weight = FontWeight.Medium, lines = 2); Mark(app.markOf(ch), Modifier.padding(start = 4.dp))
                                 }
                                 Spacer(Modifier.width(6.dp))
                                 Box(Modifier.width(wide).fillMaxHeight().clip(RoundedCornerShape(8.dp))) {
                                     for (p in app.guide?.day(ch).orEmpty()) if (p.stop > from && p.start < from + span) {
                                         val a = maxOf(p.start, from); val b = minOf(p.stop, from + span)
                                         Box(Modifier.offset(x = x(a)).width((x(b) - x(a) - 3.dp).coerceAtLeast(2.dp)).fillMaxHeight()
-                                            .pressable(chosen?.second === p, 6.dp, if (now in p.start until p.stop) C.hover else C.cell) { if (chosen?.second === p && now in p.start until p.stop) app.watch(ch, full = true) else chosen = ch to p }.padding(horizontal = 8.dp), Alignment.CenterStart) { Row(verticalAlignment = Alignment.CenterVertically) { if (app.recording(ch, p.start, p.stop) != null) Icon(Icons.Filled.FiberManualRecord, "Will record", Modifier.padding(end = 4.dp).size(12.dp), C.record); T(p.title, size = 12.5.sp, lines = 2, color = if (p.stop <= now && ch.archiveDays == null) C.muted else C.text) } }
+                                            .pressable(chosen?.second === p, 6.dp, if (now in p.start until p.stop) C.hover else C.cell) { if (chosen?.second === p && now in p.start until p.stop) app.watch(ch, asked = true) else chosen = ch to p }.padding(horizontal = 8.dp), Alignment.CenterStart) { Row(verticalAlignment = Alignment.CenterVertically) { if (app.recording(ch, p.start, p.stop) != null) Icon(Icons.Filled.FiberManualRecord, "Will record", Modifier.padding(end = 4.dp).size(12.dp), C.record); T(p.title, size = 12.5.sp, lines = 2, color = if (p.stop <= now && ch.archiveDays == null) C.muted else C.text) } }
                                     }
                                 }
                             }
@@ -336,21 +347,25 @@ private fun GuidePage(app: App, c: Catalogue) {
 }
 
 @Composable
-private fun <X> Posters(app: App, categories: List<Category>, chosen: String, all: List<X>, hint: String, category: (X) -> String?, id: (X) -> String, name: (X) -> String, poster: (X) -> String?, year: (X) -> Int?,
+private fun <X> Posters(app: App, categories: List<Category>, chosen: String, all: List<X>, hint: String, category: (X) -> String?, id: (X) -> String, name: (X) -> String, poster: (X) -> String?, year: (X) -> Int?, mark: (X) -> String?, liked: (X) -> Boolean, begun: List<X>,
                         grid: LazyGridState, text: String, onText: (String) -> Unit, onCategory: (String) -> Unit, onOpen: (X) -> Unit) {
     val counts = remember(all) { all.groupingBy(category).eachCount() }
-    val inCategory = remember(all, chosen) { if (chosen == ALL) all else all.filter { category(it) == chosen } }
+    val likes = remember(all, app.config.favourites) { all.count(liked) }
+    val inCategory = remember(all, chosen, if (chosen == FAVOURITES) likes else 0, if (chosen == CONTINUE) begun else null) { when (chosen) { ALL -> all; FAVOURITES -> all.filter(liked); CONTINUE -> begun; else -> all.filter { category(it) == chosen } } }
     val list = found(if (text.isBlank()) inCategory else all, text, name)
     Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(12.dp)) {
-        Categories(categories, if (text.isBlank()) chosen else "", counts, all.size, null) { onText(""); onCategory(it) }
+        Categories(categories, if (text.isBlank()) chosen else "", counts, all.size, likes, begun.size) { onText(""); onCategory(it) }
         Column(Modifier.weight(1f)) {
             Search(text, hint, onChange = onText); Spacer(Modifier.height(10.dp))
-            if (list.isEmpty()) Hint(if (all.isEmpty()) "Nothing here" else "Nothing found", if (all.isEmpty()) "This playlist doesn't have any." else "Try another word or category.")
+            if (list.isEmpty()) Hint(if (all.isEmpty() || text.isBlank()) "Nothing here" else "Nothing found", if (all.isEmpty()) "This playlist doesn't have any." else if (text.isBlank() && chosen == FAVOURITES) "Open one and press the star to keep it here." else "Try another word or category.")
             else Box {
                 LazyVerticalGrid(GridCells.Adaptive(142.dp), Modifier.fillMaxSize().padding(end = 14.dp), grid, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(list, key = id) { x ->
                         Column(Modifier.pressable(radius = 10.dp) { onOpen(x) }.padding(5.dp)) {
-                            Picture(poster(x), name(x), Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(8.dp)).background(C.cell))
+                            Box {
+                                Picture(poster(x), name(x), Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(8.dp)).background(C.cell))
+                                Mark(mark(x), Modifier.align(Alignment.TopEnd).padding(6.dp)); if (liked(x)) Icon(Icons.Filled.Star, "Favorite", Modifier.align(Alignment.TopStart).padding(6.dp).size(18.dp), C.accent)
+                            }
                             T(name(x), Modifier.padding(top = 6.dp).height(36.dp), 12.5.sp, weight = FontWeight.Medium, lines = 2); T(year(x)?.toString().orEmpty(), size = 11.sp, color = C.muted)
                         }
                     }
@@ -367,11 +382,11 @@ private var movieText by mutableStateOf(""); private var seriesText by mutableSt
 
 @Composable
 private fun MoviesPage(app: App, c: Catalogue) { val scope = rememberCoroutineScope()
-    Posters<Movie>(app, c.movieCategories, app.movieCategory, c.movies, "Search all movies", { it.categoryRemoteId }, { it.remoteId }, { it.name }, { it.poster }, { it.year }, movieGrid, movieText, { movieText = it },
+    Posters<Movie>(app, c.movieCategories, app.movieCategory, c.movies, "Search all movies", { it.categoryRemoteId }, { it.remoteId }, { it.name }, { it.poster }, { it.year }, app::markOf, app::isFavourite, remember(c, app.config.places) { app.moviesBegun() }, movieGrid, movieText, { movieText = it },
         { app.movieCategory = it; scope.top(movieGrid) }, app::open) }
 @Composable
 private fun SeriesPage(app: App, c: Catalogue) { val scope = rememberCoroutineScope()
-    Posters<Series>(app, c.seriesCategories, app.seriesCategory, c.series, "Search all series", { it.categoryRemoteId }, { it.remoteId }, { it.name }, { it.poster }, { it.year }, seriesGrid, seriesText, { seriesText = it },
+    Posters<Series>(app, c.seriesCategories, app.seriesCategory, c.series, "Search all TV shows", { it.categoryRemoteId }, { it.remoteId }, { it.name }, { it.poster }, { it.year }, app::markOf, app::isFavourite, remember(c, app.config.places) { app.showsBegun() }, seriesGrid, seriesText, { seriesText = it },
         { app.seriesCategory = it; scope.top(seriesGrid) }, app::open) }
 private fun kotlinx.coroutines.CoroutineScope.top(g: LazyGridState) { launch { g.scrollToItem(0) } }
 
@@ -394,6 +409,7 @@ private fun MoviePage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp).v
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (p != null && !app.seen(p)) { Btn("Resume at ${span(p.at)}", icon = Icons.Filled.PlayArrow) { app.start(m, true) }; Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.start(m, false) } }
                 else Btn("Play", icon = Icons.Filled.PlayArrow) { app.start(m, false) }
+                app.isFavourite(m).let { f -> Btn(if (f) "In Favorites" else "Add to Favorites", main = false, icon = if (f) Icons.Filled.Star else Icons.Outlined.StarBorder) { app.favourite(m) } }
             }
             Spacer(Modifier.height(20.dp))
             app.detailProblem?.let { T(it, color = C.bad, lines = 3) }
@@ -410,7 +426,8 @@ private fun ShowPage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp)) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(250.dp)) {
             Picture(s.poster, s.name, Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(12.dp)).background(C.cell))
-            T(listOfNotNull(s.year?.toString(), d?.genre, s.rating?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }).joinToString("  ·  "), Modifier.padding(top = 10.dp), 13.sp, C.muted, lines = 3)
+            T(listOfNotNull(s.year?.toString(), d?.genre, s.rating?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }).joinToString("  ·  "), Modifier.padding(top = 10.dp, bottom = 10.dp), 13.sp, C.muted, lines = 3)
+            app.isFavourite(s).let { f -> Btn(if (f) "In Favorites" else "Add to Favorites", main = false, icon = if (f) Icons.Filled.Star else Icons.Outlined.StarBorder) { app.favourite(s) } }
         }
         Spacer(Modifier.width(28.dp))
         Column(Modifier.weight(1f)) {
@@ -418,7 +435,7 @@ private fun ShowPage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp)) {
             when {
                 app.detailProblem != null -> T(app.detailProblem!!, color = C.bad, lines = 3)
                 d == null -> CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                d.episodes.isEmpty() -> T("The playlist has no episodes for this series.", color = C.muted)
+                d.episodes.isEmpty() -> T("The playlist has no episodes for this show.", color = C.muted)
                 else -> {
                     val seasons = remember(d) { d.episodes.map { it.season }.distinct() }
                     // Opens on the season last watched.
@@ -461,7 +478,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
     val old = app.editing
     var type by remember { mutableStateOf(old?.type ?: PlaylistType.XTREAM) }
     var name by remember { mutableStateOf(old?.name.orEmpty()) }; var url by remember { mutableStateOf(old?.url.orEmpty()) }; var user by remember { mutableStateOf(old?.user.orEmpty()) }
-    var password by remember { mutableStateOf(old?.password.orEmpty()) }; var epg by remember { mutableStateOf(old?.epgUrl.orEmpty()) }
+    var password by remember { mutableStateOf(old?.password.orEmpty()) }; var epg by remember { mutableStateOf(old?.epgUrl.orEmpty()) }; var backup by remember { mutableStateOf(old?.backup.orEmpty()) }
     val busy = app.step != null
     Column(Modifier.width(520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource("mark.png"), null, Modifier.size(130.dp)); T(if (old != null) "Change playlist" else "Add your playlist", Modifier.padding(top = 12.dp, bottom = 16.dp), 24.sp, weight = FontWeight.Bold)
@@ -471,6 +488,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
             Field("Name (optional)", name) { name = it }
             if (type == PlaylistType.XTREAM) { Field("Server address", url, hint = "http://example.com:8080") { url = it }; Field("Username", user) { user = it }; Field("Password", password, secret = true) { password = it } }
             else Row(verticalAlignment = Alignment.CenterVertically) { Field("Playlist link", url, Modifier.weight(1f), hint = "http://…/playlist.m3u") { url = it }; Spacer(Modifier.width(10.dp)); Btn("Choose file", main = false, icon = Icons.Filled.FolderOpen) { chooseFile()?.let { url = fileLink(it); if (name.isBlank()) name = it.nameWithoutExtension } } }
+            Field("Backup address (optional): used when the first one doesn't answer", backup, hint = "http://…") { backup = it }
             Field("TV guide link (optional, XMLTV)", epg) { epg = it }
         }
         app.problem?.let { T(it, Modifier.padding(top = 12.dp), color = C.bad, lines = 4) }
@@ -479,16 +497,22 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
         else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (app.config.playlists.isNotEmpty()) Btn("Cancel", main = false) { app.adding = false; app.editing = null; app.problem = null }
             Btn("Save and open", enabled = url.isNotBlank() && (type == PlaylistType.M3U || user.isNotBlank())) {
+                val second = backup.trim()
+                if (second.isNotEmpty() && org.imdtv.iptvtv.data.net.Backups.backupAddress(Net.kind(type), second) == null) return@Btn app.wrong("That backup address isn't a web address. It looks like http://example.com:8080")
                 val link = url.trim().let { if ("://" in it) it else "http://$it" }
-                app.add(Playlist(old?.id ?: java.util.UUID.randomUUID().toString().take(8), name.trim().ifEmpty { if (type == PlaylistType.XTREAM) "Xtream" else "M3U playlist" }, type, link, user.trim(), password.trim(), epg.trim()))
+                app.add(Playlist(old?.id ?: java.util.UUID.randomUUID().toString().take(8), name.trim().ifEmpty { if (type == PlaylistType.XTREAM) "Xtream" else "M3U playlist" }, type, link, user.trim(), password.trim(), epg.trim(), second))
             }
         }
-        T("Looking for playlists and services? Visit GhostCable.vip", Modifier.padding(top = 22.dp).pressable { browse("https://ghostcable.vip") }.padding(8.dp), color = C.accent)
+        T("No playlist or channel links are built in. You can add and remove as many accounts as you want.", Modifier.padding(top = 18.dp), 12.5.sp, C.muted, lines = 2)
+        T("Looking for playlists and services? Visit GhostCable.vip", Modifier.padding(top = 10.dp).pressable { browse("https://ghostcable.vip") }.padding(8.dp), color = C.accent)
     }
 }
 
-private fun chooseFile(): java.io.File? = java.awt.FileDialog(null as java.awt.Frame?, "Choose a playlist", java.awt.FileDialog.LOAD).run { file = "*.m3u;*.m3u8"; isVisible = true; files.firstOrNull() }
-fun browse(url: String) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }.onFailure { log("Browser: $it") } }
+private fun chooseFile(): java.io.File? = java.awt.FileDialog(null as java.awt.Frame?, "Choose a playlist", java.awt.FileDialog.LOAD).run { if (WINDOWS) file = "*.m3u;*.m3u8"; isVisible = true; files.firstOrNull() }
+/** Java itself can't open these on every Linux desktop; xdg-open can. */
+private fun handOver(what: String, f: java.awt.Desktop.() -> Unit): Boolean = runCatching { if (WINDOWS) java.awt.Desktop.getDesktop().f() else ProcessBuilder("xdg-open", what).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start(); true }.getOrElse { log("Open: $it"); false }
+fun browse(url: String) { handOver(url) { browse(java.net.URI(url)) } }
+fun openFolder(f: java.io.File): Boolean = handOver(f.path) { open(f) }
 
 @Composable
 private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 820.dp)) {
@@ -504,7 +528,7 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
         Column(Modifier.weight(1f)) {
             T(p.name, weight = FontWeight.Medium)
             val c = app.catalogue
-            T(if (p.id != app.config.active) "Click to use" else if (app.step != null) app.step!! else if (c == null) app.problem ?: "Not loaded" else "${c.channels.size} channels · ${c.movies.size} movies · ${c.series.size} series · guide for ${app.guide?.channels ?: 0} channels", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
+            T(if (p.id != app.config.active) "Click to use" else if (app.step != null) app.step!! else if (c == null) app.problem ?: "Not loaded" else "${c.channels.size} channels · ${c.movies.size} movies · ${c.series.size} TV shows · guide for ${app.guide?.channels ?: 0} channels", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
         }
         if (removing == p.id) { Btn("Remove") { removing = null; app.remove(p.id) }; Spacer(Modifier.width(8.dp)); Btn("Keep", main = false) { removing = null } }
         else {
@@ -516,8 +540,19 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     Spacer(Modifier.height(8.dp)); Btn("Add a playlist", icon = Icons.Filled.Add) { app.problem = null; app.adding = true }
     heading("Playing")
     switch("Ask which quality", "When a movie is in the playlist in more than one quality", app.config.askQuality) { on -> app.set { it.copy(askQuality = on) } }
+    switch("Up Next", "Shows what follows in an episode's last 10 seconds, with Play Now", app.config.upNext) { on -> app.set { it.copy(upNext = on) } }
+    switch("Keep the picture while changing channels", "The last picture stays until the next channel has one", app.config.keepPicture) { on -> app.set { it.copy(keepPicture = on) }; app.player.keepPicture = on }
+    switch("Quality marks", "4K, FHD, HD or SD on channels and posters, from what they were when they played. Check Channels on Live TV marks a whole category", app.config.showMarks) { on -> app.set { it.copy(showMarks = on) } }
     switch("Use HLS for live TV", "Try this if Xtream channels stop or won't start. The playlist loads again.", app.config.hls) { on -> app.set { it.copy(hls = on) }; app.refresh() }
     switch("Use the graphics card", "Turn off if the picture is broken or green. Takes effect when the app is next opened.", app.config.hardware) { on -> app.set { it.copy(hardware = on) } }
+    heading("Delete old recordings")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((d, n) in listOf(0 to "Never", 7 to "After a week", 14 to "After 2 weeks", 30 to "After a month", 90 to "After 3 months")) Chip(n, app.config.deleteOldAfter == d) { app.deleteOld(d) } }
+    val old = remember(app.config.deleteOldAfter, app.config.recordings) { app.config.deleteOldAfter.takeIf { it > 0 }?.let { app.recorder.old(it).size } ?: 0 }
+    T(if (app.config.deleteOldAfter == 0) "Recordings stay until you delete them." else "Pin a recording under Recordings to keep it for good. The first are deleted a day after you choose this." + if (old > 0) " $old ${if (old == 1) "is" else "are"} that old now." else "",
+        Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
+    heading("Address lookup (DNS)")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (d in org.imdtv.iptvtv.data.settings.DnsChoice.entries) Chip(when (d.name) { "AUTO" -> "Automatic"; "DEVICE" -> "This computer only"; "CLOUDFLARE" -> "Cloudflare"; else -> "Google" }, app.config.dns == d.name) { app.lookup(d) } }
+    T("Automatic asks Cloudflare, then Google, when your internet can't find a provider's server. A VPN on this computer covers the app too.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
     heading("Keys while watching")
     T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · R: record · Esc: back", color = C.muted, lines = 4)
     heading("SportsHub")
@@ -525,7 +560,7 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     Row(verticalAlignment = Alignment.CenterVertically) { Field("Your own TheSportsDB key (optional)", key, Modifier.weight(1f), secret = true) { key = it }; Spacer(Modifier.width(10.dp)); Btn("Save", enabled = key.trim() != Vault.open(app.config.sportsDbKey)) { app.set { it.copy(sportsDbKey = Vault.lock(key.trim())) }; app.say("Saved") } }
     T("SportsHub works without one. With one, the smaller sports load faster and more fully.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 2)
     heading("About")
-    T("Ghost Cable TV for Windows $VERSION (test version)"); Spacer(Modifier.height(4.dp))
-    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/Nucl3arTurtl3/Ghost-Player. Plays video with VLC's engine by VideoLAN. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
-    Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/Nucl3arTurtl3/Ghost-Player") }; Btn("Open the log folder", main = false) { runCatching { java.awt.Desktop.getDesktop().open(dataDir) } } }
+    T("Ghost Cable TV for $SYSTEM $VERSION (test version)"); Spacer(Modifier.height(4.dp))
+    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/Nucl3arTurtl3/Ghost-Player. Plays video with VLC's engine by VideoLAN. Parts from OpenTV and OwnTV. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
+    Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/Nucl3arTurtl3/Ghost-Player") }; Btn("Open the log folder", main = false) { openFolder(dataDir) } }
 }

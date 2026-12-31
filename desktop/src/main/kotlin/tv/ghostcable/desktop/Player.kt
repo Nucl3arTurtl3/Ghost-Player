@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit
 import javax.swing.SwingUtilities
 
 data class Track(val id: Int, val name: String)
+/** Why something doesn't play, in words for the viewer: the Android app's own texts. */
+data class Trouble(val title: String, val body: String)
 enum class PlayState { IDLE, LOADING, PLAYING, PAUSED, ENDED, FAILED }
 
 /**
@@ -43,12 +45,25 @@ class Player(volume: Int, hardware: Boolean) {
     var picture by mutableStateOf(""); private set
     /** Counts up with each picture, so the screen draws it. */
     var frame by mutableStateOf(0L); private set
+    var trouble by mutableStateOf<Trouble?>(null); private set
+    /** The song a radio station says is playing. */
+    var song by mutableStateOf<String?>(null); private set
+    /** The picture's height as sold: a wide film of 1920×800 counts as 1080. */
+    var lines by mutableStateOf(0); private set
+    /** Milliseconds later (+) or earlier (−) than sent. */
+    var audioDelay by mutableStateOf(0L); private set
+    var subtitleDelay by mutableStateOf(0L); private set
+    var speed by mutableStateOf(1f); private set
+    /** The last picture stays while the next channel loads. */
+    var keepPicture = true
     /** No VLC engine: nothing can play. */
     var broken by mutableStateOf<String?>(null); private set
 
     private val work = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "vlc").apply { isDaemon = true } }
     private var factory: MediaPlayerFactory? = null
     private var player: uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer? = null
+    /** Finds out which address to use, which can take seconds: [work] mustn't wait for it. */
+    private val ready = Executors.newCachedThreadPool { r -> Thread(r, "address").apply { isDaemon = true } }
     private var onEnd: () -> Unit = {}
     private var request: StreamRequest? = null
     /** Other links to the same thing, tried when the first gives no picture. */
@@ -86,27 +101,41 @@ class Player(volume: Int, hardware: Boolean) {
                 }
                 log("VLC ${f.application().version()}")
                 work.scheduleWithFixedDelay({ runCatching(::watch) }, 500, 500, TimeUnit.MILLISECONDS)
-            } catch (e: Throwable) { log("VLC did not start: $e"); ui { broken = "The video engine didn't start. Installing the app again usually fixes this." } }
+            } catch (e: Throwable) { log("VLC did not start: $e"); ui { broken = if (WINDOWS) "The video engine didn't start. Installing the app again usually fixes this." else "The video engine wasn't found. Install VLC from your software store and open the app again." } }
         }
     }
 
     /** Plays [r] from [from] ms; a live stream that stops is opened again. [ended] is called when a film or episode is over. */
     fun play(r: StreamRequest, live: Boolean, from: Long = 0, others: List<StreamRequest> = emptyList(), ended: () -> Unit = {}) {
         val t = ++turn
-        state = PlayState.LOADING; position = from; length = 0; audio = emptyList(); subtitles = emptyList(); picture = ""
+        val hold = keepPicture && live && this.wasLive && state != PlayState.IDLE && state != PlayState.FAILED
+        wasLive = live
+        state = PlayState.LOADING; position = from; length = 0; audio = emptyList(); subtitles = emptyList(); audioNow = -1; subtitleNow = -1; picture = ""; lines = 0
+        trouble = null; song = null; audioDelay = 0; subtitleDelay = 0; speed = 1f
         onEnd = ended
-        clear()
+        // Not for ever: a channel that never comes mustn't look like the last one.
+        if (hold) { val f = frames; work.schedule({ if (t == turn && frames == f) ui(t) { clear() } }, 5, TimeUnit.SECONDS) } else clear()
         work.execute { if (t == turn) { request = r; this.others = others; before = frames; this.live = live; tries = 0; opened = t; open(r, from) } }
     }
 
+    private var wasLive = false
+
     private fun open(r: StreamRequest, from: Long) {
+        val t = turn
+        ready.execute {
+            val (url, proxy) = try { Net.forVlc(r.url) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}"); r.url to null }
+            if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, proxy, from) } }
+        }
+    }
+    private fun open(r: StreamRequest, url: String, proxy: String?, from: Long) {
         val options = buildList {
             r.headers["User-Agent"]?.let { add(":http-user-agent=$it") }
             r.headers["Referer"]?.let { add(":http-referrer=$it") }
             add(":http-reconnect")
+            if (proxy != null) add(":http-proxy=$proxy")
             if (from > 0) add(":start-time=${from / 1000.0}")
         }
-        player?.media()?.play(r.url, *options.toTypedArray())
+        player?.media()?.play(url, *options.toTypedArray())
         player?.audio()?.setVolume(volume)
     }
 
@@ -118,6 +147,9 @@ class Player(volume: Int, hardware: Boolean) {
     fun mute() { muted = !muted; val m = muted; work.execute { player?.audio()?.isMute = m } }
     fun chooseAudio(id: Int) { audioNow = id; work.execute { player?.audio()?.setTrack(id) } }
     fun chooseSubtitle(id: Int) { subtitleNow = id; work.execute { player?.subpictures()?.setTrack(id) } }
+    fun delayAudio(ms: Long) { audioDelay = ms; work.execute { player?.audio()?.setDelay(ms * 1000) } }
+    fun delaySubtitle(ms: Long) { subtitleDelay = ms; work.execute { player?.subpictures()?.setDelay(ms * 1000) } }
+    fun changeSpeed(x: Float) { speed = x; work.execute { player?.controls()?.setRate(x) } }
     fun close() { turn++; work.execute { runCatching { player?.controls()?.stop(); player?.release(); factory?.release() } }; work.shutdown(); work.awaitTermination(3, TimeUnit.SECONDS) }
 
     /** Twice a second: the place, the tracks, and the sound level, which VLC only takes once sound has started. */
@@ -130,11 +162,13 @@ class Player(volume: Int, hardware: Boolean) {
         val a = list(p.audio().trackDescriptions()).filter { it.id >= 0 }; val s = list(p.subpictures().trackDescriptions()).filter { it.id >= 0 }
         val an = p.audio().track(); val sn = p.subpictures().track()
         val v = p.media().info()?.videoTracks()?.firstOrNull()
+        val on = p.media().meta()?.get(uk.co.caprica.vlcj.media.Meta.NOW_PLAYING)
         ui(t) {
             position = at; length = if (live) 0 else len; audio = a; subtitles = s; audioNow = an; subtitleNow = sn
+            song = on
             if (v != null && v.width() > 0 && v.height() > 0) {
                 val pixel = if (v.sampleAspectRatio() > 0 && v.sampleAspectRatioBase() > 0) v.sampleAspectRatio().toFloat() / v.sampleAspectRatioBase() else 1f
-                aspect = (v.width() * pixel / v.height()).coerceIn(.4f, 4f); picture = "${v.width()}×${v.height()}"
+                aspect = (v.width() * pixel / v.height()).coerceIn(.4f, 4f); picture = "${v.width()}×${v.height()}"; lines = maxOf(v.height(), v.width() * 9 / 16)
             }
         }
     }
@@ -151,13 +185,23 @@ class Player(volume: Int, hardware: Boolean) {
         others.firstOrNull()?.takeIf { frames == before }?.let { n -> others = others.drop(1); request = n; open(n, 0); return }
         val r = request ?: return; val t = turn
         if (!live && !failed) { ui(t) { state = PlayState.ENDED; onEnd() }; return }
-        if (tries >= if (live) 5 else 1) { log("Stream gave up: ${safeUrl(r.url)}"); ui(t) { state = PlayState.FAILED }; return }
+        if (tries >= if (live) 5 else 1) { log("Stream gave up: ${safeUrl(r.url)}"); 
+            val why = whyNot(r.url); ui(t) { trouble = why; clear(); state = PlayState.FAILED }; return }
         tries++
         ui(t) { state = PlayState.LOADING; }
         val seen = frames; val from = if (live) 0 else position
         work.schedule({ if (t == turn) open(r, from) }, minOf(tries * 2L, 8), TimeUnit.SECONDS)
         // It ran for a while after opening again: the next drop gets its own tries.
         work.schedule({ if (t == turn && frames > seen + 500) tries = 0 }, 60, TimeUnit.SECONDS)
+    }
+
+    /** VLC only says that it failed: the server is asked once more, for its reason. */
+    private fun whyNot(url: String): Trouble {
+        if (!url.startsWith("http")) return Trouble("This doesn't play right now", "Try again, or pick something else.")
+        val code = try {
+            providerHttp.newBuilder().callTimeout(10, TimeUnit.SECONDS).build().newCall(okhttp3.Request.Builder().url(url).header("Range", "bytes=0-1").build()).execute().use { it.code }
+        } catch (e: Exception) { return Trouble("No answer from the provider", "Check your internet connection. If other channels play, this one is down for now.") }
+        return troubleOf(code)
     }
 
     /** The size VLC should hand over: the picture's own, at most 1440 lines, which keeps 4K smooth. */
@@ -184,6 +228,22 @@ class Player(volume: Int, hardware: Boolean) {
         ui(t) { frame++ }
     }
     private fun clear() { synchronized(lock) { image?.close(); image = null }; frame++ }
+    /** The picture on screen is black all over (its edges aside, where some channels have a logo or none). */
+    fun isBlack(): Boolean = synchronized(lock) {
+        val n = bytes.size / 4; if (n == 0 || image == null) return false
+        var bright = 0; var looked = 0; var i = 0
+        while (i < n) { val b = i * 4; if (maxOf(bytes[b].toInt() and 255, bytes[b + 1].toInt() and 255, bytes[b + 2].toInt() and 255) > 32) bright++; looked++; i += 997 }
+        bright * 200 < looked
+    }
     /** Draws the latest picture with [f]; nothing yet = not called. */
     fun withImage(f: (Image) -> Unit) = synchronized(lock) { image?.let(f) }
+}
+
+/** [code]: the HTTP status, 200 when the server does answer. */
+fun troubleOf(code: Int): Trouble = when (code) {
+    458, 460, 429, 509 -> Trouble("Too many streams at once", "Your provider only allows a few streams at a time. Stop the one on your other device, or wait a moment.")
+    404, 410 -> Trouble("This is no longer there", "The provider has taken it away or moved it. Refresh the playlist in Settings, or pick something else.")
+    in 400..499 -> Trouble("The provider said no", "Your subscription may have ended, or it doesn't include this. Check the playlist's login in Settings, or ask your provider.")
+    in 500..599 -> Trouble("The provider has a problem", "Its server isn't working properly right now. This usually passes by itself.")
+    else -> Trouble("This doesn't play right now", "Try again, or pick something else.")
 }

@@ -102,15 +102,15 @@ private fun GamePanel(app: App, hub: SportsHub, g: Game) = Column(Modifier.fillM
     else if (found.isEmpty()) {
         T(if (g.state == GameState.POST) "No channel with catch-up showed it." else if (app.guideLoading) "The guide is still loading." else "No channel in your guide names this game.", color = C.muted, lines = 2)
         if (hub.likely.isNotEmpty()) T("These may have it:", Modifier.padding(top = 8.dp, bottom = 4.dp), 12.5.sp, C.muted)
-        for (c in hub.likely) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).pressable(idle = C.cell) { app.watch(c, full = true) }.padding(10.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) { Picture(c.logo, c.name, Modifier.size(38.dp, 26.dp), fit = true, small = true); Spacer(Modifier.width(10.dp)); T(c.name, Modifier.weight(1f)) }
+        for (c in hub.likely) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).pressable(idle = C.cell) { app.watch(c, asked = true) }.padding(10.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) { Picture(c.logo, c.name, Modifier.size(38.dp, 26.dp), fit = true, small = true); Spacer(Modifier.width(10.dp)); T(c.name, Modifier.weight(1f)) }
     }
     val now = LocalNow.current
-    for ((c, p, named) in found.orEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).pressable(idle = C.cell) { if (p.stop <= now) app.watchPast(c, p) else app.watch(c, full = true) }.padding(10.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    for ((c, p, named) in found.orEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).pressable(idle = C.cell) { if (p.stop <= now) app.watchPast(c, p) else app.watch(c, asked = true) }.padding(10.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Picture(c.logo, c.name, Modifier.size(38.dp, 26.dp), fit = true, small = true); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) { T(c.name, weight = FontWeight.Medium); if (!named) T("${clock(p.start)}  ${p.title}", size = 12.sp, color = C.muted) }
         if (p.stop > now) { val rec = app.recording(c, p.start, p.stop)
             IconBtn(if (rec != null) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec != null) "Don't record" else "Record", tint = if (rec != null) C.record else C.muted, size = 20.dp) { if (rec != null) app.recorder.stop(rec.id) else app.record(c, title(g), p.start, maxOf(p.stop, usualEnd(g)), g.home.logo.takeIf { race == null } ?: c.logo) } }
-        else IconBtn(Icons.Filled.Download, "Save to this PC", tint = C.muted, size = 20.dp) { app.record(c, title(g), p.start, p.stop) }
+        else IconBtn(Icons.Filled.Download, "Save to this computer", tint = C.muted, size = 20.dp) { app.record(c, title(g), p.start, p.stop) }
     }
     if (race != null && race.order.isNotEmpty()) { heading(if (g.state == GameState.POST) "Result" else "Standing"); race.order.take(20).forEachIndexed { i, d -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { T("${i + 1}", Modifier.width(30.dp), color = C.muted); T(d.name, Modifier.weight(1f)); d.score?.let { T(it, weight = FontWeight.SemiBold) } } } }
     val m = hub.match ?: return@Column
@@ -131,7 +131,7 @@ private fun OnNow(app: App, hub: SportsHub) {
     Box { LazyColumn(Modifier.fillMaxSize().padding(end = 14.dp), state, verticalArrangement = Arrangement.spacedBy(6.dp)) { items(all) { (s, on) ->
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.cell).padding(14.dp, 10.dp)) {
             Row { T(s.title, Modifier.weight(1f), 15.sp, weight = FontWeight.SemiBold); T((s.sport?.let(::sportName)?.let { "$it  ·  " } ?: "") + "${clock(s.start)} – ${clock(s.stop)}", size = 12.5.sp, color = if (s.start <= now) C.accent else C.muted) }
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (c in on.take(12)) Chip(c.name, false) { app.watch(c, full = true) } }
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) { for (c in on.take(12)) Chip(c.name, false) { app.watch(c, asked = true) } }
         }
     } }; Bar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight()) }
 }

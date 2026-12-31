@@ -14,5 +14,9 @@ object Base64 {
     fun decode(s: String, flags: Int): ByteArray = java.util.Base64.getDecoder().decode(s)
 }
 
+/** Gson's reader has the same names as Android's, which was made from it. */
+typealias JsonReader = com.google.gson.stream.JsonReader
+typealias JsonToken = com.google.gson.stream.JsonToken
+
 /** kXML is what Android itself uses. */
 object Xml { fun newPullParser(): org.xmlpull.v1.XmlPullParser = org.kxml2.io.KXmlParser() }

@@ -35,7 +35,7 @@ Never commit the signing key, change `applicationId`, or remove the credit to th
 The site (GitHub Pages) is in `docs/`. After changing `CHANGELOG.md`, run `python3 tools/website.py`: it writes the pages, and What's New
 is made from the change log. `docs/style.css` and `docs/site.js` are written by hand. The `index.html` in the top folder only leads to `docs/`.
 
-## The Windows app (`desktop/`)
+## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
-- Its version is `appVersion` in `desktop/build.gradle.kts`. `.github/workflows/windows.yml` builds, installs and walks through it on Windows, then makes a **draft** release `windows-v<version>`. Never mark a Windows release as latest: the Android app updates from GitHub's latest release.
+- Its version is `appVersion` in `desktop/build.gradle.kts`. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one **draft** release for both, `windows-v<version>` (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
 - Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).

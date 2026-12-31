@@ -28,6 +28,7 @@ enum class RecState { PLANNED, RUNNING, DONE, CUT, FAILED, MISSED }
 @Serializable data class Recording(
     val id: String, val playlist: String, val channelId: String, val channel: String, val logo: String? = null, val title: String, val start: Long, val stop: Long,
     val links: List<String>, val past: Boolean = false, val state: RecState = RecState.PLANNED, val file: String? = null, val size: Long = 0, val note: String? = null,
+    /** Never deleted for its age. */ val keep: Boolean = false,
 )
 
 /** Records while the app is open. [change] edits the saved list; called, like everything here, on the UI thread. */
@@ -92,7 +93,7 @@ class Recorder(
 
     /** Live: goes on until the end time, however often the stream drops or is refused. */
     private suspend fun save(r: Recording, file: File): CaptureEnd = FileOutputStream(file).use { out ->
-        val capture = StreamCapture(http, clock); var before = 0L
+        val capture = StreamCapture(http, clock = clock); var before = 0L
         suspend fun once(link: String): CaptureEnd {
             val end = capture.capture(request(r, Vault.open(link)), out, if (r.past) Long.MAX_VALUE else r.stop, { file.usableSpace }, wholeFile = r.past) { n -> scope.launch { if (r.id in jobs) sizes[r.id] = before + n } }
             before = file.length(); return end
@@ -116,21 +117,37 @@ class Recorder(
         list().find { it.id == id }?.file?.let { f -> if (!File(f).delete() && File(f).exists()) { log("A recording's file is in use"); return } }
         change { l -> l.filterNot { it.id == id } }
     }
+    /** Finished ones saved more than [days] ago, but not [keep][Recording.keep] ones; by the file's own date, as a programme from catch-up may be older. */
+    fun old(days: Int): List<Recording> = list().filter { r ->
+        !r.keep && r.id !in jobs && (r.state == RecState.DONE || r.state == RecState.CUT) && r.file?.let { File(it).lastModified() }.let { it != null && it > 0 && it < clock() - days * 86_400_000L }
+    }
+
     /** The app is closing: what's saved stays, marked as cut short by [recover] next time. */
     fun close() { jobs.values.toList().forEach { it.cancel() } }
 
     companion object { fun newId() = java.util.UUID.randomUUID().toString().take(12) }
 }
 
-/** Keeps Windows from sleeping while something records, and the screen on while something plays. */
+/** Keeps the computer from sleeping while something records, and the screen on while something plays. */
 object Awake {
     private val thread by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "awake").apply { isDaemon = true } } }
     private var last = 0
+    /** Linux: systemd's own helper, for as long as it runs. */
+    private var helper: Process? = null
+    init { if (!WINDOWS) Runtime.getRuntime().addShutdownHook(Thread { helper?.destroy() }) }
+
     fun keep(working: Boolean, watching: Boolean) {
         val want = if (watching) 3 else if (working) 1 else 0 // ES_SYSTEM_REQUIRED 1, ES_DISPLAY_REQUIRED 2
-        if (!WINDOWS || want == last) return
+        if (want == last) return
         last = want
         // Windows ties the request to the thread that made it.
-        thread.execute { runCatching { com.sun.jna.platform.win32.Kernel32.INSTANCE.SetThreadExecutionState(0x80000000.toInt() or want) }.onFailure { log("Stay awake: $it") } }
+        thread.execute { runCatching {
+            if (WINDOWS) com.sun.jna.platform.win32.Kernel32.INSTANCE.SetThreadExecutionState(0x80000000.toInt() or want)
+            else {
+                helper?.destroy(); helper = null
+                if (want != 0) helper = ProcessBuilder("systemd-inhibit", "--what=" + if (want == 3) "sleep:idle" else "sleep", "--who=Ghost Cable TV", "--why=" + if (watching) "Playing" else "Recording", "sleep", "infinity")
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            }
+        }.onFailure { log("Stay awake: $it") } }
     }
 }

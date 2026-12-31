@@ -19,10 +19,11 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 val WINDOWS = System.getProperty("os.name").startsWith("Windows")
+val SYSTEM = if (WINDOWS) "Windows" else "Linux"
 
 /** Settings, saved playlists and the log. */
 val dataDir: File by lazy {
-    val base = System.getenv("GHOST_DATA") ?: if (WINDOWS) System.getenv("APPDATA") + "\\Ghost Cable TV" else System.getProperty("user.home") + "/.ghost-cable-tv"
+    val base = System.getenv("GHOST_DATA") ?: if (WINDOWS) System.getenv("APPDATA") + "\\Ghost Cable TV" else (System.getenv("XDG_DATA_HOME")?.takeIf { it.startsWith("/") } ?: (System.getProperty("user.home") + "/.local/share")) + "/ghost-cable-tv"
     File(base).apply { mkdirs() }
 }
 
@@ -31,29 +32,51 @@ private val logFile by lazy { File(dataDir, "log.txt").apply { if (length() > 50
 @Synchronized fun log(line: String) { runCatching { logFile.appendText("${java.time.LocalDateTime.now().withNano(0)} $line\n") } }
 fun safeUrl(url: String): String = runCatching { java.net.URI(url).let { "${it.scheme}://${it.host}:${it.port}" } }.getOrDefault("(link)")
 
-/** Logins at rest: Windows encrypts them for this Windows user only. Elsewhere (development) they are only encoded. */
+/**
+ * Logins at rest. Windows encrypts them for this Windows user only. On Linux they are encrypted with a key in a file only this user can
+ * read: a copied settings file gives nothing away, but a program running as this user could open both.
+ */
 object Vault {
-    fun lock(s: String): String = if (s.isEmpty()) "" else if (WINDOWS) "win:" + Base64.getEncoder().encodeToString(com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(s.toByteArray()))
-        else "b64:" + Base64.getEncoder().encodeToString(s.toByteArray())
-    /** Empty when Windows can't open it (another user or PC): the login is then asked for again. */
+    private val random = java.security.SecureRandom()
+    private val key by lazy {
+        val f = File(dataDir, "key")
+        if (!f.exists()) {
+            val mine = java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"))
+            Files.createFile(f.toPath(), mine); f.writeBytes(ByteArray(32).also(random::nextBytes))
+        }
+        javax.crypto.spec.SecretKeySpec(f.readBytes(), "AES")
+    }
+    private fun aes(mode: Int, iv: ByteArray) = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").apply { init(mode, key, javax.crypto.spec.GCMParameterSpec(128, iv)) }
+
+    fun lock(s: String): String {
+        if (s.isEmpty()) return ""
+        val e = Base64.getEncoder()
+        if (WINDOWS) return "win:" + e.encodeToString(com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(s.toByteArray()))
+        val iv = ByteArray(12).also(random::nextBytes)
+        return "aes:" + e.encodeToString(iv + aes(javax.crypto.Cipher.ENCRYPT_MODE, iv).doFinal(s.toByteArray()))
+    }
+    /** Empty when it can't be opened (another user or computer): the login is then asked for again. */
     fun open(s: String): String = runCatching {
         val bytes = Base64.getDecoder().decode(s.substringAfter(':'))
-        String(if (s.startsWith("win:")) com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(bytes) else bytes)
+        String(if (s.startsWith("win:")) com.sun.jna.platform.win32.Crypt32Util.cryptUnprotectData(bytes)
+            else aes(javax.crypto.Cipher.DECRYPT_MODE, bytes.copyOf(12)).doFinal(bytes, 12, bytes.size - 12))
     }.getOrDefault("")
 }
 
 enum class PlaylistType { XTREAM, M3U }
 
 /** [url], [user] and [password] are kept through [Vault]: an M3U link often holds the login. */
-@Serializable data class SavedPlaylist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String = "", val password: String = "", val epgUrl: String = "") {
-    fun opened() = Playlist(id, name, type, Vault.open(url), Vault.open(user), Vault.open(password), Vault.open(epgUrl))
+@Serializable data class SavedPlaylist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String = "", val password: String = "", val epgUrl: String = "", val backup: String = "") {
+    fun opened() = Playlist(id, name, type, Vault.open(url), Vault.open(user), Vault.open(password), Vault.open(epgUrl), Vault.open(backup))
 }
-data class Playlist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String, val password: String, val epgUrl: String) {
-    fun saved() = SavedPlaylist(id, name, type, Vault.lock(url), Vault.lock(user), Vault.lock(password), Vault.lock(epgUrl))
+data class Playlist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String, val password: String, val epgUrl: String, /** Another address for the same login, asked when the first doesn't answer. */ val backup: String = "") {
+    fun saved() = SavedPlaylist(id, name, type, Vault.lock(url), Vault.lock(user), Vault.lock(password), Vault.lock(epgUrl), Vault.lock(backup))
 }
 
 /** Where a film or episode was left, by "<playlist>/<kind>/<id>". */
-@Serializable data class Place(val at: Long, val length: Long, val seen: Long)
+@Serializable data class Place(val at: Long, val length: Long, val seen: Long, /** The TV show an episode is of. */ val show: String? = null)
+/** The sound and subtitles picked for a film, show or channel, by name; [off] = subtitles turned off. */
+@Serializable data class Tracks(val audio: String? = null, val subtitle: String? = null, val off: Boolean = false)
 
 @Serializable data class Config(
     val playlists: List<SavedPlaylist> = emptyList(), val active: String? = null,
@@ -63,6 +86,11 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     val recordings: List<Recording> = emptyList(), /** Null = "Ghost Cable TV" in the user's Videos. */ val recordTo: String? = null,
     /** SportsHub, in the Android app's own keys: the sport shown, followed competitions and favourite teams. [sportsDbKey] through [Vault]. */
     val sport: String = "soccer", val leagues: Set<String> = emptySet(), val teams: Set<String> = emptySet(), val sportsDbKey: String = "",
+    /** How servers are looked up: a [org.imdtv.iptvtv.data.settings.DnsChoice]. */ val dns: String = "AUTO",
+    /** Quality seen, by "<playlist>/<kind>/<id>": 4K, FHD, HD, SD, OFF or BLACK. */ val marks: Map<String, String> = emptyMap(), val showMarks: Boolean = true,
+    val tracks: Map<String, Tracks> = emptyMap(), val upNext: Boolean = true, val keepPicture: Boolean = true,
+    /** Recordings this many days old are deleted; 0 = never. Begins a day after it was chosen ([deleteOldFrom]), so a slip loses nothing. */
+    val deleteOldAfter: Int = 0, val deleteOldFrom: Long = 0,
 )
 
 /** Writes beside the file and swaps, so a crash half-way keeps the old one. */
@@ -85,7 +113,7 @@ class Catalogue(val liveCategories: List<Category>, val channels: List<Channel>,
 
 /** The catalogue on disk, so the app opens at once. Holds no Xtream login (its links have placeholders), but an M3U's links are what they are. */
 object CatalogueFile {
-    private const val VERSION = 2
+    private const val VERSION = 3
     private fun DataOutputStream.s(v: String?) { if (v == null) writeInt(-1) else v.toByteArray().let { writeInt(it.size); write(it) } }
     private fun DataInputStream.s(): String? { val n = readInt(); return if (n < 0) null else String(ByteArray(n).also { readFully(it) }) }
     private fun DataInputStream.n() = s().orEmpty()
@@ -98,7 +126,7 @@ object CatalogueFile {
         DataOutputStream(GZIPOutputStream(f.outputStream(), 1 shl 16).buffered(1 shl 16)).use { o ->
             o.writeInt(VERSION); o.writeLong(c.loadedAt); o.list(c.epgUrls) { s(it) }
             o.cats(c.liveCategories); o.cats(c.movieCategories); o.cats(c.seriesCategories)
-            o.list(c.channels) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.logo); s(it.number?.toString()); s(it.tvgId); s(it.streamUrl); s(it.drm?.type); s(it.drm?.key); s(it.archiveDays?.toString()); s(it.catchupSource) }
+            o.list(c.channels) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.logo); s(it.number?.toString()); s(it.tvgId); s(it.streamUrl); s(it.drm?.type); s(it.drm?.key); s(it.archiveDays?.toString()); s(it.catchupSource); s(it.epgShiftMinutes?.toString()); writeBoolean(it.radio) }
             o.list(c.movies) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.poster); s(it.year?.toString()); s(it.rating?.toString()); s(it.streamUrl); s(it.added?.toString()) }
             o.list(c.series) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.poster); s(it.year?.toString()); s(it.rating?.toString()); s(it.added?.toString()) }
         }
@@ -109,7 +137,7 @@ object CatalogueFile {
             if (i.readInt() != VERSION) return null
             val at = i.readLong(); val epg = i.list { n() }
             val lc = i.cats(Kind.LIVE); val mc = i.cats(Kind.MOVIE); val sc = i.cats(Kind.SERIES)
-            val ch = i.list { Channel(n(), s(), n(), s(), s()?.toInt(), s(), n(), s().let { t -> val k = s(); t?.let { Drm(it, k) } }, s()?.toInt(), s()) }
+            val ch = i.list { Channel(n(), s(), n(), s(), s()?.toInt(), s(), n(), s().let { t -> val k = s(); t?.let { Drm(it, k) } }, s()?.toInt(), s(), s()?.toInt(), readBoolean()) }
             val mv = i.list { Movie(n(), s(), n(), s(), s()?.toInt(), s()?.toDouble(), s(), s()?.toLong()) }
             val se = i.list { Series(n(), s(), n(), s(), s()?.toInt(), s()?.toDouble(), s()?.toLong()) }
             Catalogue(lc, ch, mc, mv, sc, se, epg, at)

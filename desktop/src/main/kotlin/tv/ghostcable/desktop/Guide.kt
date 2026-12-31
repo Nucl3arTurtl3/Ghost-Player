@@ -39,6 +39,8 @@ fun readGuides(guides: List<() -> InputStream>, channels: List<Channel>, now: Lo
     val to = now + 48 * HOUR
     fun back(l: List<Channel>) = now - maxOf(3L, (l.maxOf { it.archiveDays ?: 0 }).coerceAtMost(7) * 24L) * HOUR
     val byId = channels.filter { !it.tvgId.isNullOrBlank() }.groupBy { it.tvgId!!.trim().lowercase() }
+    /** A "+1" channel of the same guide: the playlist says by how much. */
+    fun forChannel(c: Channel, l: List<Programme>) = ((c.epgShiftMinutes ?: 0) * 60_000L).let { by -> if (by == 0L) l else l.map { Programme(it.start + by, it.stop + by, it.title, it.about) } }
     val byName = channels.groupBy { names.normalise(it.name) }
     val found = HashMap<String, List<Programme>>()
     for (open in guides) {
@@ -59,8 +61,8 @@ fun readGuides(guides: List<() -> InputStream>, channels: List<Channel>, now: Lo
             }
         } catch (e: org.xmlpull.v1.XmlPullParserException) { log("Guide cut short, using what arrived: ${e.message?.take(120)}") }
         val tidy = lists.mapValues { (_, l) -> inOrder(l) }
-        for ((id, l) in tidy) byId[id]?.forEach { found.putIfAbsent(it.remoteId, l) }
-        for ((name, ids) in named) ids.filter { it in tidy }.singleOrNull()?.let { id -> byName.getValue(name).forEach { found.putIfAbsent(it.remoteId, tidy.getValue(id)) } }
+        for ((id, l) in tidy) byId[id]?.forEach { found.putIfAbsent(it.remoteId, forChannel(it, l)) }
+        for ((name, ids) in named) ids.filter { it in tidy }.singleOrNull()?.let { id -> byName.getValue(name).forEach { found.putIfAbsent(it.remoteId, forChannel(it, tidy.getValue(id))) } }
     }
     return Guide(found)
 }

@@ -1,0 +1,18 @@
+A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (both 64-bit).
+
+**Which file?**
+- Windows: the `.exe`. Windows may say "Windows protected your PC", as the app is not signed with a paid certificate: choose More info, then Run anyway.
+- Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
+- Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
+
+**New in 0.3.0**
+- The first version for Linux
+- Radio, with the song's name when the station sends it, and it plays on while you look around
+- Up Next in an episode's last 10 seconds, Continue Watching, and favorites for movies and TV shows
+- 4K, FHD, HD and SD marks, and Check Channels to find ones that are off or black
+- A backup address for a login, and a choice of address lookup (DNS)
+- Delete old recordings by themselves after a week up to 3 months (off until you choose it; pin the ones to keep)
+- The last picture stays while the next channel loads, a sleep timer, speed, and sound and subtitle timing
+- Clear words when a channel won't play
+
+It comes with no channels or playlists. You add your own.

@@ -20,7 +20,7 @@ import androidx.compose.ui.window.rememberWindowState
 
 fun main() {
     Thread.setDefaultUncaughtExceptionHandler { t, e -> log("Crash in ${t.name}: ${e.stackTraceToString().take(4000)}") }
-    log("Ghost Cable TV for Windows $VERSION on ${System.getProperty("os.name")} ${System.getProperty("os.version")}")
+    log("Ghost Cable TV $VERSION for $SYSTEM on ${System.getProperty("os.name")} ${System.getProperty("os.version")}")
     coil3.SingletonImageLoader.setSafe { c ->
         coil3.ImageLoader.Builder(c).components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { http })) }
             .diskCache { coil3.disk.DiskCache.Builder().directory(okio.Path.Companion.run { java.io.File(dataDir, "pictures").toOkioPath() }).maxSizeBytes(300L shl 20).build() }.build()

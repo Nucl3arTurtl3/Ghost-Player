@@ -2,6 +2,8 @@ package tv.ghostcable.desktop
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -41,9 +43,30 @@ private val fromDisk = Interceptor { chain ->
     }
 }
 
-val http: OkHttpClient by lazy { OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
+/** The Android app's own ways around a provider's trouble: a second address for a login, and another lookup when this network's fails. */
+object Net {
+    @Volatile var dns = org.imdtv.iptvtv.data.settings.DnsChoice.AUTO
+        set(v) { if (field != v) { field = v; names.forget(); http.connectionPool.evictAll() } }
+    val names = System.getenv("GHOST_SELF_TEST_DNS").let { test ->
+        if (test == null) org.imdtv.iptvtv.data.net.Names({ dns }) else org.imdtv.iptvtv.data.net.Names({ dns }, services = mapOf(org.imdtv.iptvtv.data.settings.DnsChoice.CLOUDFLARE to listOf(test.toHttpUrl()))) }
+    val backups = org.imdtv.iptvtv.data.net.Backups()
+    private val proxy by lazy { org.imdtv.iptvtv.player.NameProxy(names.provider) }
+
+    fun playlists(l: List<Playlist>) = backups.set(l.map { p -> val t = kind(p.type)
+        org.imdtv.iptvtv.data.db.ProviderEntity(p.id.hashCode().toLong(), t, p.url, org.imdtv.iptvtv.data.net.Backups.backupAddress(t, p.backup).orEmpty()) })
+    fun kind(t: PlaylistType) = org.imdtv.iptvtv.data.db.ProviderType.valueOf(t.name)
+
+    /** VLC makes its own requests: which address to give it, and the proxy that finds the server's name when only another lookup knows it. Waits. */
+    fun forVlc(url: String): Pair<String, String?> {
+        if (!url.startsWith("http")) return url to null
+        val to = backups.knock(url, providerHttp); val host = to.toHttpUrlOrNull()?.host ?: return to to null
+        return to to if (names.differs(host)) proxy.url else null
+    }
+}
+
+val http: OkHttpClient by lazy { OkHttpClient.Builder().dns(Net.names.app).connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
 /** Playlists and guides: takes a provider's self-signed certificate, as the Android app does. */
-internal val providerHttp by lazy { http.newBuilder().sslSocketFactory(LenientTls.socketFactory, LenientTls.trustManager).hostnameVerifier(LenientTls.hostnames).addInterceptor(fromDisk).build() }
+internal val providerHttp by lazy { http.newBuilder().sslSocketFactory(LenientTls.socketFactory, LenientTls.trustManager).hostnameVerifier(LenientTls.hostnames).dns(Net.names.provider).addInterceptor(fromDisk).addInterceptor { Net.backups.intercept(it) }.build() }
 
 /** One playlist: its lists, guide and files on disk. */
 class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
@@ -68,7 +91,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
         suspend fun <T> orNone(what: String, f: suspend () -> List<T>): List<T> = try { f() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { log("$what failed: $e"); emptyList() }
         step("Loading movies…")
         val mc = orNone("Movie categories") { s.vodCategories() }; val mv = orNone("Movies") { s.movies() }
-        step("Loading series…")
+        step("Loading TV shows…")
         val sc = orNone("Series categories") { s.seriesCategories() }; val se = orNone("Series") { s.series() }
         if (ch.isEmpty() && mv.isEmpty() && se.isEmpty()) throw IOException("This playlist is empty")
         val epg = (listOf(playlist.epgUrl) + s.epgUrls()).filter { it.isNotBlank() }.distinct()
@@ -95,7 +118,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
     suspend fun movie(id: String) = withContext(Dispatchers.IO) { source.movieDetail(id) }
     suspend fun series(id: String) = withContext(Dispatchers.IO) { source.seriesDetail(id) }
     /** [url] ready to play: the login filled in, and the headers the playlist asks for. */
-    fun stream(url: String) = org.imdtv.iptvtv.data.source.streamRequest(url, null, login)
+    fun stream(url: String) = org.imdtv.iptvtv.data.source.streamRequest(url, null, login, "")
     /** The clock catch-up times are asked for in; asked once, as each question costs a second. */
     @Volatile private var zone: java.util.TimeZone? = null
     /** Links to [start]–[stop] of [c]'s past, best first; login still as placeholders for Xtream. Empty = the channel has no catch-up. */
@@ -116,7 +139,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
     fun forget() { dir.listFiles()?.filter { it.name.startsWith(playlist.id + ".") }?.forEach { it.delete() } }
 }
 
-/** A newer release of the Windows app, or null. Its releases are "windows-v…"; the plain "v…" ones are the Android app's. */
+/** A newer release of the computer app, or null. Its releases are "windows-v…", for Linux too; the plain "v…" ones are the Android app's. */
 data class NewVersion(val version: String, val page: String)
 suspend fun newerVersion(current: String = VERSION, api: String = "https://api.github.com/repos/Nucl3arTurtl3/Ghost-Player/releases?per_page=30"): NewVersion? = withContext(Dispatchers.IO) {
     val body = http.newCall(Request.Builder().url(api).header("Accept", "application/vnd.github+json").build()).execute().use { r -> if (!r.isSuccessful) throw IOException("HTTP ${r.code}"); r.body!!.string() }

@@ -66,7 +66,7 @@ fun IconBtn(icon: ImageVector, about: String, modifier: Modifier = Modifier, tin
 fun Btn(text: String, main: Boolean = true, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) =
     Button(onClick, enabled = enabled, shape = RoundedCornerShape(10.dp), colors = if (main) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(containerColor = C.chosen, contentColor = C.text)) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current)
     }
 
 @Composable
@@ -92,3 +92,8 @@ fun Hint(title: String, text: String, busy: Boolean = false) = Column(Modifier.f
 
 fun clock(ms: Long): String = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
 fun span(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
+
+/** The small quality mark: 4K, FHD, HD, SD, OFF or BLACK. */
+@Composable
+fun Mark(m: String?, modifier: Modifier = Modifier) { if (m == null) return; val bad = m == "OFF" || m == "BLACK"
+    Box(modifier.clip(RoundedCornerShape(4.dp)).background(if (bad) Color(0xFF7A2A24) else Color(0xE6103C42)).padding(5.dp, 1.dp)) { T(m, size = 10.sp, color = if (bad) C.text else C.accent, weight = FontWeight.Bold) } }

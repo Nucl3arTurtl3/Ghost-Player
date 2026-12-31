@@ -53,7 +53,28 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         val sound = app.player.audio.size; note({ "$sound sound track(s)" }) { sound > 0 }; shot("10-player"); app.stop()
         note({ "its place is kept" }) { app.config.places.values.any { it.at >= 39_000 } }
         app.closeDetail(); app.page = Page.SERIES; app.open(c.series.first()); note({ "a series' episodes load" }) { wait(15) { !app.showDetail?.episodes.isNullOrEmpty() } }; shot("11-series"); app.closeDetail()
-        app.page = Page.SETTINGS; shot("12-settings"); note({ "episodes keep places apart" }) { app.place(Kind.SERIES, "x") == null }
+        app.page = Page.MOVIES; app.movieCategory = CONTINUE; note({ "Continue Watching has ${app.moviesBegun().map { it.name }}" }) { app.moviesBegun().size == 1 }; shot("11b-continue"); app.movieCategory = ALL
+        val show = c.series.first(); app.open(show); wait(15) { app.showDetail != null }; val e = app.showDetail!!.episodes; app.start(show, e, e[0], false)
+        wait(30) { app.player.length > 60_000 }; app.seek(app.player.length - 9_000); wait(10) { app.player.length - app.player.position < 10_000 }; shot("11c-up-next")
+        note({ "the next episode follows: ${app.playing?.title}" }) { wait(25) { app.playing?.title?.endsWith("E2") == true && app.player.state == PlayState.PLAYING } }
+        note({ "the show is marked ${app.markOf(show)}" }) { wait(10) { app.markOf(show) == "HD" } }; app.stop(); app.closeDetail()
+        note({ "the show is under Continue Watching" }) { app.showsBegun().map { it.remoteId } == listOf(show.remoteId) }
+        app.page = Page.RADIO; val station = c.channels.first { it.name == "Harbour FM" }; note({ "${app.stations.size} stations" }) { app.stations.size == 2 }; app.watch(station)
+        note({ "a station plays \"${app.player.song}\"" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.song == "The Lamps - Low Tide" } }; shot("11d-radio")
+        app.page = Page.MOVIES; shot("11e-radio-bar"); app.zap(1); note({ "the next station is ${app.playing?.channel?.name}" }) { app.playing?.channel?.name == "Night Jazz" }; app.stop()
+        app.page = Page.LIVE; app.liveCategory = "6"; app.checkChannels(app.channelsIn("6")); note({ "Check Channels: ${app.channelsIn("6").map { app.markOf(it) }}" }) { wait(90) { app.checking == null } && app.channelsIn("6").map { app.markOf(it) } == listOf("OFF", "BLACK") }; shot("11f-marks")
+        app.watch(c.channels.first { it.name == "Closed Channel" }, asked = true); note({ "a gone channel says so: ${app.player.trouble?.title}" }) { wait(60) { app.player.state == PlayState.FAILED && app.player.trouble?.title == "This is no longer there" } }; shot("11g-gone"); app.stop(); app.liveCategory = ALL
+        app.add(Playlist("two", "Second address", PlaylistType.XTREAM, "http://127.0.0.1:9", "test", "pass", "", at))
+        suspend fun plays() = wait(40) { app.library?.playlist?.id == "two" || app.library?.playlist?.id == "dns" } && run { val b = app.player.frames; app.watch(app.catalogue!!.channels[1]); wait(40) { app.player.state == PlayState.PLAYING && app.player.frames > b + 30 } }
+        note({ "the backup address loads and plays: ${app.problem}" }) { plays() }; app.stop()
+        if (System.getenv("GHOST_SELF_TEST_DNS") != null) { app.add(Playlist("dns", "Other lookup", PlaylistType.XTREAM, "http://panel.ghost-cable-test.example:" + java.net.URI(at).port, "test", "pass", ""))
+            note({ "a server only another lookup knows loads and plays: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "dns" } && plays() }; app.stop() }
+        app.editing = app.config.playlists.first { it.id == "two" }.opened(); shot("11h-form"); app.editing = null
+        val (past, last) = app.config.recordings; File(past.file!!).setLastModified(1); File(last.file!!).setLastModified(1); app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == last.id) it.copy(keep = true) else it }) }
+        app.page = Page.RECORDINGS; shot("11i-pinned"); app.deleteOld(30); delay(6000); note({ "an old recording has a day's grace" }) { File(past.file).exists() }
+        app.page = Page.SETTINGS; shot("12-settings"); Robot().run { mouseMove(window.x + 600, window.y + 500); mouseWheel(30) }; shot("12b-settings")
+        app.set { it.copy(deleteOldFrom = 1) }; note({ "then it goes, and the pinned one stays" }) { wait(10) { !File(past.file).exists() } && app.config.recordings.map { it.id } == listOf(last.id) && File(last.file).exists() }
+        note({ "episodes keep places apart" }) { app.place(Kind.SERIES, "x") == null }
     } catch (e: Throwable) { note({ "stopped: ${e.stackTraceToString().take(1500)}" }) { false } }
     File(out, "result.txt").writeText((lines + if (ok) "ALL OK" else "FAILED").joinToString("\n") + "\n")
     app.close(); Runtime.getRuntime().halt(if (ok) 0 else 1)
