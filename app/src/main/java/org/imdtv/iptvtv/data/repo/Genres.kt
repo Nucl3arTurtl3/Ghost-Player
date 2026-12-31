@@ -80,6 +80,6 @@ fun autoGenres(rows: List<AutoRow>, country: String, home: String?): List<RailIt
 
 /** [genres] after Catch-up (or first), above the playlist's own categories. */
 fun withAutoGenres(items: List<RailItem>, genres: List<RailItem>): List<RailItem> {
-    val at = items.indexOfLast { it.entry == RailEntry.CatchUp || it.entry == RailEntry.Recent || it.entry == RailEntry.Favourites } + 1
+    val at = items.indexOfLast { it.entry == RailEntry.All || it.entry == RailEntry.CatchUp || it.entry == RailEntry.Recent || it.entry == RailEntry.Favourites } + 1
     return items.take(at) + genres + items.drop(at)
 }

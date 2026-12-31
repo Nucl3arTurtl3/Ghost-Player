@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Too many streams at once</string>
+    <string name="err_many_body">Your provider only allows a few streams at a time. Stop the one on your other device, or wait a moment.</string>
+    <string name="err_refused">The provider said no</string>
+    <string name="err_refused_body">Your subscription may have ended, or it doesn\'t include this. Check the playlist\'s login in Settings, or ask your provider.</string>
+    <string name="err_gone">This is no longer there</string>
+    <string name="err_gone_body">The provider has taken it away or moved it. Update the playlist in Settings, or pick something else.</string>
+    <string name="err_server">The provider has a problem</string>
+    <string name="err_server_body">Its server isn\'t working properly right now. This usually passes by itself.</string>
+    <string name="err_network">No answer from the provider</string>
+    <string name="err_network_body">Check your internet connection. If other channels play, this one is down for now.</string>
+    <string name="err_no_video_body">The provider sent something other than video. This often passes after a moment.</string>
+    <string name="err_format">This device can\'t play this video</string>
+    <string name="err_format_body">Try another version or a lower quality, or the other player under Settings › Playback.</string>
+    <string name="err_unknown">This doesn\'t play right now</string>
+    <string name="err_unknown_body">Try again, or pick something else.</string>
+    <string name="err_trying">Trying again…</string>
+    <string name="err_again_in">Trying again in %1$d s</string>
+    <string name="err_retry">Retry now</string>
+    <string name="err_retry_ok">OK: Retry now</string>
+    <string name="err_hold_ok">Hold OK for the channel\'s menu</string>
+    <string name="slow_title">This video is too much for this device</string>
+    <string name="slow_body">It drops pictures and may stutter. A lower quality will play better.</string>
+    <string name="slow_channel">If there is an SD or HD version of this channel, try that one.</string>
+    <string name="slow_lower">Choose a lower quality</string>
+    <string name="slow_lower_ok">OK: Choose a lower quality</string>
+    <string name="sync_kept">The provider\'s list came back much shorter than before, so nothing was removed. If that is right, press Update again.</string>
+</resources>

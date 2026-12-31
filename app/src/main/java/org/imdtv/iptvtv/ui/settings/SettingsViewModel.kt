@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.settings
 
+import org.imdtv.iptvtv.data.source.uiText
 import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.data.repo.inPlaylistOrder
 import org.imdtv.iptvtv.R
@@ -59,6 +60,18 @@ import org.imdtv.iptvtv.data.settings.LogoKind
 import org.imdtv.iptvtv.data.settings.GuideKind
 import org.imdtv.iptvtv.work.EpgRefreshWorker
 
+/** A shown channel with no guide, its category's name, and the guide channels named most like it. */
+data class MissingChannel(val channel: org.imdtv.iptvtv.data.db.ChannelEntity, val category: String?, val suggestions: List<org.imdtv.iptvtv.data.epg.GuideSuggestion>)
+
+/** Fix missing guides: [live] = guide keys with programmes to come, [onNow] = what they show; [undo] = the channels just linked;
+ * [done] = those linked one by one, which stay in the list: a row that goes away takes the highlight with it. */
+data class MissingGuides(val providerId: Long, val channels: List<MissingChannel>, val entries: List<org.imdtv.iptvtv.data.epg.GuideEntry>, val sources: Map<Long, String>,
+                         val live: Set<String>, val onNow: Map<String, String>, val undo: List<MissingChannel> = emptyList(),
+                         val done: Map<Long, org.imdtv.iptvtv.data.epg.GuideEntry> = emptyMap()) {
+    /** What Match all links: only the sure ones. */
+    val sure by lazy { channels.filter { m -> m.channel.id !in done && org.imdtv.iptvtv.data.epg.GuideSuggester.isSure(m.suggestions) { it.key in live } }.map { it.channel to it.suggestions.first().entry } }
+}
+
 data class CategoryRow(val category: CategoryEntity, val count: Int)
 data class CountryRow(val country: String?, val label: String, val shown: Boolean)
 data class LanguageRow(val language: String, val countries: List<CountryRow>)
@@ -79,6 +92,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val sync get() = c.sync
     fun setDownloadWifiOnly(on: Boolean) = c.setDownloadWifiOnly(on)
     private val categoryRepo = CategoryRepository(c.db)
+    private var soon: kotlinx.coroutines.Job? = null
+    private var linksBefore = emptyList<org.imdtv.iptvtv.data.db.EpgLinkEntity>()
 
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
@@ -95,6 +110,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private fun str(@androidx.annotation.StringRes id: Int, vararg a: Any): String = getApplication<Application>().getString(id, *a)
     fun notice(text: String) { c.recordings.prompt.value = org.imdtv.iptvtv.recording.Prompt.Notice(text) }
 
+    /** Your live categories' names, of every playlist (Settings › Home). */
+    val liveGroups: StateFlow<List<String>> = c.db.customGroupDao().observeAllGroups().map { l -> l.map { it.name }.distinct() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val guideUpdating: StateFlow<Boolean> = EpgRefreshWorker.updating(app).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** #162: the running guide update's stage, for "Update now" and the guide's status line. */
@@ -119,6 +136,90 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setGuideOrder(order: List<GuideKind>) {
         viewModelScope.launch { c.settings.update { it.copy(guideOrder = order) }; EpgRefreshWorker.runNow(getApplication()) }
+    }
+
+    // --- Free guides by country, Fix missing guides (the ideas are VesperTV's) ---
+
+    suspend fun freeGuides(): List<org.imdtv.iptvtv.data.epg.FreeGuide> = c.epgShare.free()
+    /** The countries of the playlist's shown categories, most used first, then the TV's own. */
+    suspend fun playlistCountries(providerId: Long): List<String> = (c.db.categoryDao().allKinds(providerId).filter { !it.hidden }.mapNotNull { it.country?.takeIf { l -> l.length == 2 } }
+        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } + org.imdtv.iptvtv.data.catalogue.tvCountry()).filterNotNull().distinct()
+
+    /** Several picks in a row are one update: it starts a few seconds after the last, also when Settings is closed by then. */
+    private fun refreshSoon() {
+        soon?.cancel()
+        soon = c.background.launch { kotlinx.coroutines.delay(5_000); EpgRefreshWorker.runNow(getApplication()) }
+    }
+    fun setFreeGuide(providerId: Long, g: org.imdtv.iptvtv.data.epg.FreeGuide, name: String, on: Boolean) {
+        viewModelScope.launch {
+            val have = c.db.epgDao().sources(providerId).filter { it.url == g.url }
+            when {
+                on && have.isEmpty() -> c.providerRepository.addEpgSource(providerId, g.url, name)
+                !on -> have.filter { it.origin != org.imdtv.iptvtv.data.db.ORIGIN_EPGSHARE }.forEach { c.providerRepository.removeEpgSource(it.id) }
+            }
+            // One the app added itself is switched off, not removed: it would come back.
+            val off = !on && have.any { it.origin == org.imdtv.iptvtv.data.db.ORIGIN_EPGSHARE }
+            c.settings.update { it.copy(guidesOff = if (off) it.guidesOff + g.url else it.guidesOff - g.url,
+                guideOrder = if (on && GuideKind.USER !in it.guideOrder) it.guideOrder + GuideKind.USER else it.guideOrder) } // or it would never be used
+            if (on) refreshSoon() else c.epgMatcher.rematch(providerId)
+        }
+    }
+
+    val missingGuides = kotlinx.coroutines.flow.MutableStateFlow<MissingGuides?>(null)
+    /** Works out the page; seconds on a TV box, so off the main thread and once per visit. */
+    suspend fun findMissing(providerId: Long) = kotlinx.coroutines.withContext(org.imdtv.iptvtv.data.epg.GuideWork) {
+        val entries = c.epgMatcher.guideEntries(providerId)
+        val cats = c.db.categoryDao().allKinds(providerId).associateBy { it.id }
+        val sources = c.db.epgDao().sources(providerId)
+        val now = System.currentTimeMillis()
+        val live = c.db.programmeDao().liveKeys(now).toHashSet()
+        val suggester = org.imdtv.iptvtv.data.epg.GuideSuggester(entries) { it.key in live }
+        val found = c.epgMatcher.missing(providerId).map { ch ->
+            kotlinx.coroutines.yield()
+            val cat = ch.categoryId?.let(cats::get)
+            MissingChannel(ch, cat?.let { it.customName ?: it.name }, suggester.suggest(ch.customName ?: ch.name, cat?.country?.takeIf { it.length == 2 }, max = 5))
+        }
+        missingGuides.value = MissingGuides(providerId, found, entries, sources.associate { it.id to sourceLabel(it) }, live, onNow(sources, found.flatMap { m -> m.suggestions.map { it.entry } }))
+    }
+
+    /** Guide key → what it says is on now, at its guide's time offset. */
+    private suspend fun onNow(sources: List<EpgSourceEntity>, entries: List<org.imdtv.iptvtv.data.epg.GuideEntry>): Map<String, String> {
+        val now = System.currentTimeMillis()
+        val offset = sources.associate { it.id to it.offsetMinutes }
+        return entries.distinctBy { it.key }.groupBy { offset[it.sourceId] ?: 0 }.flatMap { (o, l) -> l.map { it.key }.chunked(500).flatMap { c.db.programmeDao().onNow(it, now - o * 60_000L) } }
+            .associate { it.epgChannelKey to it.title }
+    }
+
+    /** The guide channels with every word of [query] in a name or the id. */
+    suspend fun searchGuides(query: String): Pair<List<org.imdtv.iptvtv.data.epg.GuideEntry>, Map<String, String>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val m = missingGuides.value ?: return@withContext emptyList<org.imdtv.iptvtv.data.epg.GuideEntry>() to emptyMap()
+        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+        val hits = if (words.isEmpty()) emptyList() else m.entries.filter { e -> (e.names + e.xmltvId).any { n -> n.lowercase().let { l -> words.all(l::contains) } } }.sortedBy { it.label.length }.take(40)
+        hits to onNow(c.db.epgDao().sources(m.providerId), hits)
+    }
+
+    /** Links by hand, as Use guide from… does: the matcher leaves these alone. A guide with nothing stored yet is downloaded soon after. */
+    fun linkGuides(picks: List<Pair<org.imdtv.iptvtv.data.db.ChannelEntity, org.imdtv.iptvtv.data.epg.GuideEntry>>, keepRows: Boolean = false) {
+        val m = missingGuides.value ?: return
+        val ids = picks.mapTo(HashSet()) { it.first.id }
+        missingGuides.value = m.copy(channels = if (keepRows) m.channels else m.channels.filterNot { it.channel.id in ids },
+            done = if (keepRows) m.done + picks.map { it.first.id to it.second } else m.done, undo = m.channels.filter { it.channel.id in ids }) // at once: the row must not be pressed twice
+        viewModelScope.launch {
+            linksBefore = ids.toList().chunked(500).flatMap { c.db.epgDao().linksFor(it) }
+            c.db.epgDao().upsertLinks(picks.map { (ch, e) -> org.imdtv.iptvtv.data.db.EpgLinkEntity(ch.id, e.sourceId, e.xmltvId, manual = true) })
+            c.db.epgDao().refreshEpgLogos(m.providerId)
+            if (picks.any { it.second.key !in m.live }) refreshSoon()
+        }
+    }
+    fun undoLinks() {
+        val m = missingGuides.value ?: return
+        val back = m.undo.associateBy { it.channel.id }
+        missingGuides.value = m.copy(channels = back.values.filter { it.channel.id !in m.done } + m.channels, undo = emptyList(), done = m.done - back.keys)
+        viewModelScope.launch {
+            back.keys.forEach { c.db.epgDao().deleteLink(it) }
+            c.db.epgDao().upsertLinks(linksBefore)
+            c.db.epgDao().refreshEpgLogos(m.providerId)
+        }
     }
 
     // --- Playlists and TV guide ---
@@ -147,7 +248,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun clearGuideData() { viewModelScope.launch { clearGuide(c.db) } }
 
     /** #126: Recently watched channels and Continue watching (resume points, watched ticks), every playlist. */
-    fun clearWatchHistory() { viewModelScope.launch { c.db.recentDao().deleteAll(); c.db.progressDao().deleteAll() } }
+    fun clearWatchHistory() { viewModelScope.launch { c.db.recentDao().deleteAll(); c.db.progressDao().deleteAll(); c.trakt.cleared() } }
 
     /** The playlist page Edit was opened from; Settings reopens it when it comes back. */
     var playlistToReopen: Long? = null
@@ -185,26 +286,33 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** #176: [id] one place up ([by] -1) or down among the playlists (media servers are listed apart, so left out). */
-    fun movePlaylist(id: Long, by: Int) {
-        val ids = providers.value.filter { !it.type.mediaServer }.map { it.id }.toMutableList()
-        val i = ids.indexOf(id); val j = i + by
-        if (i < 0 || j !in ids.indices) return
-        java.util.Collections.swap(ids, i, j)
-        update { it.copy(playlistOrder = ids.joinToString(",")) }
+    /** #176: the playlists in the user's order (media servers are listed apart, so left out). */
+    fun savePlaylistOrder(ids: List<Long>) = update { it.copy(playlistOrder = ids.joinToString(",")) }
+    val vpns get() = c.vpns
+    /** The playlist goes through VPN [vpn] from now (empty = none). What plays stops: it may be on the old way. */
+    fun setVpn(id: Long, vpn: String) {
+        viewModelScope.launch {
+            if (c.db.providerDao().get(id)?.vpnId == vpn) return@launch
+            c.db.providerDao().setVpn(id, vpn)
+            c.playerManager.stop()
+        }
     }
     fun setEnabled(id: Long, on: Boolean) { viewModelScope.launch { c.db.providerDao().setEnabled(id, on) } }
 
+    /** Playlists whose last update came short: updating again accepts it. */
+    private val short = HashSet<Long>()
     fun updatePlaylist(id: Long) {
         if (!updating.add(id)) { again += id; return } // runs once more when this one ends, not two full syncs at once
         fun show(text: String) { playlistUpdate.value = playlistUpdate.value + (id to text) }
         show(str(R.string.set_b_updating))
         viewModelScope.launch {
             try {
-                val r = c.providerRepository.syncNow(id) { show(it) }
-                c.epgMatcher.rematch(id)
+                val r = c.providerRepository.syncNow(id, acceptShort = id in short) { show(it) }
+                if (r.kept > 0) short += id else short -= id
+                show(if (r.kept > 0) str(R.string.sync_kept) else r.summary())
+                // The guide refresh matches the channels itself (100 s on a big playlist, so not twice); it leaves out switched-off playlists.
                 if (settings.value.epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(getApplication())
-                show(r.summary())
+                if (r.channelsChanged && !(settings.value.epgUpdateOnPlaylistChange && c.db.providerDao().get(id)?.enabled == true)) c.epgMatcher.rematch(id)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 show(str(R.string.set_b_update_failed, e.message ?: e::class.simpleName ?: ""))
@@ -294,7 +402,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** On: show only the TV's language (and categories with none detected); new categories at sync follow it. Off: show all. */
     fun setMatchTvLanguage(on: Boolean) = launchFor { p ->
         c.settings.update { it.copy(matchTvLanguage = on) }
-        categoryRepo.matchLanguage(p, if (on) tvLanguage else null)
+        // #278: every playlist, as updates already do; only the one in use changed.
+        c.db.providerDao().ids().forEach { categoryRepo.matchLanguage(it, tvLanguage, on, keepHidden = it != p) }
     }
 
     fun setCountriesShown(countries: List<String?>, shown: Boolean) = launchFor { p ->
@@ -371,6 +480,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Settings › Channels › Merge channels and its Merge options. Changing what decides a merge re-runs every playlist's. */
     val merging: StateFlow<Boolean> = org.imdtv.iptvtv.data.repo.ChannelMerge.running.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Every shown channel of the playlist in use; the page asks before it starts. */
+    fun checkChannels() = viewModelScope.launch { c.providerRepository.activeProviderId.first()?.let { c.checkAll.send(it) } }
+    fun clearMarks() = viewModelScope.launch { c.db.channelCheckDao().clear() }
     fun setMergeChannels(on: Boolean) = remergeAfter { it.copy(mergeChannels = on) }
     fun setMergeAcross(on: Boolean) = remergeAfter { it.copy(mergeAcross = on) }
     fun setMergeBy(by: org.imdtv.iptvtv.data.settings.MergeBy) = remergeAfter { it.copy(mergeBy = by) } // decides which row is kept
@@ -456,19 +568,45 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         if (restoreRunning.value) return
         backupStatus.value = str(R.string.set_b_saving)
         viewModelScope.launch {
-            backupStatus.value = try { writeBackup(getApplication(), kotlinx.coroutines.withContext(Dispatchers.Default) { encodeBackup(c.backup.create(withLogins)) }, settings.value.backupFolder) }
-            catch (e: Exception) { str(R.string.set_b_backup_save_failed, e.message ?: e::class.simpleName ?: "") }
+            suspend fun tried(save: suspend () -> String) = try { save() }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { str(R.string.set_b_backup_save_failed, restoreMessage(e)) }
+            backupStatus.value = tried {
+                val json = kotlinx.coroutines.withContext(Dispatchers.Default) { encodeBackup(c.backup.create(withLogins)) }
+                // Save Backups To, or the usual place (the share or else this box) without Google Drive; one failing doesn't stop the other.
+                val to = settings.value.backupTo
+                val d = c.drive?.takeIf { it.account.value != null }
+                val usual = if (d != null && !to.folder) null
+                    else tried { backupSmb()?.let { org.imdtv.iptvtv.data.backup.writeBackupToShare(getApplication(), json, it) } ?: writeBackup(getApplication(), json, settings.value.backupFolder) }
+                val drive = d?.takeIf { to.drive }?.let { tried { str(R.string.set_b_saved_to, it.save(json), org.imdtv.iptvtv.data.backup.GoogleDrive.NAME) } }
+                listOfNotNull(usual, drive).joinToString("\n")
+            }
         }
     }
 
-    fun refreshBackups() { viewModelScope.launch { backupFiles.value = listBackups(getApplication(), settings.value.backupFolder) } }
+    /** The share backups go to; null = this box (or the share isn't filled in yet). */
+    private fun backupSmb() = c.smbSettings(settings.value).takeIf { settings.value.backupNas && it.complete }
+
+    /** Google Drive's first, then the share's, then this box's own. */
+    fun refreshBackups() { viewModelScope.launch {
+        val here = listBackups(getApplication(), settings.value.backupFolder)
+        backupFiles.value = here
+        suspend fun add(list: suspend () -> List<SharedFile>) = try { backupFiles.value = list() + backupFiles.value }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { backupStatus.value = str(R.string.vod_rec_test_failed, restoreMessage(e)) }
+        backupSmb()?.let { add { org.imdtv.iptvtv.data.backup.listShareBackups(it) } }
+        c.drive?.takeIf { it.account.value != null }?.let { add { it.list() } }
+    } }
     fun setBackupFolder(path: String?) = update { it.copy(backupFolder = path) }
 
     /** An unreadable or newer file only shows its message; nothing changes. */
     fun openBackup(f: SharedFile) {
         viewModelScope.launch {
             try {
-                val text = readBackup(getApplication(), f.uri)
+                val text = if (f.uri.scheme == "smb") kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    org.imdtv.iptvtv.data.backup.backupShare(c.smbSettings(settings.value)).readText(android.net.Uri.decode(f.uri.toString())) }
+                else if (f.uri.scheme == org.imdtv.iptvtv.data.backup.GoogleDrive.SCHEME) c.drive!!.read(f.uri)
+                else readBackup(getApplication(), f.uri)
                 val backup = kotlinx.coroutines.withContext(Dispatchers.Default) { decodeBackup(text) }
                 restoreLogins.clear()
                 pendingRestore.value = backup
@@ -476,6 +614,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: BackupException) {
                 backupStatus.value = e.localized(getApplication())
             } catch (e: java.io.IOException) {
+                backupStatus.value = str(R.string.set_b_backup_unreadable)
+            } catch (e: com.hierynomus.smbj.common.SMBRuntimeException) { // not an IOException: the file went from the share, or the login changed
                 backupStatus.value = str(R.string.set_b_backup_unreadable)
             }
         }
@@ -491,7 +631,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun restoreMessage(e: Exception) = (e as? BackupException)?.localized(getApplication()) ?: e.message ?: e::class.simpleName.orEmpty()
+    fun restoreMessage(e: Exception) = (e as? BackupException)?.localized(getApplication()) ?: e.uiText(getApplication()) ?: e::class.simpleName.orEmpty()
 
     /** Typed so far, by playlist index: kept when a restore fails or is cancelled, so it isn't typed again. Memory only. */
     val restoreLogins = androidx.compose.runtime.mutableStateMapOf<Int, Pair<String, String>>()

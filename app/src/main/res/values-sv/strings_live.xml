@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Håll vänster för kategorier  |  Håll höger för att gå till toppen"</string>
+    <string name="live_press_left_catch_up">"  Vänster för kategorier  |  Håll vänster för catch-up  |  Håll höger för att gå till toppen"</string>
     <string name="live_press_select">Tryck på SELECT för att visa</string>
     <string name="live_rail_favourites">★ Favoriter</string>
     <string name="live_rail_move_hint">Upp/Ned flyttar · OK släpper · Tillbaka avbryter</string>
@@ -110,7 +111,7 @@
     <string name="live_genre_music">Alla musik</string>
     <string name="live_genre_religion">Alla religion</string>
     <string name="live_genre_shopping">Alla shopping</string>
-    <string name="live_row_move_hint">Upp/Ned för att flytta · OK för att släppa · Tillbaka för att avbryta</string>
+    <string name="live_row_move_hint">Upp/Ned för att flytta · Håll in Höger för att flytta överst · OK för att släppa · Tillbaka för att avbryta</string>
     <string name="live_save">Spara</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Filmer</string>
@@ -164,8 +165,8 @@
     <string name="crash_copy">Kopiera</string>
     <string name="crash_open_anyway">Öppna ändå</string>
     <string name="live_picker_now">Nu: %1$s</string>
-    <string name="multi_layout_pip">Layout: bild i bild</string>
-    <string name="multi_layout_grid">Layout: rutor</string>
+    <string name="multi_layout_pip">Bild i bild</string>
+    <string name="multi_layout_grid">Rutor</string>
     <string name="multi_make_main">Gör till huvudbild</string>
     <string name="live_paused">Pausad</string>
     <string name="live_shift_pause">Pausa</string>

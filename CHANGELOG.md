@@ -2,6 +2,163 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.29.0
+
+- **A backup address for a login:** did your provider give you a second address? Put it in **Backup Address** when you add or edit a playlist. When the first address doesn't answer, the app switches to the second one by itself, for the lists, the guide, watching, recording, downloads and pictures. After five minutes it tries the first one again
+- **Address Lookup (DNS):** when your internet can't find a provider's server, the app now asks Cloudflare, then Google. You can also choose Cloudflare or Google for everything, or only this device's own lookup, under Settings › App. On a phone it is in Settings under Appearance. A playlist with a VPN still looks everything up inside the VPN
+
+## 1.28.0
+
+- **No more black screen between channels:** the last picture stays until the next channel has one. In full screen, in the guide and on phones. A channel that takes longer than 5 seconds, or doesn't play, lets it go
+- Rather have it black? Turn off **Keep the Picture While Changing Channels** under Settings › Picture & Sound
+
+## 1.27.0
+
+- **Categories beside your movies and shows:** on a TV, Movies and TV Shows now have the category list on the left, just like Live TV. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category. Leave without picking one and you are back on the same poster. In Ghost Glass, Liquid Glass and TV Friend
+- Down from the menu goes into the categories, and Up from the top of the list goes back to the menu. Movies, TV Shows and the search box are above the posters
+- Want the wider page back? Turn off **Keep Categories on the Left** under Settings › Appearance › Movies & TV Shows
+
+## 1.26.0
+
+- **Discover:** can't decide? Pick Videos on Demand and choose **Help Me Choose**. Answer a few questions (movies or TV shows, what you're in the mood for, how much time you have, new or old) and get five titles from your own playlist. Show Others gives five more. Nothing you already watched, nothing that Check Movies found not working, and no hidden or locked category. It works without a key, from what your playlist says; with a free TMDB key in Settings the picks are better and you can also choose by length
+- **Search is more forgiving:** "spiderman" finds Spider-Man, "pokemon" finds Pokémon, "oceans eleven" finds Ocean's Eleven and "fast and furious" finds Fast & Furious. For channels, movies, TV shows, the guide and catch-up. Recording rules still look for exactly what you typed
+
+## 1.25.2
+
+- **The next episode starts with a clear picture, on slower TVs too:** on a device that needed more than a second to start the next episode, the play, pause and settings buttons still came up in 1.25.1 and stayed there. They no longer do
+- **Back clears the player's buttons every time:** pressed at the wrong moment, the buttons could come straight back. They now come and go at once instead of fading
+
+## 1.25.1
+
+- **The next episode starts with a clear picture:** on a TV, the play and pause buttons and the settings no longer come up when an episode ends and the next one starts by itself, and they no longer stay on the screen
+- **Back always clears the player's buttons:** one press takes everything off the picture, also while the buttons are fading in or only the time bar is left. The next press leaves the video, as before
+- **VPN:** a VPN you delete stops being used at once. For a split second a playlist could still ask one more thing through it
+
+## 1.25.0
+
+- **A smaller Up Next pop-up:** at the end of an episode it now sits small in the bottom right corner, so it covers much less of the show. It moves up while the player's controls are open
+- **Check Movies:** opens the movies of one category one after another and marks each poster **4K**, **FHD**, **HD**, **SD** or **OFF** (not working). On a TV: hold OK on a movie category. On a phone: open a category and tap Check Movies. You can stop at any time and keep what was found
+- **Quality marks on TV shows:** a show has the mark of the episode you played last
+- **Two switches for the marks:** Marks on Channels, and Marks on Movies & TV Shows. Both are on unless you turned Quality Marks off. On a TV under Settings › Channels & Categories, on a phone in Settings
+
+## 1.24.0
+
+- **Check Channels:** opens the channels of a category one after another and marks each one **4K**, **FHD**, **HD**, **SD**, **OFF** (not working) or **BLACK** (black screen). On a TV: hold OK on a category, or Settings › Channels & Categories for the whole playlist. On a phone: the Check Channels button on the Live page. Nothing else plays meanwhile, and you can stop at any time and keep what was found. If the playlist's server goes down halfway, it stops instead of marking every channel as not working
+- **Quality marks:** the small mark shows on the channels everywhere. Watching a channel marks it too, so they also fill in by themselves. Movie posters get one when the movie has played, when your provider gives its size, or when its name says so. Turn them off with Quality Marks in Settings
+- **Play a Link:** play one address without adding a playlist, and keep the ones you want in a playlist of your own, My Links. On a TV you can send the address from your phone. Settings › Playlists
+- **Playlists are read better:** a channel in more than one group now shows in each of them, the guide is right for "+1" channels when the playlist says so, and channels that need special details sent along can now play
+- A group that is now split in two stays hidden or locked if it was
+- **Fixed:** in Gamestation on a slow TV box, OK pressed right after Up or Down could open the item before
+
+## 1.23.1
+
+The new features of IMD TV 1.4.0, the app Ghost Cable TV is made from, fitted into ours.
+
+- **Big playlists update faster:** saving an update to a very large playlist took less than half the time in our test. How much you notice depends on your device and your provider. Your favorites stay protected from cut-short lists, as before
+- **Simple Mode:** only what's needed to watch, for someone who finds the app too much. It hides SportsHub, Recordings, Multi-Watch and most menus and settings. Turn it on or off under Settings › App
+- **Ghost Stream, a new theme:** Ghost Glass with the picture of the highlighted show at the top, and the channel you're watching in a small window at the bottom right
+- **Channel Tiles:** big channel tiles instead of the guide in the glass themes. Settings › Appearance › Live TV
+- **Watch in UHD:** hold OK on a channel to open its UHD version, or for a game, a UHD channel that shows the same game
+- **Movies and episodes in Multi-Watch:** add them next to your live channels. New layouts too: above and below each other, or one large with the others beside it
+- **Continue Watching for catch-up** on the Home page
+- **Find an actor's movies and shows** by typing the name in Search. This needs TMDB to be turned on
+- **Sort it your way:** move a channel to another category, merge the same channel from different playlists by hand, sort by channel number, add an All Channels category, or give each playlist its own color
+- **Unwatched Favorites:** a category in Movies and TV Shows with the favorites you haven't finished
+- **Your remote:** Back can go to the last channel, two quick presses of Back can close the app, and Left and Right skip in movies while the controls are hidden. Settings › Remote Control
+- **More choices:** another font, the title's own logo on movie pages, an audio language for movies and shows, no dark box behind subtitles, only the games you follow in SportsHub, backups to your network drive, and no update messages
+- **External Player** is now an extra button next to Play instead of taking its place, also on phones
+- Many fixes from the original app, for playback, recordings, the guide and encrypted channels
+- **Fixed:** when a channel refused a recording straight away, trying that channel again could hang
+
+## 1.22.0
+
+- **Radio has its own place in the menu:** if your playlist has radio stations, **Radio** shows next to Live on a TV and at the bottom on a phone. Your favorites come first, then the stations by category, with what's on now. No stations in your playlist? Then the button stays away
+- **The radio plays on:** look around the app, in the guide, Movies or SportsHub, and the station keeps playing, with a small bar that says what you hear. A channel, movie or show you start takes over
+- **On a phone, also with the screen off or in another app:** pause, stop and change station from the lock screen or your headphones. It goes quiet for a phone call and comes back after. You don't need to turn on Background Sound for this
+- **A page for the station:** a big logo, the song that is playing if the station sends it, the show from the guide, next and previous, favorites and the sleep timer
+- **On a TV:** OK plays a station, OK again opens its page, and holding OK adds it to your favorites. The remote's play, pause and next buttons work on every page. After three minutes without a press the screen goes dark and the radio plays on. Standby stops it
+- Stations are found by your provider's own mark, or by a category that is plainly radio, in many languages. They also stay in the Live guide. In Gamestation and Xcube 360 that is where they are
+- Fixed: SportsHub was hard to read in the Retro theme, with white letters on a pale page
+
+## 1.21.0
+
+- **The categories stay beside the guide:** on a TV, the category list is now always there on the left. Press **Left** to go into it, Up and Down to move, and **Right** or OK to open a category and go back to the guide. This works in Ghost Glass, Liquid Glass and TV Friend; in the other themes the list still opens over the guide
+- **A rounder, taller list:** the categories are pill-shaped, like the menu and the buttons, and the open one stays marked. In Ghost Glass and Liquid Glass the list reaches from just under the menu to the bottom, so more categories fit
+- **One press of Left is enough:** you no longer need to hold it. On channels with catch-up, hold Left to go back in time
+- The tip about holding Up and Down no longer takes up room in that list. Holding them still jumps to the top, the bottom or the next playlist
+- Want the wider guide back? Turn off **Keep Categories on the Left** under Settings › Appearance › Live TV. To hold Left for the categories as before, turn off **Hold Left for Catch-Up** under Settings › Live TV
+- Everyone starts with both turned on after this update, also if you had turned them off before
+
+## 1.20.0
+
+- **Your favorites are safer:** if your provider sends an empty or cut-short list, the app no longer removes the missing channels, movies and shows, or your favorites, lists and progress with them. A list that stays short for three days is accepted. If the short list is right, press Update again in the playlist's settings and it is taken at once
+- **Movies keep their place when the provider renumbers them:** a movie, show or channel that comes back under another number keeps its favorite, its lists and where you were. If the app can't be sure it is the same one, it is treated as new. Progress in single episodes can still be lost when a provider renumbers the episodes too
+- **Errors in plain words:** instead of a technical code, the player says what is wrong and what to do: too many streams at once, the provider said no, the title is gone, the provider has a problem, no answer, or a video this device can't play. The code is still there, small, for asking for help
+- **Retry now:** press OK on a TV or tap the button on a phone. Problems that often pass by themselves are tried again a few times, with a countdown. On a TV, hold OK for the channel's menu
+- **Too much for your device?** When a video keeps dropping pictures, the app says so. For movies and shows that your playlist also has in a lower quality, you can switch right there and carry on from the same place
+
+## 1.19.0
+
+- **The TV guide stays loaded:** what the guide has shown is kept in memory until the guide is updated. Changing category, moving through the hours or coming back to the guide no longer loads it again
+- On a phone, the guide stays on screen while an update runs, instead of emptying first
+- **Update the guide only when you want:** Settings › TV Guide (EPG) › Update Every has a new choice, **Only when I update it**. The app then never downloads the guide again by itself, so remember to update it before it runs out. "Update on App Start" still works if you turn it on
+
+## 1.18.0
+
+- **Videos on Demand:** Movies and Series are now one place in the menu. Pick **Videos on Demand** (on a phone: **On Demand**) and a window asks what you want to watch: **Movies** or **TV Shows**
+- On the page itself, the **Movies** and **TV Shows** buttons at the top take you from one to the other
+- "Series" is now called "TV Shows" everywhere in the English app
+- In Gamestation, Videos on Demand starts with Movies and TV Shows to choose from. In Xcube 360, the two buttons are next to the page's name
+- If you changed the order of the top menu, Videos on Demand takes the place of Movies or Series, whichever came first. If you gave Movies or Series another name, that name is no longer used; you can rename Videos on Demand
+- Fixed: a Movies or Series button set up on your remote could open the other one
+
+## 1.17.0
+
+- **A VPN for each playlist:** send a playlist through your own WireGuard VPN, without a separate VPN app. On a TV: Settings › Playlists & servers › your playlist › **VPN**. On a phone: Settings, tap the playlist, **VPN**. You can also choose it while adding a playlist, before anything is loaded
+- You need a VPN account that gives you a WireGuard file (its name ends in .conf). Choose the file on the device or a USB stick, or send it to the TV from your phone with a QR code. On a phone you can also paste it. **Test the VPN** shows the address websites see
+- Channels, movies, guides, recordings, downloads and pictures of that playlist all use the VPN, in both playback engines. If the VPN stops, the playlist stops too: it never goes around it. Other playlists and apps are not affected
+- Your VPN file stays on the device, encrypted, and is never part of a backup or Sync
+- With a VPN, playlists can't open in an external player, and links that aren't web links (such as udp or rtsp) don't play
+- The download is larger, because the VPN is built in
+
+## 1.16.1
+
+- **Our GitHub name changed** to Nucl3arTurtl3, so the app now looks for updates there. Your playlists and settings stay as they are
+- **No hardcoded links:** the Welcome and Add Playlist screens now say that no playlist or channel links are built in, and that you can add or remove as many accounts as you want
+
+## 1.16.0
+
+- **Fix Missing Guides:** one page lists every channel that has no TV guide, with the closest match and what it shows right now. **Match All** links the certain ones in one press, and you can undo it. Settings › TV Guide (EPG). On a phone: Settings › All Settings › TV Guide (EPG)
+- **Free Guides by Country:** pick free guides from a list of countries, networks and sports, with the ones that suit your playlist first. Settings › TV Guide (EPG)
+- **Fewer blank guides:** some providers send only a few hours of programmes. The app now notices and updates before they run out, instead of waiting for the next update
+- Fixed: a channel stayed without a guide when the playlist and the guide wrote its code with different capital letters, such as ESPN.us and espn.us
+- Guides packed as .xz files now work
+
+## 1.15.2
+
+- **ExoPlayer plays everything by default:** movies and series now start with ExoPlayer, as Live TV already did. If it can't play something, libmpv tries by itself. To start with libmpv instead: Settings, Picture & Sound, Playback Engine, **libmpv First**
+
+## 1.15.1
+
+- Fixed: games were missing from SportsHub in North America, or showed on the next day. This hit evening games of the AHL, OHL, WHL, QMJHL, World Juniors and CFL, and WWE, AEW and boxing nights
+- **More games without following anything:** pick one sport and SportsHub now also shows college football and basketball, college hockey, the NBA G League, Australia's NBL, pro and college lacrosse, Super Rugby, rugby internationals and ONE Championship
+- **Missing a game?** A button at the end of the games opens the list of competitions, to add any that don't show by themselves
+- Starring a team now follows its competition too where that is needed, so its games also show under All
+
+## 1.15.0
+
+- **Subtitle Timing:** make subtitles come earlier or later when they don't match the speech, for films, series and live TV. In the player's Subtitles menu, or the clock button beside it on a TV
+- **Your sound and subtitles are remembered:** pick a language once and the next episode of that series, that film or that live channel starts with it
+- **One Poster per Film:** a film your playlist has in HD, 4K and more shows once in the lists, and the app asks which one when you play it. Settings › Movies & Series turns it off
+- **Recordings with sound:** channels that send their sound separately are now recorded with picture and sound together
+- **Longer recordings on USB drives:** many drives can't hold a file over 4 GB. The recording now goes on in a second file instead of stopping
+- **Download folder check:** a folder or drive the app can't save to is refused when you pick it, not when the first download fails
+- Fixed: a short connection problem in a recording's first minute could end it
+- Fixed: a recording cut off by a power cut showed the wrong end time
+- Fixed: the TV guide went empty when its server answered with an empty guide. The last good one now stays
+- Fixed: a film left paused here could overwrite the place you had reached on another device
+- Fixed: slow, garbled Dolby 5.1 sound on some TVs with a Realtek chip, and 4K channels that went on stuttering after returning to the full screen
+
 ## 1.14.0
 
 - **Background Sound (phones):** the sound goes on when you lock the phone or open another app, with pause, stop and next channel on the lock screen. **Play in Background** in the player does it straight away. Settings › Playback turns it off

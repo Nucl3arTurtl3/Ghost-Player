@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">このプレイリストをVPN経由にします</string>
+    <string name="vpn_page_expl">WireGuardファイル(名前が.confで終わるもの)をもらえるVPNアカウントが必要です。VPNを使うのはこのプレイリストだけです。VPNが止まるとプレイリストも止まり、VPNを通さずに再生することはありません。</string>
+    <string name="vpn_using">使用中</string>
+    <string name="vpn_add_file">WireGuardファイルを追加</string>
+    <string name="vpn_add_expl">この端末またはUSBメモリーのファイルを選びます</string>
+    <string name="vpn_paste">ファイルの内容を貼り付け</string>
+    <string name="vpn_field">WireGuardファイル</string>
+    <string name="vpn_test">VPNをテスト</string>
+    <string name="vpn_testing">接続中…</string>
+    <string name="vpn_ok">接続しました。サイトから見えるアドレスは%1$sです</string>
+    <string name="vpn_part">接続しましたが、このVPNではインターネット全体には出られません</string>
+    <string name="vpn_delete">このVPNを削除</string>
+    <string name="vpn_delete_q">もう一度押すと削除します。これを使うプレイリストは、別のVPNかオフを選ぶまで動きません。</string>
+    <string name="vpn_missing">このプレイリストのVPNはこの端末にありません。プレイリストの設定 › VPNでファイルを追加するか、オフを選んでください。</string>
+    <string name="vpn_down">VPNに接続できないため、何も通信していません。インターネットを確認してから、プレイリストの設定でVPNをテストしてください。</string>
+    <string name="vpn_no_dns">このVPNファイルにはDNSの行がないため、プレイリストのアドレスが見つかりません。</string>
+    <string name="vpn_no_host">VPNは動いていますが、このサーバーはVPN経由では応答しません。VPNを遮断する提供元もあります。</string>
+    <string name="vpn_not_here">この種類の端末ではVPNは使えません。</string>
+    <string name="vpn_only_web">この種類のリンクはVPNを通せないため、再生しませんでした。</string>
+    <string name="vpn_bad_file">完全なWireGuardファイルではありません。</string>
+    <string name="vpn_bad_key">このファイルの鍵が途中で切れています。ファイル全体をもう一度コピーしてください。</string>
+    <string name="vpn_bad_amnezia">これはAmneziaWG用のファイルで、ここでは使えません。通常のWireGuardファイルをVPN会社に求めてください。</string>
+    <string name="vpn_no_picker">ここにはファイルを選ぶアプリがありません。コードを使ってスマホから送ってください。</string>
+</resources>

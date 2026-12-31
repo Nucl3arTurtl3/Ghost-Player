@@ -2,14 +2,10 @@
 <resources>
     <string name="vod_nav_search">Αναζήτηση</string>
     <string name="vod_nav_live">Live TV</string>
-    <string name="vod_nav_movies">Ταινίες</string>
-    <string name="vod_nav_series">Σειρές</string>
     <string name="vod_nav_recordings">Εγγραφές</string>
     <string name="vod_nav_settings">Ρυθμίσεις</string>
     <string name="vod_retro_tab_search">ΑΝΑΖΗΤΗΣΗ</string>
     <string name="vod_retro_tab_guide">ΟΔΗΓΟΣ TV</string>
-    <string name="vod_retro_tab_movies">ΤΑΙΝΙΕΣ</string>
-    <string name="vod_retro_tab_series">ΣΕΙΡΕΣ</string>
     <string name="vod_retro_tab_recordings">ΕΓΓΡΑΦΕΣ</string>
     <string name="vod_retro_tab_settings">ΡΥΘΜΙΣΕΙΣ</string>
     <string name="vod_retro_more">ΠΕΡΙΣΣΟΤΕΡΑ…</string>
@@ -19,8 +15,6 @@
     <string name="vod_retro_to_view">" για προβολή"</string>
     <string name="vod_xcube_blade_search">αναζήτηση</string>
     <string name="vod_xcube_blade_live">live tv</string>
-    <string name="vod_xcube_blade_movies">ταινίες</string>
-    <string name="vod_xcube_blade_series">σειρές</string>
     <string name="vod_xcube_blade_recordings">εγγραφές</string>
     <string name="vod_xcube_blade_settings">ρυθμίσεις</string>
     <string name="vod_xcube_back">↩ Πίσω</string>

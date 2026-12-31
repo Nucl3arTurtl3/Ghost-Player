@@ -21,6 +21,8 @@ data class Channel(
     val archiveDays: Int? = null,
     /** M3U catch-up, packed "type|template"; see ChannelEntity. */
     val catchupSource: String? = null,
+    /** M3U tvg-shift: its guide is this many minutes later. */ val epgShiftMinutes: Int? = null,
+    /** The playlist says it is a radio station. */ val radio: Boolean = false,
 )
 
 data class Movie(

@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">バックアップの保存先です。OKで選択します</string>
     <string name="set_b_downloads">ダウンロード</string>
     <string name="set_b_restore">復元</string>
-    <string name="set_b_restore_expl">ダウンロードフォルダまたはUSBメモリからバックアップを選択します</string>
+    <string name="set_b_restore_expl">保存したバックアップを選択します</string>
     <string name="set_b_no_backups">ダウンロードフォルダ、バックアップフォルダ、USBメモリにバックアップがありません</string>
     <string name="set_b_browse_backup">バックアップを参照…</string>
     <string name="set_b_browse_backup_expl">任意のフォルダからバックアップファイルを探します</string>
@@ -280,8 +280,8 @@
     <string name="set_b_parental_word_hint">PINを忘れた場合のロック解除に使います</string>
     <string name="set_b_parental_bad_pin">PINは4桁にしてください</string>
     <string name="set_b_parental_mismatch">PINが一致しません。もう一度お試しください</string>
-    <string name="set_b_vod_tabs">映画とシリーズのタブを表示</string>
-    <string name="set_b_vod_tabs_expl">オフにすると両方のタブを非表示にし、ライブTVのみになります。プレイリストの映画とシリーズは保持されます</string>
+    <string name="set_b_vod_tabs">ビデオオンデマンドを表示</string>
+    <string name="set_b_vod_tabs_expl">オフにするとビデオオンデマンドを非表示にし、ライブTVのみになります。プレイリストの映画とシリーズは保持されます</string>
     <string name="set_b_vod_sort">並べ替え</string>
     <string name="set_b_vod_sort_expl">各カテゴリ内の映画とシリーズの並び順</string>
     <string name="set_b_vod_sort_playlist">プレイリスト順</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">次のエピソードを自動再生</string>
     <string name="set_b_autoplay_next_expl">エピソードが終わると、次のエピソードが始まります</string>
     <string name="set_b_external_player">外部プレーヤー</string>
-    <string name="set_b_external_player_expl">映画とシリーズを別の動画プレーヤーアプリで開きます。ライブチャンネルはOK長押し › 外部プレーヤーで開きます。再生位置は保存されません</string>
+    <string name="set_b_external_player_expl">再生の横に↗ボタン、OK長押しに外部プレーヤーを追加し、映画・エピソード・ライブチャンネルを別の動画アプリで開けます。再生位置は保存されません。</string>
     <string name="set_b_timeshift">ライブの一時停止と巻き戻し</string>
     <string name="set_b_timeshift_expl">視聴中のチャンネルをこの端末のストレージに保持し (HD画質で1時間あたり約4 GB)、一時停止や巻き戻しができるようにします。MPEG-TS (.ts) とHLS (.m3u8) のチャンネルで利用でき、次に開くチャンネルから有効になります。ストレージの空きが少ないと、保持する量が減るか、保持されなくなります。</string>
     <string name="set_b_timeshift_min">%1$d分</string>
@@ -499,4 +499,26 @@
     <string name="set_b_number_buttons_expl">番組表や全画面でチャンネル番号（例：101）を入力します。オフ：数字ボタンに下で操作を割り当てられます</string>
     <string name="set_b_vod_tidy">タイトルの接頭辞を削除</string>
     <string name="set_b_vod_tidy_expl">映画とシリーズのタイトル先頭の「TOP -」「NF -」「UK:」などのタグを隠します</string>
+    <string name="set_b_skip_forward">早送りの秒数</string>
+    <string name="set_b_skip_forward_expl">ライブ一時停止のバーで右を押したとき、また映画とシリーズの早送りで進む長さ。標準: ライブは30秒、映画とシリーズは15秒。</string>
+    <string name="set_b_skip_back">巻き戻しの秒数</string>
+    <string name="set_b_skip_back_expl">ライブ一時停止のバーで左を押したとき、また映画とシリーズの巻き戻しで戻る長さ。標準: ライブは30秒、映画とシリーズは5秒。</string>
+    <string name="set_b_media_keys_skip">早送り・巻き戻しボタンでスキップ</string>
+    <string name="set_b_media_keys_skip_expl">ライブ一時停止中、リモコンの早送りと巻き戻しボタンが2倍、3倍、4倍速ではなく、設定した秒数だけ移動します。</string>
+    <string name="set_b_phone_key_done">送信しました。キーはTVに保存されました。</string>
+    <string name="set_b_hold_back_playing">戻る長押しで再生中の番組へ</string>
+    <string name="set_b_hold_back_playing_expl">アプリのほかの画面 (映画、検索、設定など) で戻るを長押しすると、再生中のチャンネルを全画面で開きます</string>
+    <string name="set_b_vod_recent">「最近追加」カテゴリ</string>
+    <string name="set_b_vod_recent_expl">「続きを見る」の次に、プレイリストの日付をもとにした新しい映画とシリーズのカテゴリを表示します</string>
+    <string name="set_b_catch_up_category">見逃し配信カテゴリ</string>
+    <string name="set_b_catch_up_category_expl">ライブのカテゴリ一覧に見逃し配信を表示します (番組表からの見逃し配信はそのまま使えます)</string>
+    <string name="set_b_left_hold_catch_up">左長押しで見逃し配信</string>
+    <string name="set_b_left_hold_catch_up_expl">番組表で左を押すと常にカテゴリが開きます。見逃し配信のあるチャンネルで過去に戻るには左を長押しします</string>
+    <string name="set_b_wrap_list">チャンネル一覧をループ</string>
+    <string name="set_b_wrap_list_expl">最初のチャンネルで上を押すと最後へ、最後のチャンネルで下を押すと最初へ移動します</string>
+    <string name="set_b_content_load">読み込む</string>
+    <string name="set_b_st_portal_says_ids">ポータル: %1$s\nこのボックスのシリアル番号とデバイスIDも必要な場合があります。ポータルが使えるアプリまたはボックスからコピーしてください。</string>
+    <string name="set_b_partly_loaded">チャンネルは読み込みましたが、一部を読み込めませんでした: %1$s。次のプレイリスト更新で再試行します。何度も失敗する場合は、設定のプレイリストのページで映画またはシリーズをオフにしてください。</string>
+    <string name="set_b_reminder_switch">リマインダーでチャンネルを切り替え</string>
+    <string name="set_b_reminder_switch_expl">リマインダーを設定した番組が始まっても応答がない場合、そのチャンネルが自動で開きます。アプリを開いている間のみ</string>
 </resources>

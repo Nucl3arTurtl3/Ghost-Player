@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Controlla canali</string>
+    <string name="check_expl">Apre ogni canale per un momento e lo segna come 4K, FHD, HD, SD, non funziona o schermo nero</string>
+    <string name="check_ask">%1$d canali, fino a circa %2$d min. Si aprono uno dopo l\'altro e intanto non viene riprodotto altro. Puoi fermarti quando vuoi e tenere ciò che è stato trovato.</string>
+    <string name="check_all">Controlla tutti</string>
+    <string name="check_new">Solo i %1$d non ancora segnati</string>
+    <string name="check_progress">%1$d di %2$d</string>
+    <string name="check_done">Controllo finito</string>
+    <string name="check_server">Il server della playlist ha smesso di rispondere e il controllo è stato fermato. Gli ultimi canali non sono stati segnati.</string>
+    <string name="check_busy">Una registrazione usa la connessione di questa playlist. Riprova quando è finita.</string>
+    <string name="check_offline">Non c\'è connessione a internet.</string>
+    <string name="check_skipped">Canali bloccati saltati: %1$d</string>
+    <string name="check_dead">Non funziona</string>
+    <string name="check_black">Schermo nero</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">NERO</string>
+    <string name="marks_title">Segni sui canali</string>
+    <string name="marks_expl">Un piccolo segno sui canali: 4K, FHD, HD, SD, non funziona o schermo nero. Anche guardare un canale lo segna</string>
+    <string name="marks_clear">Cancella segni dei canali</string>
+    <string name="marks_clear_expl">Finché un canale non viene controllato o guardato di nuovo</string>
+    <string name="link_title">Riproduci un link</string>
+    <string name="link_expl">Riproduce un indirizzo senza aggiungere una playlist. Salva quelli che vuoi tenere</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (facoltativo)</string>
+    <string name="link_play">Riproduci</string>
+    <string name="link_save">Salva in I miei link</string>
+    <string name="link_mine">I miei link</string>
+    <string name="link_saved">Salvato. È nella playlist I miei link.</string>
+    <string name="link_bad">Non è un link. Deve iniziare con http:// o https://</string>
+    <string name="link_playlist">Sembra una playlist intera. Aggiungila come playlist per avere tutti i suoi canali.</string>
+    <string name="link_hint">OK riproduce un link salvato. Tieni premuto OK per rimuoverlo.</string>
+    <string name="check_films_title">Controlla film</string>
+    <string name="check_films_expl">Apre ogni film di questa categoria per un momento e segna la locandina come 4K, FHD, HD, SD o non funziona</string>
+    <string name="check_films_ask">%1$d film, fino a circa %2$d min. Si aprono uno dopo l\'altro e intanto non viene riprodotto altro. Puoi fermarti quando vuoi e tenere ciò che è stato trovato.</string>
+    <string name="check_films_skipped">Film bloccati saltati: %1$d</string>
+    <string name="marks_vod_title">Segni su film e serie</string>
+    <string name="marks_vod_expl">Un piccolo segno sulle locandine: 4K, FHD, HD, SD o non funziona. Una serie ha il segno dell\'ultimo episodio riprodotto</string>
+</resources>

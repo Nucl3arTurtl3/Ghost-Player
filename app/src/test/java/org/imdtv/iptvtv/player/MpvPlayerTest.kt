@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.data.settings.PlayerEngine
+import org.imdtv.iptvtv.data.db.insertTestProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,7 +36,10 @@ class MpvPlayerTest {
         val told = CopyOnWriteArrayList<String>()
         lateinit var events: MpvCore.Events
         override fun create(context: Context, options: Map<String, String>, observed: Map<String, Int>, events: MpvCore.Events) { this.events = events; events.property("idle-active", true) }
-        override fun set(name: String, value: String) { told += "$name=$value" }
+        val now = HashMap<String, String>()
+        var deaf = false
+        override fun set(name: String, value: String) { told += "$name=$value"; if (!deaf) now[name] = value }
+        override fun get(name: String) = now[name]
         override fun command(vararg args: String) { told += args.joinToString(" "); if (args[0] == "stop") events.property("idle-active", true) }
         override fun attach(surface: Surface) { told += "attach" }
         override fun detach() { told += "detach" }
@@ -43,9 +47,10 @@ class MpvPlayerTest {
     }
     private val core = FakeCore()
     private val mpv = MpvPlayer(context, core)
-    private val manager = PlayerManager(context).also { it.newMpv = { mpv } }
+    /** libmpv first, which most of these are about. */
+    private val manager = PlayerManager(context).also { it.newMpv = { mpv }; it.engine = PlayerEngine.MPV }
 
-    @After fun release() = manager.release()
+    @After fun release() { manager.release(); db.openHelper.writableDatabase; db.close() } // opened first: Room locks up when closed while another thread opens it
 
     /** Lets libmpv's thread and the main one finish what they were given. */
     private fun settle(ms: Long = 0) {
@@ -77,18 +82,40 @@ class MpvPlayerTest {
         settle(600)
     }
 
-    @Test fun liveTvUsesExoPlayerAndFilmsLibmpv() {
+    @Test fun aPlaylistWithAVpnPlaysThroughItsProxyOrNotAtAll() {
+        manager.play("http://x/1.ts", null, vpn = "0011223344556677")
+        settle(); assertTrue("no VPNs here", core.loads().isEmpty())
+        var proxy: () -> String = { "http://tv:pw@127.0.0.1:9" }
+        fun load() { mpv.stop(); settle(); core.told.clear(); mpv.load(MpvRequest("http://x/1.ts", emptyMap(), proxy = { proxy() })); settle() }
+        load(); assertEquals(1, core.loads().size)
+        assertTrue(core.told.indexOf("http-proxy=http://tv:pw@127.0.0.1:9") in 0 until core.told.indexOfFirst { it.startsWith("loadfile") })
+        core.deaf = true; proxy = { "http://tv:pw@127.0.0.1:10" }
+        load(); assertTrue(core.loads().isEmpty())
+        core.deaf = false; proxy = { throw org.imdtv.iptvtv.data.vpn.VpnException("gone", org.imdtv.iptvtv.R.string.vpn_missing) }
+        load(); assertTrue(core.loads().isEmpty())
+        assertEquals(context.getString(org.imdtv.iptvtv.R.string.vpn_missing), playErrorText(context, mpv.playerError!!))
+        manager.play("http://x/2.ts", null); settle()
+        assertTrue("the next one, without a VPN, doesn't keep the proxy", "http-proxy=" in core.told)
+    }
+
+    @Test fun everythingStartsWithExoPlayer() {
+        manager.engine = org.imdtv.iptvtv.data.settings.AppSettings().playerEngine
         manager.play("http://x/1.ts", null)
         assertTrue(manager.player is ExoPlayer)
+        manager.play("http://x/film.mkv", null, vod = true)
+        assertTrue(manager.player is ExoPlayer)
+        settle(); assertTrue(core.loads().isEmpty())
+    }
+
+    @Test fun aFilmExoPlayerCantPlayGoesToLibmpvFromTheSamePlace() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/film.mkv", "UA", vod = true, startMs = 60_000)
-        assertTrue(manager.player === mpv)
-        settle()
+        manager.streamError(PlaybackException("x", null, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
+        assertTrue(manager.player === mpv); settle()
         assertEquals(listOf("loadfile http://x/film.mkv replace"), core.loads())
         assertTrue("user-agent=UA" in core.told); assertTrue("start=60.000" in core.told)
-        manager.play("http://x/2.ts", null)
-        settle()
-        assertTrue(manager.player is ExoPlayer)
-        assertEquals("the film's connection closes", "stop", core.told.last { it == "stop" || it.startsWith("loadfile") })
+        manager.play("http://x/other.mkv", null, vod = true)
+        assertTrue("only that film", manager.player is ExoPlayer)
     }
 
     @Test fun theSettingDecides() {
@@ -115,6 +142,7 @@ class MpvPlayerTest {
     }
 
     @Test fun whatExoPlayerCantDecodeLibmpvTriesOnce() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/1.ts", null)
         manager.streamError(PlaybackException("x", null, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
         assertTrue(manager.player === mpv)
@@ -128,6 +156,7 @@ class MpvPlayerTest {
     }
 
     @Test fun aLostConnectionKeepsTheEngine() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/1.ts", null)
         manager.streamError(PlaybackException("x", java.net.ConnectException(), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
         assertTrue(manager.player is ExoPlayer)
@@ -151,6 +180,24 @@ class MpvPlayerTest {
         fails("http: HTTP error 404 Not Found")
         assertEquals(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, shown.single()?.errorCode)
         job.cancel()
+    }
+
+    @Test fun aBusyProviderIsAskedAgainFurtherAndFurtherApartThenLeftAlone() {
+        manager.play("http://x/film.mkv", null, vod = true)
+        fun busy() = fails("http: HTTP error 503 Service Unavailable")
+        repeat(3) { n -> busy(); org.junit.Assert.assertNull(manager.nextTry.value); settle(1000L shl n) }
+        busy(); var loads = core.loads().size
+        for (gap in listOf(30_000L, 60_000L, 120_000L, 180_000L)) {
+            assertEquals(loads, core.loads().size)
+            assertTrue(manager.nextTry.value!! - android.os.SystemClock.elapsedRealtime() in gap - 1_000..gap)
+            settle(gap); assertEquals("one request each", ++loads, core.loads().size)
+            org.junit.Assert.assertNull(manager.nextTry.value); busy()
+        }
+        org.junit.Assert.assertNull("enough", manager.nextTry.value)
+        settle(600_000); assertEquals(loads, core.loads().size)
+        // Retry Now still works, and doesn't pile up while it loads.
+        manager.retryNow(); manager.retryNow(); settle(); assertEquals(loads + 1, core.loads().size)
+        plays(); busy(); settle(1_000); assertEquals("played: the quick tries are back", loads + 2, core.loads().size)
     }
 
     @Test fun playsPausesSeeksAndEnds() {
@@ -221,6 +268,66 @@ class MpvPlayerTest {
         assertEquals("sid=no", core.told.last())
     }
 
+    private val db = org.imdtv.iptvtv.data.db.inMemoryDb()
+    private fun remembering() = TrackMemory(db.trackPickDao(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)).also { manager.memory = it }
+    private val series = TrackKey(org.imdtv.iptvtv.data.model.Kind.SERIES, 7, 1)
+    private fun off() { manager.player.trackSelectionParameters = manager.player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build() }
+    private fun audio(vararg names: Pair<String, String?>, subs: String = "") = names.withIndex().joinToString(",", "[", "$subs]") { (i, n) ->
+        """{"id":${i + 1},"type":"audio","lang":"${n.first}",${n.second?.let { "\"title\":\"$it\"," }.orEmpty()}"codec":"aac","selected":${i == 0}}""" }
+
+    @Test fun aSeriesKeepsTheSoundAndSubtitlesPicked() {
+        remembering()
+        manager.setSubtitles(true, "en")
+        val sub = """,{"id":1,"type":"sub","lang":"en","codec":"subrip","selected":true}"""
+        manager.play("http://x/1.mkv", null, vod = true, trackKey = series)
+        plays(audio("en" to null, "fr" to null, subs = sub))
+        manager.trackChoices(C.TRACK_TYPE_AUDIO)[1].pick(); off(); manager.setSubtitleDelay(700); settle()
+        // The next episode has them in another order, with one more.
+        manager.play("http://x/2.mkv", null, vod = true, trackKey = series)
+        plays(audio("de" to null, "en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("aid=3", core.told.last { it.startsWith("aid=") }); assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("sub-delay=0.700", core.told.last { it.startsWith("sub-delay") })
+        // Another title starts as the settings say.
+        manager.play("http://x/film.mkv", null, vod = true, trackKey = TrackKey(org.imdtv.iptvtv.data.model.Kind.MOVIE, 7, 1))
+        plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("aid=auto", core.told.last { it.startsWith("aid=") }); assertEquals("sid=auto", core.told.last { it.startsWith("sid=") }); assertEquals("sub-delay=0.000", core.told.last { it.startsWith("sub-delay") })
+        // The screen made anew sets the same setting again: nothing changes. Loading it again (a retry) neither.
+        manager.play("http://x/1.mkv", null, vod = true, trackKey = series); plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        manager.setSubtitles(true, "en"); settle()
+        assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("aid=2", core.told.last { it.startsWith("aid=") })
+        manager.toBackground(); manager.toForeground(); plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("aid=2", core.told.last { it.startsWith("aid=") })
+    }
+
+    /** Paused here while another device goes on: its place is the newer one and stays. */
+    @Test fun aPausedFilmIsNotSavedAgain() {
+        val told = java.util.Collections.synchronizedList(ArrayList<Long>())
+        val list = kotlinx.coroutines.runBlocking { db.insertTestProvider() }
+        val w = WatchProgress(manager, db.progressDao(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) { told += it.positionMs }
+        manager.play("http://x/film.mkv", null, vod = true); w.start(list, org.imdtv.iptvtv.data.model.Kind.MOVIE, 7, "", "http://x/film.mkv")
+        plays(); manager.player.playWhenReady = false; core.events.property("time-pos", 600.0); settle()
+        fun saved() = kotlinx.coroutines.runBlocking { w.saved?.join(); told.toList() }
+        w.save(); saved(); w.save(); assertEquals(listOf(600_000L), saved())
+        core.events.property("time-pos", 700.0); settle(); w.save(); assertEquals(listOf(600_000L, 700_000L), saved())
+    }
+
+    @Test fun changingLiveSubtitlesCountsForEveryChannelAgain() {
+        val m = remembering(); val ch = TrackKey(org.imdtv.iptvtv.data.model.Kind.LIVE, 3, 1)
+        manager.setSubtitles(false, "en", liveOn = true)
+        m.change(ch) { it.copy(text = "", audio = "a") }; m.change(series) { it.copy(text = "") }
+        manager.setSubtitles(false, "en", liveOn = true); assertEquals("", m.get(ch)?.text)
+        manager.setSubtitles(false, "en", liveOn = false)
+        assertEquals(null, m.get(ch)?.text); assertEquals("a", m.get(ch)?.audio); assertEquals("", m.get(series)?.text)
+    }
+
+    @Test fun tracksAreFoundByName() {
+        fun n(l: String?, t: String? = null, ch: Int = 2, i: Int = 0) = TrackName(l, t, ch, i)
+        val all = listOf(n("en", null, 6, 0), n("en", "Commentary", 2, 1), n("fr", null, 2, 2))
+        assertEquals(all[1], TrackName.find(n("en", "Commentary", 2, 5), all)); assertEquals(all[0], TrackName.find(n("en", null, 2), all))
+        assertEquals(all[0], TrackName.find(n("en", "Stereo", 6), all)); assertEquals(null, TrackName.find(n("de"), all))
+        assertEquals("no names: by place", n(null, i = 1), TrackName.find(n(null, i = 1), listOf(n(null), n(null, i = 1)))); assertEquals(null, TrackName.find(n(null, i = 1), all))
+        assertEquals(all[1], TrackName.decode(all[1].encode())); assertEquals(null, TrackName.decode("rubbish"))
+    }
+
     @Test fun theSubtitlesSettingIsPassedOn() {
         manager.setSubtitles(true, "de")
         manager.play("http://x/film.mkv", null, vod = true); settle()
@@ -243,16 +350,6 @@ class MpvPlayerTest {
     @Test fun theEngineSurvivesABackup() {
         val s = org.imdtv.iptvtv.data.settings.AppSettings(playerEngine = PlayerEngine.MPV)
         assertEquals(PlayerEngine.MPV, org.imdtv.iptvtv.data.backup.BSettings.of(s).toAppSettings(null).playerEngine)
-    }
-
-    @Test fun fourKAndHdrGoStraightToTheTv() {
-        assertTrue(straightIsBetter(3840, false, 1920, 3840, false))
-        assertFalse("the menus are 4K too", straightIsBetter(3840, false, 3840, 3840, false))
-        assertFalse("a 1080p TV", straightIsBetter(3840, false, 1920, 1920, false))
-        assertFalse(straightIsBetter(1920, false, 1920, 3840, true))
-        assertTrue(straightIsBetter(1920, true, 1920, 1920, true))
-        assertFalse("an SDR TV: libmpv turns it to SDR well", straightIsBetter(1920, true, 1920, 1920, false))
-        assertFalse("not drawn yet", straightIsBetter(3840, false, 0, 3840, false))
     }
 
     @Test fun errorsHideLinksAndAreTold() {

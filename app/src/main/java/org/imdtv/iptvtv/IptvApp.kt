@@ -23,6 +23,7 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             org.imdtv.iptvtv.data.support.LogCollector.start(this@IptvApp)
             container.sync.start()
+            container.vpnForPicture("") // read before the first picture asks on another thread
             container.search // created here, not lazily on the main thread (it registers a Room observer)
             runCatching { container.providerRepository.sealOldRows() }.onFailure { android.util.Log.e("IptvApp", "Sealing logins failed", it) }
             // A fresh process runs no recording: alarms are set again (boot and updates clear them) and cut-off rows closed.
@@ -33,14 +34,23 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         }
     }
 
+    /** The box is about to close apps for memory: the guide can be read again. Merely leaving the screen keeps it. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION") if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_MODERATE) if (::container.isInitialized) container.guideCache.clear()
+    }
+
     /** Coil's loader with one change: Plex image links get their server's token back (saved with PASS_TOKEN, see PlexSource). */
-    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this).okHttpClient {
-        okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this).callFactory {
+        val direct = okhttp3.OkHttpClient.Builder().dns(container.names.provider).addInterceptor { container.backups.intercept(it) }.addInterceptor { chain ->
             val r = chain.request()
             if (r.url.queryParameter("X-Plex-Token") != org.imdtv.iptvtv.data.security.PASS_TOKEN) return@addInterceptor chain.proceed(r)
             val login = plexLogins(r.url.host)
             chain.proceed(r.newBuilder().url(org.imdtv.iptvtv.data.security.withLogin(r.url.toString(), login)).build())
         }.build()
+        val tunnels = java.util.concurrent.ConcurrentHashMap<String, okhttp3.OkHttpClient>()
+        // A playlist with a VPN: its pictures too, or the servers would see this device after all.
+        okhttp3.Call.Factory { r -> container.vpnForPicture(r.url.host).let { id -> if (id.isEmpty()) direct else tunnels.getOrPut(id) { container.vpns.through(id, direct) } }.newCall(r) }
     }.respectCacheHeaders(false).build() // many logo servers forbid saving: every scroll downloaded the same logos again
 
     @Volatile private var plexByHost: Map<String, org.imdtv.iptvtv.data.security.Login> = emptyMap()

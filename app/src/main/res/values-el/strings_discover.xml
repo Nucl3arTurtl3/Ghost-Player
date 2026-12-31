@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Ανακάλυψη</string>
+    <string name="discover_help">Βοήθησέ με να διαλέξω</string>
+    <string name="discover_help_expl">Λίγες ερωτήσεις και μετά πέντε προτάσεις από τη λίστα σου</string>
+    <string name="discover_q_mood">Τι έχεις διάθεση να δεις;</string>
+    <string name="discover_q_time">Πόσο χρόνο έχεις;</string>
+    <string name="discover_q_age">Νέο ή παλιό;</string>
+    <string name="discover_funny">Κάτι αστείο</string>
+    <string name="discover_action">Δράση</string>
+    <string name="discover_tense">Αγωνία</string>
+    <string name="discover_scary">Κάτι τρομακτικό</string>
+    <string name="discover_romance">Ρομαντικό</string>
+    <string name="discover_family">Για την οικογένεια</string>
+    <string name="discover_fantasy">Επιστημονική φαντασία</string>
+    <string name="discover_true">Αληθινές ιστορίες</string>
+    <string name="discover_drama">Δράμα</string>
+    <string name="discover_surprise">Κάνε μου έκπληξη</string>
+    <string name="discover_short">Έως μιάμιση ώρα</string>
+    <string name="discover_two_hours">Περίπου δύο ώρες</string>
+    <string name="discover_long">Μεγάλη ταινία</string>
+    <string name="discover_half_hour">Περίπου μισή ώρα</string>
+    <string name="discover_hour">Περίπου μία ώρα</string>
+    <string name="discover_any">Δεν έχει σημασία</string>
+    <string name="discover_new">Ολοκαίνουριο</string>
+    <string name="discover_recent">Από το 2000 και μετά</string>
+    <string name="discover_old">Πριν το 2000</string>
+    <string name="discover_results">Δοκίμασε ένα από αυτά</string>
+    <string name="discover_more">Δείξε άλλα</string>
+    <string name="discover_again">Αλλαγή απαντήσεων</string>
+    <string name="discover_none">Τίποτα στη λίστα σου δεν ταιριάζει. Δοκίμασε άλλες απαντήσεις</string>
+    <string name="discover_over">Αυτά ήταν όλα όσα ταιριάζουν. Δοκίμασε άλλες απαντήσεις</string>
+    <string name="discover_key">Με ένα δωρεάν κλειδί TMDB οι προτάσεις γίνονται καλύτερες και μπορείς να διαλέξεις με βάση τη διάρκεια. Πρόσθεσέ το στις Ρυθμίσεις</string>
+</resources>

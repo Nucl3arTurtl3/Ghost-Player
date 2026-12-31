@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Dit säkerhetskopior sparas; OK för att välja</string>
     <string name="set_b_downloads">Nedladdningar</string>
     <string name="set_b_restore">Återställ</string>
-    <string name="set_b_restore_expl">Välj en säkerhetskopia från Nedladdningar eller ett USB-minne</string>
+    <string name="set_b_restore_expl">Välj en av dina sparade säkerhetskopior</string>
     <string name="set_b_no_backups">Inga säkerhetskopior i Nedladdningar, din backupmapp eller på USB-minnen</string>
     <string name="set_b_browse_backup">Bläddra efter en säkerhetskopia…</string>
     <string name="set_b_browse_backup_expl">Hitta en säkerhetskopia i valfri mapp</string>
@@ -326,8 +326,8 @@
     <string name="set_b_parental_word_hint">Låser upp om du glömmer PIN-koden</string>
     <string name="set_b_parental_bad_pin">PIN-koden måste ha 4 siffror</string>
     <string name="set_b_parental_mismatch">PIN-koderna stämde inte överens, försök igen</string>
-    <string name="set_b_vod_tabs">Visa flikarna Filmer &amp; Serier</string>
-    <string name="set_b_vod_tabs_expl">Av döljer båda flikarna, bara live-tv. Spellistorna behåller sina filmer och serier</string>
+    <string name="set_b_vod_tabs">Visa Video on demand</string>
+    <string name="set_b_vod_tabs_expl">Av döljer Video on demand, bara live-tv. Spellistorna behåller sina filmer och serier</string>
     <string name="set_b_vod_sort">Sortera efter</string>
     <string name="set_b_vod_sort_expl">Ordning på filmer och serier i varje kategori</string>
     <string name="set_b_vod_sort_playlist">Spellista</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Spela nästa avsnitt automatiskt</string>
     <string name="set_b_autoplay_next_expl">När ett avsnitt slutar börjar nästa</string>
     <string name="set_b_external_player">Extern spelare</string>
-    <string name="set_b_external_player_expl">Öppna filmer och serier i en annan videoapp. Livekanaler: håll OK › Extern spelare. Var du slutade sparas inte</string>
+    <string name="set_b_external_player_expl">Lägger till en ↗-knapp bredvid Spela, och Extern spelare när du håller OK, för att öppna filmer, avsnitt och livekanaler i en annan videoapp. Var du slutade sparas inte</string>
     <string name="set_b_timeshift">Pausa och spola tillbaka live</string>
     <string name="set_b_timeshift_expl">Sparar kanalen du ser på enhetens lagring (cirka 4 GB i timmen i HD) så att du kan pausa och gå tillbaka. Fungerar med MPEG-TS-kanaler (.ts) och HLS-kanaler (.m3u8), från nästa kanal du öppnar. Sparar mindre, eller inget, när lagringen nästan är full.</string>
     <string name="set_b_timeshift_min">%1$d minuter</string>

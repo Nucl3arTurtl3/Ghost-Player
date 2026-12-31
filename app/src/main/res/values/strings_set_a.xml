@@ -19,14 +19,14 @@
     <string name="set_a_page_live_categories_expl">Live TV categories</string>
     <string name="set_a_page_movie_categories">Movies</string>
     <string name="set_a_page_movie_categories_expl">Movie categories</string>
-    <string name="set_a_page_series_categories">Series</string>
-    <string name="set_a_page_series_categories_expl">Series categories</string>
+    <string name="set_a_page_series_categories">TV Shows</string>
+    <string name="set_a_page_series_categories_expl">TV show categories</string>
     <string name="set_a_page_channel_cleanup">Channel Name Clean-Up</string>
     <string name="set_a_page_channel_cleanup_expl">Remove or rename prefixes and suffixes such as “UK|”</string>
     <string name="set_a_page_manage_channels">Manage Channels</string>
     <string name="set_a_page_manage_channels_expl">Show, hide and reorder channels, by category</string>
     <string name="set_a_page_subtitles">Subtitles</string>
-    <string name="set_a_page_subtitles_expl">Movies &amp; series and live TV</string>
+    <string name="set_a_page_subtitles_expl">Movies &amp; TV shows and live TV</string>
     <string name="set_a_page_date_time">Date and Time</string>
     <string name="set_a_page_date_time_expl">The clock and date at the top of the screen, and in the player</string>
     <string name="set_a_theme_celestial_glass">Ghost Glass</string>
@@ -91,8 +91,8 @@
     <string name="set_a_header_size_expl">A smaller header makes the guide taller, with more channels</string>
     <string name="set_a_preview_fade">Preview Fade</string>
     <string name="set_a_preview_fade_expl">Blend the preview into the background; off shows it as a framed box</string>
-    <string name="set_a_vod_rows">Movies &amp; Series Rows</string>
-    <string name="set_a_vod_rows_expl">How many rows of posters the Movies and Series pages show at once; 2 rows uses smaller posters</string>
+    <string name="set_a_vod_rows">Rows of Movies &amp; TV Shows</string>
+    <string name="set_a_vod_rows_expl">How many rows of posters the Movies and TV Shows pages show at once; 2 rows uses smaller posters</string>
     <string name="set_a_vod_rows_2">2 rows</string>
     <string name="set_a_vod_rows_1">1 row</string>
     <string name="set_a_title_size">Text Sizing</string>
@@ -121,11 +121,11 @@
     <string name="set_a_edit_expl">Name, URL, login and user agent</string>
     <string name="set_a_use_playlist">Use This Playlist</string>
     <string name="set_a_use_playlist_on">The app is showing this playlist</string>
-    <string name="set_a_use_playlist_off">Show this playlist\'s channels, films and series</string>
+    <string name="set_a_use_playlist_off">Show this playlist\'s channels, films and TV shows</string>
     <string name="set_a_update_playlist">Update Playlist Now</string>
     <string name="set_a_kind_live">Live TV</string>
     <string name="set_a_kind_movies">Movies</string>
-    <string name="set_a_kind_series">Series</string>
+    <string name="set_a_kind_series">TV Shows</string>
     <string name="set_a_load_from_playlist">Load %1$s from This Playlist</string>
     <string name="set_a_not_loaded_from_playlist">Not loaded from this playlist</string>
     <string name="set_a_delete_playlist">Delete Playlist</string>
@@ -197,10 +197,10 @@
     <string name="set_a_hide_all">Hide All</string>
     <string name="set_a_show_all_live">Show Every Live Category</string>
     <string name="set_a_show_all_movies">Show Every Movies Category</string>
-    <string name="set_a_show_all_series">Show Every Series Category</string>
+    <string name="set_a_show_all_series">Show Every TV Show Category</string>
     <string name="set_a_hide_all_live">Hide Every Live Category</string>
     <string name="set_a_hide_all_movies">Hide Every Movies Category</string>
-    <string name="set_a_hide_all_series">Hide Every Series Category</string>
+    <string name="set_a_hide_all_series">Hide Every TV Show Category</string>
     <string name="set_a_uncategorised">Uncategorised</string>
     <string name="set_a_move_hint">Up/Down to move · OK to drop · Back to cancel</string>
     <string name="set_a_no_categories">No categories yet</string>
@@ -286,8 +286,8 @@
         <item quantity="other">%d movies · OK to show/hide · hold OK to move</item>
     </plurals>
     <plurals name="set_a_cat_hint_series">
-        <item quantity="one">%d series · OK to show/hide · hold OK to move</item>
-        <item quantity="other">%d series · OK to show/hide · hold OK to move</item>
+        <item quantity="one">%d TV show · OK to show/hide · hold OK to move</item>
+        <item quantity="other">%d TV shows · OK to show/hide · hold OK to move</item>
     </plurals>
     <string name="set_a_page_app">App</string>
     <string name="set_a_page_app_expl">Theme, colours, date and time</string>
@@ -304,7 +304,7 @@
     <string name="set_a_desc_scroll">Description Time to Scroll</string>
     <string name="set_a_desc_scroll_expl">How long a long programme description waits before it scrolls</string>
     <string name="set_a_desc_scroll_sec">%1$d s</string>
-    <string name="set_a_title_size_vod_expl">Size of movie, series and episode titles</string>
+    <string name="set_a_title_size_vod_expl">Size of movie, TV show and episode titles</string>
     <string name="set_a_use_playlist_listed">Shown in the categories list. Pick one of its categories to switch to it</string>
     <string name="set_a_merge_dupes">Merge Channels</string>
     <string name="set_a_merge_dupes_expl">Channels in a category that differ only by prefix / suffix, or Channel 1 instead of Channel One, and so on, show as a single channel.</string>
@@ -351,9 +351,9 @@
     <string name="set_a_catchup_offset">Catch-Up Time Offset</string>
     <string name="set_a_catchup_offset_expl">Moves the times catch-up asks this playlist for, when its catch-up plays the wrong part of a programme</string>
     <string name="set_a_time_offset_all">Time Offset: All Guides</string>
-    <string name="set_a_time_offset_all_expl">Sets every guide below to the same offset. A channel with its own offset keeps it</string>
+    <string name="set_a_time_offset_all_expl">Sets all of this playlist\'s guides to the same offset. A channel with its own offset keeps it</string>
     <string name="set_a_logo_size">Channel Logo Size</string>
-    <string name="set_a_logo_size_expl">Logo in the guide header and full-screen info. A Medium header shows each size a little smaller; a Small header stays at Medium</string>
+    <string name="set_a_logo_size_expl">Logo in the guide header and full-screen info. A Medium header shows each size a little smaller; a Small header stays at Medium. Small also makes the guide\'s logos smaller</string>
     <string name="set_a_categories_az">Categories A–Z</string>
     <string name="set_a_categories_az_expl">The playlist\'s categories in the TV guide in alphabetical order. Your categories, Favourites and Recently Watched stay where they are</string>
     <string name="set_a_clock_colon">Colon in Times</string>
@@ -387,11 +387,11 @@
     <string name="set_a_sources_open">Open-source</string>
     <string name="set_a_capitalise">Capitalise Names</string>
     <string name="set_a_capitalise_expl">Channel names written all in capitals show as “Sky Movies Action”; initials such as BBC, ITV and HD stay in capitals</string>
-    <string name="set_a_move_up">Move Up</string>
-    <string name="set_a_move_down">Move Down</string>
-    <string name="set_a_move_playlist_expl">Number %1$d of %2$d in the playlists list, the categories list and search</string>
+    <string name="set_a_hold_to_move">hold OK to move</string>
     <string name="set_a_fav_per_playlist">Favourites per Playlist</string>
     <string name="set_a_fav_per_playlist_expl">Favourites show only the favourites of the playlist in use, not those of every playlist</string>
+    <string name="set_a_info_bar">Info Bar Stays For</string>
+    <string name="set_a_info_bar_expl">How long the channel info stays on screen in full-screen live TV, after OK or a channel change</string>
     <string name="set_a_overlay_recents">Recent Channels in Info Bar</string>
     <string name="set_a_overlay_recents_expl">The recently watched channel cards in the info bar over full-screen live TV</string>
     <string name="set_a_category_counts">Channel Count in Categories</string>
@@ -426,7 +426,7 @@
     <string name="set_a_top_move_expl">Number %1$d of %2$d in the top menu</string>
     <!-- 1.3 Home and Multiview -->
     <string name="home_row_movies">Continue Watching · Movies</string>
-    <string name="home_row_series">Continue Watching · Series</string>
+    <string name="home_row_series">Continue Watching · TV Shows</string>
     <string name="home_row_favourites">Favourites On Now</string>
     <string name="home_row_sport">Sport On Now</string>
     <string name="home_row_recent">Recently Watched</string>
@@ -452,4 +452,9 @@
     <string name="set_a_auto_guide_all">All Countries</string>
     <string name="home_row_soon">Starting Soon</string>
     <string name="home_row_tonight">Tonight</string>
+    <string name="set_a_update_by_hand">Only when I update it</string>
+    <string name="set_a_update_by_hand_note">The guide runs out after some days if you don\'t update it</string>
+    <string name="set_a_vod_rail_expl">Shows the category list beside the posters all the time; Left from the first poster moves into it</string>
+    <string name="set_a_keep_picture">Keep the Picture While Changing Channels</string>
+    <string name="set_a_keep_picture_expl">The last picture stays until the next channel has one, instead of a black screen</string>
 </resources>

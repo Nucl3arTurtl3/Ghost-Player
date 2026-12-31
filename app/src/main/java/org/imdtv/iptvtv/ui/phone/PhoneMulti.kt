@@ -105,10 +105,11 @@ private fun PhoneTile(ch: ChannelEntity, pm: PlayerManager, name: String, progra
     val context = LocalContext.current
     DisposableEffect(pm) { onDispose { runCatching { pm.player.volume = 0f } } } // the app lets the player go
     var problem by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(onScreen) {
+    var source by remember { mutableIntStateOf(0) } // counts up when a merged channel moves on to its next source
+    LaunchedEffect(onScreen, source) {
         if (!onScreen) return@LaunchedEffect pm.stop()
         problem = null
-        if (!live.playInTile(pm, ch)) problem = context.getString(R.string.multi_locked)
+        if (!live.playInTile(pm, ch) { source++ }) problem = context.getString(R.string.multi_locked)
     }
     LaunchedEffect(pm) { pm.errors.collect { e -> problem = e?.let { org.imdtv.iptvtv.player.playErrorText(context, it) } } }
     LaunchedEffect(sound) { pm.player.volume = if (sound) 1f else 0f }

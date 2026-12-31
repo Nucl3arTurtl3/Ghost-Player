@@ -88,6 +88,7 @@ fun AboutRows(first: Modifier) {
     SettingRow(stringResource(R.string.set_b_licence), stringResource(R.string.set_b_licence_expl), "GPL-3.0") {}
     QrRow(stringResource(R.string.about_based_on), stringResource(R.string.about_based_on_expl), UPSTREAM_LABEL, UPSTREAM_LABEL)
     QrRow(stringResource(R.string.live_tab_sports), stringResource(R.string.about_based_on) + ": OwnTV (GPL-3.0)", OWNTV_LABEL, OWNTV_LABEL)
+    SettingRow(stringResource(R.string.credit_blender), stringResource(R.string.credit_blender_expl), null) {}
     SendLogsRow()
 }
 

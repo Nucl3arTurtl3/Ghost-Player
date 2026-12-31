@@ -18,7 +18,7 @@ enum class ProviderType {
 enum class GroupPlacement { TOP, NORMAL, BOTTOM }
 
 /** Sort by (issue #9): the playlist's order (the default), A–Z, or the order the user made (Move, Sort A–Z once). */
-enum class SortBy { PLAYLIST, AZ, MANUAL }
+enum class SortBy { PLAYLIST, AZ, /** By the numbers shown, changed ones included (Playlist goes by the playlist's own). */ NUMBER, MANUAL }
 
 enum class NameRuleType { BUILTIN, FIND_REPLACE, REGEX }
 
@@ -44,6 +44,8 @@ data class ProviderEntity(
     @ColumnInfo(defaultValue = "") val categoryStrip: String = "",
     /** Xtream user_info.max_connections, refreshed when recording needs it; null = unknown (M3U). */
     val maxConnections: Int? = null,
+    /** The user's own list (MY_LINKS): its entries, as an M3U. Empty for every other playlist. */
+    @ColumnInfo(defaultValue = "") val links: String = "",
     /** Kinds (Kind names, comma-separated) this playlist doesn't load: never fetched, their data removed. */
     @ColumnInfo(defaultValue = "") val contentOff: String = "",
     /** "Use this playlist": off = left out of the category lists' other playlists (never the one in use). */
@@ -54,6 +56,10 @@ data class ProviderEntity(
     @ColumnInfo(defaultValue = "") val skipLibraries: String = "",
     /** #149: added to catch-up start/stop times when the provider's archive runs off from its guide (minutes). */
     @ColumnInfo(defaultValue = "0") val catchUpOffsetMinutes: Int = 0,
+    /** The VPN all of this playlist's traffic goes through ([org.imdtv.iptvtv.data.vpn.Vpns]); empty = none. One that isn't on this device blocks the playlist. */
+    @ColumnInfo(defaultValue = "") val vpnId: String = "",
+    /** A second address of the same server, asked when [url]'s doesn't answer ([org.imdtv.iptvtv.data.net.Backups]); empty = none. */
+    @ColumnInfo(defaultValue = "") val backupUrl: String = "",
 ) {
     fun loads(kind: org.imdtv.iptvtv.data.model.Kind) = kind.name !in contentOff.split(',')
 }
@@ -131,6 +137,12 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val mergeHead: Boolean = false,
     /** Hold OK on a channel › Enable Parental Lock: playing it needs the PIN. */
     @ColumnInfo(defaultValue = "0") val parentalLock: Boolean = false,
+    /** A radio station: listed in Radio too ([org.imdtv.iptvtv.data.catalogue.RadioMarks]). */
+    @ColumnInfo(defaultValue = "0") val radio: Boolean = false,
+    /** #211: the user moved it to another of the playlist's categories ([categoryId]); this is the one it came from. Null = not moved. */
+    val movedFrom: Long? = null,
+    /** The playlist's own word that the guide linked runs this many minutes later here (a "+1" channel, tvg-shift). Added to the guide's offset. */
+    val epgShiftMinutes: Int? = null,
 ) {
     fun drm(): org.imdtv.iptvtv.data.source.Drm? = drmType?.let { org.imdtv.iptvtv.data.source.Drm(it, drmKey) }
 }

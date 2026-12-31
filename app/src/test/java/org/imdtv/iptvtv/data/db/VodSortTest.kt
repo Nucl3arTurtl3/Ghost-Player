@@ -38,6 +38,20 @@ class VodSortTest {
         assertEquals(listOf("New", "Mid", "Old"), db.movieDao().inCategories(listOf(a, b), 10, "ADDED").map { it.name })
     }
 
+    @Test fun titlesOfALibraryBiggerThanAPage() = runTest {
+        val p = db.insertTestProvider(); val other = db.insertTestProvider()
+        fun cat(id: String, provider: Long, hidden: Boolean) = CategoryEntity(providerId = provider, kind = Kind.MOVIE, remoteId = id, name = id, hidden = hidden)
+        db.categoryDao().upsert(listOf(cat("1", p, false), cat("2", p, true), cat("3", other, false)))
+        val (shown, hidden) = db.categoryDao().allKinds(p).sortedBy { it.remoteId }.map { it.id }
+        val theirs = db.categoryDao().allKinds(other).single().id
+        db.movieDao().upsert((1..17_000).map { i -> MovieEntity(providerId = if (i % 10 == 1) other else p, categoryId = if (i % 10 == 1) theirs else if (i % 10 == 0) hidden else shown,
+            remoteId = "$i", name = "$i", poster = null, year = null, rating = null, streamUrl = null, addedAt = (i * 7919L) % 17_001) })
+        val want = (1..17_000).filter { it % 10 > 1 }.sortedByDescending { (it * 7919L) % 17_001 }.map { "$it" }
+        assertEquals(want, db.movieDao().titles(listOf(p)).map { it.name })
+        assertEquals(1_700, db.movieDao().titles(listOf(other)).size)
+        assertEquals(want.size + 1_700, db.movieDao().titles(listOf(p, other)).size)
+    }
+
     @Test fun stalkerAddedDates() {
         assertEquals(1714588200000L, addedMs("2024-05-01 18:30:00"))
         assertNull(addedMs(null)); assertNull(addedMs("0000-00-00 00:00:00"))

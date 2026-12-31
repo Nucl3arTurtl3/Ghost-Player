@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Kontrollera kanaler</string>
+    <string name="check_expl">Öppnar varje kanal en kort stund och märker den 4K, FHD, HD, SD, fungerar inte eller svart bild</string>
+    <string name="check_ask">%1$d kanaler, upp till cirka %2$d min. De öppnas en i taget och under tiden spelas inget annat. Du kan stoppa när du vill och behålla det som hittats.</string>
+    <string name="check_all">Kontrollera alla</string>
+    <string name="check_new">Bara de %1$d omärkta</string>
+    <string name="check_progress">%1$d av %2$d</string>
+    <string name="check_done">Kontrollen är klar</string>
+    <string name="check_server">Spellistans server slutade svara, så kontrollen stoppades. De sista kanalerna märktes inte.</string>
+    <string name="check_busy">En inspelning använder spellistans anslutning. Kontrollera igen när den är klar.</string>
+    <string name="check_offline">Det finns ingen internetanslutning.</string>
+    <string name="check_skipped">Låsta kanaler som hoppades över: %1$d</string>
+    <string name="check_dead">Fungerar inte</string>
+    <string name="check_black">Svart bild</string>
+    <string name="check_dead_mark">AV</string>
+    <string name="check_black_mark">SVART</string>
+    <string name="marks_title">Märken på kanaler</string>
+    <string name="marks_expl">Ett litet märke på kanaler: 4K, FHD, HD, SD, fungerar inte eller svart bild. Att titta på en kanal märker den också</string>
+    <string name="marks_clear">Rensa kanalmärken</string>
+    <string name="marks_clear_expl">Tills en kanal kontrolleras eller visas igen</string>
+    <string name="link_title">Spela en länk</string>
+    <string name="link_expl">Spelar en adress utan att lägga till en spellista. Spara dem du vill behålla</string>
+    <string name="link_url">Länk</string>
+    <string name="link_referer">Referer (valfritt)</string>
+    <string name="link_play">Spela</string>
+    <string name="link_save">Spara i Mina länkar</string>
+    <string name="link_mine">Mina länkar</string>
+    <string name="link_saved">Sparad. Den finns i spellistan Mina länkar.</string>
+    <string name="link_bad">Det där är ingen länk. Den ska börja med http:// eller https://</string>
+    <string name="link_playlist">Det här ser ut som en hel spellista. Lägg till den som spellista för att få alla kanaler.</string>
+    <string name="link_hint">OK spelar en sparad länk. Håll OK för att ta bort den.</string>
+    <string name="check_films_title">Kontrollera filmer</string>
+    <string name="check_films_expl">Öppnar varje film i den här kategorin en kort stund och märker affischen 4K, FHD, HD, SD eller fungerar inte</string>
+    <string name="check_films_ask">%1$d filmer, upp till cirka %2$d min. De öppnas en i taget och under tiden spelas inget annat. Du kan stoppa när du vill och behålla det som hittats.</string>
+    <string name="check_films_skipped">Låsta filmer som hoppades över: %1$d</string>
+    <string name="marks_vod_title">Märken på filmer och serier</string>
+    <string name="marks_vod_expl">Ett litet märke på affischer: 4K, FHD, HD, SD eller fungerar inte. En serie har märket från det senast spelade avsnittet</string>
+</resources>

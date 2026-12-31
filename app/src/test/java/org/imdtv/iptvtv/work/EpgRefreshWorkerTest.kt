@@ -46,6 +46,9 @@ class EpgRefreshWorkerTest {
         assertFalse(EpgRefreshWorker.overdue(hoursAgo(12), now, 12)) // the periodic run is about to: not twice
         assertFalse(EpgRefreshWorker.overdue(hoursAgo(1), now, 12))  // back from a short standby, or another guide is the dead one
         assertTrue(EpgRefreshWorker.overdue(null, now, 12))
+        // "Only when I update it": however old, it stays; a guide never fetched yet still comes once.
+        assertFalse(EpgRefreshWorker.overdue(hoursAgo(500), now, org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND))
+        assertTrue(EpgRefreshWorker.overdue(null, now, org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND))
     }
 
     @Test

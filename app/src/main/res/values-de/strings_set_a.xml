@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Zeitversatz für Catch-up</string>
     <string name="set_a_catchup_offset_expl">Verschiebt die Zeiten, die Catch-up für diese Playlist abfragt, wenn Catch-up den falschen Teil eines Programms abspielt</string>
     <string name="set_a_time_offset_all">Zeitversatz: alle Programmführer</string>
-    <string name="set_a_time_offset_all_expl">Setzt alle Quellen unten auf denselben Versatz. Ein Sender mit eigenem Versatz behält ihn</string>
+    <string name="set_a_time_offset_all_expl">Setzt alle Programmführer dieser Playlist auf denselben Versatz. Ein Sender mit eigenem Versatz behält ihn</string>
     <string name="set_a_logo_size">Senderlogo-Größe</string>
-    <string name="set_a_logo_size_expl">Logo im Kopf des Programms und in der Vollbild-Info. Ein mittlerer Kopf zeigt jede Größe etwas kleiner, ein kleiner bleibt bei Mittel</string>
+    <string name="set_a_logo_size_expl">Logo im Kopf des Programms und in der Vollbild-Info. Ein mittlerer Kopf zeigt jede Größe etwas kleiner, ein kleiner bleibt bei Mittel. Klein verkleinert auch die Logos im Programm</string>
     <string name="set_a_categories_az">Kategorien A–Z</string>
     <string name="set_a_categories_az_expl">Die Kategorien der Playlist im Programmführer in alphabetischer Reihenfolge. Deine Kategorien, Favoriten und Zuletzt gesehen bleiben an ihrem Platz</string>
     <string name="set_a_clock_colon">Doppelpunkt bei Uhrzeiten</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Open Source</string>
     <string name="set_a_capitalise">Namen in Groß-/Kleinschreibung</string>
     <string name="set_a_capitalise_expl">Senderamen ganz in Großbuchstaben erscheinen als „Sky Movies Action“; Abkürzungen wie BBC, ITV und HD bleiben groß</string>
-    <string name="set_a_move_up">Nach oben</string>
-    <string name="set_a_move_down">Nach unten</string>
-    <string name="set_a_move_playlist_expl">Nummer %1$d von %2$d in der Playlist-Liste, der Kategorienliste und der Suche</string>
+    <string name="set_a_hold_to_move">OK halten zum Verschieben</string>
     <string name="set_a_fav_per_playlist">Favoriten pro Playlist</string>
     <string name="set_a_fav_per_playlist_expl">Favoriten zeigen nur die der aktiven Playlist, nicht die aller Playlists</string>
+    <string name="set_a_info_bar">Infoleiste bleibt für</string>
+    <string name="set_a_info_bar_expl">Wie lange die Senderinfos im Vollbild-Live-TV sichtbar bleiben, nach OK oder einem Senderwechsel</string>
     <string name="set_a_overlay_recents">Zuletzt gesehene Sender in der Infoleiste</string>
     <string name="set_a_overlay_recents_expl">Die Karten der zuletzt gesehenen Sender in der Infoleiste über dem Live-TV im Vollbild</string>
     <string name="set_a_category_counts">Anzahl in Kategorien</string>
@@ -448,4 +448,12 @@
     <string name="set_a_auto_guide_all">Alle Länder</string>
     <string name="home_row_soon">Beginnt bald</string>
     <string name="home_row_tonight">Heute Abend</string>
+    <string name="set_a_update_by_hand">Nur wenn ich aktualisiere</string>
+    <string name="set_a_update_by_hand_note">Ohne Aktualisierung endet der Guide nach einigen Tagen</string>
+    <string name="set_a_desc_scroll">Wartezeit vor dem Scrollen</string>
+    <string name="set_a_desc_scroll_expl">Wie lange eine lange Sendungsbeschreibung wartet, bevor sie scrollt</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Zeigt die Kategorienliste immer neben den Postern; Links auf dem ersten Poster wechselt hinein</string>
+    <string name="set_a_keep_picture">Bild beim Umschalten behalten</string>
+    <string name="set_a_keep_picture_expl">Das letzte Bild bleibt stehen, bis der nächste Sender eins hat, statt eines schwarzen Bildschirms</string>
 </resources>

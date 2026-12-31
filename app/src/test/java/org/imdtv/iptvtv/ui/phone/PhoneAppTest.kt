@@ -26,41 +26,44 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(application = IptvApp::class, sdk = [34], qualifiers = "w411dp-h891dp-port-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PhoneAppTest {
-    @get:Rule val rule = createEmptyComposeRule()
-    private val app: IptvApp = androidx.test.core.app.ApplicationProvider.getApplicationContext()
-    private lateinit var s: ActivityScenario<MainActivity>
-    private lateinit var vm: AppViewModel
-    private val hour = 3_600_000L
+/** The app on a phone: starting it, and finding and tapping things. */
+abstract class PhoneAppBase(dispatcher: kotlinx.coroutines.test.TestDispatcher) {
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class) @get:Rule val rule = createEmptyComposeRule(dispatcher)
+    protected val app: IptvApp = androidx.test.core.app.ApplicationProvider.getApplicationContext()
+    protected lateinit var s: ActivityScenario<MainActivity>
+    protected lateinit var vm: AppViewModel
+    protected val hour = 3_600_000L
 
     /** androidx keeps the first application it ever made a view model for, so a second test would work on the first one's files. */
     @org.junit.Before fun forgetTheLastTestsApp() = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory::class.java.declaredFields
         .filter { it.type == androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory::class.java }.forEach { it.isAccessible = true; it.set(null, null) }
 
-    private fun str(id: Int, vararg a: Any) = app.getString(id, *a)
-    private fun wait(what: String, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + 15_000
+    protected fun str(id: Int, vararg a: Any) = app.getString(id, *a)
+    protected fun wait(what: String, done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000 // GitHub's machine builds the release at the same time
         while (!done()) {
-            if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}")
+            if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}; it shows ${runCatching { texts() }.getOrElse { it.toString() }}")
             org.robolectric.shadows.ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(20)
             rule.mainClock.advanceTimeBy(20) // the pages' own waits run on the test's clock
         }
     }
-    private fun shown(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    private fun see(text: String) = wait("“$text”") { shown(hasText(text, substring = true)) }
-    private fun tap(m: SemanticsMatcher) { wait(m.description) { shown(m and hasClickAction()) }; rule.onAllNodes(m and hasClickAction()).onFirst().performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
-    private fun tap(text: String) = tap(hasText(text))
+    protected fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text)).fetchSemanticsNodes()
+        .map { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("/") + if (n.boundsInRoot.isEmpty) " (no size)" else "" }
+    protected fun shown(m: SemanticsMatcher) = rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    protected fun see(text: String) = wait("“$text”") { shown(hasText(text, substring = true)) }
+    protected fun tap(m: SemanticsMatcher) { wait(m.description) { shown(m and hasClickAction()) }; rule.onAllNodes(m and hasClickAction()).onFirst().performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+    protected fun tap(text: String) = tap(hasText(text))
 
-    private fun launch(mode: DeviceMode?) {
+    protected fun launch(mode: DeviceMode?) {
         runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
         shadowOf(app.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN, true)
         mode?.let { DeviceChoice.set(app, it) }
         s = ActivityScenario.launch(MainActivity::class.java)
         read()
     }
-    private fun read() { s.onActivity { vm = ViewModelProvider(it)[AppViewModel::class.java] } }
+    protected fun read() { s.onActivity { vm = ViewModelProvider(it)[AppViewModel::class.java] } }
 
-    private fun seed() = runBlocking {
+    protected fun seed() = runBlocking {
         val c = app.container
         val p = c.db.insertTestProvider(); c.providerRepository.setActive(p)
         c.db.categoryDao().upsert(listOf(CategoryEntity(providerId = p, kind = Kind.LIVE, remoteId = "1", name = "UK Entertainment"), CategoryEntity(providerId = p, kind = Kind.MOVIE, remoteId = "2", name = "Action"), CategoryEntity(providerId = p, kind = Kind.SERIES, remoteId = "3", name = "Drama")))
@@ -74,7 +77,13 @@ class PhoneAppTest {
         val from = System.currentTimeMillis() / hour * hour - 2 * hour
         c.db.programmeDao().insertAll(ids.flatMap { ch -> (0 until 30).map { h -> ProgrammeEntity(sourceId = src, epgChannelKey = ProgrammeEntity.key(src, ch.tvgId!!), start = from + h * hour, stop = from + (h + 1) * hour, title = "Show $h on ${ch.number}", desc = "What happens in show $h.", episodeNum = null, icon = null) } })
     }
+}
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = IptvApp::class, sdk = [34], qualifiers = "w411dp-h891dp-port-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class PhoneAppTest : PhoneAppBase(kotlinx.coroutines.test.UnconfinedTestDispatcher()) {
     /** A new install asks; Phone turns the same app into the phone layout, and it stays that way. */
     @Test fun asksThenAddsAPlaylist() {
         launch(null)
@@ -108,16 +117,18 @@ class PhoneAppTest {
         wait("back") { vm.stack.value.last() == Screen.Live }
         tab(R.string.live_tv_guide); see("Show 2 on 1");
         wait("quiet off Live") { vm.player.playingUrl.value == null || !vm.player.player.isPlaying }
-        tap(hasText("Show 3 on 2") or hasAnyDescendant(hasText("Show 3 on 2"))); see("What happens in show 3.");
+        // The guide opens at now: early in an hour the next programme's middle is off the screen, late in it this one's is.
+        val n = if (System.currentTimeMillis() % hour < hour / 2) 2 else 3
+        tap(hasText("Show $n on 2") or hasAnyDescendant(hasText("Show $n on 2"))); see("What happens in show $n.");
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        wait("closed") { !shown(hasText("What happens in show 3.")) || true }
+        wait("closed") { !shown(hasText("What happens in show $n.")) || true }
     }
 
     @Test fun moviesSearchAndSettings() {
         seed(); launch(DeviceMode.PHONE)
         wait("home") { vm.stack.value == listOf(Screen.Home) }
         fun tab(l: Int) = tap(hasText(str(l)) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
-        tab(R.string.live_tab_movies); see("Action"); see("Movie 1");
+        tab(R.string.tab_vod_short); see(str(R.string.vod_ask)); tap(hasText(str(R.string.live_tab_movies)) or hasAnyDescendant(hasText(str(R.string.live_tab_movies)))); see("Action"); see("Movie 1");
         tap("Action"); wait("grid") { shown(hasText("Movie 9")) };
         tap(hasText("Movie 2") or hasAnyDescendant(hasText("Movie 2")))
         wait("detail") { vm.stack.value.last() is Screen.Detail }; see(bare(str(R.string.vod_btn_play)));
@@ -181,25 +192,6 @@ class PhoneAppTest {
         wait("channel 3") { vm.player.playingUrl.value == "http://h/3" }
     }
 
-    @Test fun severalChannelsAtOnce() {
-        seed(); launch(DeviceMode.PHONE)
-        wait("home") { vm.stack.value == listOf(Screen.Home) }
-        s.onActivity { vm.openMultiWatch() }
-        wait("the page") { vm.stack.value.last() == Screen.MultiWatch }
-        see(str(R.string.multi_add_tile)); tap("Channel 2")
-        wait("one") { vm.multi.value.map { it.name } == listOf("Channel 2") }; see(str(R.string.multi_phone_hint))
-        tap(str(R.string.multi_add_tile)); tap("Channel 5")
-        wait("two") { vm.multi.value.size == 2 }
-        val tile = { n: String -> hasContentDescription(n) and hasClickAction() }
-        wait("the new one has the sound") { shown(tile("Channel 5") and isSelected()) && shown(tile("Channel 2") and isNotSelected()) }
-        tap(tile("Channel 2")); wait("now this one") { shown(tile("Channel 2") and isSelected()) }
-        tap(str(R.string.multi_remove)); wait("one left") { vm.multi.value.map { it.name } == listOf("Channel 5") }
-        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; wait("home again") { vm.stack.value == listOf(Screen.Home) }
-        assertEquals("kept for next time", 1, vm.multi.value.size); assertNull("nothing plays unseen", vm.player.playingUrl.value)
-        s.onActivity { vm.openMultiWatch() }; s.onActivity { vm.multiPickerOpen = false }
-        tap(str(R.string.phone_full_screen)); wait("full screen") { (vm.stack.value.last() as? Screen.Player)?.live == true && vm.player.playingUrl.value == "http://h/5" }
-    }
-
     /** Someone looking through the row of buttons for longer than they normally stay. */
     @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi") fun buttonsStayWhileScrolled() {
         seed(); launch(DeviceMode.PHONE)
@@ -247,5 +239,34 @@ class PhoneAppTest {
         s.onActivity { vm.openDownloads() }; tap(hasText(str(R.string.dl_to), substring = true)); see(str(R.string.dl_to_note))
         tap(hasText(str(R.string.vod_rec_store_internal_title), substring = true) and hasText(str(R.string.dl_free, "").trim(), substring = true))
         wait("chosen") { runBlocking { app.container.settings.settings.first().downloadTo } == org.imdtv.iptvtv.data.downloads.HERE }
+    }
+}
+
+/**
+ * Its pages' coroutines go on on the main thread, as in the app. In [PhoneAppTest] they go on on whichever thread the database answers
+ * on, so the picker's list was set while the sheet was being drawn, and once never showed (GitHub, 29 Dec).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = IptvApp::class, sdk = [34], qualifiers = "w411dp-h891dp-port-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class PhoneMultiTest : PhoneAppBase(kotlinx.coroutines.test.StandardTestDispatcher()) {
+    @Test fun severalChannelsAtOnce() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        s.onActivity { vm.openMultiWatch() }
+        wait("the page") { vm.stack.value.last() == Screen.MultiWatch }
+        see(str(R.string.multi_add_tile)); tap("Channel 2")
+        wait("one") { vm.multi.value.map { it.name } == listOf("Channel 2") }; see(str(R.string.multi_phone_hint))
+        tap(str(R.string.multi_add_tile)); tap("Channel 5")
+        wait("two") { vm.multi.value.size == 2 }
+        val tile = { n: String -> hasContentDescription(n) and hasClickAction() }
+        wait("the new one has the sound") { shown(tile("Channel 5") and isSelected()) && shown(tile("Channel 2") and isNotSelected()) }
+        tap(tile("Channel 2")); wait("now this one") { shown(tile("Channel 2") and isSelected()) }
+        tap(str(R.string.multi_remove)); wait("one left") { vm.multi.value.map { it.name } == listOf("Channel 5") }
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; wait("home again") { vm.stack.value == listOf(Screen.Home) }
+        assertEquals("kept for next time", 1, vm.multi.value.size); assertNull("nothing plays unseen", vm.player.playingUrl.value)
+        s.onActivity { vm.openMultiWatch() }; s.onActivity { vm.multiPickerOpen = false }
+        tap(str(R.string.phone_full_screen)); wait("full screen") { (vm.stack.value.last() as? Screen.Player)?.live == true && vm.player.playingUrl.value == "http://h/5" }
     }
 }

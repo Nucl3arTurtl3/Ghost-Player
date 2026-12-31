@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Keşfet</string>
+    <string name="discover_help">Seçmeme yardım et</string>
+    <string name="discover_help_expl">Birkaç soru, ardından listenden beş öneri</string>
+    <string name="discover_q_mood">Canın ne izlemek istiyor?</string>
+    <string name="discover_q_time">Ne kadar vaktin var?</string>
+    <string name="discover_q_age">Yeni mi, eski mi?</string>
+    <string name="discover_funny">Komik bir şey</string>
+    <string name="discover_action">Aksiyon</string>
+    <string name="discover_tense">Gerilim</string>
+    <string name="discover_scary">Korkutucu bir şey</string>
+    <string name="discover_romance">Romantik</string>
+    <string name="discover_family">Aile için</string>
+    <string name="discover_fantasy">Bilim kurgu ve fantastik</string>
+    <string name="discover_true">Gerçek hikâyeler</string>
+    <string name="discover_drama">Dram</string>
+    <string name="discover_surprise">Beni şaşırt</string>
+    <string name="discover_short">Bir buçuk saate kadar</string>
+    <string name="discover_two_hours">Yaklaşık iki saat</string>
+    <string name="discover_long">Uzun bir film</string>
+    <string name="discover_half_hour">Yaklaşık yarım saat</string>
+    <string name="discover_hour">Yaklaşık bir saat</string>
+    <string name="discover_any">Fark etmez</string>
+    <string name="discover_new">Yepyeni</string>
+    <string name="discover_recent">2000 ve sonrası</string>
+    <string name="discover_old">2000 öncesi</string>
+    <string name="discover_results">Bunlardan birini dene</string>
+    <string name="discover_more">Başkalarını göster</string>
+    <string name="discover_again">Yanıtları değiştir</string>
+    <string name="discover_none">Listende uyan bir şey yok. Başka yanıtlar dene</string>
+    <string name="discover_over">Uyanların hepsi buydu. Başka yanıtlar dene</string>
+    <string name="discover_key">Ücretsiz bir TMDB anahtarıyla öneriler iyileşir ve süreye göre seçebilirsin. Ayarlar’dan ekleyebilirsin</string>
+</resources>

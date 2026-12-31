@@ -53,6 +53,17 @@ class TmdbTest {
         assertEquals("Bearer eyJhbGciOi.x.y", r.getHeader("Authorization"))
     }
 
+    @Test fun seasonGivesEpisodesByNumber() = runTest {
+        server.enqueue(found(8.0, 100))
+        server.enqueue(MockResponse().setBody("""{"episodes":[{"episode_number":1,"overview":"It starts.","still_path":"/a.jpg","vote_average":8.14,"vote_count":50,"air_date":"2022-02-18"},
+            {"episode_number":2,"overview":"","still_path":null,"vote_average":9.0,"vote_count":2,"air_date":null}]}"""))
+        val eps = ratings.season("k", "Severance", 2022, 1, "de")
+        server.takeRequest()
+        assertEquals("/3/tv/603/season/1", server.takeRequest().requestUrl!!.encodedPath)
+        assertEquals(TmdbEpisode("It starts.", "https://image.tmdb.org/t/p/w500/a.jpg", 8.1, "2022-02-18"), eps[1])
+        assertEquals(TmdbEpisode(null, null, null, null), eps[2])
+    }
+
     @Test fun fewerThanTenVotesGivesNoScore() = runTest {
         server.enqueue(found(9.9, 9))
         assertNull(ratings.score("k", false, "Tiny Film", null))
@@ -128,5 +139,35 @@ class TmdbTest {
     @Test fun youtubeNumbersInAnyForm() {
         for (s in listOf("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3", "https://youtu.be/dQw4w9WgXcQ", " https://www.youtube.com/embed/dQw4w9WgXcQ ")) assertEquals("dQw4w9WgXcQ", youtubeId(s))
         for (s in listOf(null, "", "n/a", "https://vimeo.com/1")) assertNull(youtubeId(s))
+    }
+
+    // #280: the language's own logo before the English one, never an .svg.
+    @Test fun detailsGiveLogoAndCast() = runTest {
+        server.enqueue(MockResponse().setBody("""{"images":{"logos":[{"file_path":"/a.svg","iso_639_1":"de"},{"file_path":"/en.png","iso_639_1":"en"},{"file_path":"/de.png","iso_639_1":"de"}]},
+            "credits":{"cast":[{"name":"Al Pacino","character":"Vincent","profile_path":"/p.jpg"},{"name":"Extra","character":"","profile_path":null}],
+            "crew":[{"id":7,"name":"Art Linson","job":"Producer"},{"id":8,"name":"Someone","job":"Editor"},{"id":9,"name":"Michael Mann","job":"Producer"},{"id":9,"name":"Michael Mann","job":"Director"}]}}"""))
+        val d = client.details("k", false, 949, "de")
+        assertEquals("https://image.tmdb.org/t/p/w500/de.png", d.logo)
+        assertEquals(listOf(TmdbActor("Al Pacino", "Vincent", "https://image.tmdb.org/t/p/w185/p.jpg"), TmdbActor("Extra", null, null)), d.cast)
+        // Who directed first, one entry a person, no other jobs.
+        assertEquals(listOf("Michael Mann" to listOf(TmdbJob.DIRECTOR, TmdbJob.PRODUCER), "Art Linson" to listOf(TmdbJob.PRODUCER)), d.crew.map { it.name to it.jobs })
+    }
+
+    @Test fun peopleAreFoundByNameNotByATitle() = runTest {
+        val body = """{"results":[{"id":1,"name":"Tom Hanks","popularity":50.0},{"id":2,"name":"Tom Hanks Jr","popularity":1.0},{"id":3,"name":"Alien Ant","popularity":2.0}]}"""
+        listOf("tom hanks" to 1L, "Tom Han" to 1L, "alien" to null).forEach { (q, id) ->
+            server.enqueue(MockResponse().setBody(body)); assertEquals(q, id, client.person("k", q)?.id)
+        }
+        assertNull(client.person("k", "tom")) // too short to ask
+    }
+
+    @Test fun aPersonsTitlesActedOrDirectedNotTalkShows() = runTest {
+        val body = """{"cast":[{"media_type":"movie","title":"Big","release_date":"1988-06-03","popularity":5},{"media_type":"tv","name":"Late Show","first_air_date":"2015-01-01","popularity":99,"genre_ids":[10767]}],
+            "crew":[{"media_type":"movie","title":"Larry Crowne","release_date":"2011-06-30","popularity":9,"job":"Director"},{"media_type":"movie","title":"Produced","release_date":"2001-01-01","popularity":70,"job":"Producer"}]}"""
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals(listOf("MOVIE|larry crowne|2011", "MOVIE|big|1988"), client.personTitles("k", 31).map { it.key })
+        // A producer opened from the Starring page: what they produced too.
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals("MOVIE|produced|2001", client.personTitles("k", 31, produced = true).first().key)
     }
 }

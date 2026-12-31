@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Sender prüfen</string>
+    <string name="check_expl">Öffnet jeden Sender kurz und markiert ihn als 4K, FHD, HD, SD, geht nicht oder schwarzes Bild</string>
+    <string name="check_ask">%1$d Sender, bis zu etwa %2$d Min. Sie werden nacheinander geöffnet, solange läuft nichts anderes. Du kannst jederzeit anhalten und behältst, was gefunden wurde.</string>
+    <string name="check_all">Alle prüfen</string>
+    <string name="check_new">Nur die %1$d noch nicht markierten</string>
+    <string name="check_progress">%1$d von %2$d</string>
+    <string name="check_done">Prüfung beendet</string>
+    <string name="check_server">Der Server der Playlist antwortet nicht mehr, darum wurde die Prüfung angehalten. Die letzten Sender wurden nicht markiert.</string>
+    <string name="check_busy">Eine Aufnahme nutzt die Verbindung dieser Playlist. Prüfe noch einmal, wenn sie fertig ist.</string>
+    <string name="check_offline">Es gibt keine Internetverbindung.</string>
+    <string name="check_skipped">Gesperrte Sender ausgelassen: %1$d</string>
+    <string name="check_dead">Geht nicht</string>
+    <string name="check_black">Schwarzes Bild</string>
+    <string name="check_dead_mark">AUS</string>
+    <string name="check_black_mark">SCHWARZ</string>
+    <string name="marks_title">Marken auf Sendern</string>
+    <string name="marks_expl">Eine kleine Marke auf Sendern: 4K, FHD, HD, SD, geht nicht oder schwarzes Bild. Auch das Ansehen eines Senders markiert ihn</string>
+    <string name="marks_clear">Sendermarken löschen</string>
+    <string name="marks_clear_expl">Bis ein Sender wieder geprüft oder angesehen wird</string>
+    <string name="link_title">Link abspielen</string>
+    <string name="link_expl">Spielt eine einzelne Adresse ohne Playlist. Speichere, was du behalten willst</string>
+    <string name="link_url">Link</string>
+    <string name="link_referer">Referer (optional)</string>
+    <string name="link_play">Abspielen</string>
+    <string name="link_save">In Meine Links speichern</string>
+    <string name="link_mine">Meine Links</string>
+    <string name="link_saved">Gespeichert. Er ist in der Playlist Meine Links.</string>
+    <string name="link_bad">Das ist kein Link. Er sollte mit http:// oder https:// beginnen</string>
+    <string name="link_playlist">Das sieht nach einer ganzen Playlist aus. Mit Playlist hinzufügen bekommst du alle ihre Sender.</string>
+    <string name="link_hint">OK spielt einen gespeicherten Link. OK halten entfernt ihn.</string>
+    <string name="check_films_title">Filme prüfen</string>
+    <string name="check_films_expl">Öffnet jeden Film dieser Kategorie kurz und markiert sein Poster als 4K, FHD, HD, SD oder geht nicht</string>
+    <string name="check_films_ask">%1$d Filme, bis zu etwa %2$d Min. Sie werden nacheinander geöffnet, solange läuft nichts anderes. Du kannst jederzeit anhalten und behältst, was gefunden wurde.</string>
+    <string name="check_films_skipped">Gesperrte Filme ausgelassen: %1$d</string>
+    <string name="marks_vod_title">Marken auf Filmen &amp; Serien</string>
+    <string name="marks_vod_expl">Eine kleine Marke auf Postern: 4K, FHD, HD, SD oder geht nicht. Eine Serie hat die Marke der zuletzt gespielten Folge</string>
+</resources>

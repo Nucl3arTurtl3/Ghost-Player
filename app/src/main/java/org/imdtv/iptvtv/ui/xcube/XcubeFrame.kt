@@ -57,10 +57,10 @@ import org.imdtv.iptvtv.ui.theme.ThemeColors
 
 private val BLADE = 34.dp      // width of each stacked side blade
 private val EDGE = 22.dp       // screen margin outside the stacks
-private val LABELS = mapOf(Tab.SEARCH to R.string.vod_xcube_blade_search, Tab.LIVE to R.string.vod_xcube_blade_live, Tab.MOVIES to R.string.vod_xcube_blade_movies,
-    Tab.SERIES to R.string.vod_xcube_blade_series, Tab.RECORDINGS to R.string.vod_xcube_blade_recordings, Tab.SETTINGS to R.string.vod_xcube_blade_settings)
-private val TITLES = mapOf(Tab.SEARCH to R.string.vod_nav_search, Tab.LIVE to R.string.vod_nav_live, Tab.MOVIES to R.string.vod_nav_movies,
-    Tab.SERIES to R.string.vod_nav_series, Tab.RECORDINGS to R.string.vod_nav_recordings, Tab.SETTINGS to R.string.vod_nav_settings)
+private val LABELS = mapOf(Tab.SEARCH to R.string.vod_xcube_blade_search, Tab.LIVE to R.string.vod_xcube_blade_live, Tab.VOD to R.string.tab_vod_short,
+    Tab.RECORDINGS to R.string.vod_xcube_blade_recordings, Tab.SPORTS to R.string.vod_xcube_blade_sports, Tab.SETTINGS to R.string.vod_xcube_blade_settings)
+private val TITLES = mapOf(Tab.SEARCH to R.string.vod_nav_search, Tab.LIVE to R.string.vod_nav_live, Tab.VOD to R.string.tab_vod,
+    Tab.RECORDINGS to R.string.vod_nav_recordings, Tab.SPORTS to R.string.live_tab_sports, Tab.SETTINGS to R.string.vod_nav_settings)
 
 /** The blade card's focus: Left/Right switch blade, and it is the "menu" the app's root Back focuses. */
 class XcubeCard(val focus: FocusRequester, val onBlade: (Int) -> Unit, val onFocused: (Boolean) -> Unit,
@@ -118,9 +118,9 @@ fun XcubeFrame(selected: Tab, onBlade: (Tab) -> Unit, cardFocus: FocusRequester,
         onDrawBehind { drawImage(img) }
     }) {
         // Each label is centred on the visible strip of its blade.
-        left.forEachIndexed { i, t -> BladeLabel(stringResource(LABELS.getValue(t)), Modifier.offset(x = EDGE + BLADE * i + BLADE / 2 - 40.dp, y = 70.dp).onTouchTap { onBlade(t) }) }
+        left.forEachIndexed { i, t -> BladeLabel(stringResource(LABELS.getValue(t)).lowercase(), Modifier.offset(x = EDGE + BLADE * i + BLADE / 2 - 40.dp, y = 70.dp).onTouchTap { onBlade(t) }) }
         right.forEachIndexed { i, t ->
-            BladeLabel(stringResource(LABELS.getValue(t)), Modifier.align(Alignment.TopEnd).offset(x = -(EDGE + BLADE * (right.size - i - 1) + BLADE / 2 - 40.dp), y = 70.dp).onTouchTap { onBlade(t) })
+            BladeLabel(stringResource(LABELS.getValue(t)).lowercase(), Modifier.align(Alignment.TopEnd).offset(x = -(EDGE + BLADE * (right.size - i - 1) + BLADE / 2 - 40.dp), y = 70.dp).onTouchTap { onBlade(t) })
         }
         Box(Modifier.fillMaxSize().padding(start = EDGE + BLADE * left.size + 14.dp, end = EDGE + BLADE * right.size + 14.dp, top = 10.dp, bottom = 10.dp)) {
             Text(stringResource(TITLES.getValue(selected)), fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(start = 24.dp, top = 14.dp))

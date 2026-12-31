@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Onde as cópias são guardadas; OK para escolher</string>
     <string name="set_b_downloads">Transferências</string>
     <string name="set_b_restore">Restaurar</string>
-    <string name="set_b_restore_expl">Escolher uma cópia em Transferências ou numa pen USB</string>
+    <string name="set_b_restore_expl">Escolher uma das suas cópias guardadas</string>
     <string name="set_b_no_backups">Sem cópias em Transferências, na pasta das cópias nem em pens USB</string>
     <string name="set_b_browse_backup">Procurar uma cópia…</string>
     <string name="set_b_browse_backup_expl">Encontrar um ficheiro de cópia em qualquer pasta</string>
@@ -326,8 +326,8 @@
     <string name="set_b_parental_word_hint">Desbloqueia se se esquecer do PIN</string>
     <string name="set_b_parental_bad_pin">O PIN deve ter 4 dígitos</string>
     <string name="set_b_parental_mismatch">Os PIN não coincidem, tente novamente</string>
-    <string name="set_b_vod_tabs">Mostrar separadores Filmes e Séries</string>
-    <string name="set_b_vod_tabs_expl">Desligado oculta ambos os separadores, só TV em direto. As listas mantêm filmes e séries</string>
+    <string name="set_b_vod_tabs">Mostrar Vídeos a pedido</string>
+    <string name="set_b_vod_tabs_expl">Desligado oculta Vídeos a pedido, só TV em direto. As listas mantêm filmes e séries</string>
     <string name="set_b_vod_sort">Ordenar por</string>
     <string name="set_b_vod_sort_expl">Ordem dos filmes e séries em cada categoria</string>
     <string name="set_b_vod_sort_playlist">Playlist</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Reproduzir o episódio seguinte</string>
     <string name="set_b_autoplay_next_expl">Quando um episódio termina, começa o seguinte</string>
     <string name="set_b_external_player">Leitor externo</string>
-    <string name="set_b_external_player_expl">Abrir filmes e séries noutra aplicação de vídeo. Canais em direto: mantenha OK › Leitor externo. O ponto onde ficou não é guardado</string>
+    <string name="set_b_external_player_expl">Adiciona um botão ↗ ao lado de Reproduzir, e Leitor externo ao manter OK, para abrir filmes, episódios e canais noutra aplicação de vídeo. O ponto onde ficou não é guardado</string>
     <string name="set_b_timeshift">Pausar e recuar em direto</string>
     <string name="set_b_timeshift_expl">Guarda o canal que está a ver no armazenamento deste dispositivo (cerca de 4 GB por hora em HD), para poder pausar e voltar atrás. Funciona com canais MPEG-TS (.ts) e HLS (.m3u8), a partir do próximo canal aberto. Guarda menos, ou nada, se o armazenamento estiver quase cheio.</string>
     <string name="set_b_timeshift_min">%1$d minutos</string>

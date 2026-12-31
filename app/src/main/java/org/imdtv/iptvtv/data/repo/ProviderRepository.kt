@@ -49,11 +49,13 @@ class ProviderRepository(
      * A stored id whose playlist is gone (a crash between delete and the switch) reads as the first playlist left.
      * A media server is active only when there is no IPTV playlist: 0.7.0's Movies rail switched to Plex, which emptied
      * Live TV and moved the open-source guide sync onto it; this also repairs boxes left that way.
+     * The same for one with Live TV switched off, or without a channel in it, beside one that has some (#251: a films-only playlist left Live TV empty).
      */
-    val activeProviderId: Flow<Long?> = prefs.data.map { it[activeKey] }.distinctUntilChanged().map { id ->
-        val ids = db.providerDao().liveIds().ifEmpty { db.providerDao().ids() }
+    val activeProviderId: Flow<Long?> = kotlinx.coroutines.flow.combine(prefs.data.map { it[activeKey] }.distinctUntilChanged(), db.providerDao().observeNoLive().distinctUntilChanged(), ::Pair).map { (id, noLive) ->
+        val on = db.providerDao().liveOnIds()
+        val ids = (on - noLive.toSet()).ifEmpty { on }.ifEmpty { db.providerDao().liveIds() }.ifEmpty { db.providerDao().ids() }
         id?.takeIf { it in ids } ?: ids.firstOrNull()
-    }
+    }.distinctUntilChanged()
 
     /** [active], then the other playlists switched on with [k] loaded, by name: what All and Search cover. */
     suspend fun inUse(active: Long, k: Kind): List<Long> =
@@ -122,10 +124,12 @@ class ProviderRepository(
             db.progressDao().deleteForProvider(id)
             // Items before categories: the provider's cascade deleted categories first, which set every movie's and
             // channel's category to null (a write per row) just before deleting those rows anyway. Twice the work.
+            db.channelDao().unmergeFromProvider(id)
             db.channelDao().deleteForProvider(id)
             db.movieDao().deleteForProvider(id)
             db.seriesDao().deleteForProvider(id)
             db.providerDao().get(id)?.let { db.providerDao().delete(it) }
+            db.providerDao().ids().forEach { db.channelDao().refreshMergeHeads(it) } // one of its channels may have been merged into another playlist's
         }
         // One that is switched on, a playlist before a media server (as switching the one in use off does).
         val next = db.providerDao().all().let { all -> (all.filter { it.enabled }.minByOrNull { it.type.mediaServer } ?: all.firstOrNull())?.id }
@@ -228,14 +232,15 @@ class ProviderRepository(
     val syncing = kotlinx.coroutines.flow.MutableStateFlow<Map<Long, org.imdtv.iptvtv.data.model.Kind>>(emptyMap())
 
     // Off the caller's thread: Settings calls from Main, and mapping/diffing 185k movies there froze the app (ANR).
-    suspend fun syncNow(providerId: Long, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit = {}): SyncResult = withContext(Dispatchers.Default) {
+    /** [acceptShort]: a list much shorter than before is taken as it is ([ListGuard]). */
+    suspend fun syncNow(providerId: Long, acceptShort: Boolean = false, onStage: (SyncStage) -> Unit = {}, onProgress: (String) -> Unit = {}): SyncResult = withContext(Dispatchers.Default) {
         val p = db.providerDao().get(providerId) ?: throw NoSuchElementException("No provider $providerId")
         val result = lockFor(providerId).withLock { try { kotlinx.coroutines.coroutineScope {
             // Each kind reads the switch as saved now: it may change while the sync runs.
             // A day's overlap: the TV's and the server's clocks may differ.
             val job = async { sync.sync(providerId, sourceFor(p), { k -> db.providerDao().get(providerId)?.loads(k) ?: false }, onProgress, { k ->
                 syncing.value = syncing.value + (providerId to k)
-            }, since = p.lastSync?.minus(24 * 3600_000L), onStage = onStage) }
+            }, since = p.lastSync?.minus(24 * 3600_000L), onStage = onStage, guard = if (p.type.mediaServer) null else guard(providerId, acceptShort)) }
             syncJobs[providerId] = job
             job.await() // cancelled by remove(): throws CancellationException, so nothing below runs for a deleted playlist
         } } finally {
@@ -246,6 +251,11 @@ class ProviderRepository(
         importResume(providerId, minGapMs = 0)
         runAfterSync(providerId)
         result
+    }
+
+    private fun guard(providerId: Long, accept: Boolean): ListGuard {
+        fun key(k: org.imdtv.iptvtv.data.model.Kind) = longPreferencesKey("short_list_${providerId}_${k.name}")
+        return ListGuard(accept, now, since = { prefs.data.first()[key(it)] }, setSince = { k, t -> prefs.edit { if (t == null) it.remove(key(k)) else it[key(k)] = t } })
     }
 
     private suspend fun runAfterSync(providerId: Long) {

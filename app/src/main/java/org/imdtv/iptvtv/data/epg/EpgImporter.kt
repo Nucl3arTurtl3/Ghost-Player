@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.imdtv.iptvtv.data.db.AppDatabase
+import org.imdtv.iptvtv.data.db.insertRowsBlocking
 import org.imdtv.iptvtv.data.db.EpgChannelEntity
 import org.imdtv.iptvtv.data.db.EpgSourceEntity
 import org.imdtv.iptvtv.data.db.ProgrammeEntity
@@ -40,15 +41,20 @@ suspend fun <T> retryNetwork(what: String, waits: List<Long> = listOf(2_000L, 5_
  */
 class EpgImporter(
     private val db: AppDatabase,
-    private val http: OkHttpClient,
+    http: OkHttpClient,
     private val parser: XmltvParser,
     private val now: () -> Long = System::currentTimeMillis,
     /** Test seam: receives each programme batch. Defaults to inserting it. */
     programmeSink: ((List<ProgrammeEntity>) -> Unit)? = null,
     /** Given a source's playlist, which of the guide's channels (id → name) may be shown ([EpgMatcher.wanted]); null = all. */
-    private val wanted: (suspend (Long) -> (List<Pair<String, String>>) -> Set<String>)? = null,
+    private val wanted: (suspend (Long) -> (List<Pair<String, String>>) -> Wanted)? = null,
+    /** The client for a source's playlist: its VPN's when it has one. */
+    private val httpFor: (org.imdtv.iptvtv.data.db.ProviderEntity?) -> OkHttpClient = { http },
 ) {
-    private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { db.programmeDao().insertAllBlocking(it) }
+    private val sink: (List<ProgrammeEntity>) -> Unit = programmeSink ?: { l ->
+        db.insertRowsBlocking("programme", listOf("sourceId", "epgChannelKey", "start", "stop", "title", "desc", "episodeNum", "icon", "gen", "ageRating"),
+            l.map { arrayOf(it.sourceId, it.epgChannelKey, it.start, it.stop, it.title, it.desc, it.episodeNum, it.icon, it.gen, it.ageRating) })
+    }
 
     /** Returns the number of programmes stored. */
     suspend fun import(source: EpgSourceEntity, daysToKeep: Int, pastDays: Int, batchSize: Int = 2000, /** Keep catch-up channels' programmes as far back as their archive goes (#75). */ catchUp: Boolean = false,
@@ -66,7 +72,7 @@ class EpgImporter(
                 val agent = provider?.userAgent?.takeIf { hostOf(source.url) == hostOf(provider.url) }
                 val request = Request.Builder().url(url).header("Cache-Control", "no-cache").apply { agent?.let { header("User-Agent", it) } }.build()
                 retryNetwork(logUrl(source.url)) {
-                    http.newCall(request).execute().use { resp ->
+                    httpFor(provider).newCall(request).execute().use { resp ->
                         if (!resp.isSuccessful) throw IOException("EPG request failed: HTTP ${resp.code} ${resp.message}")
                         // For Send logs (#76): an old guide, from the provider or a cache on the way?
                         Log.i(TAG, "Guide answer ${logUrl(source.url)}: agent ${if (agent == null) "default" else "playlist's"}, " +
@@ -91,8 +97,8 @@ class EpgImporter(
      * never wait behind a whole import, and the guide never shows a half-imported source.
      */
     private fun importFile(source: EpgSourceEntity, shown: Int, file: File, from: Long, to: Long, t: Long, batchSize: Int, archiveFrom: Map<String, Long>,
-                           wanted: ((List<Pair<String, String>>) -> Set<String>)? = null): Int =
-        maybeGunzip(file.inputStream()).use { body ->
+                           wanted: ((List<Pair<String, String>>) -> Wanted)? = null): Int =
+        unpack(file.inputStream()).use { body ->
             val started = System.currentTimeMillis()
             val gen = shown + 1
             dropOtherGens(source.id, shown) // leftovers of an import that failed half-way
@@ -100,7 +106,7 @@ class EpgImporter(
             var latest = 0L
             val batch = ArrayList<ProgrammeEntity>(batchSize)
             val channels = ArrayList<EpgChannelEntity>() // a few thousand at most: written with the switch
-            var keep: Set<String>? = null
+            var keep: Wanted? = null
             val genres = HashMap<String, IntArray>() // per channel, its programmes by Genre
             val known = HashMap<List<String>, org.imdtv.iptvtv.data.repo.Genre?>() // a guide repeats a few hundred sets of categories
             val skipped = parser.parse(
@@ -118,8 +124,8 @@ class EpgImporter(
                     if (p.stop > latest) latest = p.stop
                     // At the first programme every channel has been read (XMLTV lists them first): only those a shown channel may use.
                     if (keep == null && wanted != null && channels.isNotEmpty()) keep = wanted(channels.map { it.xmltvId to it.displayName })
-                        .also { Log.i(TAG, "${logUrl(source.url)}: ${it.size} of ${channels.distinctBy { c -> c.xmltvId }.size} channels may be shown") }
-                    if ((keep === ALL || keep?.contains(p.channelId) != false) && p.stop >= minOf(from, archiveFrom[p.channelId] ?: from) && p.start <= to) {
+                        .also { Log.i(TAG, "${logUrl(source.url)}: ${it.ids.size} of ${channels.distinctBy { c -> c.xmltvId }.size} channels may be shown, ${it.near.size} suggested") }
+                    if (keep.let { k -> k == null || k === ALL || p.channelId in k.ids || p.channelId in k.near && p.stop > t && p.start < t + NEAR_AHEAD } && p.stop >= minOf(from, archiveFrom[p.channelId] ?: from) && p.start <= to) {
                         if (p.categories.isNotEmpty()) known.getOrPut(p.categories) { org.imdtv.iptvtv.data.repo.programmeGenre(p.categories) }
                             ?.let { genres.getOrPut(p.channelId) { IntArray(org.imdtv.iptvtv.data.repo.Genre.entries.size) }[it.ordinal]++ }
                         batch += ProgrammeEntity(
@@ -132,6 +138,8 @@ class EpgImporter(
                 },
             )
             if (batch.isNotEmpty()) { sink(ArrayList(batch)); stored += batch.size }
+            // A server with a bad moment answers with an empty guide: the one that is here stays.
+            if (latest == 0L && db.programmeDao().hasGuideBlocking(source.id, shown)) throw IOException("The guide came back empty; keeping the last one")
             db.runInTransaction {
                 db.epgDao().deleteChannelsBlocking(source.id)
                 channels.map { c -> genres[c.xmltvId]?.let { c.copy(genre = org.imdtv.iptvtv.data.repo.mainGenre(it)?.name) } ?: c }.chunked(batchSize).forEach { db.epgDao().insertChannelsBlocking(it) }
@@ -154,21 +162,27 @@ class EpgImporter(
         private fun hostOf(url: String) = runCatching { java.net.URI(url).host }.getOrNull()
         private const val MAX_ARCHIVE_DAYS = 7
         /** [importFile]'s keep set once a guide turns out interleaved: every channel. */
-        private val ALL: Set<String> = HashSet()
+        private val ALL = Wanted(HashSet())
         private const val DAY = 86_400_000L
+        private const val NEAR_AHEAD = DAY * 3 / 2
 
-        /** Gzip is detected by magic bytes, not by URL or headers. */
-        internal fun maybeGunzip(input: InputStream): InputStream {
+        /** Gzip and xz are detected by magic bytes, not by URL or headers. */
+        internal fun unpack(input: InputStream): InputStream {
             val buffered = BufferedInputStream(input, 64 * 1024)
-            buffered.mark(2)
-            val b1 = buffered.read()
-            val b2 = buffered.read()
+            buffered.mark(XZ.size)
+            val head = ByteArray(XZ.size); var n = 0
+            while (n < head.size) { val r = buffered.read(head, n, head.size - n); if (r < 0) break; n += r }
             buffered.reset()
-            return if (b1 == 0x1F && b2 == 0x8B) BufferedInputStream(GZIPInputStream(buffered, 64 * 1024)) else buffered
+            return when {
+                n >= 2 && head[0] == 0x1F.toByte() && head[1] == 0x8B.toByte() -> BufferedInputStream(GZIPInputStream(buffered, 64 * 1024))
+                // At most ~100 MB of memory: the usual files need 9, the most tightly packed 65.
+                n == XZ.size && head.contentEquals(XZ) -> BufferedInputStream(org.tukaani.xz.XZInputStream(buffered, 100 * 1024))
+                else -> buffered
+            }
         }
+        private val XZ = byteArrayOf(0xFD.toByte(), 0x37, 0x7A, 0x58, 0x5A, 0x00)
 
         /** Rule-free normalisation stored on `epg_channel`; EpgMatcher applies the provider's rules itself. */
-        internal fun simpleNormalise(name: String) = name.lowercase().replace(WHITESPACE, " ").trim()
-        private val WHITESPACE = Regex("""[\s\p{Z}]+""")
+        internal fun simpleNormalise(name: String) = collapseSpaces(name.lowercase())
     }
 }

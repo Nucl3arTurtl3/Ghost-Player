@@ -106,7 +106,7 @@ fun rememberGuideState(vm: LiveViewModel, previews: Boolean = true): GuideState 
     }
     // Autoplay on: preview after focus has rested ~700ms (spec §4.1), so scrolling doesn't thrash the stream.
     LaunchedEffect(focused?.id, autoplay) {
-        if (!autoplay || !previews) return@LaunchedEffect
+        if (!autoplay || !previews || vm.player.onRadio) return@LaunchedEffect // the radio goes on until something is picked
         val ch = focused ?: return@LaunchedEffect
         delay(700)
         vm.preview(ch, ask = false)

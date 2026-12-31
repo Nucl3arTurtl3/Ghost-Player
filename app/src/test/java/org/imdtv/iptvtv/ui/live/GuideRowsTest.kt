@@ -39,4 +39,6 @@ class GuideRowsTest {
         assertEquals(4, wrapRow(0, 5, up)); assertEquals(0, wrapRow(4, 5, down))
         assertEquals(null, wrapRow(0, 5, down)); assertEquals(null, wrapRow(2, 5, up)); assertEquals(null, wrapRow(0, 1, up))
     }
+
+    @Test fun toTopKeepsTheOthersInOrder() = assertEquals(listOf("c", "a", "b", "d"), toTop(listOf("a", "b", "c", "d"), 2))
 }

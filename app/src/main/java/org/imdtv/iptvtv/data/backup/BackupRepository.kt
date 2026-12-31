@@ -43,7 +43,8 @@ class BackupRepository(
     suspend fun create(withLogins: Boolean = false): Backup {
         // shortcut: media servers (Plex, Jellyfin) aren't in file backups (a backup holds no logins, they have no form to ask for one); add them again after a restore.
         val all = db.providerDao().all().filter { !it.type.mediaServer }
-        return Backup(playlists = all.map { export(it, logins = withLogins) }, settings = BSettings.of(settings.settings.first()), profiles = profiles(all.map { it.id }))
+        return Backup(playlists = all.map { export(it, logins = withLogins) }, settings = BSettings.of(settings.settings.first()), profiles = profiles(all.map { it.id }),
+            crossMerges = crossMerges(all.map { it.id }), playlistOrder = playlistOrder(all.map { it.id }))
     }
 
     /** Everyone's rows but the active profile's, which are the playlists' own. */
@@ -107,6 +108,29 @@ class BackupRepository(
         dao.applyLimits()
     }
 
+    private suspend fun playlistOrder(playlists: List<Long>) = orderedIds().map(playlists::indexOf).filter { it >= 0 }
+    private suspend fun orderedIds() = settings.settings.first().playlistOrder.split(',').mapNotNull { it.toLongOrNull() }
+
+    /** [ids] as for [putCrossMerges]; playlists the backup doesn't know come after its own. */
+    private suspend fun putPlaylistOrder(b: Backup, ids: Map<Int, Long>) {
+        val order = b.playlistOrder.mapNotNull(ids::get).ifEmpty { return }
+        val all = (order + orderedIds()).distinct().joinToString(",")
+        settings.update { it.copy(playlistOrder = all) }
+    }
+
+    private suspend fun crossMerges(playlists: List<Long>) = db.channelDao().crossMerges().map {
+        BCrossMerge(playlists.indexOf(it.memberProvider), it.member, playlists.indexOf(it.headProvider), it.head) }.filter { it.from >= 0 && it.to >= 0 }
+
+    /** Once every playlist is in: [ids] is each one's id here, by its place in the backup. */
+    private suspend fun putCrossMerges(b: Backup, ids: Map<Int, Long>) {
+        val channels = b.crossMerges.flatMap { listOf(it.from, it.to) }.distinct().mapNotNull { i -> ids[i]?.let { i to db.channelDao().remoteIds(it).associate { c -> c.remoteId to c.id } } }.toMap()
+        db.withTransaction {
+            b.crossMerges.forEach { m -> val member = channels[m.from]?.get(m.member); val head = channels[m.to]?.get(m.head)
+                if (member != null && head != null) db.channelDao().setMergedInto(listOf(member), head, false) }
+            ids.values.forEach { db.channelDao().refreshMergeHeads(it) }
+        }
+    }
+
     private suspend fun export(p: ProviderEntity, withProgress: Boolean = true, logins: Boolean = false): BPlaylist {
         val own = providers.ownEpgUrls(p)
         val m3u = m3uLogin(p.url)
@@ -123,11 +147,12 @@ class BackupRepository(
             .mapNotNull { (cid, chs) -> liveCats[cid]?.let { BChannelOrder(it, chs.sortedBy { c -> c.sortOrder }.map { c -> c.remoteId }) } }
         return BPlaylist(
             // An M3U address carrying a login keeps placeholders, filled in on restore (from the login fields below if they were included).
-            name = p.name, type = p.type.name, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, streamFormat = p.streamFormat.name,
+            name = p.name, type = p.type.name, vpn = p.vpnId, backupUrl = p.backupUrl, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, links = ownLinks(p, logins), streamFormat = p.streamFormat.name,
             nameStrip = p.nameStrip, epgSources = sources,
             categories = db.categoryDao().allKinds(p.id).map { BCategory(it.kind.name, it.remoteId, it.hidden, it.sortOrder, it.pinned, it.sortBy.name, it.parentalLock, it.customName) },
             groups = db.customGroupDao().observe(p.id).first().map { BGroup(it.name, it.sortOrder, db.customGroupDao().memberRemoteIds(it.id), it.placement.name, it.sortBy.name) },
-            favourites = favourites, watchlist = watchlist(db.watchlistDao().of(0).filter { it.providerId == p.id }), lists = lists(db.titleListDao().titles(0), p.id), categoryStrip = p.categoryStrip, channelOrder = channelOrder, contentOff = p.contentOff, enabled = p.enabled, channelNumbers = channelNumbers, lockedChannels = chans.filter { it.parentalLock }.map { it.remoteId },
+            favourites = favourites, watchlist = watchlist(db.watchlistDao().of(0).filter { it.providerId == p.id }), lists = lists(db.titleListDao().titles(0), p.id), categoryStrip = p.categoryStrip, channelOrder = channelOrder, contentOff = p.contentOff, enabled = p.enabled, channelNumbers = channelNumbers,
+            movedChannels = chans.filter { it.movedFrom != null }.mapNotNull { c -> liveCats[c.categoryId]?.let { BMove(c.remoteId, it) } }, lockedChannels = chans.filter { it.parentalLock }.map { it.remoteId },
             hiddenChannels = chans.filter { it.hidden }.map { it.remoteId },
             channelEdits = chans.filter { it.customName != null || it.epgOffsetMinutes != null || webLogo(it.customLogo) != null }
                 .map { BChannelEdit(it.remoteId, it.customName, it.epgOffsetMinutes, webLogo(it.customLogo)) },
@@ -220,6 +245,11 @@ class BackupRepository(
 
     private fun loginOf(p: ProviderEntity) = if (p.type == ProviderType.M3U) m3uLogin(p.url)?.username else p.username
 
+    /** A backup without login details leaves out the links that hold one, or a key. */
+    private fun ownLinks(p: ProviderEntity, logins: Boolean): String = if (logins || p.links.isEmpty()) p.links else org.imdtv.iptvtv.data.source.MyLinks.run {
+        write(read(p.links).filter { l -> org.imdtv.iptvtv.data.source.splitStreamHeaders(l.url).first.let { '?' !in it && '@' !in it && PANEL.find(it) == null } }, p.name) }
+    private val PANEL = Regex("""/(live|movie|series)/[^/]+/[^/]+/|^https?://[^/]+/[^/]+/[^/]+/\d+(\.\w+)?$""")
+
     private fun webLogo(logo: String?) = logo?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 
     /** Hand-picked guides by source address ("own:N" for the playlist's own); a source whose address holds a login is left out. */
@@ -249,23 +279,25 @@ class BackupRepository(
         var applied = 0
         var skipped = 0
         val failed = mutableListOf<String>()
-        val restored = HashMap<Int, Long>()
+        val ids = HashMap<Int, Long>()
         b.playlists.forEachIndexed { i, pl ->
             val login = logins[i] ?: pl.username?.let { it to pl.password.orEmpty() }
             if (needsLogin(pl) && login == null && !hasLogin(pl)) return@forEachIndexed
             onPlaylist(pl)
             try {
                 val (id, r) = put(pl, login?.first, login?.second, mirror = false, onStage) { onProgress(pl, it) }
-                restored[i] = id
                 after(id)
+                ids[i] = id
                 applied += r.applied; skipped += r.skipped
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 failed += "${pl.name} (${message(e)})"
             }
         }
+        putCrossMerges(b, ids)
         restoreSettings(b.settings)
-        db.withTransaction { restoreProfiles(b.profiles, restored) }
+        db.withTransaction { restoreProfiles(b.profiles, ids) }
+        putPlaylistOrder(b, ids)
         // The first one added is in use, and may be one the backup has switched off.
         val all = db.providerDao().all()
         if (all.find { it.id == providers.activeProviderId.first() }?.enabled == false) all.filter { it.enabled }.minByOrNull { it.type.mediaServer }?.let { providers.setActive(it.id) }
@@ -277,7 +309,8 @@ class BackupRepository(
         val all = db.providerDao().all()
         val active = providers.activeProviderId.first()
         return org.imdtv.iptvtv.data.sync.SyncSnapshot(
-            Backup(playlists = all.map { export(it, withProgress) }, settings = BSettings.of(settings.settings.first())),
+            Backup(playlists = all.map { export(it, withProgress) }, settings = BSettings.of(settings.settings.first()), crossMerges = crossMerges(all.map { it.id }),
+                playlistOrder = playlistOrder(all.map { it.id })),
             all.map { p ->
                 if (p.type == ProviderType.M3U) m3uLogin(p.url)?.let { org.imdtv.iptvtv.data.sync.SLogin(it.username, it.password) }
                 else p.username?.let { org.imdtv.iptvtv.data.sync.SLogin(it, p.password.orEmpty()) }
@@ -308,7 +341,9 @@ class BackupRepository(
         // The playlist in use here is going: switch to the master's (else remove() would pick the first by name).
         if (wasActive !in keep) s.active?.let(ids::get)?.let { providers.setActive(it) }
         db.providerDao().ids().filter { it !in keep }.forEach { providers.remove(it) }
-        restoreSettings(s.backup.settings)
+        putCrossMerges(s.backup, ids)
+        restoreSettings(s.backup.settings, mirror = true)
+        putPlaylistOrder(s.backup, ids)
         return MirrorResult(keep.filter { it !in before }, failed, guideInputs() != guideBefore)
     }
 
@@ -328,19 +363,19 @@ class BackupRepository(
         val id = if (existing != null) {
             providers.update(existing.copy(name = b.name, url = url,
                 username = if (m3uLogin != null) existing.username else username ?: existing.username,
-                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format))
+                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format, links = b.links.ifEmpty { existing.links }, backupUrl = if (mirror) b.backupUrl else b.backupUrl.ifEmpty { existing.backupUrl }))
             existing.id
         } else {
             providers.add(ProviderEntity(name = b.name, type = type, url = url,
                 username = username.takeIf { m3uLogin == null }, password = password.takeIf { m3uLogin == null },
-                userAgent = b.userAgent, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null))
+                userAgent = b.userAgent, links = b.links, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null, vpnId = b.vpn, backupUrl = b.backupUrl)) // one already here keeps its own choice
         }
         db.providerDao().setNameStrip(id, b.nameStrip)
         db.providerDao().setCategoryStrip(id, b.categoryStrip)
         db.providerDao().setContentOff(id, b.contentOff) // before the sync below, which follows it
         db.providerDao().setEnabled(id, b.enabled)
         restoreEpgSources(id, b.epgSources)
-        if (!mirror || existing?.lastSync == null || existing.contentOff != b.contentOff) providers.syncNow(id, onStage, onProgress)
+        if (!mirror || existing?.lastSync == null || existing.contentOff != b.contentOff) providers.syncNow(id, onStage = onStage, onProgress = onProgress)
         return id to db.withTransaction {
             if (mirror) {
                 db.favouriteDao().deleteForProvider(id)
@@ -348,6 +383,7 @@ class BackupRepository(
                 if (b.lists != null) db.titleListDao().clear(id)
                 db.customGroupDao().deleteForProvider(id)
                 db.channelDao().clearSortOrders(id)
+                db.channelDao().clearMoves(id)
                 db.channelDao().clearUserEdits(id) // hidden, renamed, numbers, offsets, locks, hand merges: the master's replace them
                 db.epgDao().deleteManualLinks(id)
                 // shortcut: a logo the master drops stays on followers (theirs may be a file on that box), clear it by hand there.
@@ -387,6 +423,11 @@ class BackupRepository(
         var seriesIds: Map<String, Long>? = null
         suspend fun movies() = movieIds ?: db.movieDao().remoteIds(id).associate { it.remoteId to it.id }.also { movieIds = it }
         suspend fun series() = seriesIds ?: db.seriesDao().remoteIds(id).associate { it.remoteId to it.id }.also { seriesIds = it }
+        // Before the order below: moving clears a channel's place.
+        b.movedChannels.forEach { m ->
+            val ch = channels[m.channel]; val cat = cats[Kind.LIVE.name to m.category]
+            if (ch != null && cat != null) { db.channelDao().moveToCategory(ch, cat.id); applied++ } else skipped++
+        }
         b.channelOrder.forEach { o ->
             if (cats[Kind.LIVE.name to o.category] == null) { skipped += o.channels.size; return@forEach }
             o.channels.forEachIndexed { i, r -> channels[r]?.let { db.channelDao().setSortOrder(it, i); applied++ } ?: skipped++ }
@@ -425,6 +466,7 @@ class BackupRepository(
             if (g.channels.isNotEmpty() && g.channels.none { it in channels } && g.name !in groups) { skipped += g.channels.size; return@forEach }
             val gid = groups[g.name]?.id ?: db.customGroupDao().create(id, g.name)
             org.imdtv.iptvtv.data.db.GroupPlacement.entries.find { it.name == g.placement }?.let { db.customGroupDao().setPlacement(gid, it) }
+            db.customGroupDao().setSortOrder(gid, g.sortOrder) // its place among every playlist's categories
             // From before Sort by: your categories were always in their own order.
             db.customGroupDao().setSortBy(gid, org.imdtv.iptvtv.data.db.SortBy.entries.find { it.name == g.sortBy } ?: org.imdtv.iptvtv.data.db.SortBy.MANUAL)
             g.channels.forEach { r -> channels[r]?.let { db.customGroupDao().addChannel(gid, it); applied++ } ?: skipped++ }
@@ -469,9 +511,16 @@ class BackupRepository(
         return RestoreResult(applied, skipped)
     }
 
-    suspend fun restoreSettings(s: BSettings) {
+    /** What a backup doesn't hold stays as it is here (#289: it went back to its default, on a follower at every sync). */
+    suspend fun restoreSettings(s: BSettings, mirror: Boolean = false) {
         val kids = db.profileDao().all().any { it.kids }
-        settings.update { s.toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, recordUsbPath = it.recordUsbPath, downloadTo = it.downloadTo, smbPassword = it.smbPassword)
+        settings.update { s.over(it).toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, dnsChoice = it.dnsChoice, recordUsbPath = it.recordUsbPath, downloadTo = it.downloadTo, smbPassword = it.smbPassword,
+            onlineSubsKey = it.onlineSubsKey, tmdbOn = it.tmdbOn, tmdbKey = it.tmdbKey, seenThemes = it.seenThemes, nameGuideChannels = it.nameGuideChannels,
+            playlistOrder = it.playlistOrder, channelAudioDelays = it.channelAudioDelays, lastLiveEntryKey = it.lastLiveEntryKey,
+            // These depend on the box (its storage, sound and speed), so a follower keeps its own.
+            timeshiftMinutes = s.timeshiftMinutes.takeUnless { mirror } ?: it.timeshiftMinutes,
+            bufferSeconds = s.bufferSeconds.takeUnless { mirror } ?: it.bufferSeconds,
+            audioDelayMs = s.audioDelayMs.takeUnless { mirror } ?: it.audioDelayMs)
             // A kids profile here is locked with the PIN here: settings without one mustn't open it.
             .let { new -> if (new.parentalPin == null && kids) new.copy(parentalOn = it.parentalOn, parentalPin = it.parentalPin, parentalWord = it.parentalWord) else new } }
         // Merging follows the restored settings; a mirror skips the playlist sync that would have run it (#22).

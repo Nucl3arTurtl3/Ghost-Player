@@ -20,7 +20,7 @@ import androidx.media3.extractor.ts.TsPayloadReader
  * never played though VLC plays it (email 17 Dec; androidx/media #2764). shortcut: delete this file once Media3 is 1.9 or newer.
  */
 @OptIn(UnstableApi::class)
-internal class GuardedExtractors(private val captions: List<androidx.media3.common.Format>) : ExtractorsFactory {
+internal class GuardedExtractors(private val captions: List<androidx.media3.common.Format>, /** Radio: no picture to wait for. */ private val sound: Boolean = false) : ExtractorsFactory {
     private val real = DefaultExtractorsFactory().setTsSubtitleFormats(captions)
     private var subtitles: SubtitleParser.Factory = DefaultSubtitleParserFactory()
     private var transcode = true
@@ -35,13 +35,14 @@ internal class GuardedExtractors(private val captions: List<androidx.media3.comm
 
     private fun ts(): Extractor {
         val readers = DefaultTsPayloadReaderFactory(0, captions)
-        return VideoPmtWait(TsExtractor(TsExtractor.MODE_SINGLE_PMT, if (transcode) 0 else TsExtractor.FLAG_EMIT_RAW_SUBTITLE_DATA, subtitles, TimestampAdjuster(0), object : TsPayloadReader.Factory by readers {
+        val real = TsExtractor(TsExtractor.MODE_SINGLE_PMT, if (transcode) 0 else TsExtractor.FLAG_EMIT_RAW_SUBTITLE_DATA, subtitles, TimestampAdjuster(0), object : TsPayloadReader.Factory by readers {
             override fun createPayloadReader(streamType: Int, esInfo: TsPayloadReader.EsInfo) =
                 (if (isAudioDescription(esInfo.descriptorBytes)) null else readers.createPayloadReader(streamType, esInfo))
                 // Rich (HDHomeRun, 21 Dec): a channel that never starts; its log should show what the stream holds.
                 .also { r -> android.util.Log.i("IptvTs", "stream type 0x%02x %s%s".format(streamType, esInfo.language ?: "", if (r == null) " (not played)" else "")) }
                 ?.let { if (streamType == TsExtractor.TS_STREAM_TYPE_H264 || streamType == TsExtractor.TS_STREAM_TYPE_H265) TimestampGuard(it) else it }
-        }, TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES))
+        }, TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES)
+        return if (sound) real else VideoPmtWait(real)
     }
 }
 

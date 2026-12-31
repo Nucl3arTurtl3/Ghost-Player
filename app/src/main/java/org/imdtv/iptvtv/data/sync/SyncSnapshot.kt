@@ -20,7 +20,7 @@ data class SRecent(val channel: String, val at: Long)
 @Serializable
 data class SHistory(val type: String, val url: String, val username: String?, val progress: List<org.imdtv.iptvtv.data.backup.BProgress>, val recents: List<SRecent>)
 
-private val syncJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+internal val syncJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 fun encodeSnapshot(s: SyncSnapshot): String = syncJson.encodeToString(SyncSnapshot.serializer(), s)
 private val historyList = kotlinx.serialization.builtins.ListSerializer(SHistory.serializer())

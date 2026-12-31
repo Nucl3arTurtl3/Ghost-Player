@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Waar back-ups worden opgeslagen; OK om te kiezen</string>
     <string name="set_b_downloads">Downloads</string>
     <string name="set_b_restore">Herstellen</string>
-    <string name="set_b_restore_expl">Kies een back-up uit Downloads of van een USB-stick</string>
+    <string name="set_b_restore_expl">Kies een van je opgeslagen back-ups</string>
     <string name="set_b_no_backups">Geen back-ups in Downloads, je back-upmap of op USB-sticks</string>
     <string name="set_b_browse_backup">Een back-up zoeken…</string>
     <string name="set_b_browse_backup_expl">Zoek een back-upbestand in een willekeurige map</string>
@@ -326,8 +326,8 @@
     <string name="set_b_parental_word_hint">Ontgrendelt als je de pincode vergeet</string>
     <string name="set_b_parental_bad_pin">De pincode moet uit 4 cijfers bestaan</string>
     <string name="set_b_parental_mismatch">De pincodes kwamen niet overeen, probeer opnieuw</string>
-    <string name="set_b_vod_tabs">Tabbladen Films &amp; Series tonen</string>
-    <string name="set_b_vod_tabs_expl">Uit verbergt beide tabbladen, alleen live tv. Playlists houden hun films en series</string>
+    <string name="set_b_vod_tabs">Video on demand tonen</string>
+    <string name="set_b_vod_tabs_expl">Uit verbergt Video on demand, alleen live tv. Playlists houden hun films en series</string>
     <string name="set_b_vod_sort">Sorteren op</string>
     <string name="set_b_vod_sort_expl">Volgorde van films en series in elke categorie</string>
     <string name="set_b_vod_sort_playlist">Playlist</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Volgende aflevering automatisch afspelen</string>
     <string name="set_b_autoplay_next_expl">Als een aflevering eindigt, start de volgende</string>
     <string name="set_b_external_player">Externe speler</string>
-    <string name="set_b_external_player_expl">Open films en series in een andere video-app. Live zenders: houd OK ingedrukt › Externe speler. Waar je was wordt niet bewaard</string>
+    <string name="set_b_external_player_expl">Voegt een ↗-knop toe naast Afspelen, en Externe speler bij OK ingedrukt houden, om films, afleveringen en live zenders in een andere video-app te openen. Waar je was wordt niet bewaard</string>
     <string name="set_b_timeshift">Live pauzeren en terugspoelen</string>
     <string name="set_b_timeshift_expl">Bewaart de zender die je bekijkt op de opslag van dit apparaat (ongeveer 4 GB per uur in HD), zodat je kunt pauzeren en teruggaan. Werkt met MPEG-TS- (.ts) en HLS-zenders (.m3u8), vanaf de volgende zender die je opent. Bewaart minder, of niets, als de opslag bijna vol is.</string>
     <string name="set_b_timeshift_min">%1$d minuten</string>

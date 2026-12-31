@@ -369,9 +369,9 @@
     <string name="set_a_catchup_offset">Przesunięcie czasu oglądania wstecz</string>
     <string name="set_a_catchup_offset_expl">Przesuwa godziny, o które oglądanie wstecz prosi dla tej playlisty, gdy odtwarza niewłaściwy fragment programu</string>
     <string name="set_a_time_offset_all">Przesunięcie czasu: wszystkie przewodniki</string>
-    <string name="set_a_time_offset_all_expl">Ustawia to samo przesunięcie dla wszystkich źródeł poniżej. Kanał z własnym przesunięciem je zachowuje</string>
+    <string name="set_a_time_offset_all_expl">Ustawia to samo przesunięcie dla wszystkich przewodników tej playlisty. Kanał z własnym przesunięciem je zachowuje</string>
     <string name="set_a_logo_size">Rozmiar logo kanału</string>
-    <string name="set_a_logo_size_expl">Logo w nagłówku przewodnika i w informacjach na pełnym ekranie. Średni nagłówek pokazuje każdy rozmiar nieco mniejszy; mały pozostaje przy Średnim</string>
+    <string name="set_a_logo_size_expl">Logo w nagłówku przewodnika i w informacjach na pełnym ekranie. Średni nagłówek pokazuje każdy rozmiar nieco mniejszy; mały pozostaje przy Średnim. Mały zmniejsza też logo w przewodniku</string>
     <string name="set_a_categories_az">Kategorie A–Z</string>
     <string name="set_a_categories_az_expl">Kategorie playlisty w przewodniku TV w kolejności alfabetycznej. Twoje kategorie, Ulubione i Ostatnio oglądane zostają na miejscu</string>
     <string name="set_a_clock_colon">Dwukropek w godzinach</string>
@@ -405,11 +405,11 @@
     <string name="set_a_sources_open">Open source</string>
     <string name="set_a_capitalise">Nazwy z wielkiej litery</string>
     <string name="set_a_capitalise_expl">Nazwy kanałów pisane wielkimi literami pokazują się jako „Sky Movies Action”; skróty jak BBC, ITV i HD zostają wielkimi literami</string>
-    <string name="set_a_move_up">Przenieś w górę</string>
-    <string name="set_a_move_down">Przenieś w dół</string>
-    <string name="set_a_move_playlist_expl">Pozycja %1$d z %2$d na liście playlist, kategorii i w wyszukiwaniu</string>
+    <string name="set_a_hold_to_move">przytrzymaj OK – przenieś</string>
     <string name="set_a_fav_per_playlist">Ulubione dla każdej playlisty</string>
     <string name="set_a_fav_per_playlist_expl">Ulubione pokazują tylko ulubione używanej playlisty, nie wszystkich playlist</string>
+    <string name="set_a_info_bar">Czas wyświetlania paska informacji</string>
+    <string name="set_a_info_bar_expl">Jak długo informacje o kanale pozostają na ekranie w telewizji na żywo na pełnym ekranie, po naciśnięciu OK lub zmianie kanału</string>
     <string name="set_a_overlay_recents">Ostatnie kanały na pasku informacji</string>
     <string name="set_a_overlay_recents_expl">Karty ostatnio oglądanych kanałów na pasku informacji nad telewizją na żywo na pełnym ekranie</string>
     <string name="set_a_category_counts">Liczba kanałów w kategoriach</string>
@@ -470,4 +470,12 @@
     <string name="set_a_auto_guide_all">Wszystkie kraje</string>
     <string name="home_row_soon">Wkrótce</string>
     <string name="home_row_tonight">Dziś wieczorem</string>
+    <string name="set_a_update_by_hand">Tylko przy ręcznej aktualizacji</string>
+    <string name="set_a_update_by_hand_note">Bez aktualizacji przewodnik skończy się po kilku dniach</string>
+    <string name="set_a_desc_scroll">Czas do przewijania opisu</string>
+    <string name="set_a_desc_scroll_expl">Jak długo długi opis programu czeka, zanim zacznie się przewijać</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Zawsze pokazuje listę kategorii obok plakatów; W lewo z pierwszego plakatu przechodzi do niej</string>
+    <string name="set_a_keep_picture">Zachowaj obraz przy zmianie kanału</string>
+    <string name="set_a_keep_picture_expl">Ostatni obraz zostaje, aż pojawi się obraz następnego kanału, zamiast czarnego ekranu</string>
 </resources>

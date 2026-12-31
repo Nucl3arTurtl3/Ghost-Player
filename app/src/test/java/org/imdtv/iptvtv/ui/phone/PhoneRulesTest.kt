@@ -17,7 +17,8 @@ class PhoneRulesTest {
     }
 
     @Test fun bottomBar() {
-        assertEquals(PhoneTab.entries.toList(), phoneTabs(vod = true, sports = true))
+        assertEquals(PhoneTab.entries.toList(), phoneTabs(vod = true, sports = true, radio = true))
+        assertFalse(PhoneTab.RADIO in phoneTabs(vod = true, sports = true)); assertEquals(PhoneTab.RADIO, phoneTab(Screen.Radio, guide = false))
         assertEquals(listOf(PhoneTab.HOME, PhoneTab.LIVE, PhoneTab.GUIDE), phoneTabs(vod = false, sports = false))
         assertEquals(PhoneTab.GUIDE, phoneTab(Screen.Live, guide = true)); assertEquals(PhoneTab.LIVE, phoneTab(Screen.Live, guide = false))
         assertNull(phoneTab(Screen.Search, guide = false))

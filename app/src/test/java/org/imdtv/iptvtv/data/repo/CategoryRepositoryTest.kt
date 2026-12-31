@@ -73,7 +73,10 @@ class CategoryRepositoryTest {
         assertEquals(listOf("en"), shown(Kind.SERIES))
         assertEquals(listOf("none"), shown(Kind.MOVIE))
 
-        repo.matchLanguage(p, null)
+        db.categoryDao().setHidden(id(p, "gb"), true)
+        repo.matchLanguage(p, "English", keepHidden = true)
+        assertEquals(emptyList<String>(), shown(Kind.LIVE)) // hidden by hand
+        repo.matchLanguage(p, "English", on = false)
         assertEquals(listOf("tr"), shown(Kind.SERIES) - "en")
         assertEquals(2, shown(Kind.LIVE).size)
     }

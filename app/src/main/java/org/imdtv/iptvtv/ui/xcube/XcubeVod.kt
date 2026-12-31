@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,7 +64,7 @@ private val CARD_TEXT = Color(0xFF1A3A0E)
 /** Xcube 180 Movies/Series blade (spec §6A.7): title card, backdrop + plot, category list, 3-column poster grid. */
 @Composable
 /** [onUsePlaylist]: OK on a category of another playlist; switch to that playlist (its grid opens when loaded). */
-fun XcubeVod(vm: VodViewModel, card: XcubeCard, onOpen: (VodItem) -> Unit, onUsePlaylist: (org.imdtv.iptvtv.data.db.CategoryEntity) -> Unit = {}) {
+fun XcubeVod(vm: VodViewModel, card: XcubeCard, onOpen: (VodItem) -> Unit, onKind: (org.imdtv.iptvtv.data.model.Kind) -> Unit, onUsePlaylist: (org.imdtv.iptvtv.data.db.CategoryEntity) -> Unit = {}) {
     val others by vm.otherPlaylists.collectAsState()
     val expanded by vm.expandedPlaylists.collectAsState()
     val cats by vm.categories.collectAsState()
@@ -91,6 +92,8 @@ fun XcubeVod(vm: VodViewModel, card: XcubeCard, onOpen: (VodItem) -> Unit, onUse
         if (restoreId != null && grid.any { it.id == restoreId }) { withFrameNanos { }; runCatching { restore.requestFocus() } }
     }
 
+    // On the line of the blade's title, which the frame draws above this page.
+    org.imdtv.iptvtv.ui.vod.KindChips(kind, Modifier.offset(x = 250.dp, y = (-37).dp), onKind = onKind)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(204.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

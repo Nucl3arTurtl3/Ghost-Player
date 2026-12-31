@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Dërgoje këtë listë përmes një VPN-je</string>
+    <string name="vpn_page_expl">Të duhet një llogari VPN që të jep një skedar WireGuard (emri mbaron me .conf). Vetëm kjo listë e përdor VPN-në. Nëse VPN-ja ndalet, ndalet edhe lista: nuk e anashkalon kurrë.</string>
+    <string name="vpn_using">Në përdorim</string>
+    <string name="vpn_add_file">Shto një skedar WireGuard</string>
+    <string name="vpn_add_expl">Zgjidh skedarin në këtë pajisje ose në një USB</string>
+    <string name="vpn_paste">Ngjit tekstin e skedarit</string>
+    <string name="vpn_field">Skedar WireGuard</string>
+    <string name="vpn_test">Provo VPN-në</string>
+    <string name="vpn_testing">Po lidhet…</string>
+    <string name="vpn_ok">U lidh. Faqet shohin adresën %1$s</string>
+    <string name="vpn_part">U lidh, por kjo VPN nuk të çon në gjithë internetin</string>
+    <string name="vpn_delete">Fshije këtë VPN</string>
+    <string name="vpn_delete_q">Shtyp përsëri për ta fshirë. Listat që e përdorin nuk do të punojnë derisa të zgjedhësh një VPN tjetër ose Joaktiv.</string>
+    <string name="vpn_missing">VPN-ja e kësaj liste nuk është në këtë pajisje. Hap cilësimet e listës › VPN dhe shto skedarin, ose zgjidh Joaktiv.</string>
+    <string name="vpn_down">VPN-ja nuk po lidhet, ndaj nuk kalon asgjë. Kontrollo internetin, pastaj provo VPN-në te cilësimet e listës.</string>
+    <string name="vpn_no_dns">Ky skedar VPN nuk ka rresht DNS, ndaj adresa e listës nuk gjendet.</string>
+    <string name="vpn_no_host">VPN-ja punon, por ky server nuk përgjigjet përmes saj. Disa ofrues i bllokojnë VPN-të.</string>
+    <string name="vpn_not_here">VPN-të nuk punojnë në këtë lloj pajisjeje.</string>
+    <string name="vpn_only_web">Ky lloj lidhjeje nuk mund të kalojë nga VPN-ja, ndaj nuk u luajt.</string>
+    <string name="vpn_bad_file">Ky nuk është një skedar i plotë WireGuard.</string>
+    <string name="vpn_bad_key">Një çelës në këtë skedar nuk është i plotë. Kopjo përsëri gjithë skedarin.</string>
+    <string name="vpn_bad_amnezia">Ky skedar është për AmneziaWG, që nuk punon këtu. Kërkoji VPN-së një skedar të thjeshtë WireGuard.</string>
+    <string name="vpn_no_picker">Këtu nuk ka aplikacion për të zgjedhur skedar. Dërgoje nga telefoni me kodin.</string>
+</resources>

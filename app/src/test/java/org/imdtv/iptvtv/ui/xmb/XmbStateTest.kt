@@ -10,7 +10,7 @@ class XmbStateTest {
         assertEquals(XmbColumn.SEARCH, s.left().column)
         assertEquals(XmbColumn.SETTINGS, s.left().left().column)
         assertEquals(XmbColumn.SETTINGS, s.left().left().left().column)
-        assertEquals(XmbColumn.SERIES, s.right().right().right().column)
+        assertEquals(XmbColumn.VOD, s.right().right().right().column)
         assertEquals(0, XmbState(item = 3).right().item)
     }
 
@@ -42,9 +42,9 @@ class XmbStateTest {
     }
 
     @Test fun recordingsColumnOnlyWhenOn() {
-        val series = XmbState(column = XmbColumn.SERIES)
-        assertEquals(XmbColumn.SERIES, series.right().column)
-        assertEquals(XmbColumn.RECORDINGS, series.right(xmbColumns(true)).column)
-        assertEquals(XmbColumn.SERIES, XmbState(column = XmbColumn.RECORDINGS).left(xmbColumns(true)).column)
+        val vod = XmbState(column = XmbColumn.VOD)
+        assertEquals(XmbColumn.VOD, vod.right().column)
+        assertEquals(XmbColumn.RECORDINGS, vod.right(xmbColumns(true)).column)
+        assertEquals(XmbColumn.VOD, XmbState(column = XmbColumn.RECORDINGS).left(xmbColumns(true)).column)
     }
 }

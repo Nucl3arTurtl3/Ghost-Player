@@ -36,7 +36,7 @@ fun GuidePicker(vm: LiveViewModel, ch: ChannelEntity, strip: List<String>, onDis
         if (manual) MenuItem(stringResource(R.string.live_picker_automatic), Modifier.focusRequester(first)) { vm.useAutomaticGuide(ch); onDismiss() }
         if (link?.isNoGuide == false) MenuItem(stringResource(R.string.live_picker_remove_guide), Modifier) { vm.removeGuide(ch); onDismiss() }
         // A row that opens the box on OK, so scrolling past it never opens the keyboard (user, 2026-11-10).
-        EditRow(stringResource(R.string.live_picker_search), if (query.isBlank()) stringResource(R.string.live_picker_search_hint) else "“$query”", null, query,
+        EditRow(stringResource(R.string.live_picker_search), if (query.isBlank()) stringResource(R.string.live_picker_search_hint) else "“$query”", null, query.ifEmpty { ch.displayName(strip) },
             if (manual) Modifier else Modifier.focusRequester(first)) { query = it.trim() }
         when (val d = donors) {
             null -> Note(stringResource(R.string.live_looking))
@@ -46,8 +46,8 @@ fun GuidePicker(vm: LiveViewModel, ch: ChannelEntity, strip: List<String>, onDis
                     is GuideChoice.Channel -> MenuItem(choice.channel.displayName(strip) + (choice.category?.let { " · $it" }.orEmpty()), Modifier, note = choice.onNow?.let { stringResource(R.string.live_picker_now, it) }) {
                         vm.useGuideFrom(ch, choice.channel); onDismiss()
                     }
-                    is GuideChoice.Source -> MenuItem("${choice.channel.name} · ${choice.channel.source}", Modifier, note = choice.onNow?.let { stringResource(R.string.live_picker_now, it) }) {
-                        vm.useGuideFrom(ch, choice.channel); onDismiss()
+                    is GuideChoice.Source -> MenuItem("${choice.channel.name} · ${choice.channel.source}", Modifier, note = if (!choice.loaded) stringResource(R.string.live_picker_not_loaded) else choice.onNow?.let { stringResource(R.string.live_picker_now, it) }) {
+                        vm.useGuideFrom(ch, choice.channel, choice.loaded); onDismiss()
                     }
                 }
             }

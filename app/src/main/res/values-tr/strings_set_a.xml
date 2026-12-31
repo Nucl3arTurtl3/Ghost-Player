@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Geri izleme saat farkı</string>
     <string name="set_a_catchup_offset_expl">Bu oynatma listesi için geri izlemenin istediği saatleri kaydırır; geri izleme bir programın yanlış bölümünü oynattığında kullanın</string>
     <string name="set_a_time_offset_all">Saat farkı: tüm rehberler</string>
-    <string name="set_a_time_offset_all_expl">Aşağıdaki tüm rehberlere aynı farkı uygular. Kendi farkı olan kanal onu korur</string>
+    <string name="set_a_time_offset_all_expl">Bu listenin tüm rehberlerine aynı farkı uygular. Kendi farkı olan kanal onu korur</string>
     <string name="set_a_logo_size">Kanal logosu boyutu</string>
-    <string name="set_a_logo_size_expl">Rehber başlığındaki ve tam ekran bilgisindeki logo. Orta başlık her boyutu biraz daha küçük gösterir; küçük başlık Orta kalır</string>
+    <string name="set_a_logo_size_expl">Rehber başlığındaki ve tam ekran bilgisindeki logo. Orta başlık her boyutu biraz daha küçük gösterir; küçük başlık Orta kalır. Küçük, rehberdeki logoları da küçültür</string>
     <string name="set_a_categories_az">Kategoriler A–Z</string>
     <string name="set_a_categories_az_expl">Oynatma listesinin kategorileri rehberde alfabetik sırada. Kendi kategorileriniz, Favoriler ve Son izlenenler yerinde kalır</string>
     <string name="set_a_clock_colon">Saatlerde iki nokta</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Açık kaynak</string>
     <string name="set_a_capitalise">İsimleri büyük harfle başlat</string>
     <string name="set_a_capitalise_expl">Tamamen büyük harfle yazılmış kanal adları “Sky Movies Action” olarak görünür; BBC, ITV ve HD gibi kısaltmalar büyük kalır</string>
-    <string name="set_a_move_up">Yukarı taşı</string>
-    <string name="set_a_move_down">Aşağı taşı</string>
-    <string name="set_a_move_playlist_expl">Listelerde, kategori listesinde ve aramada %2$d içinde %1$d. sıra</string>
+    <string name="set_a_hold_to_move">taşımak için OK\'a basılı tutun</string>
     <string name="set_a_fav_per_playlist">Listeye göre favoriler</string>
     <string name="set_a_fav_per_playlist_expl">Favoriler yalnızca kullanılan listenin favorilerini gösterir, tüm listelerinkini değil</string>
+    <string name="set_a_info_bar">Bilgi Çubuğunun Süresi</string>
+    <string name="set_a_info_bar_expl">Tam ekran canlı TV\'de OK\'a bastıktan veya kanal değiştirdikten sonra kanal bilgisinin ekranda kalma süresi</string>
     <string name="set_a_overlay_recents">Bilgi Çubuğunda Son Kanallar</string>
     <string name="set_a_overlay_recents_expl">Tam ekran canlı TV üzerindeki bilgi çubuğunda son izlenen kanalların kartları</string>
     <string name="set_a_category_counts">Kategorilerde Kanal Sayısı</string>
@@ -448,4 +448,12 @@
     <string name="set_a_auto_guide_all">Tüm ülkeler</string>
     <string name="home_row_soon">Birazdan başlıyor</string>
     <string name="home_row_tonight">Bu akşam</string>
+    <string name="set_a_update_by_hand">Yalnızca ben güncellediğimde</string>
+    <string name="set_a_update_by_hand_note">Güncellemezseniz rehber birkaç gün sonra biter</string>
+    <string name="set_a_desc_scroll">Kaydırma öncesi bekleme</string>
+    <string name="set_a_desc_scroll_expl">Uzun bir program açıklamasının kaymadan önce ne kadar bekleyeceği</string>
+    <string name="set_a_desc_scroll_sec">%1$d sn</string>
+    <string name="set_a_vod_rail_expl">Kategori listesini her zaman afişlerin yanında gösterir; ilk afişte Sol tuşu listeye geçer</string>
+    <string name="set_a_keep_picture">Kanal değişirken görüntüyü koru</string>
+    <string name="set_a_keep_picture_expl">Siyah ekran yerine, sonraki kanalın görüntüsü gelene kadar son görüntü kalır</string>
 </resources>

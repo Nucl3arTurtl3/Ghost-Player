@@ -28,4 +28,10 @@ class RootBackTest {
 
     @Test fun homeIsARoot() =
         assertEquals(RootBack.FOCUS_MENU, rootBack(Screen.Home, menuFocused = false, hintShowing = false, confirmExit = true))
+
+    @Test fun doubleBackNeedsTwoQuickPresses() {
+        assertEquals(true, isDoubleBack(1000, 1300))
+        assertEquals(false, isDoubleBack(1000, 1500))
+        assertEquals(false, isDoubleBack(0, 100)) // the first press since the app opened
+    }
 }

@@ -3,16 +3,12 @@
     <!-- Navigation labels (XMB, Xcube) -->
     <string name="vod_nav_search">検索</string>
     <string name="vod_nav_live">ライブTV</string>
-    <string name="vod_nav_movies">映画</string>
-    <string name="vod_nav_series">シリーズ</string>
     <string name="vod_nav_recordings">録画</string>
     <string name="vod_nav_settings">設定</string>
 
     <!-- Retro -->
     <string name="vod_retro_tab_search">検索</string>
     <string name="vod_retro_tab_guide">番組表</string>
-    <string name="vod_retro_tab_movies">映画</string>
-    <string name="vod_retro_tab_series">シリーズ</string>
     <string name="vod_retro_tab_recordings">録画</string>
     <string name="vod_retro_tab_settings">設定</string>
     <string name="vod_retro_more">その他…</string>
@@ -24,8 +20,6 @@
     <!-- Xcube -->
     <string name="vod_xcube_blade_search">検索</string>
     <string name="vod_xcube_blade_live">ライブTV</string>
-    <string name="vod_xcube_blade_movies">映画</string>
-    <string name="vod_xcube_blade_series">シリーズ</string>
     <string name="vod_xcube_blade_recordings">録画</string>
     <string name="vod_xcube_blade_settings">設定</string>
     <string name="vod_xcube_back">↩ 戻る</string>
@@ -230,4 +224,25 @@
     <string name="vod_rec_looking">検索中…</string>
     <string name="vod_trending">トレンド</string>
     <string name="vod_see_more">もっと見る</string>
+    <string name="vod_recently_added">最近追加</string>
+    <string name="vod_rec_notice_scheduled_over">予約しました: %1$s、%2$s %3$s。プレイリストで同時に録画できる数を超えて重なっています。</string>
+    <string name="vod_rule_title">シリーズとキーワード</string>
+    <string name="vod_rule_expl">シリーズの新しいエピソード、またはタイトルに指定した言葉を含む番組をすべて録画します</string>
+    <string name="vod_rule_add">キーワードを追加</string>
+    <string name="vod_rule_hint">番組タイトルに含まれる言葉</string>
+    <string name="vod_rule_this_channel">このチャンネルのみ</string>
+    <string name="vod_rule_any_channel">すべてのチャンネル</string>
+    <string name="vod_rule_all_categories">すべてのカテゴリ</string>
+    <string name="vod_rule_categories">選択したカテゴリ: %1$d</string>
+    <string name="vod_rule_pick">検索するカテゴリ</string>
+    <string name="vod_rule_delete">この録画をやめる</string>
+    <string name="vod_rule_saved">%1$s: 新しいエピソードを録画します。現在の予約: %2$d</string>
+    <string name="vod_rec_h_scheduled">予約済み</string>
+    <string name="vod_rec_h_recorded">録画済み</string>
+    <string name="vod_rec_over_limit">プレイリストで同時に録画できる数を超えて重なっています</string>
+    <string name="vod_rec_change_times">時刻を変更</string>
+    <string name="vod_rec_start_earlier">開始を5分早める</string>
+    <string name="vod_rec_start_later">開始を5分遅らせる</string>
+    <string name="vod_rec_end_earlier">終了を5分早める</string>
+    <string name="vod_rec_end_later">終了を5分遅らせる</string>
 </resources>

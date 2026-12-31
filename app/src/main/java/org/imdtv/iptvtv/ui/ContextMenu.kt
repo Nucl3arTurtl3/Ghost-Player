@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import org.imdtv.iptvtv.R
 
 import org.imdtv.iptvtv.ui.theme.LocalTheme
+import org.imdtv.iptvtv.ui.theme.menuColor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -116,7 +117,7 @@ internal fun MenuFrame(title: String, onDismiss: () -> Unit, /** Beside the list
                     // A dialog taller than the screen (Guide time offset) ran to its edges: kept inside, title fixed, only the items scroll.
                     else Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 64).dp))
                 .then(if (LocalMenuCentred.current) Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101A1D))
-                    .border(1.5.dp, LocalTheme.current.colors.accent, RoundedCornerShape(18.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xF2101A3A))).padding(20.dp),
+                    .border(1.5.dp, LocalTheme.current.colors.accent, RoundedCornerShape(18.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(LocalTheme.current.menuColor().copy(alpha = .95f))).padding(20.dp),
         ) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalTheme.current.colors.muted, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 10.dp))
@@ -128,7 +129,7 @@ internal fun MenuFrame(title: String, onDismiss: () -> Unit, /** Beside the list
         if (side == null) body()
         else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) { body(); androidx.compose.foundation.layout.Spacer(Modifier.width(20.dp)); side() }
     }
-    val glass = !LocalMenuCentred.current && LocalTheme.current.id.let { it in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) }
+    val glass = !LocalMenuCentred.current && LocalTheme.current.id.let { it in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_STREAM, org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) }
     if (glass) SidePanel(onDismiss, side, okGuard = { e ->
         if (armed || e.key !in OK_KEYS) false
         else if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed = true; false } else true
@@ -155,10 +156,10 @@ private fun SidePanel(onDismiss: () -> Unit, side: (@Composable () -> Unit)?, ok
             // Touch: a tap beside the panel closes it (not focusable, so the D-pad can't land here).
             androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }, contentAlignment = Alignment.CenterEnd) {
-                if (side != null) androidx.compose.foundation.layout.Box(Modifier.padding(end = 24.dp)) { side() }
+                if (side != null) androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 24.dp)) { side() }
             }
             Column(Modifier.layout { m, c -> val pl = m.measure(c); layout(pl.width, pl.height) { pl.place((pl.width * slide.value).toInt(), 0) } }
-                .onPreviewKeyEvent(okGuard).width(460.dp).fillMaxHeight().background(Color(0xF7101A3A))
+                .onPreviewKeyEvent(okGuard).width(460.dp).fillMaxHeight().background(LocalTheme.current.menuColor().copy(alpha = .97f))
                 .padding(horizontal = 28.dp, vertical = 36.dp), content = body)
         }
     }

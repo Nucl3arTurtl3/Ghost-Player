@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Έλεγχος καναλιών</string>
+    <string name="check_expl">Ανοίγει κάθε κανάλι για λίγο και το σημειώνει ως 4K, FHD, HD, SD, δεν λειτουργεί ή μαύρη οθόνη</string>
+    <string name="check_ask">%1$d κανάλια, έως περίπου %2$d λεπτά. Ανοίγουν ένα ένα και στο μεταξύ δεν παίζει τίποτα άλλο. Μπορείς να σταματήσεις όποτε θέλεις και κρατάς ό,τι βρέθηκε.</string>
+    <string name="check_all">Έλεγχος όλων</string>
+    <string name="check_new">Μόνο τα %1$d χωρίς σήμανση</string>
+    <string name="check_progress">%1$d από %2$d</string>
+    <string name="check_done">Ο έλεγχος τελείωσε</string>
+    <string name="check_server">Ο διακομιστής της λίστας σταμάτησε να απαντά, γι\' αυτό ο έλεγχος σταμάτησε. Τα τελευταία κανάλια δεν σημειώθηκαν.</string>
+    <string name="check_busy">Μια εγγραφή χρησιμοποιεί τη σύνδεση αυτής της λίστας. Έλεγξε ξανά όταν τελειώσει.</string>
+    <string name="check_offline">Δεν υπάρχει σύνδεση στο διαδίκτυο.</string>
+    <string name="check_skipped">Κλειδωμένα κανάλια που παραλείφθηκαν: %1$d</string>
+    <string name="check_dead">Δεν λειτουργεί</string>
+    <string name="check_black">Μαύρη οθόνη</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">ΜΑΥΡΟ</string>
+    <string name="marks_title">Σήματα στα κανάλια</string>
+    <string name="marks_expl">Ένα μικρό σήμα στα κανάλια: 4K, FHD, HD, SD, δεν λειτουργεί ή μαύρη οθόνη. Και η παρακολούθηση σημειώνει το κανάλι</string>
+    <string name="marks_clear">Διαγραφή σημάτων καναλιών</string>
+    <string name="marks_clear_expl">Μέχρι να ελεγχθεί ή να παιχτεί ξανά ένα κανάλι</string>
+    <string name="link_title">Αναπαραγωγή συνδέσμου</string>
+    <string name="link_expl">Παίζει μία διεύθυνση χωρίς λίστα. Αποθήκευσε όσες θέλεις να κρατήσεις</string>
+    <string name="link_url">Σύνδεσμος</string>
+    <string name="link_referer">Referer (προαιρετικό)</string>
+    <string name="link_play">Αναπαραγωγή</string>
+    <string name="link_save">Αποθήκευση στους Συνδέσμους μου</string>
+    <string name="link_mine">Οι σύνδεσμοί μου</string>
+    <string name="link_saved">Αποθηκεύτηκε. Βρίσκεται στη λίστα Οι σύνδεσμοί μου.</string>
+    <string name="link_bad">Αυτό δεν είναι σύνδεσμος. Πρέπει να αρχίζει με http:// ή https://</string>
+    <string name="link_playlist">Μοιάζει με ολόκληρη λίστα. Με την προσθήκη λίστας παίρνεις όλα τα κανάλια της.</string>
+    <string name="link_hint">Το OK παίζει έναν αποθηκευμένο σύνδεσμο. Κράτησε το OK για να τον αφαιρέσεις.</string>
+    <string name="check_films_title">Έλεγχος ταινιών</string>
+    <string name="check_films_expl">Ανοίγει κάθε ταινία της κατηγορίας για λίγο και σημειώνει την αφίσα της ως 4K, FHD, HD, SD ή δεν λειτουργεί</string>
+    <string name="check_films_ask">%1$d ταινίες, έως περίπου %2$d λεπτά. Ανοίγουν μία μία και στο μεταξύ δεν παίζει τίποτα άλλο. Μπορείς να σταματήσεις όποτε θέλεις και κρατάς ό,τι βρέθηκε.</string>
+    <string name="check_films_skipped">Κλειδωμένες ταινίες που παραλείφθηκαν: %1$d</string>
+    <string name="marks_vod_title">Σήματα σε ταινίες και σειρές</string>
+    <string name="marks_vod_expl">Ένα μικρό σήμα στις αφίσες: 4K, FHD, HD, SD ή δεν λειτουργεί. Μια σειρά έχει το σήμα του επεισοδίου που παίχτηκε τελευταίο</string>
+</resources>

@@ -158,7 +158,7 @@ fun PlusGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
                 onLongPress = { e -> railMenu(e, horizontal = true)?.let { state.menu = it } },
                 move = state.railMove,
                 onMove = { d -> state.railMove?.let { vm.moveRail(it.entry, d) } },
-                onMoveEnd = { cancel -> endRailMove(vm, state, rail.orEmpty(), cancel) },
+                onMoveEnd = { cancel -> endRailMove(vm, state, cancel) },
                 modifier = Modifier.fillMaxWidth().height(26.dp),
                 playlistTab = vm.playlistName.collectAsState().value.takeIf { others.isNotEmpty() }, onPlaylist = { pickingPlaylist = true },
             )

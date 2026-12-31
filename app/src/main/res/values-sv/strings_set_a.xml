@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Tidsförskjutning för catch-up</string>
     <string name="set_a_catchup_offset_expl">Flyttar tiderna som catch-up begär för den här spellistan, när catch-up spelar fel del av ett program</string>
     <string name="set_a_time_offset_all">Tidsförskjutning: alla guider</string>
-    <string name="set_a_time_offset_all_expl">Ger alla guider nedan samma förskjutning. En kanal med egen förskjutning behåller den</string>
+    <string name="set_a_time_offset_all_expl">Ger alla den här spellistans guider samma förskjutning. En kanal med egen förskjutning behåller den</string>
     <string name="set_a_logo_size">Storlek på kanallogga</string>
-    <string name="set_a_logo_size_expl">Logga i guidens huvud och i helskärmsinfon. Ett medelstort huvud visar varje storlek lite mindre; ett litet stannar på Medel</string>
+    <string name="set_a_logo_size_expl">Logga i guidens huvud och i helskärmsinfon. Ett medelstort huvud visar varje storlek lite mindre; ett litet stannar på Medel. Liten gör även guidens loggor mindre</string>
     <string name="set_a_categories_az">Kategorier A–Ö</string>
     <string name="set_a_categories_az_expl">Spellistans kategorier i tv-guiden i alfabetisk ordning. Dina kategorier, Favoriter och Nyligen sedda ligger kvar</string>
     <string name="set_a_clock_colon">Kolon i klockslag</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Öppen källkod</string>
     <string name="set_a_capitalise">Namn med stor begynnelsebokstav</string>
     <string name="set_a_capitalise_expl">Kanalnamn skrivna helt i versaler visas som ”Sky Movies Action”; förkortningar som BBC, ITV och HD förblir versaler</string>
-    <string name="set_a_move_up">Flytta upp</string>
-    <string name="set_a_move_down">Flytta ner</string>
-    <string name="set_a_move_playlist_expl">Nummer %1$d av %2$d i spellistorna, kategorilistan och sökningen</string>
+    <string name="set_a_hold_to_move">håll in OK för att flytta</string>
     <string name="set_a_fav_per_playlist">Favoriter per spellista</string>
     <string name="set_a_fav_per_playlist_expl">Favoriter visar bara den använda spellistans favoriter, inte alla spellistors</string>
+    <string name="set_a_info_bar">Infofältet visas i</string>
+    <string name="set_a_info_bar_expl">Hur länge kanalinformationen visas i live-TV i helskärm, efter OK eller ett kanalbyte</string>
     <string name="set_a_overlay_recents">Senaste kanaler i infofältet</string>
     <string name="set_a_overlay_recents_expl">Korten med nyligen sedda kanaler i infofältet över live-TV i helskärm</string>
     <string name="set_a_category_counts">Antal kanaler i kategorier</string>
@@ -448,4 +448,12 @@
     <string name="set_a_auto_guide_all">Alla länder</string>
     <string name="home_row_soon">Börjar snart</string>
     <string name="home_row_tonight">Ikväll</string>
+    <string name="set_a_update_by_hand">Bara när jag uppdaterar</string>
+    <string name="set_a_update_by_hand_note">Utan uppdatering tar guiden slut efter några dagar</string>
+    <string name="set_a_desc_scroll">Väntetid före rullning</string>
+    <string name="set_a_desc_scroll_expl">Hur länge en lång programbeskrivning väntar innan den rullar</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Visar alltid kategorilistan bredvid affischerna; Vänster från den första affischen går in i den</string>
+    <string name="set_a_keep_picture">Behåll bilden vid kanalbyte</string>
+    <string name="set_a_keep_picture_expl">Den sista bilden ligger kvar tills nästa kanal har en, i stället för en svart skärm</string>
 </resources>

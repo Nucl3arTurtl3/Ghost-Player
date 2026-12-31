@@ -1,14 +1,14 @@
 package org.imdtv.iptvtv.ui
 
 /** The glass themes' top menu: its default order, and the user's order, hidden tabs and names applied to it. */
-val DEFAULT_TOP_ORDER: List<Tab> = listOf(Tab.HOME, Tab.LIVE, Tab.MOVIES, Tab.SERIES, Tab.RECORDINGS, Tab.SPORTS, Tab.SEARCH, Tab.SETTINGS)
+val DEFAULT_TOP_ORDER: List<Tab> = listOf(Tab.HOME, Tab.LIVE, Tab.RADIO, Tab.VOD, Tab.RECORDINGS, Tab.SPORTS, Tab.SEARCH, Tab.SETTINGS)
 
 /** Never hidden, so the menu can't lock anyone out (Live can be: Home and full screen still reach the guide). */
 val UNHIDEABLE_TABS: Set<Tab> = setOf(Tab.HOME, Tab.SETTINGS)
 
-/** Every tab in the user's order: unknown keys are dropped, a tab missing from [saved] goes right after its default predecessor. */
+/** Every tab in the user's order: Movies and Series (up to 1.17) are now Videos on Demand, unknown keys are dropped, a tab missing from [saved] goes right after its default predecessor. */
 fun topMenuOrder(saved: List<String>): List<Tab> {
-    val out = saved.mapNotNull { key -> Tab.entries.find { it.name == key } }.distinct().toMutableList()
+    val out = saved.mapNotNull { key -> Tab.entries.find { it.name == key }?.menu }.distinct().toMutableList()
     DEFAULT_TOP_ORDER.forEachIndexed { i, t ->
         if (t !in out) out.add(if (i == 0) 0 else out.indexOf(DEFAULT_TOP_ORDER[i - 1]) + 1, t)
     }
@@ -17,7 +17,14 @@ fun topMenuOrder(saved: List<String>): List<Tab> {
 
 /** What the bar shows: the user's order, minus hidden tabs, limited to the tabs the features allow ([available] = [visibleTabs]). */
 fun topMenuTabs(saved: List<String>, hidden: Set<String>, available: List<Tab>): List<Tab> =
-    topMenuOrder(saved).filter { it in available && (it in UNHIDEABLE_TABS || it.name !in hidden) }
+    topMenuOrder(saved).filter { it in available && (it in UNHIDEABLE_TABS || !tabHidden(hidden, it)) }
+
+/** Up to 1.17 Movies and Series were hidden one by one: only both hidden hides Videos on Demand, so neither is lost. */
+fun tabHidden(hidden: Set<String>, t: Tab): Boolean = t.name in hidden || (t == Tab.VOD && Tab.MOVIES.name in hidden && Tab.SERIES.name in hidden)
+
+/** [hidden] with [t] shown or hidden. */
+fun hideTab(hidden: Set<String>, t: Tab, hide: Boolean): Set<String> =
+    (if (t == Tab.VOD) hidden - Tab.MOVIES.name - Tab.SERIES.name else hidden).let { if (hide) it + t.name else it - t.name }
 
 /** The full order as keys after moving [tab] one place ([dir] -1 or +1); unchanged at the ends. */
 fun moveTab(saved: List<String>, tab: Tab, to: Int): List<String> {

@@ -47,6 +47,15 @@ class M3uSourceTest {
     }
 
     @Test
+    fun aChannelListedInTwoCategoriesShowsInBoth() = runTest {
+        fun ch(group: String) = "#EXTINF:-1 group-title=\"$group\",BBC One\nhttp://h/live/1.ts\n"
+        server.enqueue(MockResponse().setBody("#EXTM3U\n" + ch("UK") + ch("UK") + ch("Favourites") + ch("Favourites")))
+        val l = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), null).liveChannels()
+        assertEquals(listOf("http://h/live/1.ts" to "UK", "http://h/live/1.ts#in=Favourites" to "Favourites"), l.map { it.remoteId to it.categoryRemoteId }.distinct())
+        assertEquals(setOf("http://h/live/1.ts"), l.map { it.streamUrl }.toSet())
+    }
+
+    @Test
     fun duplicateEpisodeUrlsAppearOnce() = runTest {
         server.enqueue(MockResponse().setBody(playlist + "\n#EXTINF:-1 group-title=\"Drama\",Harbour Lights S01E01\nhttp://h/series/u/p/20.mp4\n"))
         val src = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), null)
@@ -82,5 +91,26 @@ class M3uSourceTest {
         assertEquals(2, ch[0].archiveDays)
         assertEquals("append|?utc={utc}", ch[0].catchupSource)
         assertEquals(7, ch[1].archiveDays)
+    }
+
+    @Test fun aStationIsLiveWhateverItsAddressLooksLike() = runTest {
+        server.enqueue(MockResponse().setBody("#EXTM3U\n#EXTINF:-1 radio=\"true\" group-title=\"Music\",Harbour FM\nhttp://h/live/harbour.mp4\n#EXTINF:-1 group-title=\"UK\",BBC One\nhttp://h/1"))
+        val src = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), "UA/1")
+        assertEquals(listOf("Harbour FM" to true, "BBC One" to false), src.liveChannels().map { it.name to it.radio })
+    }
+
+    @Test fun aChannelInTwoGroupsIsInBoth() = runTest {
+        server.enqueue(MockResponse().setBody("#EXTM3U\n#EXTINF:-1 group-title=\"Sports; HD\" tvg-shift=\"1\",One\nhttp://h/1\n#EXTINF:-1 group-title=\"HD\",Two\nhttp://h/2\n#EXTINF:-1,Three\nhttp://h/3"))
+        val src = M3uSource(server.url("/list.m3u").toString(), emptyList(), OkHttpClient(), null)
+        assertEquals(listOf("Sports", "HD"), src.liveCategories().map { it.name })
+        val ch = src.liveChannels()
+        assertEquals(listOf("One" to "Sports", "One" to "HD", "Two" to "HD", "Three" to null), ch.map { it.name to it.categoryRemoteId })
+        assertEquals("the first keeps its key: favourites hang on it", listOf("http://h/1", "http://h/1#in=HD", "http://h/2", "http://h/3"), ch.map { it.remoteId })
+        assertEquals(listOf(60, 60, null, null), ch.map { it.epgShiftMinutes })
+    }
+
+    @Test fun theUsersOwnListIsNotDownloaded() = runTest {
+        val src = M3uSource(MY_LINKS, emptyList(), OkHttpClient(), null, MyLinks.write(listOf(MyLink("A", "http://h/1"), MyLink("Film", "http://h/f.mp4")), "My Links"))
+        assertEquals(listOf("A"), src.liveChannels().map { it.name }); assertEquals(listOf("My Links"), src.liveCategories().map { it.name }); assertEquals(listOf("Film"), src.movies().map { it.name })
     }
 }

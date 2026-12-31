@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Shumë transmetime njëherësh</string>
+    <string name="err_many_body">Ofruesi yt lejon vetëm pak njëherësh. Ndale atë në pajisjen tjetër ose prit pak.</string>
+    <string name="err_refused">Ofruesi refuzoi</string>
+    <string name="err_refused_body">Abonimi mund të ketë mbaruar ose nuk e përfshin këtë. Kontrollo të dhënat e listës te Cilësimet ose pyet ofruesin.</string>
+    <string name="err_gone">Kjo nuk është më</string>
+    <string name="err_gone_body">Ofruesi e ka hequr ose zhvendosur. Përditëso listën te Cilësimet ose zgjidh diçka tjetër.</string>
+    <string name="err_server">Ofruesi ka një problem</string>
+    <string name="err_server_body">Serveri i tij nuk punon mirë tani. Zakonisht kalon vetë.</string>
+    <string name="err_network">Ofruesi nuk përgjigjet</string>
+    <string name="err_network_body">Kontrollo lidhjen me internetin. Nëse kanalet e tjera punojnë, ky është jashtë funksionit për momentin.</string>
+    <string name="err_no_video_body">Ofruesi dërgoi diçka që nuk është video. Shpesh kalon pas pak.</string>
+    <string name="err_format">Kjo pajisje nuk mund ta luajë këtë video</string>
+    <string name="err_format_body">Provo një version tjetër, një cilësi më të ulët ose luajtësin tjetër te cilësimet e luajtjes.</string>
+    <string name="err_unknown">Kjo nuk luhet tani</string>
+    <string name="err_unknown_body">Provo sërish ose zgjidh diçka tjetër.</string>
+    <string name="err_trying">Po provohet sërish…</string>
+    <string name="err_again_in">Provë tjetër pas %1$d s</string>
+    <string name="err_retry">Provo tani</string>
+    <string name="err_retry_ok">OK: Provo tani</string>
+    <string name="err_hold_ok">Mbaj OK për menynë e kanalit</string>
+    <string name="slow_title">Kjo video është tepër e rëndë për pajisjen</string>
+    <string name="slow_body">Humbet pamje dhe mund të ngecë. Një cilësi më e ulët do të luhet më mirë.</string>
+    <string name="slow_channel">Nëse ka një version SD ose HD të këtij kanali, provoje.</string>
+    <string name="slow_lower">Zgjidh një cilësi më të ulët</string>
+    <string name="slow_lower_ok">OK: Zgjidh një cilësi më të ulët</string>
+    <string name="sync_kept">Lista e ofruesit erdhi shumë më e shkurtër se më parë, ndaj nuk u hoq asgjë. Nëse është e saktë, përditëso sërish.</string>
+</resources>

@@ -52,7 +52,7 @@ import org.imdtv.iptvtv.data.epg.OFFSET_STEPS
 import org.imdtv.iptvtv.data.epg.formatOffset
 import org.imdtv.iptvtv.data.epg.offsetOf
 import androidx.compose.foundation.layout.width
-import org.imdtv.iptvtv.data.settings.EPG_INTERVALS
+import org.imdtv.iptvtv.data.settings.GUIDE_INTERVALS
 
 /**
  * A choice from [values] in a ▾ menu. It was a ‹ › stepper on Left/Right, but then Left never left the row: at the bottom of
@@ -126,7 +126,7 @@ fun guideDetail(status: String) = status.removePrefix("OK").trimStart(' ', '·')
  * each, and the few settings most people need; the rest is under More guide settings.
  */
 @Composable
-fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, moreOpener: Modifier, onOpenSources: () -> Unit, onOpenMore: () -> Unit) {
+fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, moreOpener: Modifier, onOpenSources: () -> Unit, pageOpener: (GuidePage) -> Modifier, onOpenPage: (GuidePage) -> Unit, onOpenMore: () -> Unit) {
     val s by vm.settings.collectAsState()
     val sources by vm.activeSources.collectAsState()
     val updating by vm.guideUpdating.collectAsState()
@@ -138,12 +138,15 @@ fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier
     if (active != null) {
         SettingsHeading(R.string.epg_your_guides)
         key(active.id) { GuideSourceRows(vm, active, sources, remember { FocusRequester() }) }
+        GuidePage.entries.forEach { p -> SettingRow(stringResource(p.title), stringResource(p.explanation), "›", pageOpener(p)) { onOpenPage(p) } }
     }
     if (live.size > 1 || active == null && live.isNotEmpty())
         SettingRow(stringResource(R.string.epg_playlists), stringResource(R.string.epg_playlists_expl), "›", sourcesOpener) { onOpenSources() }
     SettingsHeading(R.string.epg_settings)
     if (active != null && sources.isNotEmpty()) GuideOffsetRow(vm, active.id, sources)
-    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), EPG_INTERVALS, s.epgUpdateIntervalHours, { pluralStringResource(R.plurals.set_a_hours, it, it) }, default = AppSettings().epgUpdateIntervalHours) { h ->
+    val byHandNote = stringResource(R.string.set_a_update_by_hand_note)
+    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), GUIDE_INTERVALS, s.epgUpdateIntervalHours,
+        { if (it == org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND) stringResource(R.string.set_a_update_by_hand) else pluralStringResource(R.plurals.set_a_hours, it, it) }, note = { if (it == org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND) byHandNote else null }, default = AppSettings().epgUpdateIntervalHours) { h ->
         vm.update { it.copy(epgUpdateIntervalHours = h) }
     }
     StepperRow(stringResource(R.string.set_a_days_keep), stringResource(R.string.set_a_days_keep_expl), (1..14).toList(), s.epgDaysToKeep, { "$it" }) { n ->
@@ -284,6 +287,7 @@ fun EpgMorePage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester
         if (order.firstOrNull() == GuideKind.OPEN_SOURCE && s.guideOrder.firstOrNull() != GuideKind.OPEN_SOURCE) osPrompt = true
         vm.setGuideOrder(order)
     }
+    if (GuideKind.OPEN_SOURCE in s.guideOrder) SwitchRow(stringResource(R.string.set_a_open_all), stringResource(R.string.set_a_open_all_expl), s.openGuidesAll) { on -> vm.update { it.copy(openGuidesAll = on) }; if (on) vm.refreshGuide() }
     // The menu title stops at 2 lines: the explanation goes in the body.
     if (osPrompt) org.imdtv.iptvtv.ui.MenuFrame(stringResource(R.string.set_a_guide_open_source), { osPrompt = false }) { f ->
         Text(stringResource(R.string.set_a_os_prompt), fontSize = 14.sp, color = Color.White, modifier = Modifier.padding(bottom = 10.dp))

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Te veel streams tegelijk</string>
+    <string name="err_many_body">Je aanbieder staat maar een paar streams tegelijk toe. Stop die op je andere apparaat of wacht even.</string>
+    <string name="err_refused">De aanbieder weigert</string>
+    <string name="err_refused_body">Je abonnement is misschien afgelopen of bevat dit niet. Controleer de inloggegevens van de afspeellijst in Instellingen of vraag je aanbieder.</string>
+    <string name="err_gone">Dit is er niet meer</string>
+    <string name="err_gone_body">De aanbieder heeft het weggehaald of verplaatst. Werk de afspeellijst bij in Instellingen of kies iets anders.</string>
+    <string name="err_server">De aanbieder heeft een storing</string>
+    <string name="err_server_body">De server werkt nu niet goed. Meestal gaat dit vanzelf over.</string>
+    <string name="err_network">Geen antwoord van de aanbieder</string>
+    <string name="err_network_body">Controleer je internetverbinding. Als andere zenders het doen, ligt deze er even uit.</string>
+    <string name="err_no_video_body">De aanbieder stuurde iets anders dan video. Vaak gaat dit na een moment over.</string>
+    <string name="err_format">Dit apparaat kan deze video niet afspelen</string>
+    <string name="err_format_body">Probeer een andere versie, een lagere kwaliteit of de andere speler bij de afspeelinstellingen.</string>
+    <string name="err_unknown">Dit speelt nu niet af</string>
+    <string name="err_unknown_body">Probeer het opnieuw of kies iets anders.</string>
+    <string name="err_trying">Opnieuw proberen…</string>
+    <string name="err_again_in">Nieuwe poging over %1$d s</string>
+    <string name="err_retry">Nu opnieuw proberen</string>
+    <string name="err_retry_ok">OK: Nu opnieuw proberen</string>
+    <string name="err_hold_ok">Houd OK vast voor het zendermenu</string>
+    <string name="slow_title">Deze video is te zwaar voor dit apparaat</string>
+    <string name="slow_body">Er vallen beelden weg en het kan haperen. Een lagere kwaliteit speelt beter.</string>
+    <string name="slow_channel">Is er een SD- of HD-versie van deze zender, probeer die dan.</string>
+    <string name="slow_lower">Lagere kwaliteit kiezen</string>
+    <string name="slow_lower_ok">OK: Lagere kwaliteit kiezen</string>
+    <string name="sync_kept">De lijst van de aanbieder was veel korter dan eerst, dus er is niets verwijderd. Klopt dat, werk dan nog een keer bij.</string>
+</resources>

@@ -16,6 +16,12 @@ class SportEventTest {
         assertEquals(false, ev("Sky Sports News", "The latest sports news, with live updates throughout the day."))
     }
 
+    @Test fun fillersBetweenEventsAreNoEvents() { // #263
+        assertEquals(listOf(false, false, false), listOf("Next Game: Arsenal v Spurs @ 20:00", "Sky Sports+ | Up Next Fulham v Everton", "No Live Event").map(::ev))
+        assertEquals(false, ev("Sky Sports+", "Next match: Leeds v Hull"))
+        assertEquals(true, ev("Arsenal v Spurs", "Live. Coming up next: Fulham v Everton."))
+    }
+
     @Test fun eventsOnly() {
         assertEquals(listOf(true, true, true, true), listOf("Live EFL: West Brom v Sheffield United", "LIVE: Test Cricket", "Arsenal vs Spurs", "Live PDC World Darts").map(::ev))
         assertEquals(listOf(false, false, false, false, false), listOf("Paper Talk", "NFL Fantasy", "1st Test Day 2: SA v ENG Hlts", "Best of ENG v SA Highlights", "Law & Order: SVU").map(::ev))

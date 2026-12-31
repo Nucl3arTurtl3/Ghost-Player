@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">Comprobar canales</string>
+    <string name="check_expl">Abre cada canal un momento y lo marca como 4K, FHD, HD, SD, no funciona o pantalla negra</string>
+    <string name="check_ask">%1$d canales, hasta unos %2$d min. Se abren uno tras otro y mientras tanto no se reproduce nada más. Puedes parar cuando quieras y conservar lo encontrado.</string>
+    <string name="check_all">Comprobar todos</string>
+    <string name="check_new">Solo los %1$d sin marcar</string>
+    <string name="check_progress">%1$d de %2$d</string>
+    <string name="check_done">Comprobación terminada</string>
+    <string name="check_server">El servidor de la lista dejó de responder y la comprobación se detuvo. Los últimos canales no se marcaron.</string>
+    <string name="check_busy">Una grabación usa la conexión de esta lista. Vuelve a comprobar cuando termine.</string>
+    <string name="check_offline">No hay conexión a internet.</string>
+    <string name="check_skipped">Canales bloqueados omitidos: %1$d</string>
+    <string name="check_dead">No funciona</string>
+    <string name="check_black">Pantalla negra</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">NEGRO</string>
+    <string name="marks_title">Marcas en canales</string>
+    <string name="marks_expl">Una pequeña marca en los canales: 4K, FHD, HD, SD, no funciona o pantalla negra. Ver un canal también lo marca</string>
+    <string name="marks_clear">Borrar marcas de canales</string>
+    <string name="marks_clear_expl">Hasta que un canal se compruebe o se vea de nuevo</string>
+    <string name="link_title">Reproducir un enlace</string>
+    <string name="link_expl">Reproduce una dirección sin añadir una lista. Guarda las que quieras conservar</string>
+    <string name="link_url">Enlace</string>
+    <string name="link_referer">Referer (opcional)</string>
+    <string name="link_play">Reproducir</string>
+    <string name="link_save">Guardar en Mis enlaces</string>
+    <string name="link_mine">Mis enlaces</string>
+    <string name="link_saved">Guardado. Está en la lista Mis enlaces.</string>
+    <string name="link_bad">Eso no es un enlace. Debe empezar por http:// o https://</string>
+    <string name="link_playlist">Parece una lista entera. Usa Añadir lista para tener todos sus canales.</string>
+    <string name="link_hint">OK reproduce un enlace guardado. Mantén OK para quitarlo.</string>
+    <string name="check_films_title">Comprobar películas</string>
+    <string name="check_films_expl">Abre cada película de esta categoría un momento y marca su póster como 4K, FHD, HD, SD o no funciona</string>
+    <string name="check_films_ask">%1$d películas, hasta unos %2$d min. Se abren una tras otra y mientras tanto no se reproduce nada más. Puedes parar cuando quieras y conservar lo encontrado.</string>
+    <string name="check_films_skipped">Películas bloqueadas omitidas: %1$d</string>
+    <string name="marks_vod_title">Marcas en películas y series</string>
+    <string name="marks_vod_expl">Una pequeña marca en los pósteres: 4K, FHD, HD, SD o no funciona. Una serie lleva la marca del último episodio visto</string>
+</resources>

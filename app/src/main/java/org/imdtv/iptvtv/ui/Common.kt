@@ -64,19 +64,34 @@ fun keepOrFirst(current: org.imdtv.iptvtv.data.db.CategoryEntity?, list: List<or
     list.firstOrNull { it.id == current?.id } ?: list.firstOrNull { it.id == preferId } ?: list.firstOrNull()
 
 enum class Tab(val label: String, @androidx.annotation.DrawableRes val icon: Int, @androidx.annotation.StringRes val labelRes: Int) {
-    SEARCH("Search", R.drawable.ic_tab_search, R.string.live_tab_search), LIVE("Live", R.drawable.ic_tab_live, R.string.live_tab_live), MOVIES("Movies", R.drawable.ic_tab_movies, R.string.live_tab_movies),
+    SEARCH("Search", R.drawable.ic_tab_search, R.string.live_tab_search), LIVE("Live", R.drawable.ic_tab_live, R.string.live_tab_live),
+    /** Only with stations in the playlist ([radioTabOn]). */ RADIO("Radio", R.drawable.ic_tab_radio, R.string.radio_title),
+    /** The menus' one entry for films and series; picking it asks which ([AppViewModel.askVod]). The open page is MOVIES or SERIES, never VOD. */
+    VOD("Videos on Demand", R.drawable.ic_tab_movies, R.string.tab_vod), MOVIES("Movies", R.drawable.ic_tab_movies, R.string.live_tab_movies),
     SERIES("Series", R.drawable.ic_tab_series, R.string.live_tab_series), RECORDINGS("Recordings", R.drawable.ic_tab_recordings, R.string.live_tab_recordings),
     SPORTS("SportsHub", R.drawable.ic_tab_sports, R.string.live_tab_sports), SETTINGS("Settings", R.drawable.ic_tab_settings, R.string.live_tab_settings),
     /** 1.3: the glass themes' Home; never in the other themes' menus ([visibleTabs] leaves it out). */
-    HOME("Home", R.drawable.ic_tab_home, R.string.live_tab_home),
+    HOME("Home", R.drawable.ic_tab_home, R.string.live_tab_home);
+
+    /** Its entry in the menus. */
+    val menu: Tab get() = if (this == MOVIES || this == SERIES) VOD else this
 }
 
+/** The page for a kind of video. */
+fun vodTab(k: org.imdtv.iptvtv.data.model.Kind) = if (k == org.imdtv.iptvtv.data.model.Kind.SERIES) Tab.SERIES else Tab.MOVIES
+
 /** The main menu's entries: Recordings only while recording is switched on, SportsHub unless hidden in its settings. */
-/** Movies & Series › Show Movies & Series tabs (#95), kept in step with the setting by MainActivity. */
+/** Show Videos on Demand (#95), kept in step with the setting by MainActivity. */
 var vodTabsOn by androidx.compose.runtime.mutableStateOf(true)
 
+/** The playlist has radio stations, kept in step by MainActivity. */
+var radioTabOn by androidx.compose.runtime.mutableStateOf(false)
+
+/** Settings › App › Simple Mode, kept in step as the one above. */
+var simpleMode by androidx.compose.runtime.mutableStateOf(false)
+
 fun visibleTabs(recordingOn: Boolean, sportsOn: Boolean = false): List<Tab> =
-    Tab.entries.filter { it != Tab.HOME && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || (it != Tab.MOVIES && it != Tab.SERIES)) }
+    Tab.entries.filter { it == it.menu && it != Tab.HOME && !(simpleMode && (it == Tab.RECORDINGS || it == Tab.SPORTS)) && (it != Tab.RECORDINGS || recordingOn) && (it != Tab.SPORTS || sportsOn) && (vodTabsOn || it != Tab.VOD) && (radioTabOn || it != Tab.RADIO) }
 
 /** A D-pad focusable, OK-clickable box that tells its content whether it has focus. */
 @Composable
@@ -120,7 +135,7 @@ fun TopNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier
                 Row(
                     Modifier.clip(if (tt) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(15.dp))
                         .background(when { f -> if (tt) tc.focus else Color.White; t == selected -> if (tt) tc.cell else Color(0x1FFFFFFF); else -> Color.Transparent })
-                        .padding(horizontal = 13.dp, vertical = 5.dp),
+                        .padding(horizontal = if (tt) 8.dp else 13.dp, vertical = 5.dp), // Teletext's wide letters pushed the ping off the screen
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(t.icon), contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
@@ -160,11 +175,11 @@ fun SideNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifie
 
 /** Its own composable, so the minute tick recomposes only this Text, not the nav. */
 @Composable
-internal fun NavClock(showClock: Boolean, showDate: Boolean) {
+internal fun NavClock(showClock: Boolean, showDate: Boolean, /** #267: beside the menu, where the whole weekday and month ran into Settings. */ narrow: Boolean = false) {
     val now by produceState(System.currentTimeMillis()) {
         while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = System.currentTimeMillis() }
     }
-    Text(listOfNotNull(clockTime(now).takeIf { showClock }, dayDate(now).takeIf { showDate }).joinToString(" "), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+    Text(listOfNotNull(clockTime(now).takeIf { showClock }, dayDate(now, narrow).takeIf { showDate }).joinToString(" "), fontSize = 12.sp, fontWeight = FontWeight.Medium,
         color = Color.White, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 14.dp))
 }
 
@@ -186,6 +201,7 @@ fun clockTime(t: Long): String =
 
 /** The weekday, then the date; a format with the whole weekday in it already has one. */
 fun dayDatePattern(f: org.imdtv.iptvtv.data.settings.DateFormat) = if (f.pattern.startsWith("EEEE")) f.pattern else "EEE " + f.pattern
+private val dayNarrow = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
 /** [dayDate]'s formatter with what it was made for: guide rows ask for it by the hundred, the setting hardly ever changes. */
 @Volatile private var day: Triple<org.imdtv.iptvtv.data.settings.DateFormat, Locale, DateTimeFormatter>? = null
 private fun dayFormatter(): DateTimeFormatter {
@@ -197,7 +213,8 @@ private fun dayFormatter(): DateTimeFormatter {
 /** Day and month names in the app's language (English keeps the UK forms). MainActivity sets it on every (re)start. */
 var namesLocale: Locale = Locale.UK
 /** "Fri 13/11", "Fri 13 Nov 2026", ... as Date format says. */
-fun dayDate(t: Long): String = dayFormatter().format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()))
+/** [narrow]: the long format as "Fri 13 Nov". */
+fun dayDate(t: Long, narrow: Boolean = false): String = (if (narrow && dateFormat == org.imdtv.iptvtv.data.settings.DateFormat.FULL) dayNarrow.withLocale(namesLocale) else dayFormatter()).format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()))
 
 /** "12 ms", or "offline" when the last check failed (-1). */
 @Composable
@@ -266,10 +283,13 @@ fun Modifier.onTouchTap(action: (Offset) -> Unit): Modifier = composed {
  * Touch stand-in for the D-pad: every 48dp of drag along an allowed axis calls [onStep] with the finger's direction
  * (dx or dy is -1/1). Once locked to an axis it consumes the touch, so it never also clicks or scrolls; a drag along
  * a disallowed axis is left alone (a list under it still scrolls).
+ * [enabled]: for a row picked up to move. Don't add this modifier with an `if` instead: its remembered lambda came and went,
+ * so the row was built anew and lost the focus (29 Dec).
  */
-fun Modifier.onSwipe(horizontal: Boolean = true, vertical: Boolean = true, onStep: (dx: Int, dy: Int) -> Unit): Modifier = composed {
+fun Modifier.onSwipe(horizontal: Boolean = true, vertical: Boolean = true, enabled: Boolean = true, onStep: (dx: Int, dy: Int) -> Unit): Modifier = composed {
     val step by androidx.compose.runtime.rememberUpdatedState(onStep)
-    pointerInput(horizontal, vertical) {
+    pointerInput(horizontal, vertical, enabled) {
+        if (!enabled) return@pointerInput
         val stepPx = 48.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -305,14 +325,20 @@ fun OpenOnTap(interaction: androidx.compose.foundation.interaction.InteractionSo
     }
 }
 
-/** The app's wordmark (res/drawable/logo.xml from art/logo.svg); size it by height. Dark letters on a light theme background (Celestial Retro). */
 /** Themes whose user wanted the dark-letter logo on their colourful backdrop. */
 private val DARK_LETTER_THEMES = setOf(org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS)
 
-@Composable
-fun AppLogo(modifier: Modifier = Modifier, onLight: Boolean = LocalTheme.current.let { t ->
+/** Dark letters on a light theme background; Celestial Retro is light only on its menu, which says so. */
+internal fun darkLogo(t: org.imdtv.iptvtv.ui.theme.Theme): Boolean {
+    // Not on Theme mode › Dark or a dark custom colour: the letters vanished into the page.
+    if (t.id in DARK_LETTER_THEMES && t.colors.bg.first().luminance() > .1f) return true
     // The middle stop too: a light custom colour sits there (Celestial Glass and TV Friend darken their first stop).
-    t.id in DARK_LETTER_THEMES || listOfNotNull(t.colors.bg.firstOrNull(), t.colors.bg.getOrNull(t.colors.bg.size / 2)).any { it.luminance() > .5f } }) =
+    return t.id != org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_RETRO && listOfNotNull(t.colors.bg.firstOrNull(), t.colors.bg.getOrNull(t.colors.bg.size / 2)).any { it.luminance() > .5f }
+}
+
+/** The app's wordmark (res/drawable/logo.xml from art/logo.svg); size it by height. */
+@Composable
+fun AppLogo(modifier: Modifier = Modifier, onLight: Boolean = darkLogo(LocalTheme.current)) =
     androidx.compose.foundation.Image(androidx.compose.ui.graphics.ImageBitmap.imageResource(if (onLight) R.drawable.logo_stacked_on_light else R.drawable.logo_stacked),
         filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, contentDescription = stringResource(R.string.app_name), modifier = modifier)
 

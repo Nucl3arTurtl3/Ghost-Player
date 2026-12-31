@@ -164,7 +164,7 @@
     <string name="set_b_backup_folder_expl">Wo Backups gespeichert werden; OK zum Wählen</string>
     <string name="set_b_downloads">Downloads</string>
     <string name="set_b_restore">Wiederherstellen</string>
-    <string name="set_b_restore_expl">Backup aus Downloads oder von einem USB-Stick wählen</string>
+    <string name="set_b_restore_expl">Eines deiner gespeicherten Backups wählen</string>
     <string name="set_b_no_backups">Keine Backups in Downloads, im Backup-Ordner oder auf USB-Sticks</string>
     <string name="set_b_browse_backup">Backup suchen…</string>
     <string name="set_b_browse_backup_expl">Eine Backup-Datei in einem beliebigen Ordner finden</string>
@@ -326,8 +326,8 @@
     <string name="set_b_parental_word_hint">Entsperrt, wenn du die PIN vergisst</string>
     <string name="set_b_parental_bad_pin">Die PIN muss 4 Ziffern haben</string>
     <string name="set_b_parental_mismatch">Die PINs stimmten nicht überein, versuche es erneut</string>
-    <string name="set_b_vod_tabs">Filme- &amp; Serien-Tabs zeigen</string>
-    <string name="set_b_vod_tabs_expl">Aus blendet beide Tabs aus, nur Live-TV. Playlists behalten ihre Filme und Serien</string>
+    <string name="set_b_vod_tabs">Videos on Demand zeigen</string>
+    <string name="set_b_vod_tabs_expl">Aus blendet Videos on Demand aus, nur Live-TV. Playlists behalten ihre Filme und Serien</string>
     <string name="set_b_vod_sort">Sortieren nach</string>
     <string name="set_b_vod_sort_expl">Reihenfolge der Filme und Serien in jeder Kategorie</string>
     <string name="set_b_vod_sort_playlist">Playlist</string>
@@ -397,7 +397,7 @@
     <string name="set_b_autoplay_next">Nächste Folge automatisch abspielen</string>
     <string name="set_b_autoplay_next_expl">Endet eine Folge, startet die nächste</string>
     <string name="set_b_external_player">Externer Player</string>
-    <string name="set_b_external_player_expl">Filme und Serien in einer anderen Player-App öffnen. Live-Sender: OK halten › Externer Player. Die Position wird nicht gespeichert</string>
+    <string name="set_b_external_player_expl">Fügt neben „Abspielen“ eine Taste ↗ und bei OK halten „Externer Player“ hinzu, um Filme, Folgen und Live-Sender in einer anderen Player-App zu öffnen. Die Position wird nicht gespeichert</string>
     <string name="set_b_timeshift">Live-Pause und Zurückspulen</string>
     <string name="set_b_timeshift_expl">Speichert den laufenden Sender auf diesem Gerät (etwa 4 GB pro Stunde in HD), damit du pausieren und zurückspulen kannst. Für MPEG-TS- (.ts) und HLS-Sender (.m3u8), ab dem nächsten geöffneten Sender. Bei fast vollem Speicher wird weniger oder nichts gespeichert.</string>
     <string name="set_b_timeshift_min">%1$d Minuten</string>

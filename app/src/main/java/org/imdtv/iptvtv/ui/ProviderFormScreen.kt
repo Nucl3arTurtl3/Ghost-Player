@@ -88,6 +88,9 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     var name by rememberSaveable { mutableStateOf(editing?.name.orEmpty()) }
     /** Adding: the kinds not to load (as [ProviderEntity.contentOff]); later they're switches on the playlist's page. */
     var contentOff by rememberSaveable { mutableStateOf("") }
+    /** Chosen before the first request goes out. */
+    var vpn by rememberSaveable { mutableStateOf(editing?.vpnId.orEmpty()) }
+    var backup by rememberSaveable { mutableStateOf(editing?.backupUrl.orEmpty()) }
     var sendLogs by remember { mutableStateOf(false) }
     val firstRun = editing == null && vm.stack.collectAsState().value.size == 1
     var page by rememberSaveable { mutableStateOf(if (firstRun) SetupPage.WELCOME else SetupPage.FORM) }
@@ -119,6 +122,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             f("deviceId2", stringResource(R.string.set_b_device_id2), "", true, st),
             f("model", stringResource(R.string.set_b_stb_model), model, false, st),
         ) + (if (edit) emptyList() else listOf(f("epg", stringResource(R.string.set_b_epg_urls), epg, false, m))) + listOf(
+            f("backup", stringResource(R.string.backup_address), backup, false),
             f("agent", stringResource(R.string.set_b_user_agent), agent, false),
             f("name", stringResource(R.string.set_b_name_optional), name, false),
         )
@@ -138,7 +142,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                     ProviderType.STALKER -> { url = get("surl"); user = secret("mac", user); pass = secret("serial", pass)
                         deviceId = secret("deviceId", deviceId); deviceId2 = secret("deviceId2", deviceId2); model = get("model") }
                 }
-                agent = get("agent"); name = get("name")
+                backup = get("backup"); agent = get("agent"); name = get("name")
                 if (page == SetupPage.WELCOME) { toSave = true; page = SetupPage.FORM } else runCatching { save.requestFocus() } // one OK on Save from here
             }, mod)
     }
@@ -182,7 +186,10 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     // One 1080p screen (960×540 dp): labels sit beside the fields, the phone code on the right.
     // Scrolls only when the Name box is open on the tallest (Stalker) form.
     Column(Modifier.verticalScroll(scroll).padding(horizontal = 48.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (editing == null) stringResource(R.string.set_b_add_playlist) else stringResource(R.string.set_b_edit_playlist, editing.name), style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.padding(end = LOGO_ROOM))
+        Row(Modifier.padding(end = LOGO_ROOM), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (editing == null) stringResource(R.string.set_b_add_playlist) else stringResource(R.string.set_b_edit_playlist, editing.name), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            if (editing == null) NoLinksHint()
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (editing == null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -212,22 +219,25 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 } else if (editing == null) {
                     FormField(stringResource(R.string.set_b_epg_urls), epg, KeyboardType.Uri) { epg = it }
                 }
+                FormField(stringResource(R.string.backup_address), backup, KeyboardType.Uri) { backup = it }
+                Text(stringResource(R.string.backup_address_expl), color = LocalTheme.current.colors.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 170.dp))
                 FormField(stringResource(R.string.set_b_user_agent), agent) { agent = it }
                 org.imdtv.iptvtv.ui.settings.EditRow(stringResource(R.string.set_b_name_optional), stringResource(R.string.set_b_name_expl),
                     // Down goes to Save: the nearest-below search picked "Refresh guide now".
                     modifier = if (editing == null) Modifier else Modifier.focusProperties { down = save },
                     value = name.ifBlank { stringResource(R.string.set_b_automatic) }, initial = name, saveLabel = stringResource(R.string.set_b_confirm)) { name = it } // "Save" here read as the form's Save (user, 2026-11-15)
                 if (editing == null) ContentRow(contentOff, save) { contentOff = it }
+                org.imdtv.iptvtv.ui.settings.VpnRow(settingsVm.vpns, vpn, Modifier.focusProperties { down = save }) { vpn = it }
                 FormButton(stringResource(R.string.set_b_save), Modifier.fillMaxWidth().focusRequester(save)) {
                     val secret = if (type == ProviderType.STALKER) org.imdtv.iptvtv.data.source.StalkerLogin(user, pass, deviceId, deviceId2, model).packed().orEmpty() else pass
-                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff)
+                    vm.save(type, url, user, secret, epg, agent, editing, name, contentOff, vpnId = vpn, backupUrl = backup)
                 }
                 // Below Save, not above it: a line above pushed Save off the bottom of the Stalker form.
                 state.error?.let {
                     Text(it, color = Color(0xFFFF8A80), fontSize = 13.sp, maxLines = 5)
                     // Saved without the new key: the playlist works, its recordings stay on this box.
                     if (state.keyAnyway) FormButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true)
+                        vm.save(type, url, user, editing?.password.orEmpty(), epg, agent, editing, name, contentOff, keyChecked = true, vpnId = vpn, backupUrl = backup)
                     }
                     FormButton(stringResource(R.string.set_b_send_logs), Modifier.fillMaxWidth().padding(top = 4.dp)) { sendLogs = true }
                 }
@@ -265,7 +275,7 @@ internal fun toggleKind(off: String, k: Kind): String {
 
 /** A [Field] with its label on the left, so the form fits one screen. */
 @Composable
-private fun FormField(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+internal fun FormField(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     // A secret gets Show / Hide on its right (Right from the field), so what's typed can be checked.
     var shown by remember { mutableStateOf(false) }
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

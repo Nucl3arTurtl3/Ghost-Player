@@ -54,7 +54,7 @@ import org.imdtv.iptvtv.data.addons.SkipKind
 import org.imdtv.iptvtv.data.addons.SkipMode
 import org.imdtv.iptvtv.data.settings.VideoAspect
 import org.imdtv.iptvtv.player.nextShade
-import org.imdtv.iptvtv.player.playErrorText
+import org.imdtv.iptvtv.player.playTrouble
 import org.imdtv.iptvtv.ui.home.progressOf
 
 /** "1:02:03" */
@@ -64,7 +64,7 @@ internal fun timeLabel(ms: Long): String = (ms.coerceAtLeast(0) / 1000).let { s 
 internal fun swipeTo(from: Long, dx: Float, width: Float, duration: Long, span: Long = 180_000L): Long =
     if (duration <= 0 || width <= 0) from else (from + (dx / width * minOf(span, duration)).toLong()).coerceIn(0, duration)
 
-private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS, GAME }
+private enum class Panel { AUDIO, SUBS, SUB_TIMING, ASPECT, SLEEP, CHANNELS, GAME }
 
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
@@ -87,8 +87,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
     var controls by remember { mutableStateOf(true) }
     var touch by remember { mutableIntStateOf(0) } // each touch starts the buttons' few seconds again
     var panel by remember { mutableStateOf<Panel?>(null) }
-    var failed by remember(playingUrl, ch?.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(playingUrl, ch?.id) { pm.errors.collect { e -> failed = e?.let { playErrorText(context, it) } } }
+    var failed by remember(playingUrl, ch?.id) { mutableStateOf<org.imdtv.iptvtv.player.PlayTrouble?>(null) }
+    LaunchedEffect(playingUrl, ch?.id) { pm.errors.collect { e -> failed = e?.let { playTrouble(context, it) } } }
     // Twice a second, and at once when something is pressed.
     var at by remember { mutableLongStateOf(0) }
     var length by remember { mutableLongStateOf(0) }
@@ -152,7 +152,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
             })
         val name = ch?.displayName(strip) ?: screen.title
         if (screen.live && locked != null) Text(stringResource(R.string.live_parental_locked, name), fontSize = 18.sp, color = Color.White, modifier = Modifier.align(Alignment.Center))
-        else failed?.let { Text(stringResource(R.string.live_err_cant_play, name, it), fontSize = 16.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).padding(top = 130.dp, start = 40.dp, end = 40.dp)) }
+        val slow = org.imdtv.iptvtv.ui.rememberTooSlow(pm, vod.takeIf { !screen.live })
+        var lower by remember { mutableStateOf<org.imdtv.iptvtv.ui.TooSlow?>(null) }
         if (buffering && failed == null && !controls) Spinner(Modifier.align(Alignment.Center), 44.dp)
         hint?.let { (icon, text, bar) ->
             Column(Modifier.align(Alignment.Center).clip(CARD).background(Color(0xD9101A1D)).padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -167,6 +168,10 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
             onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, onSound = onSound, onTouch = ::poke, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
         )
 
+        failed?.takeIf { !screen.live || locked == null }?.let { org.imdtv.iptvtv.ui.PlayTroublePanel(pm, name, it, tv = false, Modifier.align(Alignment.Center).padding(horizontal = 24.dp)) }
+        if (slow != null && failed == null) org.imdtv.iptvtv.ui.TooSlowPanel(slow, screen.live, tv = false, Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) { lower = slow; pm.tooSlow.value = null }
+        lower?.let { org.imdtv.iptvtv.ui.LowerQualityMenu(pm, vod, name, it) { lower = null } }
+
         // Skip intro, and the next episode in the last ten seconds: as on the TV, with the same switches in Settings.
         val skips = vod.skipParts.collectAsState().value
         val part = skips?.takeIf { !screen.live && it.first == playingUrl }?.second?.let { partAt(it, at) }
@@ -180,7 +185,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         val url = playingUrl
         if (after != null && shade != null && url != null) {
             fun playNext() { vod.playNext(url, pressed = true)?.let { (item, ep) -> app.retitlePlayer(context.getString(R.string.vod_episode_title, item.name, ep.season, ep.number)) } }
-            UpNextCard(NextUp(url, auto, after, onPlay = ::playNext, onStay = { vod.stayOn(url) }), { shade }, corner, ::playNext)
+            UpNextCard(NextUp(url, auto, after, onPlay = ::playNext, onStay = { vod.stayOn(url) }), { shade },
+                Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 14.dp, bottom = if (controls) 118.dp else 14.dp), ::playNext)
         } else if (part != null && s.skipIntro == SkipMode.BUTTON) Text(stringResource(when (part.kind) { SkipKind.INTRO -> R.string.vod_skip_intro; SkipKind.RECAP -> R.string.skip_recap; SkipKind.CREDITS -> R.string.skip_credits }),
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black, modifier = corner.clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { player.seekTo(part.end); read() }.padding(horizontal = 20.dp, vertical = 12.dp))
         ScreenOff(pm, stringResource(R.string.off_hint_phone)) // over everything else
@@ -189,11 +195,14 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
     when (panel) {
         Panel.AUDIO -> pm.trackChoices(C.TRACK_TYPE_AUDIO).let { l -> PickSheet(stringResource(R.string.live_menu_audio_title), l.map { it.label }, l.indexOfFirst { it.selected }, { panel = null }) { l[it].pick(); panel = null } }
         Panel.SUBS -> pm.trackChoices(C.TRACK_TYPE_TEXT).let { l ->
-            PickSheet(stringResource(R.string.live_menu_subtitle_title), listOf(stringResource(R.string.set_b_off)) + l.map { it.label }, l.indexOfFirst { it.selected } + 1, { panel = null }) { i ->
+            PickSheet(stringResource(R.string.live_menu_subtitle_title), listOf(stringResource(R.string.set_b_off)) + l.map { it.label } + if (l.isEmpty()) emptyList() else listOf(stringResource(R.string.sub_timing, org.imdtv.iptvtv.ui.timingLabel(pm.subtitleDelayMs))),
+                l.indexOfFirst { it.selected } + 1, { panel = null }) { i ->
+                if (i > l.size) { panel = Panel.SUB_TIMING; return@PickSheet }
                 if (i == 0) player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build() else l[i - 1].pick()
                 panel = null
             }
         }
+        Panel.SUB_TIMING -> org.imdtv.iptvtv.ui.subtitleTiming(pm).let { (title, rows) -> Sheet(title, { panel = null }) { rows.forEach { (text, act) -> SheetRow(text, onClick = act) } } }
         Panel.ASPECT -> PickSheet(stringResource(R.string.phone_picture), VideoAspect.entries.map { stringResource(it.labelRes) }, s.videoAspect.ordinal, { panel = null }) { live.setVideoAspect(VideoAspect.entries[it]); panel = null }
         Panel.SLEEP -> listOf(null, 15, 30, 45, 60, 90, 120).let { l -> PickSheet(stringResource(R.string.live_sleep_title), l.map { if (it == null) stringResource(R.string.set_b_off) else stringResource(R.string.live_sleep_minutes, it) }, if (sleepAt == null) 0 else -1, { panel = null }) { live.setSleep(l[it]); panel = null } }
         Panel.GAME -> {

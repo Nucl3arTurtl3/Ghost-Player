@@ -2,15 +2,11 @@
 <resources>
     <string name="vod_nav_search">Suche</string>
     <string name="vod_nav_live">Live-TV</string>
-    <string name="vod_nav_movies">Filme</string>
-    <string name="vod_nav_series">Serien</string>
     <string name="vod_nav_recordings">Aufnahmen</string>
     <string name="vod_nav_settings">Einstellungen</string>
 
     <string name="vod_retro_tab_search">SUCHE</string>
     <string name="vod_retro_tab_guide">TV-PROGRAMM</string>
-    <string name="vod_retro_tab_movies">FILME</string>
-    <string name="vod_retro_tab_series">SERIEN</string>
     <string name="vod_retro_tab_recordings">AUFNAHMEN</string>
     <string name="vod_retro_tab_settings">EINSTELLUNGEN</string>
     <string name="vod_retro_more">MEHR…</string>
@@ -21,8 +17,6 @@
 
     <string name="vod_xcube_blade_search">suche</string>
     <string name="vod_xcube_blade_live">live-tv</string>
-    <string name="vod_xcube_blade_movies">filme</string>
-    <string name="vod_xcube_blade_series">serien</string>
     <string name="vod_xcube_blade_recordings">aufnahmen</string>
     <string name="vod_xcube_blade_settings">einstellungen</string>
     <string name="vod_xcube_back">↩ Zurück</string>

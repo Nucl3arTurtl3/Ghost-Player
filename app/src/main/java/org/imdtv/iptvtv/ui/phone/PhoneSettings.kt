@@ -101,7 +101,7 @@ private fun Block(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 /** The settings a phone needs, one under the other; every other one is behind "All settings", in the TV's own pages. */
 @Composable
-internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsGroup) -> Unit, onRecordings: () -> Unit, onTvLayout: () -> Unit) {
+internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsGroup) -> Unit, onRecordings: () -> Unit, onLink: () -> Unit, onTvLayout: () -> Unit) {
     val vm = m.settings; val app = m.app
     val s by vm.settings.collectAsState()
     val playlists by vm.providers.collectAsState()
@@ -113,6 +113,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
     val activity = remember(context) { generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().first() }
     var playlist by remember { mutableStateOf<ProviderEntity?>(null) }
     var removing by remember { mutableStateOf<ProviderEntity?>(null) }
+    var vpnOf by remember { mutableStateOf<ProviderEntity?>(null) }
     var sheet by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf<ProfileEntity?>(null) }
     val scope = rememberCoroutineScope()
@@ -126,6 +127,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Block(stringResource(R.string.set_h_your_playlists)) {
                 playlists.forEach { p -> Line(p.name, status[p.id], R.drawable.ic_tab_live, value = if (p.id == active) "✓" else null) { playlist = p } }
                 Line(stringResource(R.string.set_b_add_playlist), icon = R.drawable.ic_ph_right, onClick = app::addPlaylist)
+                Line(stringResource(R.string.link_title), stringResource(R.string.link_expl), R.drawable.ic_ph_play, onClick = onLink)
                 Line(stringResource(R.string.phone_guide_update), if (guide) stringResource(R.string.set_b_guide_loading).trim() else null, R.drawable.ic_ph_guide) { vm.refreshGuide() }
             }
             Block(stringResource(R.string.prof_title)) {
@@ -140,6 +142,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             }
             Block(stringResource(R.string.set_h_playback)) {
                 Line(stringResource(R.string.quality_ask), stringResource(R.string.quality_ask_expl), on = s.askQuality) { vm.update { it.copy(askQuality = !it.askQuality) } }
+                if (s.askQuality) Line(stringResource(R.string.one_poster), stringResource(R.string.one_poster_expl), on = s.onePoster) { vm.update { it.copy(onePoster = !it.onePoster) } }
                 Line(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), on = s.upNextPopup) { vm.update { it.copy(upNextPopup = !it.upNextPopup) } }
                 Line(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), on = s.autoplayNext) { vm.update { it.copy(autoplayNext = !it.autoplayNext) } }
                 if (s.autoplayNext) Line(stringResource(R.string.still_title), stringResource(R.string.still_expl), value = if (s.stillWatching == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, s.stillWatching)) { sheet = "still" }
@@ -152,6 +155,9 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Block(stringResource(R.string.set_b_group_appearance)) {
                 Line(stringResource(R.string.set_h_theme), value = stringResource(s.theme.labelRes)) { sheet = "theme" }
                 Line(stringResource(R.string.set_a_channel_numbers), on = s.showChannelNumbers) { vm.update { it.copy(showChannelNumbers = !it.showChannelNumbers) } }
+                Line(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), on = s.qualityMarks) { vm.update { it.copy(qualityMarks = !it.qualityMarks) } }
+                Line(stringResource(R.string.marks_vod_title), stringResource(R.string.marks_vod_expl), on = s.posterMarks) { vm.update { it.copy(posterMarks = !it.posterMarks) } }
+                Line(stringResource(R.string.dns_title), stringResource(R.string.dns_expl), value = stringResource(s.dnsChoice.labelRes)) { sheet = "dns" }
                 Line(stringResource(R.string.set_b_language)) { sheet = "language" }
                 Line(stringResource(R.string.device_row), stringResource(R.string.device_row_expl), R.drawable.ic_tab_live, value = stringResource(R.string.device_phone)) { sheet = "tv" }
             }
@@ -172,9 +178,11 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
     playlist?.let { p -> Sheet(p.name, { playlist = null }) {
         if (p.id != active) SheetRow(stringResource(R.string.phone_use_playlist), icon = R.drawable.ic_ph_play) { m.live.resetForPlaylistSwitch(); app.usePlaylist(p.id); playlist = null }
         SheetRow(stringResource(R.string.set_a_update_playlist), icon = R.drawable.ic_ph_guide) { vm.updatePlaylist(p.id); playlist = null }
+        if (!p.type.mediaServer) SheetRow(stringResource(R.string.vpn_title), note = org.imdtv.iptvtv.ui.settings.vpnName(vm.vpns, p.vpnId), icon = R.drawable.ic_ph_right) { playlist = null; vpnOf = p }
         if (!p.type.mediaServer) SheetRow(stringResource(R.string.set_b_edit_playlist, p.name), icon = R.drawable.ic_ph_right) { playlist = null; app.editPlaylist(p.id) }
         SheetRow(stringResource(R.string.set_b_remove), icon = R.drawable.ic_ph_close) { playlist = null; removing = p }
     } }
+    vpnOf?.let { p -> org.imdtv.iptvtv.ui.settings.VpnPage(vm.vpns, p.vpnId, phone = true, { vm.setVpn(p.id, it) }) { vpnOf = null } }
     removing?.let { p -> Sheet(stringResource(R.string.set_b_remove_q, p.name), { removing = null }) {
         SheetRow(stringResource(R.string.set_b_remove), icon = R.drawable.ic_ph_close) { removing = null; app.deletePlaylist(p.id) }
         SheetRow(stringResource(R.string.set_b_cancel)) { removing = null }
@@ -183,6 +191,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
         "theme" -> PickSheet(stringResource(R.string.set_h_theme), ThemeId.entries.map { stringResource(it.labelRes) }, s.theme.ordinal, { sheet = "" }) { i -> vm.update { it.withTheme(ThemeId.entries[i]) }; sheet = "" }
         "language" -> (listOf("") + AppLanguage.TAGS).let { l -> PickSheet(stringResource(R.string.set_b_language), l.map { if (it.isEmpty()) stringResource(R.string.set_b_system_default) else AppLanguage.nativeName(it) },
             l.indexOf(AppLanguage.get(activity).substringBefore('-').substringBefore(',')), { sheet = "" }) { sheet = ""; AppLanguage.set(activity, l[it]) } }
+        "dns" -> org.imdtv.iptvtv.data.settings.DnsChoice.entries.let { l -> PickSheet(stringResource(R.string.dns_title), l.map { stringResource(it.labelRes) }, s.dnsChoice.ordinal, { sheet = "" }) { i -> vm.update { it.copy(dnsChoice = l[i]) }; sheet = "" } }
         "still" -> org.imdtv.iptvtv.ui.settings.STILL_CHOICES.let { l -> PickSheet(stringResource(R.string.still_title), l.map { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) },
             l.indexOf(s.stillWatching), { sheet = "" }) { i -> vm.update { it.copy(stillWatching = l[i]) }; sheet = "" } }
         "tv" -> Sheet(stringResource(R.string.device_row), { sheet = "" }) {

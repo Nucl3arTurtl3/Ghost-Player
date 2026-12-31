@@ -114,6 +114,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Hold left for categories  |  Hold right to jump to top"</string>
+    <string name="live_press_left_catch_up">"  Left for categories  |  Hold left for catch-up  |  Hold right to jump to top"</string>
     <string name="live_press_select">Press SELECT to view</string>
     <string name="live_rail_favourites">★ Favourites</string>
     <string name="live_rail_move_hint">Up/Down move · OK drop · Back cancel</string>
@@ -127,13 +128,13 @@
     <string name="live_genre_music">All Music</string>
     <string name="live_genre_religion">All Religion</string>
     <string name="live_genre_shopping">All Shopping</string>
-    <string name="live_row_move_hint">Up/Down to move · OK to drop · Back to cancel</string>
+    <string name="live_row_move_hint">Up/Down to move · Hold Right for the top · OK to drop · Back to cancel</string>
     <string name="live_save">Save</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Movies</string>
     <string name="live_tab_recordings">Recordings</string>
     <string name="live_tab_search">Search</string>
-    <string name="live_tab_series">Series</string>
+    <string name="live_tab_series">TV Shows</string>
     <string name="live_tab_settings">Settings</string>
     <string name="live_today">Today</string>
     <string name="live_tv_guide">TV Guide</string>
@@ -161,8 +162,8 @@
     <string name="multi_add_channel">Add Channel</string>
     <string name="multi_locked">Locked</string>
     <string name="live_picker_now">Now: %1$s</string>
-    <string name="multi_layout_pip">Layout: Picture in Picture</string>
-    <string name="multi_layout_grid">Layout: Tiles</string>
+    <string name="multi_layout_pip">Picture in Picture</string>
+    <string name="multi_layout_grid">Tiles</string>
     <string name="multi_make_main">Make Main Picture</string>
     <string name="live_paused">Paused</string>
     <string name="live_shift_pause">Pause</string>

@@ -28,11 +28,19 @@ android {
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.14.0"
+        versionCode = 42
+        versionName = "1.29.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
+        // Google Drive backup: the "TVs and Limited Input devices" client file from Google, kept outside the repo in
+        // ~/.config/ghost-cable-tv/google-client.json. Without it the app builds as before and leaves Google Drive out.
+        val google = File(System.getProperty("user.home"), ".config/ghost-cable-tv/google-client.json").takeIf { it.isFile }
+            ?.let { (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["installed"] as Map<*, *> }
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${google?.get("client_id") ?: ""}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${google?.get("client_secret") ?: ""}\"")
+        // Trakt: the id of this app's own registration there (trakt.tv/oauth/applications). Empty: Trakt is left out.
+        buildConfigField("String", "TRAKT_CLIENT_ID", "\"${providers.environmentVariable("TRAKT_CLIENT_ID").getOrElse("").filter { it.isLetterOrDigit() || it in "_-" }}\"")
     }
 
     // Release key, kept outside the repo: ~/.config/ghost-cable-tv/keystore.properties (storeFile, storePassword, keyAlias,
@@ -85,6 +93,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         // All 1,200 run in one process; Gradle's own 512 MB runs out near the end.
         unitTests.all { it.maxHeapSize = "2g" }
+        // The log on GitHub is all there is to see of a failure there.
+        unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
     sourceSets {
         // Robolectric only sees merged app assets, not test assets; debug-only so release ships without them.
@@ -92,9 +102,54 @@ android {
     }
 }
 
+/**
+ * The WireGuard engine (wireguard/, a Go program) for each kind of processor, packed like a native library so Android puts it where it
+ * can be started. Needs Go, and the NDK's compiler for 32-bit ARM. Without them the build fails: an app that lost its VPN must not ship.
+ */
+abstract class WireGuardEngine : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    @get:Input abstract val abis: ListProperty<String>
+    @get:Internal abstract val root: DirectoryProperty
+    @get:Internal abstract val sdk: DirectoryProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction fun build() {
+        val go = listOf("go", "/usr/local/go/bin/go").firstOrNull { runCatching { ProcessBuilder(it, "version").start().waitFor() == 0 }.getOrDefault(false) }
+            ?: throw GradleException("The WireGuard engine needs Go: https://go.dev/dl")
+        val ndks = (sdk.get().dir("ndk").asFile.listFiles().orEmpty().sortedByDescending { it.name } + listOfNotNull(System.getenv("ANDROID_NDK_HOME")?.let(::File)))
+        val clangs = ndks.flatMap { File(it, "toolchains/llvm/prebuilt").listFiles().orEmpty().map { h -> File(h, "bin") } }
+        for (abi in abis.get()) {
+            val (arch, cc) = mapOf("arm64-v8a" to ("arm64" to null), "armeabi-v7a" to ("arm" to "armv7a-linux-androideabi21-clang"),
+                "x86_64" to ("amd64" to "x86_64-linux-android21-clang")).getValue(abi)
+            val compiler = cc?.let { name -> clangs.map { File(it, name) }.firstOrNull { it.exists() } ?: throw GradleException("The WireGuard engine needs the Android NDK ($name)") }
+            val file = out.get().file("$abi/libghost_wg.so").asFile.apply { parentFile.mkdirs() }
+            val run = ProcessBuilder(go, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=", "-o", file.path, ".").directory(root.get().asFile).redirectErrorStream(true)
+            run.environment() += mapOf("GOOS" to "android", "GOARCH" to arch, "GOARM" to "7", "GOFLAGS" to "-mod=readonly", "CGO_ENABLED" to if (compiler == null) "0" else "1")
+            compiler?.let { run.environment()["CC"] = it.path }
+            val p = run.start()
+            val text = p.inputStream.bufferedReader().readText()
+            if (p.waitFor() != 0) throw GradleException("The WireGuard engine for $abi didn't build:\n$text")
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val engine = tasks.register<WireGuardEngine>("wireGuardEngine${variant.name.replaceFirstChar(Char::uppercase)}") {
+        root = rootProject.layout.projectDirectory.dir("wireguard")
+        sources.from(rootProject.fileTree("wireguard") { include("*.go", "go.mod", "go.sum"); exclude("*_test.go") })
+        sdk = androidComponents.sdkComponents.sdkDirectory
+        // As libmpv: ARM only, unless it is for an emulator.
+        abis = listOf("arm64-v8a", "armeabi-v7a") + if (providers.gradleProperty("mpvEverywhere").isPresent) listOf("x86_64") else emptyList()
+    }
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(engine, WireGuardEngine::out)
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
+
+// Building the tests and the release at once (GitHub): the two compiles share one process, which ran out of memory. One after the other.
+tasks.matching { it.name == "compileReleaseKotlin" }.configureEach { mustRunAfter("compileDebugKotlin") }
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
@@ -114,12 +169,14 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.hls)
     implementation(libs.media3.dash) // DASH (.mpd) streams: iptv-org's BBC channels and some providers
+    implementation(libs.media3.okhttp) // streams of a playlist with a VPN
     implementation(libs.media3.ui)
     implementation(libs.media3.ffmpeg)
     implementation(libs.libmpv) // the second engine, for what ExoPlayer can't play. 1.x needs a newer Kotlin than this project has
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.smbj) // recordings on a network share
+    implementation(libs.xz) // guides packed as .xz
     implementation(libs.zxing.core) // QR code for the log page
 
     testImplementation(libs.junit)

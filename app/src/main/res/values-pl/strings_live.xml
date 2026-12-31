@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Przytrzymaj w lewo, aby zobaczyć kategorie  |  Przytrzymaj w prawo, aby wrócić na górę"</string>
+    <string name="live_press_left_catch_up">"  W lewo, aby zobaczyć kategorie  |  Przytrzymaj w lewo, aby oglądać archiwum  |  Przytrzymaj w prawo, aby wrócić na górę"</string>
     <string name="live_press_select">Naciśnij SELECT, aby zobaczyć</string>
     <string name="live_rail_favourites">★ Ulubione</string>
     <string name="live_rail_move_hint">Góra/Dół przenosi · OK upuszcza · Wstecz anuluje</string>
@@ -110,7 +111,7 @@
     <string name="live_genre_music">Wszystkie muzyczne</string>
     <string name="live_genre_religion">Wszystkie religijne</string>
     <string name="live_genre_shopping">Wszystkie zakupowe</string>
-    <string name="live_row_move_hint">Góra/Dół – przenieś · OK – upuść · Wstecz – anuluj</string>
+    <string name="live_row_move_hint">Góra/Dół – przenieś · Przytrzymaj Prawo – na samą górę · OK – upuść · Wstecz – anuluj</string>
     <string name="live_save">Zapisz</string>
     <string name="live_tab_live">Na żywo</string>
     <string name="live_tab_movies">Filmy</string>
@@ -164,8 +165,8 @@
     <string name="crash_copy">Kopiuj</string>
     <string name="crash_open_anyway">Otwórz mimo to</string>
     <string name="live_picker_now">Teraz: %1$s</string>
-    <string name="multi_layout_pip">Układ: obraz w obrazie</string>
-    <string name="multi_layout_grid">Układ: kafelki</string>
+    <string name="multi_layout_pip">Obraz w obrazie</string>
+    <string name="multi_layout_grid">Kafelki</string>
     <string name="multi_make_main">Ustaw jako główny obraz</string>
     <string name="live_paused">Wstrzymano</string>
     <string name="live_shift_pause">Pauza</string>

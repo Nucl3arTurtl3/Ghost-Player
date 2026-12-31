@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Address Lookup (DNS)</string>
+    <string name="dns_expl">Finds your provider’s servers on the internet. Automatic uses this device’s own lookup, and tries Cloudflare, then Google, for a provider’s server it can’t find. A playlist with a VPN always looks names up inside the VPN</string>
+    <string name="dns_device">This device only</string>
+    <string name="backup_address">Backup Address (optional)</string>
+    <string name="backup_address_expl">Used when the first one doesn’t answer</string>
+    <string name="backup_address_wrong">That backup address isn’t a web address. It looks like http://example.com:8080</string>
+    <string name="dns_cloudflare" translatable="false">Cloudflare (1.1.1.1)</string>
+    <string name="dns_google" translatable="false">Google (8.8.8.8)</string>
+</resources>

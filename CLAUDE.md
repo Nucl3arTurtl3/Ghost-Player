@@ -8,11 +8,18 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    (`git merge upstream/main`) unless it is risky or clashes with something they asked for; then ask them. When merging, keep our:
    name, `applicationId`, version, logo and art, Ghost Glass colours, `updateRepo`, README, NOTICE and About credits. Leave
    out their `site/` and Pages workflow. Look for new "IMD TV" text, links and update addresses: `git grep -nE "IMD|majorleeevil|imd-tv"`.
+   **Then the other players we take ideas from, always VesperTV and OwnTV:** `tools/check-others.sh` (OwnTV, tiviate, VesperTV, iptvnator, Nyx Player, OpenTV, IPVIO Stream, StreamVault; listed in
+   `tools/others.txt`). They share no history with this app, so nothing is merged: look at what is new, see whether we have the
+   same fault or lack the feature, and tell the owner in plain words what is worth having. Small fixes for faults we really
+   have can go in with the update; ask before adding features. StreamVault is not open source: ideas only, never its code. Mind each one's licence and credit it in NOTICE if code is
+   taken. When it has been looked through, `tools/check-others.sh --seen`, and commit `tools/others.txt`.
+   `tools/bump-version.sh` runs both checks again and gives no new version when IMD TV, OwnTV or VesperTV can't be checked.
 2. **Make the change** they asked for.
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
    release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
 4. **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
-5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`. Say the version, what changed, and what the check in step 1 found.
+   The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
+5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`. Say the version, what changed, and what both checks in step 1 found.
 
 ## Releases
 
@@ -22,6 +29,11 @@ apps offer it within an hour of being opened. Only push to `main` what users sho
 Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/download/ghost-cable-tv.apk`: never drop or rename that file.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
+
+## Website
+
+The site (GitHub Pages) is in `docs/`. After changing `CHANGELOG.md`, run `python3 tools/website.py`: it writes the pages, and What's New
+is made from the change log. `docs/style.css` and `docs/site.js` are written by hand. The `index.html` in the top folder only leads to `docs/`.
 
 ## The Windows app (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.

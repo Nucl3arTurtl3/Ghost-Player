@@ -90,7 +90,10 @@ internal fun PhoneLive(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onP
         val card = @Composable { mod: Modifier -> PreviewCard(live, previewingId, now, playing, onPreviewFull, mod) }
         val rows = @Composable { mod: Modifier ->
             Column(mod) {
-                Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) { CategoryChip(live) }
+                Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
+                    CategoryChip(live, Modifier.weight(1f, fill = false))
+                    entry?.takeIf { channels.isNotEmpty() && !s.simpleMode }?.let { e -> val name = title(e); Chip(stringResource(R.string.check_title), modifier = Modifier.padding(start = 8.dp)) { live.askCheck(name, e) } }
+                }
                 if (channels.size > 8 || find.isNotEmpty()) SearchBox(find, stringResource(R.string.phone_find_channel), Modifier.padding(horizontal = EDGE).padding(bottom = 8.dp)) { find = it }
                 if (!has) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Quiet(stringResource(R.string.live_no_channels))
@@ -133,7 +136,11 @@ private fun PreviewCard(live: LiveViewModel, id: Long?, now: Long, playing: Bool
                 Video(live.player, Modifier.fillMaxSize())
                 if (radio) ChannelLogo(ch, logos, Modifier.size(140.dp, 80.dp), 16.sp)
                 if (buffering && failed == null) Spinner(size = 30.dp)
-                failed?.let { Text(stringResource(R.string.live_err_cant_play, ch.displayName(strip), it), fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.background(Color(0xCC000000), CARD).padding(14.dp)) }
+                failed?.let { Column(Modifier.padding(horizontal = 16.dp).background(Color(0xCC000000), CARD).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.live_err_cant_play, ch.displayName(strip), it), fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.err_retry), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = LocalTheme.current.colors.accent,
+                        modifier = Modifier.clickable { live.player.retryNow() }.padding(horizontal = 14.dp, vertical = 8.dp))
+                } }
                 Row(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xB3000000)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFFF3B3B)))
                     Text(stringResource(R.string.live_tab_live), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
@@ -166,7 +173,7 @@ internal fun ChannelLine(ch: ChannelEntity, p: GuideProgramme?, now: Long, on: B
     Row(Modifier.fillMaxWidth().clip(CARD).background(if (on) c.accent.copy(alpha = .2f) else VEIL).then(if (on) Modifier.border(1.5.dp, c.accent, CARD) else Modifier).tap(onLong, onClick = onClick).semantics { selected = on }
         .padding(start = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (numbers) (ch.customNumber ?: ch.number)?.let { Text("$it", fontSize = 12.sp, color = c.muted, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(end = 8.dp).widthIn(min = 22.dp)) }
-        ChannelLogo(ch, logos, Modifier.size(56.dp, 40.dp), 10.sp)
+        ChannelLogo(ch, logos, Modifier.size(56.dp, 40.dp), 10.sp, fallback = if (ch.radio) { { org.imdtv.iptvtv.ui.radio.RadioSign() } } else null)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (p != null) {

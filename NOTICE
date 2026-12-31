@@ -10,6 +10,30 @@ parts of their code were adapted in December 2026 (data/sports/CompetitionNames.
 Skip Intro and the profiles follow them too; Skip Intro's code was adapted in December 2026 (data/addons/IntroDb.kt).
 The TV guide's buttons and the layout of the TV guide settings follow OwnTV's too (ui/live/LiveGuideScreen.kt, ui/settings/EpgSettings.kt); no code was copied.
 The phone version's bottom bar, live preview and player gestures follow the ideas of OwnTV Mobile (ui/phone); no code was copied.
+Joining a channel's separate sound into its recording, the correction for Dolby decoders that state the wrong channel count, and the watch for
+4K pictures that stay behind after a change of screen are adapted from OwnTV_Core (recording/TsAudioJoiner.kt, player/DolbyFixRenderer.kt,
+player/SurfaceMoveWatch.kt), December 2026. Subtitle timing, remembered tracks, the folder test and holding the sound follow its ideas.
+Fix Missing Guides, Free Guides by Country and updating a guide before it runs out are adapted from VesperTV (https://github.com/NoXqc/VesperTV),
+Copyright (C) 2026 VesperTV contributors, licensed under the GNU General Public License, version 3; its code was rewritten in Kotlin and changed in
+December 2026 (data/epg/GuideSuggest.kt, FreeGuides.kt, GuideRunsOut.kt, ui/settings/GuidePages.kt).
+A playlist's own VPN is adapted from VesperTV too: the WireGuard engine (wireguard/main.go, engine_test.go, testpeer/) and the reading of WireGuard
+files (data/vpn/WireGuardConfig.kt), changed in December 2026. The engine is built with wireguard-go (https://git.zx2c4.com/wireguard-go, MIT
+License), gVisor's network stack (https://gvisor.dev, Apache License 2.0) and the Go libraries (BSD License); their licences are in
+app/src/main/assets/licenses/wireguard.txt, which is part of the app. "WireGuard" is a registered trademark of Jason A. Donenfeld.
+
+A backup address for a login, and asking Cloudflare or Google for a provider's server the device can't find, follow the ideas of NuvioPlusIPTV
+(https://github.com/homelessbrian/NuvioPlusIPTV, GNU General Public License, version 3); no code was copied.
+
+Finding the radio stations of a playlist, tidying up song titles and the tests for both are from OpenTV
+(https://github.com/opentvproject/opentv), Copyright (C) 2026 The OpenTV Contributors, licensed under the GNU General Public License, version 3 or later;
+the Radio pages follow its example.
+
+The player's error messages, their slow retries and the limits for "too much for this device" are adapted from Nyx Player
+(https://github.com/kunai974/nyx-player), Copyright (C) kunai974 and contributors, licensed under the GNU General Public License, version 3 or later;
+rewritten in Kotlin and changed in December 2026 (player/PlayProblem.kt, res/values/strings_trouble.xml). Keeping favourites when a provider's list
+comes short or is numbered anew follows its ideas (data/repo/ListGuard.kt).
+Guides packed as .xz are read with XZ for Java (https://tukaani.org/xz/java.html, BSD Zero Clause License).
+
 Intro, recap and credits times come from TheIntroDB (https://theintrodb.org) while a title plays.
 
 The second playback engine is mpv (https://mpv.io, GPL version 2 or later, here with its GPL parts) with FFmpeg (https://ffmpeg.org) and libass, in the
@@ -21,3 +45,19 @@ The original notice:
 IMD TV
 Copyright (C) 2026 Jonathan Whittall
 Licensed under the GNU General Public License, version 3 (see LICENSE).
+
+Anybody (docs/assets/anybody.woff2, on the website)
+Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
+SIL Open Font License, version 1.1: https://openfontlicense.org
+
+Atkinson Hyperlegible Next (docs/assets/atkinson.woff2, on the website)
+Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
+SIL Open Font License, version 1.1: https://openfontlicense.org
+
+Dosis (app/src/main/res/font/dosis.ttf)
+Copyright 2011 The Dosis Project Authors (https://github.com/googlefonts/dosis-vf)
+SIL Open Font License, version 1.1: https://openfontlicense.org
+
+Ghost Stream theme picture (app/src/main/res/drawable-nodpi/theme_preview_celestial_stream.webp)
+Recoloured; contains cropped stills from Big Buck Bunny and Caminandes, (c) Blender Foundation (https://studio.blender.org/films/)
+Creative Commons Attribution: https://creativecommons.org/licenses/by/3.0/

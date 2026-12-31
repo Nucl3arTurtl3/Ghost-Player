@@ -18,6 +18,7 @@ import org.imdtv.iptvtv.data.settings.MergeBy
 import org.imdtv.iptvtv.data.db.AppDatabase
 import org.imdtv.iptvtv.data.db.ChannelDao
 import org.imdtv.iptvtv.data.db.ChannelEntity
+import org.imdtv.iptvtv.data.db.login
 import org.imdtv.iptvtv.data.security.Login
 import org.imdtv.iptvtv.data.security.withLogin
 import java.util.concurrent.TimeUnit
@@ -32,7 +33,7 @@ private val NUMBER_WORDS = listOf("zero", "one", "two", "three", "four", "five",
 
 // Superscript tags (BBC One ᴿᴬᵂ, Sky Atlantic ᴴᴰ, ⁴ᴷ) get a space before them and become plain letters (RAW, HD, 4K).
 private val SUPER = Regex("""[\u00B2\u00B3\u00B9\u1D2C-\u1D6A\u1D9B-\u1DBF\u2070-\u209F\u2C7D]+""")
-internal fun plain(name: String) = java.text.Normalizer.normalize(SUPER.replace(name) { " " + it.value }, java.text.Normalizer.Form.NFKC)
+internal fun plain(name: String) = if (name.all { it < '\u00A0' }) name else java.text.Normalizer.normalize(SUPER.replace(name) { " " + it.value }, java.text.Normalizer.Form.NFKC)
 
 // Quality tags, longest first; whole words only (BBC One HD, BT Sport 1 4K, ITV1 HEVC, BBC One ᴿᴬᵂ once plain).
 private val TAG = Regex(
@@ -48,9 +49,10 @@ fun mergeKey(name: String, strip: List<String> = emptyList()): String =
     TAG.replace(plain(displayName(name, null, strip)), " ").lowercase().split(NOT_WORD)
         .filter { it.isNotEmpty() }.joinToString(" ") { NUMBER_WORDS[it] ?: it }
 
+// Built once: these run for every channel of a playlist, and building one each time took most of a 45 s merge check.
+private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
 private val EMPTY_BRACKETS = Regex("""\(\s*\)|\[\s*\]""")
 private val SPACES = Regex("""\s+""")
-private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
 
 /** The shown name of a merged channel: [name] without its quality tags (or [name] itself if nothing would be left). */
 fun baseName(name: String): String = TAG.replace(plain(name), "")
@@ -67,6 +69,14 @@ fun qualityRank(name: String): Int = TAG.findAll(plain(name)).maxOfOrNull {
         else -> 1
     }
 } ?: 1
+
+/** #279: the UHD versions of the channel called [name] among [rows] (the same name but for its tags, not another country's); none when it is UHD itself. */
+fun uhdOf(id: Long, name: String, rows: List<org.imdtv.iptvtv.data.db.PopularRow>, strip: List<String> = emptyList()): List<Long> {
+    val key = mergeKey(name, strip)
+    if (key.isEmpty() || qualityRank(name) == 4) return emptyList()
+    val country = rows.find { it.id == id }?.country
+    return rows.filter { it.id != id && qualityRank(it.name) == 4 && (country == null || it.country == null || it.country == country) && mergeKey(it.name, strip) == key }.map { it.id }
+}
 
 /** Guide order (as the channel queries sort): placed first, then by number, then by name. */
 private val GUIDE_ORDER = compareBy<ChannelEntity>({ it.sortOrder == null }, { it.sortOrder }, { (it.customNumber ?: it.number) == null },
@@ -115,10 +125,11 @@ object ChannelMerge {
         }
     }
 
-    /** Long OK › Merge channel: [src] becomes a source of [into] (same playlist only). */
+    /** Long OK › Merge channel: [src] becomes a source of [into], another playlist's too (Discord, 23 Dec).
+     *  shortcut: while [into]'s own playlist is switched off, [src] stays hidden with it; unmerge first if that annoys anyone. */
     suspend fun merge(db: AppDatabase, src: ChannelEntity, into: ChannelEntity) {
-        if (src.id == into.id || src.providerId != into.providerId) return
-        db.withTransaction { db.channelDao().setMergedInto(listOf(src.id), into.id, false); db.channelDao().refreshMergeHeads(src.providerId) }
+        if (src.id == into.id) return
+        db.withTransaction { db.channelDao().setMergedInto(listOf(src.id), into.id, false); setOf(src.providerId, into.providerId).forEach { db.channelDao().refreshMergeHeads(it) } }
         cache.remove(into.id)
     }
 
@@ -135,7 +146,8 @@ object ChannelMerge {
     /** View merged channels › Unmerge: [member] shows on its own again; the others stay merged. */
     suspend fun unmergeOne(db: AppDatabase, member: ChannelEntity) {
         val into = member.mergedInto ?: return
-        db.withTransaction { db.channelDao().setMergedInto(listOf(member.id), null, false); db.channelDao().refreshMergeHeads(member.providerId) }
+        db.withTransaction { db.channelDao().setMergedInto(listOf(member.id), null, false)
+            setOfNotNull(member.providerId, db.channelDao().get(into)?.providerId).forEach { db.channelDao().refreshMergeHeads(it) } }
         cache.remove(into)
     }
 
@@ -175,7 +187,11 @@ object ChannelMerge {
         val probe = http.newBuilder().callTimeout(3, TimeUnit.SECONDS).build()
         // shortcut: one probe at a time, so a playlist allowing one connection isn't refused for opening several; a source
         // that fails or times out loses. All failing falls back to resolution.
-        val timed = all.map { s -> currentCoroutineContext().ensureActive(); s to latency(probe, withLogin(s.streamUrl, login), userAgent) }
+        val timed = all.map { s ->
+            currentCoroutineContext().ensureActive()
+            val other = if (s.providerId == ch.providerId) null else db.providerDao().get(s.providerId)
+            s to latency(probe, withLogin(s.streamUrl, if (other != null) other.login() else login), if (other != null) other.userAgent else userAgent)
+        }
         val fastest = timed.filter { it.second != null }.minByOrNull { it.second!! }?.first ?: best
         cache[ch.id] = now to fastest.id
         return fastest

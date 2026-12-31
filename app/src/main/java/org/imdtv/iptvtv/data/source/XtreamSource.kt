@@ -1,5 +1,7 @@
 package org.imdtv.iptvtv.data.source
 
+import android.util.JsonReader
+import android.util.JsonToken
 import org.imdtv.iptvtv.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -46,8 +48,14 @@ class XtreamSource(
     private val base = baseUrl.trim().trimEnd('/')
     private val baseHttpUrl by lazy { base.toHttpUrl() }
 
+    private val streamDirs = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** `$base/<kind>/<user>/<pass>/<file>` with every segment percent-encoded. */
     private fun streamUrl(kind: String, file: String): String =
+        // An ordinary "123.ts" needs no encoding: only the part before it is built, once (this runs for every one of 200,000 titles).
+        if (file.isNotEmpty() && file[0] != '.' && file.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '.' || it == '-' || it == '_' }) streamDirs.getOrPut(kind) { encodedStreamUrl(kind, "0").dropLast(1) } + file
+        else encodedStreamUrl(kind, file)
+
+    private fun encodedStreamUrl(kind: String, file: String): String =
         // Saved without the login (placeholders); the player fills it in, so the database never holds it.
         baseHttpUrl.newBuilder().addPathSegment(kind).addPathSegment(USER_TOKEN).addPathSegment(PASS_TOKEN)
             .addPathSegment(file).build().toString()
@@ -86,7 +94,7 @@ class XtreamSource(
     private fun logRefusal(url: okhttp3.HttpUrl, req: Request, resp: okhttp3.Response) {
         val body = runCatching { resp.peekBody(300).string() }.getOrDefault("").replace(Regex("\\s+"), " ")
             .let { if (username.isNotEmpty()) it.replace(username, "<user>") else it }.let { if (password.isNotEmpty()) it.replace(password, "<pass>") else it }
-        val server = runCatching { java.net.InetAddress.getAllByName(url.host).joinToString { it.hostAddress.orEmpty() } }.getOrDefault("?")
+        val server = runCatching { http.dns.lookup(url.host).joinToString { it.hostAddress.orEmpty() } }.getOrDefault("?")
         val boxV6 = runCatching { java.net.NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
             .any { it is java.net.Inet6Address && !it.isLinkLocalAddress && !it.isLoopbackAddress } }.getOrDefault(false)
         android.util.Log.w("Xtream", "HTTP ${resp.code} '${resp.message}' from ${url.host}:${url.port} [$server], box IPv6 ${if (boxV6) "yes" else "no"}, " +
@@ -138,6 +146,39 @@ class XtreamSource(
         }
     }
 
+    /**
+     * The big lists: each entry's [fields] as text go straight to [make], with no JSON tree in between (on a TV box a third of the time
+     * [list] takes for 156,000 films). As lenient as it: a number or text is text; "", "null", null, an object or a list is null.
+     */
+    private suspend fun <T : Any> rows(action: String, fields: List<String>, vararg params: Pair<String, String>, make: (Array<String?>) -> T?): List<T> {
+        ensureAuth()
+        return withBody(action, *params) { body ->
+            if (firstNonBlankByte(body) != '['.code.toByte()) return@withBody emptyList()
+            val out = ArrayList<T>(); val row = arrayOfNulls<String>(fields.size)
+            val r = JsonReader(body.inputStream().bufferedReader()).apply { isLenient = true }
+            r.beginArray()
+            while (r.hasNext()) {
+                if (r.peek() != JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
+                row.fill(null)
+                r.beginObject()
+                while (r.hasNext()) {
+                    val i = fields.indexOf(r.nextName())
+                    if (i < 0) r.skipValue() else row[i] = when (r.peek()) {
+                        JsonToken.STRING, JsonToken.NUMBER -> r.nextString().trim().takeIf { it.isNotEmpty() && it != "null" }
+                        JsonToken.BOOLEAN -> r.nextBoolean().toString()
+                        else -> { r.skipValue(); null }
+                    }
+                }
+                r.endObject()
+                make(row)?.let(out::add)
+            }
+            r.endArray()
+            out
+        }
+    }
+
+    private fun String.int() = toIntOrNull() ?: toDoubleOrNull()?.toInt() // as LenientIntSerializer
+
     /** Peeks past leading whitespace without consuming the body. */
     private fun firstNonBlankByte(body: BufferedSource): Byte? {
         val peek = body.peek()
@@ -159,8 +200,13 @@ class XtreamSource(
 
     private val liveExt get() = if (streamFormat == StreamFormat.HLS) "m3u8" else "ts"
 
+    private suspend fun live(vararg params: Pair<String, String>) =
+        rows("get_live_streams", listOf("num", "name", "stream_id", "stream_icon", "epg_channel_id", "category_id", "tv_archive", "tv_archive_duration"), *params) { v ->
+            XLiveStream(v[0]?.int(), v[1], v[2], v[3], v[4], v[5], v[6]?.int(), v[7]?.int())
+        }
+
     override suspend fun liveChannels() =
-        list("get_live_streams", XLiveStream.serializer()).let { it + leftOut(it) }.also { all ->
+        live().let { it + leftOut(it) }.also { all ->
             val archive = all.filter { it.tvArchive == 1 }
             android.util.Log.i("Xtream", "${all.size} live channels, ${archive.size} with catch-up (${archive.count { (it.tvArchiveDuration ?: 0) <= 0 }} without a length)")
         }.mapNotNull { s ->
@@ -175,6 +221,7 @@ class XtreamSource(
                 streamUrl = streamUrl("live", "$id.$liveExt"),
                 // Archive on with no length (#75): offered for a week, as for an M3U channel that doesn't say.
                 archiveDays = if (s.tvArchive == 1) s.tvArchiveDuration?.takeIf { it > 0 } ?: 7 else null,
+                radio = org.imdtv.iptvtv.data.catalogue.RadioMarks.isStream(s.streamType),
             )
         }
 
@@ -188,7 +235,7 @@ class XtreamSource(
         // shortcut: at most 40 empty categories asked, so a panel full of empty ones isn't hit hundreds of times; raise if one needs more.
         val empty = runCatching { liveCategories() }.getOrDefault(emptyList()).map { it.remoteId }.filter { it !in have }.take(40)
         return empty.flatMap { id ->
-            try { list("get_live_streams", XLiveStream.serializer(), "category_id" to id).map { if (it.categoryId == null) it.copy(categoryId = id) else it } }
+            try { live("category_id" to id).map { if (it.categoryId == null) it.copy(categoryId = id) else it } }
             catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }.filter { it.streamId != null && seen.add(it.streamId) }
             .also { if (it.isNotEmpty()) android.util.Log.i("Xtream", "${it.size} live channels only given per category (${empty.size} asked)") }
@@ -211,7 +258,9 @@ class XtreamSource(
         )
     }
 
-    override suspend fun movies() = list("get_vod_streams", XVodStream.serializer()).mapNotNull { it.toMovie() }
+    override suspend fun movies() = rows("get_vod_streams", listOf("name", "stream_id", "stream_icon", "rating", "year", "category_id", "container_extension", "added")) { v ->
+        XVodStream(v[0], v[1], v[2], v[3]?.let(::quickDouble), v[4]?.int(), v[5], v[6], v[7]).toMovie()
+    }
 
     override suspend fun movieDetail(id: String): MovieDetail {
         val r = call("get_vod_info", XVodInfo.serializer(), "vod_id" to id)
@@ -240,9 +289,8 @@ class XtreamSource(
     }
 
     override suspend fun series() =
-        list("get_series", XSeries.serializer()).mapNotNull { s ->
-            val id = s.seriesId ?: return@mapNotNull null
-            Series(id, s.categoryId, s.name ?: id, s.cover, yearOf(s.releaseDate), s.rating, unixMs(s.lastModified))
+        rows("get_series", listOf("series_id", "category_id", "name", "cover", "releaseDate", "rating", "last_modified")) { v ->
+            v[0]?.let { id -> Series(id, v[1], v[2] ?: id, v[3], yearOf(v[4]), v[5]?.let(::quickDouble), unixMs(v[6])) }
         }
 
     override suspend fun seriesDetail(id: String): SeriesDetail {

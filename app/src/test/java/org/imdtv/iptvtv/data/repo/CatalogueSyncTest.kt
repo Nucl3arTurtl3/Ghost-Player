@@ -68,6 +68,27 @@ class CatalogueSyncTest {
         assertEquals(9, c.sortOrder)
     }
 
+    /** #211: a moved channel stays where the user put it over syncs, goes back on request, and when its new category is gone. */
+    @Test
+    fun movedChannelStaysPut() = runTest {
+        val p = db.insertTestProvider()
+        val src = FakeSource(liveCats = listOf(live("5", "UK"), live("6", "Sports")), channels = listOf(channel("a", "A"), channel("b", "B")))
+        sync.sync(p, src)
+        val sports = liveCat(p, "6").id
+        db.channelDao().moveToCategory(chan(p, "a")!!.id, sports)
+        src.channels = listOf(channel("a", "A HD"), channel("b", "B"))
+        sync.sync(p, src)
+        assertEquals("A HD" to sports, chan(p, "a")!!.let { it.name to it.categoryId })
+        db.channelDao().clearMove(chan(p, "a")!!.id)
+        assertEquals(liveCat(p, "5").id, chan(p, "a")!!.categoryId)
+        assertNull(chan(p, "a")!!.movedFrom)
+
+        db.channelDao().moveToCategory(chan(p, "a")!!.id, sports)
+        src.liveCats = listOf(live("5", "UK"))
+        sync.sync(p, src)
+        assertEquals(liveCat(p, "5").id, chan(p, "a")!!.categoryId)
+    }
+
     @Test
     fun countryRedetectedHiddenKept() = runTest {
         val p = db.insertTestProvider()
@@ -203,6 +224,8 @@ class CatalogueSyncTest {
         assertEquals(SyncResult(categories = 2, channels = 2, movies = 1, series = 0, newlyHidden = 0), r)
         assertEquals("Films", db.categoryDao().byRemoteIds(p, Kind.MOVIE).single().name)
         assertEquals(db.categoryDao().byRemoteIds(p, Kind.MOVIE).single().id, db.movieDao().byProvider(p).single().categoryId)
+        assertEquals("nothing new the second time", false, sync.sync(p, src).channelsChanged)
+        assertEquals("one gone", true, sync.sync(p, FakeSource(liveCats = src.liveCats, channels = listOf(channel("101", "A")))).channelsChanged)
     }
 
     @Test
@@ -376,5 +399,128 @@ class CatalogueSyncTest {
         repo.remove(id)
         assertNull(db.providerDao().get(id))
         assertNull(repo.activeProviderId.first())
+    }
+
+    private fun film(id: String, name: String, year: Int? = null, cat: String = "1") = Movie(id, cat, name, null, year, null, "http://h/movie/$id.mp4")
+    private var short = HashMap<Kind, Long>()
+    private fun guard(accept: Boolean = false, at: Long = 0) = ListGuard(accept, { at }, { short[it] }, { k, t -> if (t == null) short.remove(k) else short[k] = t })
+    private val vod = listOf(org.imdtv.iptvtv.data.model.Category("1", "Films", Kind.MOVIE))
+    private suspend fun fav(p: Long, name: String) { val id = db.movieDao().byProvider(p).single { it.name == name }.id
+        db.favouriteDao().add(FavouriteEntity(p, Kind.MOVIE, id, 1)); db.progressDao().upsert(org.imdtv.iptvtv.data.db.ProgressEntity(p, Kind.MOVIE, id, 5, 10, 1, false)) }
+    /** The favourite films' numbers. */
+    private suspend fun favs(p: Long): List<String> { val by = db.movieDao().byProvider(p).associateBy { it.id }
+        val f = db.favouriteDao().observe(p, Kind.MOVIE).first().map { by.getValue(it.itemId).remoteId }
+        assertEquals("progress stays with it", f.size, db.progressDao().all(p).count { it.itemId in by }); return f }
+
+    @Test fun aSuspiciouslyShortListRemovesNothingUntilItStaysShortOrIsAccepted() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard()); fav(p, "Film 50")
+        val empty = FakeSource()
+        assertEquals(60, sync.sync(p, empty, guard = guard()).kept)
+        assertEquals(listOf("50"), favs(p)); assertEquals(listOf("Films"), db.categoryDao().byRemoteIds(p, Kind.MOVIE).map { it.name })
+        assertTrue(db.movieDao().byProvider(p).all { it.categoryId != null })
+        // Back to normal: the count starts over.
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard(at = 10)).kept); assertTrue(short.isEmpty())
+        val few = FakeSource(vodCats = vod, movieList = all.take(20))
+        assertEquals(40, sync.sync(p, few, guard = guard(at = 100)).kept)
+        assertEquals(40, sync.sync(p, few, guard = guard(at = 100 + ListGuard.PATIENCE_MS - 1)).kept)
+        assertEquals(0, sync.sync(p, few, guard = guard(at = 100 + ListGuard.PATIENCE_MS)).kept)
+        assertEquals(20, db.movieDao().byProvider(p).size); assertTrue(favs(p).isEmpty())
+    }
+
+    @Test fun aShortListIsTakenWhenAcceptedAndAnOrdinaryOneAtOnce() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard())
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all.take(40)), guard = guard()).kept)
+        assertEquals(40, db.movieDao().byProvider(p).size)
+        assertEquals(0, sync.sync(p, FakeSource(vodCats = vod, movieList = all.take(5)), guard = guard(accept = true)).kept)
+        assertEquals(5, db.movieDao().byProvider(p).size)
+        // Switched off by the user: gone, however many.
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard())
+        sync.sync(p, FakeSource(), loads = { false }, guard = guard()); assertEquals(0, db.movieDao().byProvider(p).size)
+    }
+
+    @Test fun aRenumberedFilmKeepsItsFavouriteAndProgress() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all + film("70", "Dune", 1984)), guard = guard()); fav(p, "Film 7"); fav(p, "Dune")
+        // One gets a new number, another film of the same name comes in another one's place.
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all.filter { it.remoteId != "7" } + film("907", "Film 7") + film("71", "Dune", 2021)), guard = guard())
+        assertEquals(listOf("907"), favs(p))
+    }
+
+    @Test fun aListNumberedAnewKeepsEveryFavourite() = runTest {
+        val p = db.insertTestProvider(); val all = (1..60).map { film("$it", "Film $it") }
+        sync.sync(p, FakeSource(vodCats = vod, movieList = all), guard = guard()); fav(p, "Film 7"); fav(p, "Film 58")
+        // Every number now belongs to another film, and the category's changed too; Film 58 is gone.
+        val new = (1..60).filter { it != 58 }.map { film("${61 - it}", "Film $it", cat = "9") }
+        sync.sync(p, FakeSource(vodCats = listOf(org.imdtv.iptvtv.data.model.Category("9", "Films", Kind.MOVIE)), movieList = new), guard = guard())
+        assertEquals(listOf("54"), favs(p))
+        assertEquals(new.associate { it.remoteId to it.name }, db.movieDao().byProvider(p).associate { it.remoteId to it.name })
+    }
+
+    @Test fun aRenamedChannelStaysTheSameChannel() {
+        fun i(id: String, name: String) = ListItem(id, name, null, "a")
+        val old = mapOf(1L to i("1", "PPV 1: Free"), 2L to i("2", "PPV 2: Duke vs UNC"), 3L to i("3", "News"))
+        assertEquals(emptyMap<Long, String>(), renumbered(old, listOf(i("1", "PPV 1: Duke vs UNC"), i("2", "PPV 2: Free"), i("3", "News"))))
+        // Two of a name: not sure which, so neither.
+        assertEquals(emptyMap<Long, String>(), renumbered(mapOf(1L to i("1", "News")), listOf(i("8", "News"), i("9", "News"))))
+        assertEquals(mapOf(3L to "9"), renumbered(old, listOf(i("1", "PPV 1: Free"), i("2", "PPV 2"), i("9", "news "))))
+    }
+
+    /** Marked by the playlist, or in a category that says so; a playlist that changes its mind is followed. */
+    @Test fun radioStationsAreKnown() = runTest {
+        val p = db.insertTestProvider()
+        val cats = listOf(live("5", "UK | Radio"), live("6", "News"))
+        sync.sync(p, FakeSource(liveCats = cats, channels = listOf(channel("a", "Harbour FM").copy(categoryRemoteId = "5"), channel("b", "Talk").copy(categoryRemoteId = "6", radio = true), channel("c", "BBC News").copy(categoryRemoteId = "6"))))
+        assertEquals(listOf("Harbour FM", "Talk"), db.channelDao().observeStations(p).first().map { it.name }.sorted())
+        db.categoryDao().update(liveCat(p, "5").copy(hidden = true)); assertEquals(listOf("Talk"), db.channelDao().observeStations(p).first().map { it.name })
+        sync.sync(p, FakeSource(liveCats = cats, channels = listOf(channel("a", "Harbour FM").copy(categoryRemoteId = "6"), channel("b", "Talk").copy(categoryRemoteId = "6"))))
+        assertEquals(emptyList<String>(), db.channelDao().observeStations(p).first().map { it.name })
+    }
+
+    // The quick insert writes what Room's own would, defaults included.
+    @Test fun newRowsAreWholeRows() = runTest {
+        val p = db.insertTestProvider()
+        val ch = org.imdtv.iptvtv.data.model.Channel(remoteId = "1", categoryRemoteId = "5", name = "It's \"UK\" ☕", logo = null, number = 3, tvgId = "t", streamUrl = "http://h/1.ts", archiveDays = 7)
+        sync.sync(p, FakeSource(liveCats = listOf(live("5", "UK")), channels = listOf(ch), movieList = listOf(Movie("9", null, "Film", null, 2001, 7.5, "http://h/9.mkv", 123L))))
+        val c = chan(p, "1")!!
+        assertEquals(org.imdtv.iptvtv.data.db.ChannelEntity(id = c.id, providerId = p, categoryId = liveCat(p, "5").id, remoteId = "1", name = "It's \"UK\" ☕", logo = null, number = 3, tvgId = "t",
+            streamUrl = "http://h/1.ts", archiveDays = 7), c)
+        val m = db.movieDao().byProvider(p).single()
+        assertEquals(org.imdtv.iptvtv.data.db.MovieEntity(id = m.id, providerId = p, categoryId = m.categoryId, remoteId = "9", name = "Film", poster = null, year = 2001, rating = 7.5, streamUrl = "http://h/9.mkv", addedAt = 123L), m)
+    }
+
+    // More than one page of stored rows, with another playlist's rows between them: one gone, one renamed, one new, the rest untouched.
+    @Test fun bigListsCompareAcrossPages() = runTest {
+        val p = db.insertTestProvider(); val other = db.insertTestProvider()
+        fun films(r: IntRange) = r.map { Movie("$it", null, "Film $it", null, null, null, "http://h/$it.mkv", 1L) }
+        sync.sync(p, FakeSource(movieList = films(1..2500)))
+        sync.sync(other, FakeSource(movieList = films(1..100)))
+        sync.sync(p, FakeSource(movieList = films(1..5000)))
+        val before = db.movieDao().byProvider(p).associateBy { it.remoteId }
+        assertEquals(5000, before.size)
+        sync.sync(p, FakeSource(movieList = films(2..5001).map { if (it.remoteId == "4321") it.copy(name = "New name") else it }))
+        val after = db.movieDao().byProvider(p).associateBy { it.remoteId }
+        assertEquals((2..5001).map { "$it" }.toSet(), after.keys)
+        assertEquals("New name", after.getValue("4321").name)
+        assertTrue((2..5000).all { before.getValue("$it").id == after.getValue("$it").id })
+        assertEquals(100, db.movieDao().byProvider(other).size)
+    }
+
+    @Test fun aGroupSplitInTwoStaysHiddenAndLocked() = runTest {
+        val p = db.insertTestProvider()
+        val src = FakeSource(liveCats = listOf(live("Adult;XXX", "Adult;XXX"), live("UK", "UK")), channels = listOf(channel("a", "A", "Adult;XXX"), channel("b", "B", "UK")))
+        sync.sync(p, src)
+        db.categoryDao().update(liveCat(p, "Adult;XXX").copy(hidden = true, parentalLock = true))
+        val id = chan(p, "a")!!.id
+        src.liveCats = listOf(live("Adult", "Adult"), live("XXX", "XXX"), live("UK", "UK"), live("New", "New"))
+        src.channels = listOf(channel("a", "A", "Adult"), channel("a#in=XXX", "A", "XXX"), channel("b", "B", "UK").copy(epgShiftMinutes = 60))
+        sync.sync(p, src)
+        for (c in listOf("Adult", "XXX")) { assertTrue(liveCat(p, c).hidden); assertTrue(liveCat(p, c).parentalLock) }
+        for (c in listOf("UK", "New")) { assertFalse(liveCat(p, c).hidden); assertFalse(liveCat(p, c).parentalLock) }
+        assertEquals("the same row, in its first group", id to liveCat(p, "Adult").id, chan(p, "a")!!.let { it.id to it.categoryId })
+        assertEquals(60, chan(p, "b")!!.epgShiftMinutes)
+        src.channels = src.channels.map { it.copy(epgShiftMinutes = null) }; sync.sync(p, src)
+        assertNull(chan(p, "b")!!.epgShiftMinutes)
     }
 }

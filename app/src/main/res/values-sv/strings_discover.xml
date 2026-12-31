@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Upptäck</string>
+    <string name="discover_help">Hjälp mig välja</string>
+    <string name="discover_help_expl">Några frågor, sedan fem förslag från din spellista</string>
+    <string name="discover_q_mood">Vad är du sugen på?</string>
+    <string name="discover_q_time">Hur mycket tid har du?</string>
+    <string name="discover_q_age">Nytt eller gammalt?</string>
+    <string name="discover_funny">Något roligt</string>
+    <string name="discover_action">Action</string>
+    <string name="discover_tense">Spänning</string>
+    <string name="discover_scary">Något läskigt</string>
+    <string name="discover_romance">Romantik</string>
+    <string name="discover_family">För familjen</string>
+    <string name="discover_fantasy">Sci-fi och fantasy</string>
+    <string name="discover_true">Sanna historier</string>
+    <string name="discover_drama">Drama</string>
+    <string name="discover_surprise">Överraska mig</string>
+    <string name="discover_short">Upp till en och en halv timme</string>
+    <string name="discover_two_hours">Ungefär två timmar</string>
+    <string name="discover_long">En lång</string>
+    <string name="discover_half_hour">Ungefär en halvtimme</string>
+    <string name="discover_hour">Ungefär en timme</string>
+    <string name="discover_any">Spelar ingen roll</string>
+    <string name="discover_new">Helt nytt</string>
+    <string name="discover_recent">Från 2000 och framåt</string>
+    <string name="discover_old">Före 2000</string>
+    <string name="discover_results">Prova någon av de här</string>
+    <string name="discover_more">Visa andra</string>
+    <string name="discover_again">Ändra svar</string>
+    <string name="discover_none">Inget i din spellista passar. Prova andra svar</string>
+    <string name="discover_over">Det var allt som passar. Prova andra svar</string>
+    <string name="discover_key">Med en gratis TMDB-nyckel blir förslagen bättre och du kan välja efter längd. Lägg till den i Inställningar</string>
+</resources>

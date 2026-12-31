@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Diese Playlist über ein VPN leiten</string>
+    <string name="vpn_page_expl">Du brauchst ein VPN-Konto, das dir eine WireGuard-Datei gibt (der Name endet auf .conf). Nur diese Playlist nutzt das VPN. Fällt das VPN aus, stoppt auch die Playlist: Sie umgeht es nie.</string>
+    <string name="vpn_using">In Benutzung</string>
+    <string name="vpn_add_file">WireGuard-Datei hinzufügen</string>
+    <string name="vpn_add_expl">Wähle die Datei auf diesem Gerät oder einem USB-Stick</string>
+    <string name="vpn_paste">Text der Datei einfügen</string>
+    <string name="vpn_field">WireGuard-Datei</string>
+    <string name="vpn_test">VPN testen</string>
+    <string name="vpn_testing">Verbinden…</string>
+    <string name="vpn_ok">Verbunden. Websites sehen die Adresse %1$s</string>
+    <string name="vpn_part">Verbunden, aber dieses VPN führt nicht ins ganze Internet</string>
+    <string name="vpn_delete">Dieses VPN löschen</string>
+    <string name="vpn_delete_q">Zum Löschen noch einmal drücken. Playlists, die es nutzen, funktionieren erst wieder, wenn du ein anderes VPN oder Aus wählst.</string>
+    <string name="vpn_missing">Das VPN dieser Playlist ist nicht auf diesem Gerät. Öffne die Einstellungen der Playlist › VPN und füge die Datei hinzu, oder wähle Aus.</string>
+    <string name="vpn_down">Das VPN verbindet sich nicht, daher geht nichts durch. Prüfe dein Internet und teste dann das VPN in den Einstellungen der Playlist.</string>
+    <string name="vpn_no_dns">Diese VPN-Datei hat keine DNS-Zeile, daher ist die Adresse der Playlist nicht zu finden.</string>
+    <string name="vpn_no_host">Das VPN funktioniert, aber dieser Server antwortet darüber nicht. Manche Anbieter blockieren VPNs.</string>
+    <string name="vpn_not_here">VPNs funktionieren auf dieser Art von Gerät nicht.</string>
+    <string name="vpn_only_web">Diese Art von Link kann nicht durch das VPN gehen und wurde daher nicht abgespielt.</string>
+    <string name="vpn_bad_file">Das ist keine vollständige WireGuard-Datei.</string>
+    <string name="vpn_bad_key">Ein Schlüssel in dieser Datei ist unvollständig. Kopiere die ganze Datei noch einmal.</string>
+    <string name="vpn_bad_amnezia">Diese Datei ist für AmneziaWG, das hier nicht funktioniert. Frage deinen VPN-Anbieter nach einer normalen WireGuard-Datei.</string>
+    <string name="vpn_no_picker">Hier gibt es keine App zum Auswählen einer Datei. Sende sie mit dem Code von deinem Handy.</string>
+</resources>

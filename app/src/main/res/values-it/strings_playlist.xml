@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Benvenuto in Ghost Cable TV</string>
     <string name="pl_welcome_expl">Aggiungi la tua playlist per iniziare. Scansiona il codice con il telefono o inserisci i dati con il telecomando.</string>
+    <string name="pl_no_links">L\'app non contiene link a playlist o canali. Aggiungi o rimuovi tutti gli account che vuoi.</string>
     <string name="pl_enter_remote">Inserisci con il telecomando</string>
     <string name="pl_loading_title">Caricamento della playlist</string>
     <string name="pl_updating_title">Aggiornamento di %1$s</string>

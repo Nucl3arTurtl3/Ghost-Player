@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_vod">Video sipas kërkesës</string>
+    <!-- Where there is little room: the phone's bottom bar -->
+    <string name="tab_vod_short">Me kërkesë</string>
+    <string name="vod_ask">Çfarë dëshiron të shohësh?</string>
+</resources>

@@ -1,7 +1,7 @@
 <resources>
     <string name="key_override">Override the Default Key</string>
     <string name="key_override_tmdb_expl">Use your own TMDB key instead of the one built in</string>
-    <string name="key_tmdb_on_expl">Shows each movie\'s and series\' TMDB score on its poster and page</string>
+    <string name="key_tmdb_on_expl">Shows each movie\'s and TV show\'s TMDB score on its poster and page</string>
     <string name="sdb_heading">TheSportsDB</string>
     <string name="sdb_override_expl">Use your own paid TheSportsDB key: whole days of events, fresher results, and every sport in All sports</string>
     <string name="sdb_key">TheSportsDB API Key</string>

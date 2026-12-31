@@ -87,9 +87,11 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 private val CLOCK get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " H:mm")
 private val CLOCK12 get() = DateTimeFormatter.ofPattern(org.imdtv.iptvtv.ui.shortDatePattern() + " " + org.imdtv.iptvtv.ui.clock12Pattern(), Locale.UK)
 private val ICONS = mapOf(XmbColumn.SETTINGS to R.drawable.ic_tab_settings, XmbColumn.SEARCH to R.drawable.ic_tab_search, XmbColumn.LIVE to R.drawable.ic_tab_live,
-    XmbColumn.MOVIES to R.drawable.ic_tab_movies, XmbColumn.SERIES to R.drawable.ic_tab_series, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings)
+    XmbColumn.VOD to R.drawable.ic_tab_movies, XmbColumn.RECORDINGS to R.drawable.ic_tab_recordings, XmbColumn.SPORTS to R.drawable.ic_tab_sports)
 private val LABELS = mapOf(XmbColumn.SETTINGS to R.string.vod_nav_settings, XmbColumn.SEARCH to R.string.vod_nav_search, XmbColumn.LIVE to R.string.vod_nav_live,
-    XmbColumn.MOVIES to R.string.vod_nav_movies, XmbColumn.SERIES to R.string.vod_nav_series, XmbColumn.RECORDINGS to R.string.vod_nav_recordings)
+    XmbColumn.VOD to R.string.tab_vod, XmbColumn.RECORDINGS to R.string.vod_nav_recordings, XmbColumn.SPORTS to R.string.live_tab_sports)
+/** Videos on Demand starts with Movies and TV Shows to choose from; the chosen one's categories follow. */
+private val KINDS = listOf(Kind.MOVIE to R.string.live_tab_movies, Kind.SERIES to R.string.live_tab_series)
 private val ROW_Y = 150.dp      // icon row, about a third down
 private val COL_X = 120.dp      // first column
 private val COL_W = 150.dp
@@ -107,16 +109,18 @@ fun XmbScreen(
     onSettings: (SettingsGroup) -> Unit, focus: FocusRequester, onFocused: (Boolean) -> Unit,
     search: SearchViewModel, onSearchChannel: (ChannelEntity) -> Unit,
     onPlayRecording: (org.imdtv.iptvtv.recording.RecordingEntity) -> Unit = {},
+    onSports: () -> Unit = {}, pingMs: Int? = null,
 ) {
     val recordingOn by live.recordingOn.collectAsState()
-    val columns = org.imdtv.iptvtv.ui.xmb.xmbColumns(recordingOn)
-    // Six columns need a little less room each to fit the screen.
-    val colW = if (columns.size > 5) 135.dp else COL_W
+    val columns = org.imdtv.iptvtv.ui.xmb.xmbColumns(recordingOn, live.settings.collectAsState().value.sportsTab)
+    // Six or seven columns need a little less room each to fit the screen.
+    val colW = if (columns.size > 6) 115.dp else if (columns.size > 5) 135.dp else COL_W
+    LaunchedEffect(columns) { if (live.xmb.column == XmbColumn.SPORTS && XmbColumn.SPORTS !in columns) live.xmb = XmbState(column = XmbColumn.LIVE) }
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp
     val recordings = org.imdtv.iptvtv.recording.rememberRecordingRows().orEmpty()
     var recordingMenu by remember { mutableStateOf<org.imdtv.iptvtv.recording.RecordingEntity?>(null) }
     LaunchedEffect(recordingOn) { if (!recordingOn && live.xmb.column == XmbColumn.RECORDINGS) live.xmb = XmbState(column = XmbColumn.LIVE) }
-    LaunchedEffect(org.imdtv.iptvtv.ui.vodTabsOn) { if (!org.imdtv.iptvtv.ui.vodTabsOn && (live.xmb.column == XmbColumn.MOVIES || live.xmb.column == XmbColumn.SERIES)) live.xmb = XmbState(column = XmbColumn.LIVE) }
+    LaunchedEffect(org.imdtv.iptvtv.ui.vodTabsOn) { if (!org.imdtv.iptvtv.ui.vodTabsOn && live.xmb.column == XmbColumn.VOD) live.xmb = XmbState(column = XmbColumn.LIVE) }
     val query by search.query.collectAsState()
     // Movies/Series folders: item 0 is the in-category search bar, then the matches (or the whole category).
     val vodQuery by vod.query.collectAsState()
@@ -137,6 +141,7 @@ fun XmbScreen(
     val previewingId by live.previewingId.collectAsState()
     val formats by live.player.formats.collectAsState()
     val cats by vod.categories.collectAsState()
+    val kind by vod.kind.collectAsState()
     val grid by vod.grid.collectAsState()
     val details by vod.details.collectAsState()
     val x = live.xmb
@@ -153,11 +158,12 @@ fun XmbScreen(
         XmbColumn.SETTINGS -> org.imdtv.iptvtv.ui.settings.settingsGroups(home = false).map { androidx.compose.ui.res.stringResource(it.labelRes) }
         XmbColumn.LIVE -> rail.orEmpty().map { it.entry.titleText() }
         XmbColumn.RECORDINGS -> recordings.map { r -> listOf(r.title, recordingStatus(app, r)).filter { it.isNotEmpty() }.joinToString(" · ") }
+        XmbColumn.SPORTS -> listOf(stringResource(R.string.vod_xmb_open_sports))
         XmbColumn.SEARCH -> listOf(if (query.isEmpty()) searchPlaceholder else searchLabel) + searchSections.mapIndexed { i, t ->
             val c = searchCounts?.get(i)
             if (c == null) t else stringResource(R.string.vod_xmb_search_section, t, c)
         }
-        else -> cats.map { it.category.name.ifEmpty { uncategorised } }
+        else -> KINDS.map { (k, l) -> stringResource(l) + if (k == kind) "  ✓" else "" } + cats.map { it.category.name.ifEmpty { uncategorised } }
     }
     val folderCount = when {
         !inFolder -> 0
@@ -166,16 +172,13 @@ fun XmbScreen(
         else -> (vodMatches ?: grid).size + 1
     }
 
-    // Movies/Series columns show that kind's categories (setKind is a no-op when it already matches).
     LaunchedEffect(x.column) {
         when (x.column) {
-            XmbColumn.MOVIES -> vod.setKind(Kind.MOVIE)
-            XmbColumn.SERIES -> vod.setKind(Kind.SERIES)
             XmbColumn.SEARCH -> search.warm()
             else -> Unit
         }
         // Nothing plays unseen once the Live folder is left.
-        if (x.column != XmbColumn.LIVE) live.player.stop()
+        if (x.column != XmbColumn.LIVE) live.player.hush()
     }
     // Lists that shrank (hidden channels, a sync) never leave focus on nothing; a gone folder closes.
     LaunchedEffect(items.size, folderCount) { if (items.isNotEmpty()) live.xmb = live.xmb.clamp(items.size, folderCount) }
@@ -195,10 +198,10 @@ fun XmbScreen(
             channels.indexOfFirst { it.id == live.focused.value?.id }.takeIf { it >= 0 }?.let { live.xmb = live.xmb.copy(folderItem = it) }
         }
     }
-    val focusedChannel = if (inFolder && x.column == XmbColumn.LIVE) channels.getOrNull(x.folderItem) else null
-    val focusedVod = if (inFolder && x.column != XmbColumn.LIVE && x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SEARCH) (vodMatches ?: grid).getOrNull(x.folderItem - 1) else null
-    val onVodBar = inFolder && (x.column == XmbColumn.MOVIES || x.column == XmbColumn.SERIES) && x.folderItem == 0
-    val searchHit = if (inFolder && x.column == XmbColumn.SEARCH) section((x.folder ?: 1) - 1).getOrNull(x.folderItem) else null
+    fun channelAt(x: XmbState) = if (x.folder != null && x.column == XmbColumn.LIVE) channels.getOrNull(x.folderItem) else null
+    fun vodAt(x: XmbState) = if (x.folder != null && x.column != XmbColumn.LIVE && x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SEARCH) (vodMatches ?: grid).getOrNull(x.folderItem - 1) else null
+    fun hitAt(x: XmbState) = if (x.folder != null && x.column == XmbColumn.SEARCH) section((x.folder ?: 1) - 1).getOrNull(x.folderItem) else null
+    val focusedChannel = channelAt(x); val focusedVod = vodAt(x); val searchHit = hitAt(x)
     LaunchedEffect(focusedChannel?.id) { focusedChannel?.let { live.focused.value = it } }
     LaunchedEffect(focusedVod?.id) { focusedVod?.let { vod.focused.value = it; vod.loadDetail(it) } }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -209,17 +212,26 @@ fun XmbScreen(
         live.xmb = x.back() ?: x
     }
 
-    val click = {
+    // Where the remote is now, not where it was drawn: on a slow box Down and OK can come within one frame, and OK then took the item before.
+    // In another column or folder the lists here are still the old ones: nothing to press yet.
+    val click = click@{
+        val drawn = x
+        val x = live.xmb
+        if (x.column != drawn.column || x.folder != drawn.folder) return@click
+        val focusedChannel = channelAt(x); val focusedVod = vodAt(x); val searchHit = hitAt(x)
         when {
             !inFolder && x.column == XmbColumn.SETTINGS -> org.imdtv.iptvtv.ui.settings.settingsGroups(home = false).getOrNull(x.item)?.let(onSettings)
+            x.column == XmbColumn.SPORTS -> onSports()
             !inFolder && x.column == XmbColumn.RECORDINGS -> recordingMenu = recordings.getOrNull(x.item)
             !inFolder && x.column == XmbColumn.SEARCH && x.item == 0 -> { editing = true }
-            onVodBar -> { editing = true }
+            inFolder && x.column == XmbColumn.VOD && x.folderItem == 0 -> { editing = true }
             !inFolder && x.column == XmbColumn.SEARCH -> if (section(x.item - 1).isNotEmpty()) live.xmb = x.open()
             searchHit is ChannelEntity -> onSearchChannel(searchHit)
             searchHit is VodItem -> onOpen(searchHit)
             !inFolder && x.column == XmbColumn.LIVE -> rail.orEmpty().getOrNull(x.item)?.let { live.select(it.entry); live.xmb = x.open() }
-            !inFolder -> cats.getOrNull(x.item)?.let { vod.gridCategory.value = it.category; live.xmb = x.open() }
+            // Chosen: on to its first category.
+            !inFolder && x.item < KINDS.size -> { vod.setKind(KINDS[x.item].first); live.xmb = x.copy(item = KINDS.size) }
+            !inFolder -> cats.getOrNull(x.item - KINDS.size)?.let { vod.gridCategory.value = it.category; live.xmb = x.open() }
             focusedChannel != null -> guide.onOk(focusedChannel, onFullScreen)
             focusedVod != null -> onOpen(focusedVod)
         }
@@ -234,6 +246,7 @@ fun XmbScreen(
             .focusRequester(focus).onFocusChanged { onFocused(it.hasFocus) }
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || editing) return@onPreviewKeyEvent false
+                val x = live.xmb
                 val count = if (inFolder) folderCount else items.size
                 when (e.key) {
                     Key.DirectionLeft -> { live.xmb = x.left(columns); true }
@@ -247,27 +260,32 @@ fun XmbScreen(
             // Touch: swipes move as the D-pad, content following the finger (finger left = Right, finger up = Down); a tap is OK.
             .onSwipe { dx, dy ->
                 if (editing) return@onSwipe
+                val x = live.xmb
                 val count = if (inFolder) folderCount else items.size
                 live.xmb = when { dx < 0 -> x.right(columns); dx > 0 -> x.left(columns); dy < 0 -> x.down(count); else -> x.up(count) }
             }
-            .onLongOk { (focusedChannel ?: searchHit as? ChannelEntity)?.let { guide.menu = GuideMenu.Channel(it) } }
+            .onLongOk { (channelAt(live.xmb) ?: hitAt(live.xmb) as? ChannelEntity)?.let { guide.menu = GuideMenu.Channel(it) } }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = click)
             .focusable(),
     ) {
-        Text((if (use24Hour) CLOCK else CLOCK12).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())), fontSize = 13.sp, color = Color.White,
+        Text((if (use24Hour) CLOCK else CLOCK12).format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())) + pingMs?.let { "   " + org.imdtv.iptvtv.ui.pingLabel(it) }.orEmpty(), maxLines = 1, fontSize = 13.sp, color = Color.White,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 30.dp)
                 .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(3.dp)).padding(horizontal = 18.dp, vertical = 4.dp).width(160.dp))
+
+        // The last columns' names ran off the right edge: the row slides left to give them room.
+        val rawX = COL_X + colW * columns.indexOf(x.column).coerceAtLeast(0) + 20.dp
+        val slide by androidx.compose.animation.core.animateDpAsState((rawX + (if (x.column == XmbColumn.SPORTS) 180.dp else 330.dp) - 940.dp).coerceAtLeast(0.dp), label = "xmbSlide")
 
         // Icon row: hidden while a folder is open (its category moves left instead).
         if (!inFolder) columns.forEachIndexed { i, c ->
             val sel = c == x.column
-            Column(Modifier.offset(x = COL_X + colW * i, y = ROW_Y - 30.dp).width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.offset(x = COL_X + colW * i - slide, y = ROW_Y - 30.dp).width(110.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(ICONS.getValue(c)), null, tint = Color.White.copy(alpha = if (sel) 1f else .55f), modifier = Modifier.size(if (sel) 46.dp else 36.dp))
                 if (sel) Text(stringResource(LABELS.getValue(c)), fontSize = 13.sp, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
-        val colX = COL_X + colW * columns.indexOf(x.column).coerceAtLeast(0) + 20.dp
+        val colX = rawX - slide
         if (!inFolder) {
             // Items of the selected column; the focused one just under the icon row, earlier ones above it.
             items.forEachIndexed { i, title ->
@@ -275,8 +293,8 @@ fun XmbScreen(
                 if (d < -2 || d > 6) return@forEachIndexed
                 if (editing && x.column == XmbColumn.SEARCH && i == 0) return@forEachIndexed // the field is drawn there instead
                 val y = if (d < 0) ROW_Y - 60.dp + ITEM_H * (d + 1) - 30.dp else FOCUS_Y + ITEM_H * d + if (d > 0) 14.dp else 0.dp
-                XmbItem(title, d == 0, Modifier.offset(x = colX, y = y).width(500.dp),
-                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0))
+                XmbItem(title, d == 0, Modifier.offset(x = colX, y = y).width(minOf(500.dp, 940.dp - colX)),
+                    folderIcon = x.column != XmbColumn.SETTINGS && x.column != XmbColumn.SPORTS && x.column != XmbColumn.RECORDINGS && !(x.column == XmbColumn.SEARCH && i == 0) && !(x.column == XmbColumn.VOD && i < KINDS.size))
             }
             if (items.isEmpty() && x.column == XmbColumn.RECORDINGS) {
                 Text(stringResource(R.string.vod_xmb_no_recordings), fontSize = 15.sp, color = Color.White, modifier = Modifier.offset(x = colX - 200.dp, y = FOCUS_Y))

@@ -21,8 +21,10 @@ class CatalogueSyncWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result = running.withLock {
         // #196: as a foreground job Android doesn't stop it at 10 minutes (a big catalogue on a slow box restarted forever).
         // Refused when started from the background on Android 12+: then it runs as before.
+        // The run before this one stops the notification's service as it ends; asking for it again in that moment crashed the app (first start: both runs, one after the other).
+        kotlinx.coroutines.delay(ended + 2_000 - android.os.SystemClock.elapsedRealtime())
         runCatching { setForeground(getForegroundInfo()) }.onFailure { Log.i(TAG, "sync not in the foreground: $it") }
-        work()
+        try { work() } finally { ended = android.os.SystemClock.elapsedRealtime() }
     }
 
     override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
@@ -42,13 +44,13 @@ class CatalogueSyncWorker(context: Context, params: WorkerParameters) : Coroutin
         val s = c.settings.settings.first()
         // #182: a switched-off playlist keeps its settings but isn't updated until it's switched back on.
         for (p in c.db.providerDao().all().filter { it.enabled }) {
-            val maxAge = if (p.type.mediaServer && s.serverUpdateOnStart && inputData.getBoolean(LAUNCH, false)) kotlin.time.Duration.ZERO
+            val maxAge = if ((if (p.type.mediaServer) s.serverUpdateOnStart else s.playlistUpdateOnStart) && inputData.getBoolean(LAUNCH, false)) kotlin.time.Duration.ZERO
                 else (if (p.type.mediaServer) s.serverUpdateHours else s.playlistUpdateHours).hours - 30.minutes
             runCatching { c.providerRepository.syncIfStale(p.id, maxAge) }
-                .onSuccess { if (it != null) { c.epgMatcher.rematch(p.id); synced = true } }
+                .onSuccess { if (it != null) { synced = true; if (it.channelsChanged && !s.epgUpdateOnPlaylistChange) c.epgMatcher.rematch(p.id) } } // else the guide refresh below matches
                 .onFailure { failed = true; Log.w(TAG, "Catalogue sync failed for provider ${p.id}", it) }
         }
-        if (synced && c.settings.settings.first().epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(applicationContext, automatic = true)
+        if (synced && s.epgUpdateOnPlaylistChange && s.epgUpdateIntervalHours != org.imdtv.iptvtv.data.settings.GUIDE_BY_HAND) EpgRefreshWorker.runNow(applicationContext, automatic = true)
         // Playlists that weren't due have series that may be: a day-old list, but episodes come at any hour.
         runCatching { c.newEpisodes.check(6 * 3_600_000L) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Log.w(TAG, "New episodes not checked", it) }
         return if (failed) Result.retry() else Result.success()
@@ -59,6 +61,7 @@ class CatalogueSyncWorker(context: Context, params: WorkerParameters) : Coroutin
         private const val CHANNEL = "playlist-update"
         private const val NOTIFICATION_ID = 2 // RecordingService uses 1
         private val running = kotlinx.coroutines.sync.Mutex()
+        @Volatile private var ended = Long.MIN_VALUE / 2 // when the last run ended
         private const val LAUNCH = "launch"
 
         /** UPDATE keeps the period's timing but applies a changed interval. */

@@ -26,6 +26,7 @@ class M3uSource(
     private val epgUrls: List<String>,
     private val http: OkHttpClient,
     private val userAgent: String?,
+    /** The playlist itself, when it is kept here (MY_LINKS). */ private val own: String? = null,
 ) : PlaylistSource {
 
     private class Catalogue(
@@ -46,6 +47,7 @@ class M3uSource(
     }
 
     private suspend fun fetch(): M3uParseResult = withContext(Dispatchers.IO) {
+        if (own != null) return@withContext M3uParser.parse(own.byteInputStream())
         val req = Request.Builder().url(url).apply { userAgent?.let { header("User-Agent", it) } }.build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw UiIOException("Playlist request failed: HTTP ${resp.code} ${resp.message}", R.string.set_b_m3u_request_failed, listOf(resp.code, resp.message))
@@ -105,12 +107,13 @@ class M3uSource(
 
     private fun M3uEntry.toMovie() = Movie(key, attrs["group-title"], name, attrs["tvg-logo"], null, null, url)
 
-    override suspend fun liveCategories() = categories(catalogue().live, Kind.LIVE)
+    override suspend fun liveCategories() = catalogue().live.flatMap(M3uParser::groups).distinct().map { Category(it, it, Kind.LIVE) }
 
-    override suspend fun liveChannels() = catalogue().live.map {
+    override suspend fun liveChannels(): List<Channel> { val firstIn = HashMap<String, String>(); return catalogue().live.flatMap { e -> M3uParser.groups(e).ifEmpty { listOf(null) }.map { e to it } }.map { (it, group) ->
         Channel(
-            remoteId = it.key,
-            categoryRemoteId = it.attrs["group-title"]?.takeIf(String::isNotBlank),
+            // A link listed again in another category is a channel there too (ticket, 27 Dec); the first keeps the plain key, and so the user's data.
+            remoteId = if (firstIn.getOrPut(it.key) { group.orEmpty() } == group.orEmpty()) it.key else "${it.key}#in=${group.orEmpty()}",
+            categoryRemoteId = group,
             name = it.name,
             logo = it.attrs["tvg-logo"]?.takeIf(String::isNotBlank),
             number = it.attrs["tvg-chno"]?.toIntOrNull(),
@@ -119,8 +122,10 @@ class M3uSource(
             drm = it.drm,
             archiveDays = M3uParser.catchUp(it).first,
             catchupSource = M3uParser.catchUp(it).second,
+            epgShiftMinutes = M3uParser.guideShift(it),
+            radio = org.imdtv.iptvtv.data.catalogue.RadioMarks.isMarked(it.attrs["radio"]),
         )
-    }
+    } }
 
     override suspend fun vodCategories() = categories(catalogue().movies, Kind.MOVIE)
     override suspend fun movies() = catalogue().movies.map { it.toMovie() }

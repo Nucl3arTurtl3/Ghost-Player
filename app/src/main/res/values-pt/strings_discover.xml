@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Descobrir</string>
+    <string name="discover_help">Ajuda-me a escolher</string>
+    <string name="discover_help_expl">Algumas perguntas e depois cinco sugestões da tua lista</string>
+    <string name="discover_q_mood">O que te apetece ver?</string>
+    <string name="discover_q_time">Quanto tempo tens?</string>
+    <string name="discover_q_age">Novo ou antigo?</string>
+    <string name="discover_funny">Algo divertido</string>
+    <string name="discover_action">Ação</string>
+    <string name="discover_tense">Suspense</string>
+    <string name="discover_scary">Algo assustador</string>
+    <string name="discover_romance">Romance</string>
+    <string name="discover_family">Para a família</string>
+    <string name="discover_fantasy">Ficção científica e fantasia</string>
+    <string name="discover_true">Histórias reais</string>
+    <string name="discover_drama">Drama</string>
+    <string name="discover_surprise">Surpreende-me</string>
+    <string name="discover_short">Até hora e meia</string>
+    <string name="discover_two_hours">Cerca de duas horas</string>
+    <string name="discover_long">Um longo</string>
+    <string name="discover_half_hour">Cerca de meia hora</string>
+    <string name="discover_hour">Cerca de uma hora</string>
+    <string name="discover_any">Tanto faz</string>
+    <string name="discover_new">Muito recente</string>
+    <string name="discover_recent">A partir de 2000</string>
+    <string name="discover_old">Antes de 2000</string>
+    <string name="discover_results">Experimenta um destes</string>
+    <string name="discover_more">Mostrar outros</string>
+    <string name="discover_again">Mudar respostas</string>
+    <string name="discover_none">Nada na tua lista corresponde. Tenta outras respostas</string>
+    <string name="discover_over">Era tudo o que corresponde. Tenta outras respostas</string>
+    <string name="discover_key">Com uma chave TMDB gratuita as sugestões melhoram e podes escolher pela duração. Adiciona-a nas Definições</string>
+</resources>

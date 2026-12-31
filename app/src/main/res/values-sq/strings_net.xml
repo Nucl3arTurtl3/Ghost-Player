@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Kërkimi i adresave (DNS)</string>
+    <string name="dns_expl">Gjen serverët e ofruesit tënd në internet. Automatik përdor kërkimin e kësaj pajisjeje dhe provon Cloudflare, pastaj Google, për një server që nuk e gjen. Një listë me VPN kërkon gjithmonë brenda VPN-së</string>
+    <string name="dns_device">Vetëm kjo pajisje</string>
+    <string name="backup_address">Adresë rezervë (opsionale)</string>
+    <string name="backup_address_expl">Përdoret kur e para nuk përgjigjet</string>
+    <string name="backup_address_wrong">Kjo adresë rezervë nuk është adresë uebi. Duket si http://example.com:8080</string>
+</resources>

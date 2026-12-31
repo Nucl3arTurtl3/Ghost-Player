@@ -3,16 +3,12 @@
     <!-- Navigation labels (XMB, Xcube) -->
     <string name="vod_nav_search">Kërko</string>
     <string name="vod_nav_live">TV Live</string>
-    <string name="vod_nav_movies">Filma</string>
-    <string name="vod_nav_series">Seriale</string>
     <string name="vod_nav_recordings">Regjistrime</string>
     <string name="vod_nav_settings">Cilësimet</string>
 
     <!-- Retro -->
     <string name="vod_retro_tab_search">KËRKO</string>
     <string name="vod_retro_tab_guide">PROGRAMI TV</string>
-    <string name="vod_retro_tab_movies">FILMA</string>
-    <string name="vod_retro_tab_series">SERIALE</string>
     <string name="vod_retro_tab_recordings">REGJISTRIME</string>
     <string name="vod_retro_tab_settings">CILËSIMET</string>
     <string name="vod_retro_more">MË SHUMË…</string>
@@ -24,8 +20,6 @@
     <!-- Xcube -->
     <string name="vod_xcube_blade_search">kërko</string>
     <string name="vod_xcube_blade_live">tv live</string>
-    <string name="vod_xcube_blade_movies">filma</string>
-    <string name="vod_xcube_blade_series">seriale</string>
     <string name="vod_xcube_blade_recordings">regjistrime</string>
     <string name="vod_xcube_blade_settings">cilësimet</string>
     <string name="vod_xcube_back">↩ Prapa</string>

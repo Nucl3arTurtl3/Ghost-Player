@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Bun venit la Ghost Cable TV</string>
     <string name="pl_welcome_expl">Adaugă playlistul pentru a începe. Scanează codul cu telefonul sau introdu datele cu telecomanda.</string>
+    <string name="pl_no_links">Aplicația nu conține linkuri de playlisturi sau canale. Adaugă sau elimină oricâte conturi vrei.</string>
     <string name="pl_enter_remote">Introdu cu telecomanda</string>
     <string name="pl_loading_title">Se încarcă playlistul</string>
     <string name="pl_updating_title">Se actualizează %1$s</string>

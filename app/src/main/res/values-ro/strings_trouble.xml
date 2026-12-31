@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Prea multe fluxuri deodată</string>
+    <string name="err_many_body">Furnizorul permite doar câteva deodată. Oprește-l pe cel de pe celălalt dispozitiv sau așteaptă puțin.</string>
+    <string name="err_refused">Furnizorul a refuzat</string>
+    <string name="err_refused_body">Abonamentul poate a expirat sau nu include asta. Verifică datele playlistului în Setări sau întreabă furnizorul.</string>
+    <string name="err_gone">Nu mai există</string>
+    <string name="err_gone_body">Furnizorul l-a scos sau l-a mutat. Actualizează playlistul în Setări sau alege altceva.</string>
+    <string name="err_server">Furnizorul are o problemă</string>
+    <string name="err_server_body">Serverul lui nu merge bine acum. De obicei trece de la sine.</string>
+    <string name="err_network">Furnizorul nu răspunde</string>
+    <string name="err_network_body">Verifică conexiunea la internet. Dacă alte canale merg, acesta e căzut deocamdată.</string>
+    <string name="err_no_video_body">Furnizorul a trimis altceva decât video. De multe ori trece după un moment.</string>
+    <string name="err_format">Dispozitivul nu poate reda acest video</string>
+    <string name="err_format_body">Încearcă altă versiune, o calitate mai mică sau celălalt player din setările de redare.</string>
+    <string name="err_unknown">Nu se redă acum</string>
+    <string name="err_unknown_body">Încearcă din nou sau alege altceva.</string>
+    <string name="err_trying">Se încearcă din nou…</string>
+    <string name="err_again_in">Încercare nouă în %1$d s</string>
+    <string name="err_retry">Reîncearcă acum</string>
+    <string name="err_retry_ok">OK: Reîncearcă acum</string>
+    <string name="err_hold_ok">Ține apăsat OK pentru meniul canalului</string>
+    <string name="slow_title">Acest video e prea greu pentru dispozitiv</string>
+    <string name="slow_body">Pierde cadre și se poate sacada. O calitate mai mică va merge mai bine.</string>
+    <string name="slow_channel">Dacă există o versiune SD sau HD a canalului, încearc-o.</string>
+    <string name="slow_lower">Alege o calitate mai mică</string>
+    <string name="slow_lower_ok">OK: Alege o calitate mai mică</string>
+    <string name="sync_kept">Lista furnizorului a venit mult mai scurtă decât înainte, așa că nu s-a șters nimic. Dacă e corect, actualizează încă o dată.</string>
+</resources>

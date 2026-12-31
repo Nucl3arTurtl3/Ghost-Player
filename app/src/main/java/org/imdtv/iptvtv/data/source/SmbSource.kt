@@ -25,6 +25,10 @@ fun parseShareAddress(typed: String): Triple<String, String, String>? {
 private val VIDEO = setOf("mkv", "mp4", "m4v", "avi", "ts", "m2ts", "mov", "webm", "mpg", "mpeg", "wmv")
 private val EPISODE = listOf(Regex("""[Ss](\d{1,2})[ ._-]?[Ee](\d{1,3})"""), Regex("""(?<!\d)(\d{1,2})x(\d{2,3})(?!\d)"""))
 private val SEASON_FOLDER = Regex("""(?i)^(season|series|staffel|saison|temporada|stagione|s)\s*\d+$""")
+/** "Show.S02.German.1080p": a season's release folder. Two digits, so a show called "Area S4" keeps its name. */
+private val SEASON_RELEASE = Regex("""[ ._-][Ss]\d{2}(?!\d|[Ee])""")
+/** Where the season or episode number starts in a release folder's name; null = not one. */
+private fun releaseNumber(folder: String): Int? = (EPISODE.firstNotNullOfOrNull { it.find(folder) } ?: SEASON_RELEASE.find(folder))?.range?.first
 private val YEAR = Regex("""(?<!\d)(19\d{2}|20\d{2})(?!\d)""")
 private val JUNK = Regex("""(?i)\b(2160p|1080p|720p|480p|4k|uhd|bluray|blu-ray|brrip|bdrip|web-?dl|webrip|hdtv|dvdrip|x264|x265|h\.?264|h\.?265|hevc|remux)\b""")
 
@@ -45,7 +49,8 @@ data class ShareLibrary(val movies: List<ShareMovie>, val series: List<ShareSeri
 
 /**
  * [files]: paths inside the share's folder, "/"-separated. The first folder is the category ("" for files at the top). A file
- * named S01E02 or 1x02 is an episode of the nearest folder that isn't a season folder (else of the name before the number);
+ * named S01E02 or 1x02 is an episode of the nearest folder that isn't a season's or an episode's own (else of the name before the
+ * number, the folder's first: a release's file is often "lol-s01e01.mkv");
  * any other video is a movie.
  */
 fun classifyShare(files: List<ShareFile>): ShareLibrary {
@@ -56,14 +61,16 @@ fun classifyShare(files: List<ShareFile>): ShareLibrary {
         val name = seg.last()
         if (name.substringAfterLast('.', "").lowercase() !in VIDEO || name.startsWith(".")) continue
         val base = name.substringBeforeLast('.')
-        val cat = if (seg.size > 1) seg[0] else ""
+        val cat = if (seg.size > 1 && releaseNumber(seg[0]) == null) seg[0] else ""
         val m = EPISODE.firstNotNullOfOrNull { it.find(base) }
         if (m == null) {
             val (t, y) = movieTitle(base)
             movies += ShareMovie(f.path, cat, t, y, f.added)
             continue
         }
-        val show = seg.subList(1.coerceAtMost(seg.size - 1), seg.size - 1).lastOrNull { !SEASON_FOLDER.matches(it) }
+        val folders = seg.subList(if (cat.isEmpty()) 0 else 1, seg.size - 1)
+        val show = folders.lastOrNull { !SEASON_FOLDER.matches(it) && releaseNumber(it) == null }
+            ?: folders.asReversed().firstNotNullOfOrNull { n -> releaseNumber(n)?.let { clean(n.substring(0, it)) }?.ifEmpty { null } }
             ?: clean(base.substring(0, m.range.first)).ifEmpty { cat.ifEmpty { base } }
         val title = clean(base.substring(m.range.last + 1)).ifEmpty { "${m.groupValues[2].toInt()}" }
         eps.getOrPut(cat to show) { ArrayList() } += ShareEpisode(f.path, m.groupValues[1].toInt(), m.groupValues[2].toInt(), title) to f.added

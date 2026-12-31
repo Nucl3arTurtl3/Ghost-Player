@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">För många strömmar samtidigt</string>
+    <string name="err_many_body">Din leverantör tillåter bara några få samtidigt. Stoppa den på din andra enhet eller vänta en stund.</string>
+    <string name="err_refused">Leverantören sade nej</string>
+    <string name="err_refused_body">Abonnemanget kan ha gått ut eller så ingår inte detta. Kontrollera spellistans inloggning i Inställningar eller fråga leverantören.</string>
+    <string name="err_gone">Det här finns inte längre</string>
+    <string name="err_gone_body">Leverantören har tagit bort eller flyttat det. Uppdatera spellistan i Inställningar eller välj något annat.</string>
+    <string name="err_server">Leverantören har problem</string>
+    <string name="err_server_body">Servern fungerar inte som den ska just nu. Det går oftast över av sig självt.</string>
+    <string name="err_network">Inget svar från leverantören</string>
+    <string name="err_network_body">Kontrollera internetanslutningen. Om andra kanaler fungerar ligger den här nere just nu.</string>
+    <string name="err_no_video_body">Leverantören skickade något annat än video. Det går ofta över efter en stund.</string>
+    <string name="err_format">Enheten kan inte spela den här videon</string>
+    <string name="err_format_body">Prova en annan version, en lägre kvalitet eller den andra spelaren i uppspelningsinställningarna.</string>
+    <string name="err_unknown">Det här spelas inte just nu</string>
+    <string name="err_unknown_body">Försök igen eller välj något annat.</string>
+    <string name="err_trying">Försöker igen…</string>
+    <string name="err_again_in">Nytt försök om %1$d s</string>
+    <string name="err_retry">Försök igen nu</string>
+    <string name="err_retry_ok">OK: Försök igen nu</string>
+    <string name="err_hold_ok">Håll in OK för kanalens meny</string>
+    <string name="slow_title">Videon är för tung för den här enheten</string>
+    <string name="slow_body">Den tappar bilder och kan hacka. En lägre kvalitet spelas bättre.</string>
+    <string name="slow_channel">Finns kanalen i SD eller HD, prova den.</string>
+    <string name="slow_lower">Välj en lägre kvalitet</string>
+    <string name="slow_lower_ok">OK: Välj en lägre kvalitet</string>
+    <string name="sync_kept">Leverantörens lista var mycket kortare än förut, så inget togs bort. Om det stämmer, uppdatera en gång till.</string>
+</resources>

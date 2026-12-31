@@ -41,7 +41,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /** A stream for [MpvPlayer]. [lengthMs]: cut there (catch-up), 0 = its own length. [bufferMs]: loaded before it plays, 0 = the default. */
 internal class MpvRequest(
     val url: String, val headers: Map<String, String> = emptyMap(), val live: Boolean = false, val startMs: Long = 0, val lengthMs: Long = 0,
-    val bufferMs: Int = 0, val audioDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
+    val bufferMs: Int = 0, var audioDelayMs: Int = 0, var subtitleDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
+    /** The playlist's VPN: gives its proxy, starting it; null = none. */ val proxy: (() -> String)? = null,
+    /** What to load instead of [url], found out just before: the playlist's backup address when its server doesn't answer. */ val address: (() -> String)? = null,
 ) {
     class Subtitle(val url: String, val label: String?, val language: String?)
 }
@@ -116,6 +118,8 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         val pause = !playWhenReady; val text = captionStyle(context) + textSettings(params)
         call {
             after?.join(CLOSE_MS)
+            val address = r.address?.invoke() ?: r.url // first: the proxy may depend on it
+            if (!route(r)) return@call
             core.command("change-list", "http-header-fields", "clr", "")
             for ((k, v) in r.headers) if (!k.equals("User-Agent", true)) core.command("change-list", "http-header-fields", "append", "$k: $v")
             core.set("user-agent", r.headers.entries.find { it.key.equals("User-Agent", true) }?.value ?: System.getProperty("http.agent") ?: "Android")
@@ -125,12 +129,26 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
             core.set("cache-pause-wait", seconds(maxOf(r.bufferMs, 1_000).toLong()))
             core.set("demuxer-readahead-secs", if (r.bufferMs > 0 || !r.live) "${maxOf(r.bufferMs / 1000, 30)}" else "10")
             core.set("audio-delay", seconds(r.audioDelayMs.toLong()))
+            core.set("sub-delay", seconds(r.subtitleDelayMs.toLong()))
             core.set("speed", "1")
             text.forEach { (k, v) -> core.set(k, v) }
             core.set("pause", if (pause) "yes" else "no")
-            core.command("loadfile", r.url, "replace")
+            core.command("loadfile", address, "replace")
         }
         invalidateState()
+    }
+
+    /** Every web request of [r] goes through its VPN's proxy; false when it can't, and then nothing is loaded. */
+    private fun route(r: MpvRequest): Boolean {
+        val failed = try {
+            val proxy = r.proxy?.invoke().orEmpty()
+            core.set("http-proxy", proxy)
+            if (proxy.isEmpty() || core.get("http-proxy") == proxy) return true
+            java.io.IOException("libmpv didn't take the proxy")
+        } catch (e: java.io.IOException) { e }
+        core.command("stop")
+        main.post { if (request === r) broke(PlaybackException(failed.message, failed, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)) }
+        return false
     }
 
     /** Lets the stream go; the thread returned ends once its connection is closed (or after a moment). */
@@ -145,7 +163,8 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
     }
     private val closing = java.util.concurrent.atomic.AtomicReference<CountDownLatch?>()
 
-    fun setAudioDelay(ms: Int) = call { core.set("audio-delay", seconds(ms.toLong())) }
+    fun setSubtitleDelay(ms: Int) { request?.subtitleDelayMs = ms; call { core.set("sub-delay", seconds(ms.toLong())) } }
+    fun setAudioDelay(ms: Int) { request?.audioDelayMs = ms; call { core.set("audio-delay", seconds(ms.toLong())) } }
 
     private fun onEvent(id: Int) {
         if (request == null) return
@@ -160,7 +179,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
                 seekTo = seekTo?.takeIf { timedAt < SystemClock.elapsedRealtime() - 500 } // the new time may come just after
                 if (seekTo != null) main.postDelayed({ if (running) seekTo = null }, 300)
                 running = true; ended = props["eof-reached"] == true && request?.live != true && !cutShort(); refresh(); showFrame()
-                val of = uid; main.postDelayed({ if (of === uid) pictureKnown() }, 300)
             }
             MPVLib.MPV_EVENT_VIDEO_RECONFIG -> if (running) showFrame()
             // A stream that ended by itself is told apart by eof-reached (keep-open); this is one that couldn't be opened or broke off.
@@ -173,7 +191,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         when (name) {
             "idle-active" -> { if (props[name] == true && !stopped && running) broke(); return }
             "eof-reached" -> if (props[name] == true && running) { if (request?.live == true || cutShort()) return broke() else ended = true } else ended = false
-            "video-params/gamma" -> if (running) pictureKnown()
             else -> refresh()
         }
         invalidateState()
@@ -187,7 +204,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         if (running) size = VideoSize(number("dwidth")?.toInt() ?: 0, number("dheight")?.toInt() ?: 0).takeIf { it.width > 0 && it.height > 0 } ?: VideoSize.UNKNOWN
         stalled = running && props["paused-for-cache"] == true
     }
-    private fun pictureKnown() { if (size.width > 0) onPicture(size.width, props["video-params/gamma"] in HDR) }
 
     /** A film whose connection was lost for good also "ends": not near its real end, it is loaded again from there instead. */
     private fun cutShort(): Boolean {
@@ -196,9 +212,9 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         return at < length - maxOf(30.0, length * .05)
     }
 
-    private fun broke() {
+    private fun broke(why: PlaybackException? = null) {
         if (error != null || stopped) return
-        error = mpvError(problems.toList(), running)
+        error = why ?: mpvError(problems.toList(), running)
         Log.w(TAG, "libmpv: ${error?.errorCodeName}: ${problems.joinToString(" / ") { hideLinks(it) }}")
         running = false; seekTo = position()
         invalidateState()
@@ -252,7 +268,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         running = false
         return done
     }
-    private fun MpvRequest.at(ms: Long) = MpvRequest(url, headers, live, ms, lengthMs, bufferMs, audioDelayMs, subtitles)
+    private fun MpvRequest.at(ms: Long) = MpvRequest(url, headers, live, ms, lengthMs, bufferMs, audioDelayMs, subtitleDelayMs, subtitles)
 
     /** After an error or a stop: loads the stream again, a film where it was. */
     override fun handlePrepare(): ListenableFuture<*> {
@@ -359,10 +375,12 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         }
     }
 
-    /** Main thread: the picture's width and whether it is HDR, once known. */
-    var onPicture: (width: Int, hdr: Boolean) -> Unit = { _, _ -> }
-    /** The surface drawn on, 0 = none. */
-    val surfaceWidth: Int get() = view?.surfaceFrame?.width() ?: 0
+
+    /** Pictures dropped, and those shown as far as the time played tells; null = not known. */
+    fun pictures(): Pair<Long, Long>? {
+        val dropped = number("frame-drop-count")?.toLong() ?: return null
+        return dropped to ((number("container-fps") ?: return null) * currentPosition / 1000).toLong()
+    }
 
     /** For Stats for geeks. */
     fun stats(): List<String> {
@@ -382,7 +400,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
     internal companion object {
         const val TAG = "IptvPlayer"
         const val CLOSE_MS = 1_500L
-        private val HDR = setOf<Any?>("pq", "hlg")
 
         private val COMMANDS = Player.Commands.Builder().addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP,
             Player.COMMAND_SEEK_TO_DEFAULT_POSITION, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD,
@@ -423,14 +440,14 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
                 "sub-back-color" to hex(back), "sub-border-style" to if (back ushr 24 > 0) "background-box" else "outline-and-shadow")
         }
 
-        private val SHOWN = setOf("idle-active", "eof-reached", "paused-for-cache", "track-list", "dwidth", "dheight", "duration", "seekable", "video-params/gamma")
+        private val SHOWN = setOf("idle-active", "eof-reached", "paused-for-cache", "track-list", "dwidth", "dheight", "duration", "seekable")
         private val OBSERVED = mapOf(
             "idle-active" to MPVLib.MPV_FORMAT_FLAG, "eof-reached" to MPVLib.MPV_FORMAT_FLAG, "paused-for-cache" to MPVLib.MPV_FORMAT_FLAG, "seekable" to MPVLib.MPV_FORMAT_FLAG,
             "track-list" to MPVLib.MPV_FORMAT_STRING, "dwidth" to MPVLib.MPV_FORMAT_INT64, "dheight" to MPVLib.MPV_FORMAT_INT64,
             "duration" to MPVLib.MPV_FORMAT_DOUBLE, "time-pos" to MPVLib.MPV_FORMAT_DOUBLE, "demuxer-cache-duration" to MPVLib.MPV_FORMAT_DOUBLE,
             "container-fps" to MPVLib.MPV_FORMAT_DOUBLE, "video-bitrate" to MPVLib.MPV_FORMAT_DOUBLE, "cache-speed" to MPVLib.MPV_FORMAT_DOUBLE,
             "frame-drop-count" to MPVLib.MPV_FORMAT_INT64, "audio-params/channel-count" to MPVLib.MPV_FORMAT_INT64,
-            "video-params/gamma" to MPVLib.MPV_FORMAT_STRING, "video-codec" to MPVLib.MPV_FORMAT_STRING, "audio-codec-name" to MPVLib.MPV_FORMAT_STRING, "hwdec-current" to MPVLib.MPV_FORMAT_STRING,
+            "video-codec" to MPVLib.MPV_FORMAT_STRING, "audio-codec-name" to MPVLib.MPV_FORMAT_STRING, "hwdec-current" to MPVLib.MPV_FORMAT_STRING,
         )
 
         internal fun seconds(ms: Long): String = "%.3f".format(java.util.Locale.ROOT, ms / 1000.0)
@@ -480,9 +497,10 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         /** What went wrong, from libmpv's own words, as the errors the rest of the app knows. */
         internal fun mpvError(said: List<String>, played: Boolean): PlaybackException {
             val all = said.joinToString("\n")
+            val refused = Regex("""(?:HTTP error|Server returned) ([45])(\d\d)?""").findAll(all).lastOrNull()?.let { (it.groupValues[1] + it.groupValues[2].ifEmpty { "00" }).toInt() }
             fun has(vararg s: String) = s.any { all.contains(it, ignoreCase = true) }
             return when {
-                Regex("""HTTP error [45]\d\d|Server returned [45]""").containsMatchIn(all) -> PlaybackException("libmpv: refused by the server", null, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+                refused != null -> PlaybackException("libmpv: refused by the server", RefusedException(refused), PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
                 has("Failed to resolve", "Connection refused", "Network is unreachable", "timed out", "No route to host") ->
                     PlaybackException("libmpv: no connection", java.net.ConnectException("libmpv"), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
                 played -> PlaybackException("libmpv: the stream ended", null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)

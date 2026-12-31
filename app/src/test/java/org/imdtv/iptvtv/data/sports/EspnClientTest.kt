@@ -35,6 +35,20 @@ class EspnClientTest {
         assertTrue(agents.all { it!!.startsWith("Ghost Cable TV/") })
     }
 
+    /** Reddit, 23 Dec: Arsenal's Champions League defeat was in the Premier League table's last five. */
+    @Test fun lastFiveAreTheLeaguesOwnThisSeason() = runBlocking {
+        val now = java.time.YearMonth.now()
+        // One a month for team 1 (W D L, then last season's W); a put-off game counts for nothing, whatever ESPN's own form says.
+        fun game(m: Long, day: Int, a: Int, b: Int, season: Int = 2026, done: Boolean = true) = """{"id":"$m$day","date":"${now.minusMonths(m)}-0${day}T15:00Z","season":{"year":$season},
+            "status":{"type":{"state":"post","completed":$done}},"competitions":[{"competitors":[{"id":"1","score":"$a","form":"LLLLL"},{"id":"2","score":"$b","form":"LLLLL"}]}]}"""
+        answer = { url ->
+            val m = (0L..9L).first { url.endsWith("dates=" + now.minusMonths(it).toString().replace("-", "")) }
+            """{"events":[${when (m) { 0L -> game(0, 1, 2, 1) + "," + game(0, 2, 0, 0, done = false); 1L -> game(1, 1, 1, 1) + "," + game(1, 2, 0, 3); 2L -> game(2, 1, 4, 0, season = 2025); else -> "" }}]}"""
+        }
+        assertEquals(mapOf("1" to "DLW", "2" to "DWL"), espn.lastFive(pl, setOf("1", "2")))
+        assertEquals(3, asked.size) // stops at last season
+    }
+
     @Test fun emptyDaysAheadAreOneRequestPerSportsDbLeague() = runBlocking {
         for (d in 1L..4L) espn.day(listOf(leagueById("darts/4554")!!), LocalDate.now().plusDays(d))
         assertEquals(1, asked.size)
@@ -78,6 +92,39 @@ class EspnClientTest {
     }
 
     private fun event(n: Int, day: LocalDate) = """{"idEvent":"$n","strEvent":"A$n vs B$n","strHomeTeam":"A$n","strAwayTeam":"B$n","intRound":"1","strSeason":"2026","dateEvent":"$day","strTimestamp":"${day}T20:00:00","strTime":"20:00:00","strStatus":"NS"}"""
+
+    /** The World Juniors and the WHL, 26 Dec 2026: TheSportsDB files an American evening under the next day. */
+    @Test fun anEveningInAmericaIsOnItsOwnDay() = runBlocking {
+        val before = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Bogota")) // UTC-5 all year
+        try {
+            val day = LocalDate.now()
+            fun at(n: Int, d: LocalDate, t: String) = """{"idEvent":"$n","strEvent":"A$n vs B$n","strHomeTeam":"A$n","strAwayTeam":"B$n","dateEvent":"$d","strTimestamp":"${d}T$t","strTime":"$t","strStatus":"NS"}"""
+            answer = { url -> """{"events":[${when { "d=$day" in url -> at(1, day, "01:30:00") + "," + at(2, day, "20:00:00"); "d=${day.plusDays(1)}" in url -> at(3, day.plusDays(1), "01:30:00") + "," + at(4, day.plusDays(1), "18:00:00"); else -> at(9, day.plusDays(1), "18:00:00") }}]}""" }
+            val games = espn.day(listOf(leagueById("hockey/5160")!!), day)!!.value
+            assertEquals(listOf("sdb2", "sdb3"), games.map { it.id })
+        } finally { java.util.TimeZone.setDefault(before) }
+    }
+
+    @Test fun whereTheOtherUtcDayIsAskedFor() {
+        val day = LocalDate.of(2026, 12, 26); val ohl = leagueById("hockey/5159")!!; val del = leagueById("hockey/4925")!!
+        assertEquals(day.plusDays(1), sdbOtherDay(ohl, day, -5)); assertEquals(null, sdbOtherDay(del, day, -5))
+        assertEquals(day.minusDays(1), sdbOtherDay(ohl, day, 1)); assertEquals(null, sdbOtherDay(del, day, 1)); assertEquals(null, sdbOtherDay(ohl, day, 0))
+        assertEquals(day.minusDays(1), sdbOtherDay(del, day, 9))
+        // An event with no time stays on its own date.
+        val g = parseSportsDb(Json.parseToJsonElement("""{"events":[{"idEvent":"1","strEvent":"Stage 1","dateEvent":"$day"}]}"""), leagueById("cycling/4465")!!)
+        assertEquals(1, sdbLocalDay(g, emptyList(), day, day.plusDays(1), java.time.ZoneOffset.ofHours(-5)).size)
+    }
+
+    @Test fun aSportOnItsOwnShowsMoreCompetitions() {
+        fun ids(vararg s: Sport, followed: Set<String> = emptySet(), own: Boolean = false) = dayLeagues(s.toList(), followed, own).map { it.id }
+        assertTrue("football/college-football" in ids(Sport.AMERICAN_FOOTBALL)); assertFalse("football/college-football" in ids(Sport.AMERICAN_FOOTBALL, Sport.HOCKEY, own = true))
+        assertTrue("football/college-football" in ids(Sport.AMERICAN_FOOTBALL, Sport.HOCKEY, followed = setOf("football/college-football")))
+        assertTrue("hockey/5159" in ids(Sport.AMERICAN_FOOTBALL, Sport.HOCKEY, own = true)); assertFalse("soccer/eng.3" in ids(Sport.FOOTBALL))
+        // Not followed: ESPN's pick of the day; followed: every game.
+        fun query(followed: Set<String>) = dayLeagues(listOf(Sport.BASKETBALL), followed, false).first { it.slug == "mens-college-basketball" }.query
+        assertEquals("", query(emptySet())); assertTrue("limit" in query(setOf("basketball/mens-college-basketball")))
+    }
 
     @Test fun aPaidKeyTakesTheWholeDayInOneRequest() = runBlocking {
         val day = LocalDate.now()

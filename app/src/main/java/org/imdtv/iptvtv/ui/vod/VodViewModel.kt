@@ -3,6 +3,7 @@ package org.imdtv.iptvtv.ui.vod
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import org.imdtv.iptvtv.data.settings.tmdbInUse
+import org.imdtv.iptvtv.data.repo.inPlaylistOrder
 import org.imdtv.iptvtv.data.db.login
 import org.imdtv.iptvtv.R
 
@@ -34,8 +35,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.IptvApp
 import org.imdtv.iptvtv.data.db.CategoryEntity
@@ -108,10 +110,10 @@ fun vodMatches(query: kotlinx.coroutines.flow.Flow<String>, scope: kotlinx.corou
                version: kotlinx.coroutines.flow.Flow<Long> = flowOf(0L),
                search: suspend (Kind, Long?, String) -> List<VodItem>): kotlinx.coroutines.flow.Flow<List<VodItem>?> =
     combine(query, scope) { q, s -> q to s }
-        .debounce { (q, _) -> if (org.imdtv.iptvtv.data.search.queryWords(q).isEmpty()) 0L else 300L }
+        .debounce { (q, _) -> if (org.imdtv.iptvtv.data.search.looseWords(q).isEmpty()) 0L else 300L }
         .distinctUntilChanged()
         .combine(version) { qs, _ -> qs } // a catalogue write re-runs the same query
-        .mapLatest { (q, s) -> if (org.imdtv.iptvtv.data.search.queryWords(q).isEmpty()) null else search(s.first, s.second, q) }
+        .mapLatest { (q, s) -> if (org.imdtv.iptvtv.data.search.looseWords(q).isEmpty()) null else search(s.first, s.second, q) }
 
 /** A new kind or category starts with an empty search bar. */
 suspend fun clearQueryOnScopeChange(scope: kotlinx.coroutines.flow.Flow<Pair<Kind, Long?>>, query: MutableStateFlow<String>) =
@@ -122,13 +124,22 @@ fun progressFraction(item: VodItem, rows: List<ProgressEntity>): Float? =
     rows.firstOrNull { it.kind == item.kind && it.itemId == item.id }?.takeIf { !it.completed && it.durationMs > 0 }
         ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) }
 
+/** The playlist Movies or Series shows: [active] if it has the kind ([filled]: the playlists that do), else the first that does; while none has any, the first that loads it. */
+internal fun vodPlaylist(active: ProviderEntity?, ordered: List<ProviderEntity>, k: Kind, filled: List<Long>): ProviderEntity? {
+    val loading = (listOfNotNull(active) + ordered.filter { it.enabled }).filter { it.loads(k) }
+    return loading.firstOrNull { it.id in filled } ?: loading.firstOrNull() ?: active
+}
+
 @OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
     val player get() = c.playerManager
 
-    private val provider: StateFlow<ProviderEntity?> = c.providerRepository.activeProviderId
-        .flatMapLatest { id -> id?.let { c.db.providerDao().observe(it) } ?: flowOf(null) } // an edit applies at once
+    val kind = MutableStateFlow(Kind.MOVIE)
+    /** The playlist in use; one with this tab's kind switched off, or none of it, gives way to the first that has it (#251: Live and films from two playlists). */
+    private val provider: StateFlow<ProviderEntity?> = combine(c.providerRepository.activeProviderId,
+        kind.flatMapLatest { k -> (if (k == Kind.MOVIE) c.db.providerDao().observeWithMovies() else c.db.providerDao().observeWithSeries()).distinctUntilChanged().map { k to it } }, c.db.providerDao().observeAll(), c.settings.settings.map { it.playlistOrder }.distinctUntilChanged()) { id, (k, filled), all, order -> vodPlaylist(all.find { it.id == id }, all.inPlaylistOrder(order), k, filled)
+    }.distinctUntilChanged() // an edit applies at once
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // One source per provider row: Xtream checks credentials once per instance; an edited row gets a new one.
@@ -138,7 +149,6 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** The playlist in use: the rail's section header for its categories. */
     val activeProvider: StateFlow<ProviderEntity?> get() = provider
-    val kind = MutableStateFlow(Kind.MOVIE)
     // Rows key on the id only: the provider row also changes on every sync and name clean-up edit.
     private val providerId = provider.filterNotNull().map { it.id }.distinctUntilChanged()
 
@@ -179,7 +189,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     private val newChecks = providerId.flatMapLatest { c.db.watchlistDao().observeNew(it) }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val newEpisodes: StateFlow<List<VodItem>> = newChecks.mapLatest { l -> items(Kind.SERIES, l.map { it.seriesId }) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** The rows whose titles change while they show; null = an ordinary category. */
-    fun ownList(categoryId: Long): StateFlow<List<VodItem>>? = when (categoryId) { CONTINUE_ID -> continueWatching; WATCHLIST_ID -> watchlist; NEW_EPISODES_ID -> newEpisodes; DOWNLOADS_ID -> downloaded
+    fun ownList(categoryId: Long): StateFlow<List<VodItem>>? = when (categoryId) { CONTINUE_ID -> continueWatching; FAVOURITES_ID -> favourites; UNWATCHED_ID -> unwatchedFavourites; TRAKT_ID -> traktShown; WATCHLIST_ID -> watchlist; NEW_EPISODES_ID -> newEpisodes; DOWNLOADS_ID -> downloaded
         else -> if (categoryId <= LIST_BASE) listShown.getOrPut(LIST_BASE - categoryId) { combine(lists, kind) { l, k -> l.find { it.id == LIST_BASE - categoryId }?.items.orEmpty().filter { it.kind == k } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, lists.value.find { it.id == LIST_BASE - categoryId }?.items.orEmpty().filter { it.kind == kind.value }) } else null }
     private val listShown = HashMap<Long, StateFlow<List<VodItem>>>()
@@ -266,6 +276,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     val actorPages = HashMap<Long, ActorPage>()
+    /** Discover's questions and its five. What was watched, or started, isn't offered. */
+    val discover by lazy { Discover(c, viewModelScope, { progress.value.mapTo(HashSet()) { it.kind to it.itemId } }, { i -> learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(i)]?.let { it <= 0 } == true }) }
     /** The title opened from an actor's page, and the download last highlighted: Back lands on them. */
     val actorFocus = HashMap<Long, Pair<Kind, Long>>()
     var downloadFocus: Long? = null
@@ -287,23 +299,52 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     private fun autoFor(k: Kind) = auto.value.takeIf { it.kind == k } ?: Auto()
     private val autoSeen = java.util.concurrent.ConcurrentHashMap<Triple<Long?, Kind, List<Boolean>>, Auto>()
     private val auto: StateFlow<Auto> = combine(providerId, kind, c.settings.settings.map { listOf(it.vodAutoLibrary, it.vodAutoLibraryAll, it.vodTrending, it.tmdbInUse.isNotBlank()) }.distinctUntilChanged(),
-        // While the library fills, at most once a minute.
-        c.autoLibrary.version.sample(60_000).onStart { emit(0) }, c.autoLibrary.trending) { p, k, s, _, tr -> Triple(p, k, s) to tr }
+        c.autoLibrary.version.lessAndLess(), c.autoLibrary.trending) { p, k, s, _, tr -> Triple(p, k, s) to tr }
         .transformLatest { (pks, tr) -> val (p, k, s) = pks; val (library, all, trending, hasKey) = s
             if (!hasKey || !(library || trending)) { emit(Auto()); return@transformLatest }
             // Building the index takes seconds on a slow box: the tab's last one shows at once, the fresh one follows.
             autoSeen[pks]?.let { emit(it) }
-            emit(withContext(Dispatchers.Default) {
+            emit(withContext(LibraryWork) {
                 val ids = c.providerRepository.inUse(p, k) // Trending always looks in every playlist in use
                 val series = k == Kind.SERIES
+                val t0 = android.os.SystemClock.elapsedRealtime()
                 val rows = if (series) c.db.seriesDao().titles(ids) else c.db.movieDao().titles(ids)
-                val genres = if (library) genreIndex(if (all) rows else rows.filter { it.providerId == p }, c.db.tmdbTitleDao().all().associateBy { it.key }, series) else emptyMap()
-                Auto(k, genres, if (trending) trendingIds(rows, tr[k].orEmpty(), series) else emptyList()).also { autoSeen[pks] = it }
+                val t1 = android.os.SystemClock.elapsedRealtime()
+                val known = if (library) c.db.tmdbTitleDao().all().associateBy { it.key } else emptyMap()
+                val t2 = android.os.SystemClock.elapsedRealtime()
+                val live = Iterable { rows.asSequence().onEach { ensureActive() }.iterator() } // left for the other tab: stops at once, that one waits for this thread
+                val genres = if (library) genreIndex(if (all) live else live.filter { it.providerId == p }, known, series) else emptyMap()
+                Auto(k, genres, if (trending) trendingIds(live, tr[k].orEmpty(), series) else emptyList()).also {
+                    autoSeen[pks] = it
+                    android.util.Log.i("IptvTmdb", "$k categories from ${rows.size} titles and ${known.size} of TMDB: read ${t1 - t0} + ${t2 - t1} ms, worked out ${android.os.SystemClock.elapsedRealtime() - t2} ms")
+                }
             })
         }.stateIn(viewModelScope, SharingStarted.Eagerly, Auto())
 
     // Fills the TMDB cache in the background (does nothing without a key, or with both switches off, or while a run goes).
-    init { viewModelScope.launch { val s = c.settings.settings.first(); c.autoLibrary.start(c.background, s.tmdbInUse, s.vodAutoLibrary, s.vodTrending) } }
+    init { viewModelScope.launch { val s = c.settings.settings.first(); c.autoLibrary.start(c.background + LibraryWork, s.tmdbInUse, s.vodAutoLibrary, s.vodTrending) } }
+
+    val favourites: StateFlow<List<VodItem>> = combine(providerId, kind) { p, k -> p to k }
+        .flatMapLatest { (p, k) -> c.settings.settings.map { it.favouritesPerPlaylist }.distinctUntilChanged().flatMapLatest { own -> if (own) c.db.favouriteDao().observe(p, k) else c.db.favouriteDao().observeShown(p, k) } }
+        .mapLatest { favs -> items(kind.value, favs.map(FavouriteEntity::itemId)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val details = MutableStateFlow<Map<Pair<Kind, Long>, VodDetail>>(emptyMap())
+    private val askedEpisodes = HashSet<Long>()
+    /** #273: Favourites still to watch; a finished series comes back when it has an episode not watched. */
+    val unwatchedFavourites: StateFlow<List<VodItem>> = combine(c.settings.settings.map { it.vodUnwatchedFavs }.distinctUntilChanged(), favourites, progress, details) { on, favs, rows, d ->
+        if (!on) return@combine emptyList()
+        val seen = rows.filter { it.completed }.groupBy({ it.kind to it.itemId }, { it.episode })
+        val (todo, done) = favs.partition { f -> unwatched(f.kind, seen[f.detailKey].orEmpty().toSet(), d[f.detailKey]?.episodes?.map { it.remoteId }) }
+        // A series that looks finished: ask once whether it has new episodes. shortcut: the first 20, so a long list doesn't flood the provider.
+        done.filter { it.kind == Kind.SERIES && it.detailKey !in d }.take(20).filter { askedEpisodes.add(it.id) }.forEach(::loadDetail)
+        todo
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Trakt › the watchlist's titles the playlists have, both kinds; looked for again when the catalogue changes. */
+    private val traktWatchlist: StateFlow<List<VodItem>> = combine(providerId, c.trakt.watchlist, c.search.version.debounce(2_000).onStart { emit(0) }) { _, l, _ -> l } // an update writes many times
+        .mapLatest { if (it.isEmpty()) emptyList() else c.titleFinder.find(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val traktShown: StateFlow<List<VodItem>> = combine(traktWatchlist, kind) { l, k -> l.filter { it.kind == k } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val categories: StateFlow<List<RailCategory>> = combine(providerId, kind) { p, k -> p to k }
         .flatMapLatest { (p, k) ->
@@ -319,19 +360,23 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                     saved.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(DOWNLOADS_ID, p, k, "", app.getString(R.string.dl_title)), it.size) },
                     // #201: the newest titles of every shown category.
                     shown.takeIf { recent && it.isNotEmpty() }?.let { l -> RailCategory(CategoryEntity(RECENT_ID, p, k, "", app.getString(R.string.vod_recently_added)), minOf(l.sumOf { it.count }, GRID_LIMIT)) }) + shown
-            }.let { base -> combine(base, auto, c.autoLibrary.genreNames) { l, a0, names -> val a = a0.takeIf { it.kind == k } ?: Auto()
+            }.let { base -> combine(base, auto, c.autoLibrary.genreNames, unwatchedFavourites, traktWatchlist) { l, a0, names, unseen, wanted -> val a = a0.takeIf { it.kind == k } ?: Auto()
                 // Trending, then the genres A–Z, after Continue watching and Recently added.
-                val extra = listOfNotNull(a.trending.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(TRENDING_ID, p, k, "", app.getString(R.string.vod_trending)), it.size) }) +
+                val extra = listOfNotNull(unseen.filter { it.kind == k }.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(UNWATCHED_ID, p, k, "", app.getString(R.string.vod_unwatched_favs)), it.size) },
+                    wanted.count { it.kind == k }.takeIf { it > 0 }?.let { RailCategory(CategoryEntity(TRAKT_ID, p, k, "", app.getString(R.string.vod_trakt_watchlist)), it) },
+                    a.trending.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(TRENDING_ID, p, k, "", app.getString(R.string.vod_trending)), it.size) }) +
                     a.genres.mapNotNull { (g, ids) -> names[k]?.get(g)?.let { n -> RailCategory(CategoryEntity(GENRE_BASE - g, p, k, "", n), ids.size) } }.sortedBy { it.category.name }
                 val at = l.indexOfFirst { it.category.id >= 0 }.let { if (it < 0) l.size else it }
                 l.take(at) + extra + l.drop(at)
+            } }.let { base -> combine(base, favourites, c.settings.settings.map { it.continueFirst }.distinctUntilChanged()) { l, all, contFirst ->
+                // Favourites tops the list, as in Live, also with All as One List on (Reddit, 29 Dec); #247: Continue watching above it.
+                val favs = all.filter { it.kind == k }.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(FAVOURITES_ID, p, k, "", app.getString(R.string.vod_favourites_row)), it.size) }
+                val at = if (contFirst && l.firstOrNull()?.category?.id == CONTINUE_ID) 1 else 0
+                l.take(at) + listOfNotNull(favs) + l.drop(at)
             } }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val favourites: StateFlow<List<VodItem>> = combine(providerId, kind) { p, k -> p to k }
-        .flatMapLatest { (p, k) -> c.settings.settings.map { it.favouritesPerPlaylist }.distinctUntilChanged().flatMapLatest { own -> if (own) c.db.favouriteDao().observe(p, k) else c.db.favouriteDao().observeShown(p, k) } }
-        .mapLatest { favs -> items(kind.value, favs.map(FavouriteEntity::itemId)) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val settings: StateFlow<org.imdtv.iptvtv.data.settings.AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, org.imdtv.iptvtv.data.settings.AppSettings())
 
     /** What the title pages' buttons say: a page opened from Home or a notification needn't be of the kind of the tab last open. */
     val savedKeys: StateFlow<Set<Pair<Kind, Long>>> = saved.map { l -> l.mapTo(HashSet()) { it.kind to it.itemId } as Set<Pair<Kind, Long>> }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -343,7 +388,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** The rail's sections for the other playlists (this tab's kind on), and which are opened (this session only). */
     val otherPlaylists: StateFlow<List<org.imdtv.iptvtv.data.repo.OtherPlaylist>> =
-        org.imdtv.iptvtv.data.repo.otherPlaylists(c.db, c.providerRepository.activeProviderId, kind, c.settings.settings.map { it.playlistOrder }.distinctUntilChanged())
+        org.imdtv.iptvtv.data.repo.otherPlaylists(c.db, provider.map { it?.id }.distinctUntilChanged(), kind, c.settings.settings.map { it.playlistOrder }.distinctUntilChanged())
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()) // only while a rail shows: counts re-run on every sync write
     val expandedPlaylists = MutableStateFlow<Set<Long>>(emptySet())
     private var pendingGrid: CategoryEntity? = null
@@ -351,14 +396,15 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Opens [cat]'s grid once its playlist (being switched to) has loaded its categories. */
     fun openAfterSwitch(cat: CategoryEntity) { pendingGrid = cat; gridCategory.value = null; focused.value = null }
 
+    private val noLive = c.db.providerDao().observeNoLive().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private var serverGrid: Long? = null // the media-server grid openOther opened, kept when the rail's categories change
     /**
-     * OK on another playlist's category. A media server's grid opens right here: switching to it made it the active
+     * OK on another playlist's category. A media server's grid (or that of a playlist without live channels, #251) opens right here: switching to it made it the active
      * playlist, which emptied Live TV and moved the open-source guide sync onto it (Reddit / Thomson report, 0.7.0).
      * True = the caller switches to that playlist (IPTV playlists, as before).
      */
     fun openOther(cat: CategoryEntity): Boolean {
-        if (otherPlaylists.value.find { it.provider.id == cat.providerId }?.provider?.type?.mediaServer != true) {
+        if (otherPlaylists.value.find { it.provider.id == cat.providerId }?.provider?.let { it.type.mediaServer || it.id in noLive.value } != true) {
             openAfterSwitch(cat); return true
         }
         serverGrid = cat.id; gridCategory.value = cat; focused.value = null
@@ -366,11 +412,18 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
     /** #134: All shows one grid (Settings › Movies & Series › All as one list). */
     val allOneList: StateFlow<Boolean> = c.settings.settings.map { it.vodAllOneList }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val grid: StateFlow<List<VodItem>> = combine(gridCategory, allOneList, categories) { cat, one, cats -> Triple(cat, one, cats) }
-        .flatMapLatest { (cat, one, cats) -> cat?.id?.let(::ownList) ?: kotlinx.coroutines.flow.flow {
-            emit(cat?.let { inCategory(it.id, GRID_LIMIT) } ?: if (one) inCategories(cats.map { it.category.id }.filter { it >= 0 }) else emptyList())
-        } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** [grid] with the category it is of: just after another one is picked it is still the last one's. */
+    val gridOf: StateFlow<Pair<Long?, List<VodItem>>> = combine(gridCategory, allOneList, categories) { cat, one, cats -> Triple(cat, one, cats) }
+        .flatMapLatest { (cat, one, cats) -> (cat?.id?.let(::ownList) ?: kotlinx.coroutines.flow.flow {
+            // The first screens at once, then all of it: a media server's library is one category, and stopped at 600 (Discord, 24 Dec).
+            for (limit in listOf(GRID_LIMIT, GRID_MAX)) {
+                val l = cat?.let { inCategory(it.id, limit) } ?: if (one) inCategories(cats.map { it.category.id }.filter { it >= 0 }, limit) else emptyList()
+                emit(l)
+                if (l.size < limit && !onePoster()) break // one poster a film: fewer than asked for needn't be all
+            }
+        }).map { cat?.id to it } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null to emptyList())
+    val grid: StateFlow<List<VodItem>> = gridOf.map { it.second }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The in-category search bar's text; [matches] null = no query, show the normal rows/grid. */
     val query = MutableStateFlow("")
@@ -378,14 +431,14 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     val matches: StateFlow<List<VodItem>?> = vodMatches(query, searchScope, c.search.version) { k, cat, q ->
         val p = provider.value ?: return@vodMatches emptyList()
         // All searches every playlist in use (this one's matches first); a category, only its own playlist.
-        if (cat == null) inUse(k).flatMap { c.search.inCategory(it, k, null, q) }
-        else c.search.inCategory(gridCategory.value?.takeIf { it.id == cat }?.providerId ?: p.id, k, cat.takeIf { it >= 0 }, q)
+        oncePerFilmFound(if (cat == null) inUse(k).flatMap { c.search.inCategory(it, k, null, q) }
+        else c.search.inCategory(gridCategory.value?.takeIf { it.id == cat }?.providerId ?: p.id, k, cat.takeIf { it >= 0 }, q))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private suspend fun inUse(k: Kind): List<Long> = provider.value?.id?.let { c.providerRepository.inUse(it, k) } ?: emptyList()
 
     /** Media servers' own part-watched titles into Continue watching (each at most every 5 min). */
-    fun refreshResume() { viewModelScope.launch { inUse(kind.value).forEach { c.providerRepository.importResume(it) } } }
+    fun refreshResume() { c.background.launch { c.trakt.sync() }; viewModelScope.launch { inUse(kind.value).forEach { c.providerRepository.importResume(it) } } }
 
     fun warmSearch() { viewModelScope.launch { inUse(kind.value).forEach { c.search.warm(it, emptyList(), listOf(kind.value)) } } }
 
@@ -393,9 +446,47 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     /** #55: the title opened from the rows/grid, so Back lands on it (the screen is rebuilt after the detail page). */
     data class Reopen(val kind: Kind, val gridId: Long?, val row: Any?, val index: Int, val listIndex: Int, val listOffset: Int)
     var reopen: Reopen? = null
-    val details = MutableStateFlow<Map<Pair<Kind, Long>, VodDetail>>(emptyMap())
     /** Add-ons › TMDB: scores by [detailKey], looked up when a detail page opens. */
     val tmdb = MutableStateFlow<Map<Pair<Kind, Long>, Double>>(emptyMap())
+
+    /** Add-ons › TMDB: a series' episodes by (series, season), then number. */
+    val tmdbEpisodes = MutableStateFlow<Map<Pair<Long, Int>, Map<Int, org.imdtv.iptvtv.data.addons.TmdbEpisode>>>(emptyMap())
+
+    fun loadTmdbSeason(item: VodItem, season: Int) {
+        if (tmdbEpisodes.value[item.id to season].orEmpty().isNotEmpty()) return
+        viewModelScope.launch {
+            val s = c.settings.settings.first()
+            if (!s.tmdbOn) return@launch
+            val eps = c.tmdb.season(s.tmdbInUse, item.name, item.year, season, language)
+            tmdbEpisodes.value += (item.id to season) to eps
+        }
+    }
+
+    /** #280: the title's own logo, with Title Logos on. */
+    val tmdbDetails = MutableStateFlow<Map<Pair<Kind, Long>, org.imdtv.iptvtv.data.addons.TmdbDetails>>(emptyMap())
+    fun loadTmdbDetails(item: VodItem) {
+        if (tmdbDetails.value.containsKey(item.detailKey)) return
+        viewModelScope.launch {
+            val s = c.settings.settings.first()
+            if (!s.tmdbOn || !s.tmdbDetails) return@launch
+            c.tmdb.details(s.tmdbInUse, item.kind == Kind.SERIES, item.name, item.year, language)?.let { tmdbDetails.value += item.detailKey to it }
+        }
+    }
+
+    /** TMDB's recommendations the playlists have, by the title they're for; looked up with its details. */
+    val similar = MutableStateFlow<Map<Pair<Kind, Long>, List<VodItem>>>(emptyMap())
+    fun loadSimilar(item: VodItem) {
+        if (similar.value.containsKey(item.detailKey)) return
+        viewModelScope.launch {
+            val s = c.settings.settings.first()
+            if (!s.tmdbOn || s.tmdbInUse.isBlank()) return@launch
+            val found = c.titleFinder.find(c.tmdb.recommended(s.tmdbInUse, item.kind == Kind.SERIES, item.name, item.year)).filter { it.detailKey != item.detailKey }
+            similar.value += item.detailKey to found
+        }
+    }
+
+    /** The titles like one open over its page, and the one opened last from there: Back from it finds the list as it was. */
+    val similarAt = MutableStateFlow<Map<Pair<Kind, Long>, Int>>(emptyMap())
 
     fun loadTmdb(item: VodItem) {
         if (tmdb.value.containsKey(item.detailKey)) return
@@ -433,7 +524,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val sort = c.settings.settings.first().vodSort.name // Settings › Movies & Series › Sort by
         val k = kind.value
         return withContext(Dispatchers.Default) {
-            if (k == Kind.MOVIE) c.db.movieDao().inCategory(categoryId, limit, sort).map { it.item() }
+            if (k == Kind.MOVIE) { val one = onePoster(); c.db.movieDao().inCategory(categoryId, if (one) limit * 3 else limit, sort).let { if (one) oncePerFilm(it) else it }.take(limit).map { it.item() } }
             else c.db.seriesDao().inCategory(categoryId, limit, sort).map { it.item() }
         }
     }
@@ -444,9 +535,25 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val by = sort ?: c.settings.settings.first().vodSort.name
         val k = kind.value
         return withContext(Dispatchers.Default) {
-            if (k == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).map { it.item() }
+            if (k == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).let { if (onePoster()) oncePerFilm(it) else it }.map { it.item() }
             else c.db.seriesDao().inCategories(ids, limit, by).map { it.item() }
         }
+    }
+
+    /** Settings › One Poster per Film: only with the question which copy to play, or the others couldn't be reached. */
+    private suspend fun onePoster() = c.settings.settings.first().let { it.onePoster && it.askQuality }
+    private suspend fun oncePerFilm(l: List<org.imdtv.iptvtv.data.db.MovieEntity>): List<org.imdtv.iptvtv.data.db.MovieEntity> {
+        if (l.size < 2) return l
+        val cats = l.map { it.providerId }.distinct().flatMap { c.db.categoryDao().byRemoteIds(it, Kind.MOVIE) }.associateBy { it.id }
+        // Per playlist: the question looks in the film's own one.
+        val show = HashMap<Long, Long>(); val byId = l.associateBy { it.id }
+        l.groupBy { it.providerId }.values.forEach { own -> show += onePosterEach(own.map { VersionRow(it.id, it.name, it.year, it.categoryId) },
+            { id -> cats[id]?.let { it.locked || it.parentalLock } == true }) { id -> cats[id]?.name } }
+        return if (show.size == l.size) l else l.mapNotNull { show[it.id]?.let(byId::get) }
+    }
+    private suspend fun oncePerFilmFound(l: List<VodItem>): List<VodItem> = if (l.size < 2 || l[0].kind != Kind.MOVIE || !onePoster()) l else withContext(Dispatchers.Default) {
+        val rows = l.map { it.id }.chunked(500).flatMap { c.db.movieDao().byIds(it) }.associateBy { it.id }
+        oncePerFilm(l.mapNotNull { rows[it.id] }).map { it.item() }
     }
 
     private suspend fun items(k: Kind, ids: List<Long>): List<VodItem> = withContext(Dispatchers.Default) {
@@ -470,7 +577,10 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             } else source(p).seriesDetail(item.remoteId).let {
                 VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId, trailer = it.trailer)
             }
-        }.onSuccess { d -> details.value = details.value + (item.detailKey to d) }
+        }.onSuccess { d -> details.value = details.value + (item.detailKey to d)
+                // For its poster's mark; what was measured while playing stays.
+                d.height?.takeIf { item.kind == Kind.MOVIE && org.imdtv.iptvtv.ui.heightKey(item) !in learnedHeights.value }?.let { learnHeight(item, it) }
+                if (item.kind == Kind.SERIES) c.trakt.opened(item.id, item.providerId, item.name, item.year, d.episodes) }
             .onFailure { e ->
                 Log.w("IptvVod", "Detail failed for ${item.name}", e)
                 // Without the internet: the episodes that were saved can still be watched from the page.
@@ -575,6 +685,17 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     fun progressOf(item: VodItem, episode: String = ""): ProgressEntity? =
         progress.value.find { it.kind == item.kind && it.itemId == item.id && it.episode == episode }
 
+    /** Takes [item] out of Continue watching: forgets where it (a series: every episode of it) was left; a media server is told too, or it came back from there. */
+    // shortcut: a box synced with this one that also played it brings it back; carry removals in the sync if people report it.
+    fun removeFromContinue(item: VodItem) {
+        val rows = progress.value.filter { it.kind == item.kind && it.itemId == item.id }
+        viewModelScope.launch {
+            c.db.progressDao().deleteForItems(item.providerId, item.kind, listOf(item.id))
+            c.trakt.unwatched(rows) // else its next update marks them again, and the series is back
+            rows.filter { !it.completed }.forEach { c.providerRepository.reportProgress(it.copy(positionMs = 0)) }
+        }
+    }
+
     /** Mark watched (Play then starts over) or unwatched (forgets the position too). */
     fun setWatched(item: VodItem, watched: Boolean, episode: String = "") {
         viewModelScope.launch {
@@ -582,12 +703,12 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 System.currentTimeMillis(), completed = watched, episode = episode)
             if (watched) c.db.progressDao().upsert(row) else c.db.progressDao().delete(item.providerId, item.kind, item.id, episode)
             c.providerRepository.reportProgress(row) // unwatched: position 0, not completed = the server forgets it too
+            if (watched) c.trakt.watched(row) else c.trakt.unwatched(listOf(row))
         }
     }
 
     // shortcut: learned heights live in a small prefs file, not Room; move them to the DB if the list grows large.
     private val heightPrefs = app.getSharedPreferences("vod_heights", android.content.Context.MODE_PRIVATE)
-    private fun heightKey(item: VodItem) = "${item.providerId}:${item.kind}:${item.remoteId}"
     /** Heights read from streams as they played (B1), so the detail page can show them next time. */
     val learnedHeights = MutableStateFlow<Map<String, Int>>(emptyMap())
     init {
@@ -595,8 +716,25 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             learnedHeights.value = heightPrefs.all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap() + learnedHeights.value
         }
     }
-    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[heightKey(item)]
+    fun learnedHeight(item: VodItem): Int? = learnedHeights.value[org.imdtv.iptvtv.ui.heightKey(item)]?.takeIf { it > 0 }
+    /** Hold OK on a movie category › Check Movies. Add-on titles are left out: they are looked up only when played. */
+    fun checkFilms(cat: CategoryEntity) { viewModelScope.launch {
+        val films = c.db.movieDao().observeByCategory(cat.id).first().filter { !it.streamUrl.isNullOrEmpty() && !it.streamUrl.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) }.map { it.item() }
+        val byId = films.associateBy { it.id }
+        val known = learnedHeights.value.let { h -> films.filter { org.imdtv.iptvtv.ui.heightKey(it) in h }.mapTo(HashSet()) { it.id } }
+        c.checkFilms.send(org.imdtv.iptvtv.player.FilmCheck(cat.name, films.map { f ->
+            org.imdtv.iptvtv.data.db.ChannelEntity(id = f.id, providerId = f.providerId, categoryId = f.categoryId, remoteId = f.remoteId, name = f.name, logo = null, number = null, tvgId = null, streamUrl = f.streamUrl!!) }, known) { id, h -> byId[id]?.let { learnHeight(it, h) } })
+    } }
+    private fun learnHeight(item: VodItem, h: Int) { val key = org.imdtv.iptvtv.ui.heightKey(item)
+        if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) } }
     private var learn: kotlinx.coroutines.Job? = null
+    private var started: Triple<String, VodItem, String>? = null
+    /** The lower qualities of the film or episode playing from [url], best first. */
+    suspend fun lowerThan(url: String): List<VersionChoice> {
+        val (_, item, id) = started?.takeIf { it.first == url } ?: return emptyList()
+        loadVersions(item)
+        return choicesFor(item, details.value[item.detailKey]?.episodes?.find { it.remoteId == id }).let { all -> lowerChoices(all, url) }
+    }
     /** #71: the link playing and its parts to skip (intro, recap, end credits). */
     val skipParts = MutableStateFlow<Pair<String, List<SkipPart>>?>(null)
     private var introJob: kotlinx.coroutines.Job? = null
@@ -617,6 +755,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         play(next.streamUrl, item, next.remoteId)
         return item to next
     }
+
+    /** Whether another episode starts by itself when the one at [url] ends. */
+    fun goesOnAfter(url: String): Boolean = autoplayNext.value && url != stayedOn && !asksNext() && nextAfter(url) != null
 
     /** The episode after the one playing from [url]; null = the last one, or not an episode. */
     fun nextAfter(url: String?): org.imdtv.iptvtv.data.model.Episode? = playing?.takeIf { it.first == url }
@@ -653,6 +794,19 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val autoplayNext = c.settings.settings.map { it.autoplayNext }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** False: its category is locked and the PIN wasn't given. */
+    private suspend fun unlocked(item: VodItem): Boolean {
+        val cat = item.categoryId ?: return true
+        val locked = c.settings.settings.first().let { s -> s.parentalOn && s.parentalLocked(c.db.categoryDao().get(cat)?.let { it.parentalLock || it.blocked } == true, null) }
+        return c.parental.allow(locked, "v${item.kind}${item.id}", Long.MAX_VALUE, ask = true)
+    }
+
+    /** Add to Multi-Watch: a film or episode ([url]) as a tile, from where it was left. */
+    fun tile(item: VodItem, title: String, url: String, episode: String = "") = org.imdtv.iptvtv.ui.live.vodTile(item, title, url, episode)
+    /** #292: a film from its poster, from where it was left. */
+    fun playExternally(film: VodItem) = film.streamUrl?.let { url ->
+        play(url, film, startMs = org.imdtv.iptvtv.player.resumeAt(progress.value.find { it.kind == film.kind && it.itemId == film.id && it.episode == "" }), external = film.name) }
+
     /**
      * Plays [url] from [startMs]; for [item] (the movie, or the series [episode] belongs to: its remoteId) remembers
      * the picture height once known, and where it's left (see WatchProgress). [external]: the title, to open it in another
@@ -662,11 +816,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val p = item?.let { providerOf(it) } ?: provider.value
             // Parental controls: a locked category's titles need the PIN. shortcut: no VOD age ratings (list APIs carry none), add them if a provider field proves reliable.
-            val cat = item?.categoryId
-            if (cat != null) {
-                val locked = c.settings.settings.first().let { s -> s.parentalOn && s.parentalLocked(c.db.categoryDao().get(cat)?.let { it.parentalLock || it.blocked } == true, null) }
-                if (!c.parental.allow(locked, "v${item.kind}${item.id}", Long.MAX_VALUE, ask = true)) return@launch
-            }
+            if (item != null && !unlocked(item)) return@launch
             // Saved here: no internet needed. Another app can't open this one's files.
             val saved = if (item == null || external != null) null else savedCopy(item, episode)
             if (saved != null) return@launch startPlay(p, saved.file, saved.item, saved.episode, startMs, kotlinx.coroutines.withTimeoutOrNull(3_000) { onlineSubs(item, episode) }.orEmpty())
@@ -675,9 +825,10 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                     ?: return@launch run { android.widget.Toast.makeText(app, R.string.vod_stremio_no_stream, android.widget.Toast.LENGTH_LONG).show() }
             } else url
             if (external != null) {
+                if (!p?.vpnId.isNullOrEmpty()) return@launch // another app wouldn't go through the VPN: the callers ask [usesVpn]
                 val link = if (org.imdtv.iptvtv.data.source.isStalkerLink(real)) runCatching { c.stalkerLinks.resolve(real) }.getOrNull() else real
                 val opened = link != null && org.imdtv.iptvtv.player.canOpenExternally(link) &&
-                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login()), external, startMs)
+                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login(), p?.vpnId.orEmpty()).let { r -> r.copy(url = c.backups.now(r.url)) }, external, startMs)
                 if (!opened) android.widget.Toast.makeText(app, R.string.vod_external_none, android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
@@ -687,6 +838,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             startPlay(p, real, item, episode, startMs, subs + onlineSubs(item, episode))
         }
     }
+
+    /** [item]'s playlist goes through a VPN: only the app's own player does. */
+    fun usesVpn(item: VodItem): Boolean = c.vpnOf(item.providerId).isNotEmpty()
 
     /** #133: a subtitle file from the user's OpenSubtitles/SubDL account; none when it's off or nothing matches. */
     private suspend fun onlineSubs(item: VodItem?, episode: String): List<org.imdtv.iptvtv.data.source.SideSubtitle> {
@@ -717,7 +871,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun startPlay(p: ProviderEntity?, url: String, item: VodItem?, episode: String, startMs: Long,
                           subs: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList()) {
-        player.play(url, p?.userAgent, p?.login(), vod = true, startMs = startMs, subtitles = subs,
+        player.play(url, p?.userAgent, p?.login(), vpn = p?.vpnId.orEmpty(), vod = true, startMs = startMs, subtitles = subs, trackKey = item?.let { org.imdtv.iptvtv.player.TrackKey(it.kind, it.id, it.providerId) },
             parallel = p?.type == org.imdtv.iptvtv.data.db.ProviderType.PLEX || p?.type == org.imdtv.iptvtv.data.db.ProviderType.JELLYFIN || p?.type == org.imdtv.iptvtv.data.db.ProviderType.EMBY)
         learn?.cancel()
         introJob?.cancel()
@@ -732,13 +886,13 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         drawn = null
         playing = item?.takeIf { it.kind == Kind.SERIES }?.let { Triple(url, it, episode) }
+        started = item?.let { Triple(url, it, episode) }
         if (item == null) return
         p?.let { c.watchProgress.start(it.id, item.kind, item.id, episode, url) }
-        val key = heightKey(item)
         learn = viewModelScope.launch {
             // Only while this stream is still the one playing: a live channel tuned after a failed start mustn't count.
             val h = player.formats.takeWhile { player.playingUrl.value == url }.firstOrNull { f -> f.height != null }?.height ?: return@launch
-            if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) }
+            learnHeight(item, h)
         }
     }
 
@@ -765,6 +919,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     companion object {
         const val ROW_LIMIT = 30
         const val GRID_LIMIT = 600
+        /** shortcut: a grid holds its whole category in memory; page it from the database if libraries pass this. */
+        const val GRID_MAX = 20_000
         /** The Continue watching pseudo-category (not a row in the category table). */
         const val CONTINUE_ID = -2L
         /** #201 Recently added pseudo-category. */
@@ -776,6 +932,12 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         const val DOWNLOADS_ID = -7L
         /** The user's own list n is the pseudo-category LIST_BASE - n: far below any genre's. */
         const val LIST_BASE = -1_000_000_000L
+        /** #273: Unwatched Favourites pseudo-category. */
+        const val UNWATCHED_ID = -8L
+        /** Trakt watchlist pseudo-category. */
+        const val TRAKT_ID = -9L
+        /** Favourites pseudo-category. */
+        const val FAVOURITES_ID = -10L
         /** Automatic library: genre g is the pseudo-category GENRE_BASE - g. */
         const val GENRE_BASE = -100L
     }
@@ -787,3 +949,7 @@ internal fun asksStill(alone: Int, after: Int): Boolean = after > 0 && alone + 1
 /** One of [eps] at random, none of [not] while there is another. */
 internal fun randomEpisode(eps: List<Episode>, not: Set<Pair<Int, Int>>, random: kotlin.random.Random = kotlin.random.Random): Episode? =
     eps.filter { (it.season to it.number) !in not }.randomOrNull(random)
+
+/** #273: whether a favourite is still to watch: a film not finished, a series with nothing finished or, once its [episodes] are known, one of them not finished. */
+internal fun unwatched(kind: Kind, finished: Set<String>, episodes: List<String>?): Boolean =
+    finished.isEmpty() || kind == Kind.SERIES && episodes != null && episodes.any { it !in finished }

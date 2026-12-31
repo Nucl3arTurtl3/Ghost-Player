@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Houd links ingedrukt voor categorieën  |  Houd rechts ingedrukt voor bovenaan"</string>
+    <string name="live_press_left_catch_up">"  Links voor categorieën  |  Houd links ingedrukt voor terugkijken  |  Houd rechts ingedrukt voor bovenaan"</string>
     <string name="live_press_select">Druk op SELECT om te bekijken</string>
     <string name="live_rail_favourites">★ Favorieten</string>
     <string name="live_rail_move_hint">Omhoog/Omlaag verplaatsen · OK neerzetten · Terug annuleren</string>
@@ -110,7 +111,7 @@
     <string name="live_genre_music">Alle muziek</string>
     <string name="live_genre_religion">Alle religie</string>
     <string name="live_genre_shopping">Alle shopping</string>
-    <string name="live_row_move_hint">Omhoog/Omlaag om te verplaatsen · OK om neer te zetten · Terug om te annuleren</string>
+    <string name="live_row_move_hint">Omhoog/Omlaag om te verplaatsen · Houd Rechts ingedrukt voor bovenaan · OK om neer te zetten · Terug om te annuleren</string>
     <string name="live_save">Opslaan</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Films</string>
@@ -164,8 +165,8 @@
     <string name="crash_copy">Kopiëren</string>
     <string name="crash_open_anyway">Toch openen</string>
     <string name="live_picker_now">Nu: %1$s</string>
-    <string name="multi_layout_pip">Indeling: beeld in beeld</string>
-    <string name="multi_layout_grid">Indeling: tegels</string>
+    <string name="multi_layout_pip">Beeld in beeld</string>
+    <string name="multi_layout_grid">Tegels</string>
     <string name="multi_make_main">Als hoofdbeeld</string>
     <string name="live_paused">Gepauzeerd</string>
     <string name="live_shift_pause">Pauzeren</string>

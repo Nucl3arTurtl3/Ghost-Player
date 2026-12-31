@@ -119,7 +119,7 @@ private fun UsbDriveRow(vm: SettingsViewModel, drives: List<java.io.File>, path:
 
 /** The network share's rows, one login for Recording and Live pause (#131). */
 @Composable
-private fun SmbRows(vm: SettingsViewModel) {
+internal fun SmbRows(vm: SettingsViewModel) {
     val s by vm.settings.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

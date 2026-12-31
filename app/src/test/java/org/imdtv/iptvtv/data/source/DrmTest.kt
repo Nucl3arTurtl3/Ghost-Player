@@ -76,4 +76,13 @@ class DrmTest {
         assertThrows(DrmException::class.java) { drmSpec(Drm("clearkey", "{broken")) }
         assertThrows(DrmException::class.java) { drmSpec(Drm("widevine", "0123456789abcdef0123456789abcdef:fedcba9876543210fedcba9876543210")) }
     }
+
+    @Test fun kodiPropsReachALinkWithHeadersOfItsOwn() {
+        fun url(props: String, link: String) = M3uParser.parse("#EXTM3U\n#EXTINF:-1,A\n$props\n$link".byteInputStream()).entries.single().url
+        val both = "#KODIPROP:inputstream.adaptive.manifest_type=MPD\n#KODIPROP:inputstream.adaptive.stream_headers=User-Agent=Box%201&Referer=https://r/"
+        val r = streamRequest(url(both, "https://a/play|User-Agent=Own"), null, null, "")
+        assertEquals("https://a/play", r.url); assertEquals("mpd", r.manifestType)
+        assertEquals(mapOf("User-Agent" to "Own", "Referer" to "https://r/"), r.headers) // the link's own wins
+        assertEquals("https://a/play|User-Agent=Own%20x", url("#KODIPROP:inputstream.adaptive.manifest_type=ism", "https://a/play|User-Agent=Own%20x")) // untouched
+    }
 }

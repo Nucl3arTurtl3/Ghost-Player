@@ -94,6 +94,7 @@ enum class ChannelPage(@StringRes val titleRes: Int, @StringRes val explanationR
     PARENTAL(R.string.set_b_parental, R.string.set_b_parental_expl, "Parental controls", "A PIN for rated programmes and locked categories"),
     DATE_TIME(R.string.set_a_page_date_time, R.string.set_a_page_date_time_expl, "Date and time", "The clock and date at the top of the screen, and in the player", parent = APPEARANCE_APP),
     TMDB(R.string.addons_tmdb_on, R.string.addons_tmdb_on_expl, "TMDB ratings", "Each movie's and series' TMDB score on its page"),
+    TRAKT(R.string.trakt, R.string.trakt_expl, "Trakt", "Adds what you watch to your Trakt history"),
     TOP_MENU(R.string.set_a_page_top_menu, R.string.set_a_page_top_menu_expl, "Top Menu", "Tabs, their order and names, and how the menu looks", parent = APPEARANCE_APP),
 }
 
@@ -131,6 +132,10 @@ private fun ChannelsPageRows(vm: SettingsViewModel, first: FocusRequester, opene
             SettingRow(stringResource(opts.titleRes), stringResource(opts.explanationRes), "›", Modifier.focusRequester(openers.getValue(opts))) { onOpen(opts) }
         }
         SwitchRow(stringResource(R.string.backup_title), stringResource(R.string.backup_expl), s.backupChannel) { on -> vm.update { it.copy(backupChannel = on) } }
+        SwitchRow(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), s.qualityMarks) { on -> vm.update { it.copy(qualityMarks = on) } }
+        SwitchRow(stringResource(R.string.marks_vod_title), stringResource(R.string.marks_vod_expl), s.posterMarks) { on -> vm.update { it.copy(posterMarks = on) } }
+        SettingRow(stringResource(R.string.check_title), stringResource(R.string.check_expl), "›") { vm.checkChannels() }
+        SettingRow(stringResource(R.string.marks_clear), stringResource(R.string.marks_clear_expl), null) { vm.clearMarks() }
         SettingsHeading(R.string.set_h_logos_names)
         SettingRow(stringResource(logos.titleRes), stringResource(logos.explanationRes), s.logoOrder.map { it.short() }.joinToString(" → ") + "  ›",
             Modifier.focusRequester(openers.getValue(logos)), matching) { onOpen(logos) }
@@ -146,6 +151,7 @@ private fun ChannelsPageRows(vm: SettingsViewModel, first: FocusRequester, opene
             vm.update { it.copy(hideHeaderChannels = on) }
         }
         SwitchRow(stringResource(R.string.set_a_channel_numbers), stringResource(R.string.set_a_channel_numbers_expl), s.showChannelNumbers) { n -> vm.update { it.copy(showChannelNumbers = n) } }
+        if (s.showChannelNumbers) SwitchRow(stringResource(R.string.set_a_number_per_category), stringResource(R.string.set_a_number_per_category_expl), s.numberPerCategory) { on -> vm.update { it.copy(numberPerCategory = on) } }
         ChoiceRow(stringResource(R.string.set_a_guide_logos), stringResource(R.string.set_a_guide_logos_expl), org.imdtv.iptvtv.data.settings.GuideChannelDisplay.entries, s.guideDisplay,
             { stringResource(it.labelRes) }, default = AppSettings().guideDisplay) { v -> vm.update { it.copy(guideDisplay = v) } }
     }
@@ -173,9 +179,11 @@ fun ChannelPageView(
                     val s by vm.settings.collectAsState()
                     SettingsHeading(R.string.set_h_category_list)
                     SwitchRow(stringResource(R.string.set_a_recently_watched), stringResource(R.string.set_a_recently_watched_expl), s.showRecent) { on -> vm.update { it.copy(showRecent = on) } }
+                    SwitchRow(stringResource(R.string.set_a_all_channels), stringResource(R.string.set_a_all_channels_expl), s.allChannels) { on -> vm.update { it.copy(allChannels = on) } }
                     SwitchRow(stringResource(R.string.set_a_categories_az), stringResource(R.string.set_a_categories_az_expl), s.categoriesAz) { on -> vm.update { it.copy(categoriesAz = on) } }
                     SwitchRow(stringResource(R.string.set_a_rail_other_playlists), stringResource(R.string.set_a_rail_other_playlists_expl), s.railOtherPlaylists) { on -> vm.update { it.copy(railOtherPlaylists = on) } }
                     SwitchRow(stringResource(R.string.set_a_global_groups), stringResource(R.string.set_a_global_groups_expl), s.globalGroups) { on -> vm.update { it.copy(globalGroups = on) } }
+                    if (s.railOtherPlaylists) SwitchRow(stringResource(R.string.groups_above), stringResource(R.string.groups_above_expl), s.groupsAbovePlaylists) { on -> vm.update { it.copy(groupsAbovePlaylists = on) } }
                     SwitchRow(stringResource(R.string.set_a_fav_per_playlist), stringResource(R.string.set_a_fav_per_playlist_expl), s.favouritesPerPlaylist) { on -> vm.update { it.copy(favouritesPerPlaylist = on) } }
                     if (!s.autoGuide) SwitchRow(stringResource(R.string.set_a_genre_groups), stringResource(R.string.set_a_genre_groups_expl), s.genreGroups) { on -> vm.update { it.copy(genreGroups = on) } }
                 }
@@ -196,6 +204,7 @@ fun ChannelPageView(
             ChannelPage.PARENTAL -> { BackHandler(onBack = onClose); Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { ParentalRows(vm, first) } } // #141/#142 rows: its own scroll, as #122
             ChannelPage.DATE_TIME -> { BackHandler(onBack = onClose); Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { DateTimeRows(vm, first) } } // its own scroll: the player clock row was cut off below the screen
             ChannelPage.TMDB -> { BackHandler(onBack = onClose); Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { AddonsRows(vm, first) } }
+            ChannelPage.TRAKT -> { BackHandler(onBack = onClose); Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { TraktRows(first) } }
             ChannelPage.TOP_MENU -> { BackHandler(onBack = onClose); TopMenuRows(vm, first) }
             ChannelPage.APPEARANCE_APP -> { BackHandler(onBack = onClose); AppearanceAppRows(vm, first, openers, onOpen) }
             ChannelPage.APPEARANCE_LIVE -> { BackHandler(onBack = onClose); AppearanceLiveRows(vm, first) }
@@ -277,7 +286,7 @@ private fun CategoryListPage(vm: SettingsViewModel, kind: Kind, first: FocusRequ
                 // Hold OK picks it up at once, as Manage channels (no Move up / Move down box).
                 modifier = Modifier.focusProperties { canFocus = moving == null || moving == cat.id }
                     .onLongOk { if (moving == null) { moving = cat.id; movedFrom = rows.indexOfFirst { it.category.id == cat.id } } }
-                    .then(if (isMoving) Modifier.onSwipe(horizontal = false) { _, dy -> vm.move(cat, dy) } else Modifier) // touch: drag it
+                    .onSwipe(horizontal = false, enabled = isMoving) { _, dy -> vm.move(cat, dy) } // touch: drag it
                     .onPreviewKeyEvent { e ->
                         if (!isMoving) return@onPreviewKeyEvent false
                         val down = e.type == KeyEventType.KeyDown
@@ -286,7 +295,12 @@ private fun CategoryListPage(vm: SettingsViewModel, kind: Kind, first: FocusRequ
                             Key.DirectionDown -> { if (down) vm.move(cat, 1); true }
                             Key.DirectionLeft, Key.DirectionRight -> true
                             Key.Back -> { // cancel: put it back where it started
-                                if (!down) { vm.move(cat, movedFrom - rows.indexOfFirst { it.category.id == cat.id }); moving = null }
+                                if (!down) {
+                                    val by = movedFrom - rows.indexOfFirst { it.category.id == cat.id }
+                                    vm.move(cat, by); moving = null
+                                    // and the list back to it: after a long move its place was off the screen, with nothing focused in sight
+                                    scope.launch { list.scrollToItem((movingIndex + by + 2 - 3).coerceAtLeast(0)) }
+                                }
                                 true
                             }
                             else -> false
@@ -443,7 +457,7 @@ private fun ManageChannelsPage(vm: SettingsViewModel, first: FocusRequester, onC
                 modifier = (if (list.firstVisibleItemIndex > 2 && i == list.firstVisibleItemIndex - 3) Modifier.focusRequester(first) else Modifier)
                     .focusProperties { canFocus = moving == null || moving == ch.id }
                     .onLongOk { if (!selecting && moving == null) { if (by != org.imdtv.iptvtv.data.db.SortBy.MANUAL) toManual = ch else { moving = ch.id; movedFrom = channels.indexOfFirst { it.id == ch.id } } } }
-                    .then(if (isMoving) Modifier.onSwipe(horizontal = false) { _, dy -> vm.moveChannel(ch, dy) } else Modifier) // touch: drag it
+                    .onSwipe(horizontal = false, enabled = isMoving) { _, dy -> vm.moveChannel(ch, dy) } // touch: drag it
                     .onPreviewKeyEvent { e ->
                         if (!isMoving) return@onPreviewKeyEvent false
                         val down = e.type == KeyEventType.KeyDown
@@ -452,7 +466,10 @@ private fun ManageChannelsPage(vm: SettingsViewModel, first: FocusRequester, onC
                             Key.DirectionDown -> { if (down) vm.moveChannel(ch, 1); true }
                             Key.DirectionLeft, Key.DirectionRight -> true
                             Key.Back -> { // cancel: put it back where it started
-                                if (!down) { vm.moveChannel(ch, movedFrom - channels.indexOfFirst { it.id == ch.id }); moving = null }
+                                if (!down) {
+                                    vm.moveChannel(ch, movedFrom - channels.indexOfFirst { it.id == ch.id }); moving = null
+                                    scope.launch { list.scrollToItem(movedFrom) } // its row is on screen again (+3 rows above it, -3 as the move)
+                                }
                                 true
                             }
                             else -> false
@@ -492,6 +509,8 @@ private fun LanguagesPage(vm: SettingsViewModel, first: FocusRequester) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SwitchRow(stringResource(R.string.set_a_match_tv_language), stringResource(R.string.set_a_match_tv_language_expl, vm.tvLanguage),
             s.matchTvLanguage, Modifier.focusRequester(first).padding(bottom = 12.dp)) { vm.setMatchTvLanguage(it) }
+        // #278: categories shown by hand since: the switch, already on, had nothing to do.
+        if (s.matchTvLanguage) SettingRow(stringResource(R.string.set_a_match_again), stringResource(R.string.set_a_match_again_expl, vm.tvLanguage), null, Modifier.padding(bottom = 12.dp)) { vm.setMatchTvLanguage(true) }
         if (langs.isEmpty()) Text(stringResource(R.string.set_a_no_categories), fontSize = 15.sp, color = LocalTheme.current.colors.muted)
         langs.forEach { l ->
             val shown = l.countries.count { it.shown }
@@ -606,7 +625,7 @@ private fun YourCategoriesPage(vm: SettingsViewModel, first: FocusRequester) {
                     // canFocus reads `moving` itself: the captured isMoving is stale when the lambda re-runs, which dropped focus.
                     Modifier.focusProperties { canFocus = moving == null || moving == g.id }
                         .onLongOk { if (moving == null) { order = groups; moving = g.id } }
-                        .then(if (isMoving) Modifier.onSwipe(horizontal = false) { _, dy -> moveWithin(groups, groups.indexOf(g), dy) { it.placement }?.let { order = it } } else Modifier)
+                        .onSwipe(horizontal = false, enabled = isMoving) { _, dy -> moveWithin(groups, groups.indexOf(g), dy) { it.placement }?.let { order = it } }
                         .onPreviewKeyEvent { e ->
                             if (!isMoving) return@onPreviewKeyEvent false
                             val d = when (e.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; Key.DirectionLeft, Key.DirectionRight -> 0; else -> return@onPreviewKeyEvent false }
@@ -677,7 +696,7 @@ private fun ChannelOrderPage(vm: SettingsViewModel, entry: RailEntry, title: Str
             val isPicked = picked == ch.id
             SettingRow((if (isPicked) "↕ " else "") + ch.displayName(emptyList()), if (isPicked) stringResource(R.string.set_a_move_hint) else "", null,
                 Modifier.focusProperties { canFocus = picked == null || picked == ch.id }
-                    .then(if (isPicked) Modifier.onSwipe(horizontal = false) { _, dy -> moveWithin(channels, channels.indexOf(ch), dy) { GroupPlacement.NORMAL }?.let { order = it } } else Modifier)
+                    .onSwipe(horizontal = false, enabled = isPicked) { _, dy -> moveWithin(channels, channels.indexOf(ch), dy) { GroupPlacement.NORMAL }?.let { order = it } }
                     .onPreviewKeyEvent { e ->
                         if (!isPicked) return@onPreviewKeyEvent false
                         val d = when (e.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; Key.DirectionLeft, Key.DirectionRight -> 0; else -> return@onPreviewKeyEvent false }

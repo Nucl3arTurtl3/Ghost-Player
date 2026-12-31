@@ -97,6 +97,7 @@ import org.imdtv.iptvtv.ui.dayDate
 import org.imdtv.iptvtv.ui.live.LiveViewModel
 import org.imdtv.iptvtv.ui.live.Preview
 import org.imdtv.iptvtv.ui.live.PreviewEdge
+import androidx.compose.ui.graphics.luminance
 import org.imdtv.iptvtv.ui.live.backgroundBitmap
 import org.imdtv.iptvtv.ui.settings.SwitchRow
 import org.imdtv.iptvtv.ui.theme.LocalGlassBackdrop
@@ -134,10 +135,14 @@ internal fun regionName(r: org.imdtv.iptvtv.data.sports.Region) = when (r) {
 private fun country(code: String): String =
     java.util.Locale("", code).getDisplayCountry(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 
+/** These pages write in white: on Retro's pale sky that couldn't be read, so they take its dark blue. */
+internal fun onDark(c: org.imdtv.iptvtv.ui.theme.ThemeColors) = if (c.bg.first().luminance() > .5f) c.copy(bg = listOf(c.vodBg, c.vodCard)) else c
+
 /** Celestial Glass's background (cached bitmap, like the guide) or Liquid's backdrop. */
 @Composable
 internal fun Modifier.sportsBackground(onScreen: (Size) -> Unit = {}): Modifier {
-    val colors = LocalTheme.current.colors
+    // The words are white: a pale sky (Celestial Retro) gives way to the navy its Movies and Series have (#220).
+    val colors = LocalTheme.current.let { t -> if (t.id == org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_RETRO) t.colors.copy(bg = listOf(t.colors.vodBg, t.colors.cell)) else t.colors }
     val backdrop = LocalGlassBackdrop.current
     return fillMaxSize().onSizeChanged { onScreen(Size(it.width.toFloat(), it.height.toFloat())) }.drawWithCache {
         val img = backdrop?.sharp ?: backgroundBitmap(colors, this, size, Offset.Zero, size)
@@ -293,6 +298,7 @@ fun SportsSettingsRows(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     SwitchRow(stringResource(R.string.sports_reminders), stringResource(R.string.sports_reminders_expl), s.sportsReminders) { on -> update { it.copy(sportsReminders = on) } }
     SwitchRow(stringResource(R.string.sports_alerts), stringResource(R.string.sports_alerts_expl), s.sportsAlerts) { on -> update { it.copy(sportsAlerts = on) } }
     SwitchRow(stringResource(R.string.sports_spoiler_free), stringResource(R.string.sports_spoiler_free_expl), s.spoilerFree) { on -> update { it.copy(spoilerFree = on) } }
+    SwitchRow(stringResource(R.string.sports_followed_only), stringResource(R.string.sports_followed_only_expl), s.sportsFollowedOnly) { on -> update { it.copy(sportsFollowedOnly = on) } }
     SwitchRow(stringResource(R.string.sports_team_results), stringResource(R.string.sports_team_results_expl), s.sportsTeamResults) { on -> update { it.copy(sportsTeamResults = on) } }
     org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.set_h_preview)
     SwitchRow(stringResource(R.string.sports_preview_fade), stringResource(R.string.sports_preview_fade_expl), s.sportsPreviewFade) { on -> update { it.copy(sportsPreviewFade = on) } }
@@ -363,6 +369,13 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
     LaunchedEffect(dwell) { dwell?.takeIf { s.sportsFocusPreview }?.let { kotlinx.coroutines.delay(250); vm.focusPreview(it, strip) } } // long enough to scroll past a card
 
     // Hold OK on a card: Preview, Stats, and each team in or out of the favourites.
+    var choosing by remember { mutableStateOf<Game?>(null) }
+    choosing?.let { g -> androidx.compose.ui.window.Dialog({ choosing = null; vm.preview(g, strip) }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        var tick by remember { mutableStateOf(0) }
+        val on by produceState(emptyList<OnTv>(), tick) { value = vm.whereToWatch(g, strip) }
+        org.imdtv.iptvtv.ui.MultiPicker(on.map { it.ch }, live, on.associate { it.ch.id to listOf(it.p) }, onToggle = { ch -> scope.launch { vm.toggleChannel(g, ch, strip); tick++ } },
+            title = stringResource(R.string.sports_choose_channels), sub = if (g.race != null) raceTitle(g) else "${g.home.short} v ${g.away.short}", max = Int.MAX_VALUE, done = stringResource(R.string.sports_channels_done)) { choosing = null; vm.preview(g, strip) }
+    } }
     var menuGame by remember { mutableStateOf<Game?>(null) }
     menuGame?.let { g ->
         val close = { menuGame = null }
@@ -371,6 +384,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
             add(stringResource(R.string.sports_stats) to { close(); onMatch(g) })
             // #65: the channel showing it now joins Multi-Watch (not on now: says so in the preview).
             add(stringResource(R.string.multi_add) to { close(); scope.launch { vm.onTv(g, strip)?.takeIf { it.liveAt(System.currentTimeMillis()) }?.let { live.multiWatch.tryEmit(it.ch) } ?: vm.preview(g, strip) } })
+            if (!org.imdtv.iptvtv.ui.simpleMode) add(stringResource(R.string.sports_choose_channels) to { close(); choosing = g })
             // F1: both "sides" are the Grand Prix; teams are followed on Favourite teams.
             if (g.race == null) for (side in listOf(g.home, g.away)) {
                 val key = teamKey(g.league, side.id)
@@ -428,7 +442,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
         }
         // Preview pane: the channel showing the game, else its score card. OK = full screen.
         val tv = pane?.tv?.takeIf { it.liveAt(System.currentTimeMillis()) }
-        LaunchedEffect(tv?.ch?.id) { if (tv != null) live.preview(tv.ch, ask = false) else if (!colPreview) live.player.stop() } // Q: the column's picture carries on
+        LaunchedEffect(tv?.ch?.id) { if (tv != null) live.preview(tv.ch, ask = false) else if (!colPreview) live.player.hush() } // Q: the column's picture carries on
         val fade = s.sportsPreviewFade && LocalGlassBackdrop.current == null // Liquid: framed, like its guide
         val multiFocus = remember { FocusRequester() }
         LaunchedEffect(toPane, pane?.game?.id) { if (toPane != null && pane?.game?.id == toPane) { toPane = null; runCatching { paneFocus.requestFocus() } } }
@@ -465,9 +479,12 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
 
     // All matches: league sections; only this part scrolls, so the preview stays put.
     Box(Modifier.padding(start = 24.dp, top = 356.dp, end = 24.dp, bottom = 12.dp).fillMaxSize().panel().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        if (fetched != null && all.isEmpty()) Text(stringResource(R.string.sports_no_games), fontSize = 12.sp,
-            color = colors.muted, modifier = Modifier.align(Alignment.Center))
-        val sections = remember(all, s.sportsLeagues) { all.groupBy { it.league.sport.key + it.leagueName }.toList().map { (name, games) -> name to liveFirst(games) }
+        val shown = remember(all, s.sportsFollowedOnly, s.sportsLeagues, s.sportsTeams) { if (s.sportsFollowedOnly) org.imdtv.iptvtv.data.sports.favouritesFirst(all, s.sportsTeams, s.sportsLeagues).first else all }
+        if (fetched != null && shown.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(if (all.isEmpty()) R.string.sports_no_games else R.string.sports_no_followed), fontSize = 12.sp, color = colors.muted)
+            Pill(stringResource(R.string.sports_missing)) { vm.page.value = SportsPage.LEAGUES }
+        }
+        val sections = remember(shown, s.sportsLeagues) { shown.groupBy { it.league.sport.key + it.leagueName }.toList().map { (name, games) -> name to liveFirst(games) }
             .sortedBy { it.second.first().league.id !in s.sportsLeagues } }
         // Each league is exactly 76 dp (16 heading + 4 + 56 cards) and two plus their gap fill the panel, so no row is cut off at the bottom.
         // Exactly four cards across: with scroll-only-if-needed, moving along shifts by whole cards, none half off the edge.
@@ -491,6 +508,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
                     }
                 }
             }
+            if (sections.isNotEmpty()) item("missing") { Pill(stringResource(R.string.sports_missing)) { vm.page.value = SportsPage.LEAGUES } }
         }
         }
     }
@@ -505,7 +523,7 @@ private fun PanelFade(screen: Size) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }.drawWithCache {
         val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
-        val bg = backgroundBitmap(colors, this, size, origin, screen)
+        val bg = backgroundBitmap(onDark(colors), this, size, origin, screen)
         fun edge(brush: androidx.compose.ui.graphics.Brush): androidx.compose.ui.graphics.ImageBitmap {
             val img = androidx.compose.ui.graphics.ImageBitmap(w, h)
             androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(img), size) {
@@ -675,7 +693,7 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                         val on = s.sportsTeams.any { favouriteTeamKey(it) == id }
                         FocusBox({ vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == id }.toSet() else st.sportsTeams + key,
                             // A followed-only competition has no games to show until it's followed.
-                            sportsLeagues = league?.takeIf { !on && it.optIn }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }, Modifier.onLongOk { league?.takeIf { sport != Sport.CRICKET }?.let { vm.openTeam(it, t) } }) { f ->
+                            sportsLeagues = league?.takeIf { !on && it.tucked }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }, Modifier.onLongOk { league?.takeIf { sport != Sport.CRICKET }?.let { vm.openTeam(it, t) } }) { f ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Badge(t.logo, 20.dp)

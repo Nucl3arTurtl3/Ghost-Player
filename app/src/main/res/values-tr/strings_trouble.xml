@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="err_many">Aynı anda çok fazla yayın</string>
+    <string name="err_many_body">Sağlayıcın aynı anda yalnızca birkaç yayına izin veriyor. Diğer cihazdakini durdur veya biraz bekle.</string>
+    <string name="err_refused">Sağlayıcı reddetti</string>
+    <string name="err_refused_body">Aboneliğin bitmiş veya bunu içermiyor olabilir. Ayarlar\'dan listenin giriş bilgilerini kontrol et ya da sağlayıcına sor.</string>
+    <string name="err_gone">Bu artık yok</string>
+    <string name="err_gone_body">Sağlayıcı kaldırmış veya taşımış. Ayarlar\'dan listeyi güncelle ya da başka bir şey seç.</string>
+    <string name="err_server">Sağlayıcıda sorun var</string>
+    <string name="err_server_body">Sunucusu şu anda düzgün çalışmıyor. Genellikle kendiliğinden geçer.</string>
+    <string name="err_network">Sağlayıcı yanıt vermiyor</string>
+    <string name="err_network_body">İnternet bağlantını kontrol et. Diğer kanallar açılıyorsa bu kanal şimdilik çalışmıyor.</string>
+    <string name="err_no_video_body">Sağlayıcı video olmayan bir şey gönderdi. Çoğu zaman biraz sonra düzelir.</string>
+    <string name="err_format">Bu cihaz bu videoyu oynatamıyor</string>
+    <string name="err_format_body">Başka bir sürümü, daha düşük kaliteyi veya oynatma ayarlarındaki diğer oynatıcıyı dene.</string>
+    <string name="err_unknown">Bu şu anda oynatılamıyor</string>
+    <string name="err_unknown_body">Tekrar dene veya başka bir şey seç.</string>
+    <string name="err_trying">Tekrar deneniyor…</string>
+    <string name="err_again_in">%1$d sn sonra tekrar denenecek</string>
+    <string name="err_retry">Şimdi dene</string>
+    <string name="err_retry_ok">OK: Şimdi dene</string>
+    <string name="err_hold_ok">Kanal menüsü için OK\'a basılı tut</string>
+    <string name="slow_title">Bu video bu cihaza ağır geliyor</string>
+    <string name="slow_body">Görüntü atlıyor ve takılabilir. Daha düşük bir kalite daha iyi oynar.</string>
+    <string name="slow_channel">Bu kanalın SD veya HD sürümü varsa onu dene.</string>
+    <string name="slow_lower">Daha düşük kalite seç</string>
+    <string name="slow_lower_ok">OK: Daha düşük kalite seç</string>
+    <string name="sync_kept">Sağlayıcının listesi öncekinden çok daha kısa geldi, bu yüzden hiçbir şey silinmedi. Doğruysa bir kez daha güncelle.</string>
+</resources>

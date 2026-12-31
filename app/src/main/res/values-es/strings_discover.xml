@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Descubrir</string>
+    <string name="discover_help">Ayúdame a elegir</string>
+    <string name="discover_help_expl">Unas preguntas y cinco propuestas de tu lista</string>
+    <string name="discover_q_mood">¿Qué te apetece ver?</string>
+    <string name="discover_q_time">¿Cuánto tiempo tienes?</string>
+    <string name="discover_q_age">¿Nuevo o antiguo?</string>
+    <string name="discover_funny">Algo divertido</string>
+    <string name="discover_action">Acción</string>
+    <string name="discover_tense">Suspense</string>
+    <string name="discover_scary">Algo de miedo</string>
+    <string name="discover_romance">Romance</string>
+    <string name="discover_family">Para la familia</string>
+    <string name="discover_fantasy">Ciencia ficción y fantasía</string>
+    <string name="discover_true">Historias reales</string>
+    <string name="discover_drama">Drama</string>
+    <string name="discover_surprise">Sorpréndeme</string>
+    <string name="discover_short">Hasta hora y media</string>
+    <string name="discover_two_hours">Unas dos horas</string>
+    <string name="discover_long">Una larga</string>
+    <string name="discover_half_hour">Una media hora</string>
+    <string name="discover_hour">Una hora más o menos</string>
+    <string name="discover_any">Da igual</string>
+    <string name="discover_new">Muy reciente</string>
+    <string name="discover_recent">Desde 2000</string>
+    <string name="discover_old">Antes de 2000</string>
+    <string name="discover_results">Prueba una de estas</string>
+    <string name="discover_more">Mostrar otras</string>
+    <string name="discover_again">Cambiar respuestas</string>
+    <string name="discover_none">Nada de tu lista encaja. Prueba otras respuestas</string>
+    <string name="discover_over">Eso era todo lo que encaja. Prueba otras respuestas</string>
+    <string name="discover_key">Con una clave gratuita de TMDB las propuestas son mejores y puedes elegir por duración. Añádela en Ajustes</string>
+</resources>

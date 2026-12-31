@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.ui
 
 import org.imdtv.iptvtv.data.db.ChannelEntity
+import org.imdtv.iptvtv.data.settings.MultiLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,14 +20,17 @@ class MultiWatchTest {
 
     /** #81: every tile on screen, none over another in the grid; small ones stack in the corner over the main picture. */
     @Test fun tilesFitTheScreen() {
-        for (pip in listOf(false, true)) for (n in 1..4) {
-            val r = (0 until n).map { multiRect(it, n, pip, 960f, 540f) }
+        for (layout in MultiLayout.entries) for (n in 1..4) {
+            val pip = layout == MultiLayout.PIP
+            val r = (0 until n).map { multiRect(it, n, layout, 960f, 540f) }
             assertTrue(r.all { it.x >= 0 && it.y >= 0 && it.x + it.w <= 960.1f && it.y + it.h <= 540.1f })
             val apart = if (pip) r.drop(1) else r
             for (a in apart.indices) for (b in apart.indices) if (a < b)
                 assertTrue(apart[a].x + apart[a].w <= apart[b].x || apart[b].x + apart[b].w <= apart[a].x || apart[a].y + apart[a].h <= apart[b].y || apart[b].y + apart[b].h <= apart[a].y)
         }
-        assertEquals(960f, multiRect(0, 3, true, 960f, 540f).w)
+        assertEquals(960f, multiRect(0, 3, MultiLayout.PIP, 960f, 540f).w)
+        val (above, below) = (0..1).map { multiRect(it, 2, MultiLayout.STACKED, 960f, 540f) }
+        assertTrue(above.w == below.w && above.x == below.x && above.y < below.y)
     }
 
     @Test fun leavingFromFullScreenGoesBackToTheGuide() {
@@ -42,6 +46,7 @@ class MultiWatchTest {
     @Test fun addTileTakesTheNextGridSpace() {
         assertEquals(listOf(1), addTileSlots(1, pip = false)); assertEquals(listOf(3), addTileSlots(3, pip = false))
         assertEquals(emptyList<Int>(), addTileSlots(4, pip = false)); assertEquals(emptyList<Int>(), addTileSlots(2, pip = true))
+        assertEquals(emptyList<Int>(), addTileSlots(2, pip = false, shown = false)); assertEquals(listOf(1), addTileSlots(1, pip = false, shown = false)) // hidden: two halves
         assertEquals(emptyList<Int>(), addTileSlots(0, pip = false)) // nothing chosen yet: the panel is open instead
     }
 }

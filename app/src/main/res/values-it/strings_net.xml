@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Ricerca indirizzi (DNS)</string>
+    <string name="dns_expl">Trova i server del tuo provider su internet. Automatico usa la ricerca di questo dispositivo e prova Cloudflare, poi Google, per un server del provider che non trova. Una playlist con VPN cerca sempre dentro la VPN</string>
+    <string name="dns_device">Solo questo dispositivo</string>
+    <string name="backup_address">Indirizzo di riserva (facoltativo)</string>
+    <string name="backup_address_expl">Usato quando il primo non risponde</string>
+    <string name="backup_address_wrong">Questo indirizzo di riserva non è un indirizzo web. È simile a http://example.com:8080</string>
+</resources>

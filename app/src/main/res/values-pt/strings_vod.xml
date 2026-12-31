@@ -2,15 +2,11 @@
 <resources>
     <string name="vod_nav_search">Pesquisa</string>
     <string name="vod_nav_live">TV em direto</string>
-    <string name="vod_nav_movies">Filmes</string>
-    <string name="vod_nav_series">Séries</string>
     <string name="vod_nav_recordings">Gravações</string>
     <string name="vod_nav_settings">Definições</string>
 
     <string name="vod_retro_tab_search">PESQUISA</string>
     <string name="vod_retro_tab_guide">GUIA DE TV</string>
-    <string name="vod_retro_tab_movies">FILMES</string>
-    <string name="vod_retro_tab_series">SÉRIES</string>
     <string name="vod_retro_tab_recordings">GRAVAÇÕES</string>
     <string name="vod_retro_tab_settings">DEFINIÇÕES</string>
     <string name="vod_retro_more">MAIS…</string>
@@ -21,8 +17,6 @@
 
     <string name="vod_xcube_blade_search">pesquisa</string>
     <string name="vod_xcube_blade_live">tv em direto</string>
-    <string name="vod_xcube_blade_movies">filmes</string>
-    <string name="vod_xcube_blade_series">séries</string>
     <string name="vod_xcube_blade_recordings">gravações</string>
     <string name="vod_xcube_blade_settings">definições</string>
     <string name="vod_xcube_back">↩ Voltar</string>

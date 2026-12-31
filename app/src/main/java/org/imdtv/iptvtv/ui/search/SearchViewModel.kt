@@ -24,9 +24,10 @@ import org.imdtv.iptvtv.data.catalogue.parseStripList
 import org.imdtv.iptvtv.data.search.SearchResults
 import org.imdtv.iptvtv.data.search.GuideHit
 import org.imdtv.iptvtv.data.search.Section
-import org.imdtv.iptvtv.data.search.queryWords
+import org.imdtv.iptvtv.data.search.looseWords
 import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.data.settings.LogoKind
+import org.imdtv.iptvtv.data.settings.tmdbInUse
 
 /**
  * Results after a 300 ms typing pause; a newer query cancels the running one. Blank = null at once, no search.
@@ -34,11 +35,11 @@ import org.imdtv.iptvtv.data.settings.LogoKind
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 fun <T> searchFlow(query: Flow<String>, version: Flow<Long> = kotlinx.coroutines.flow.flowOf(0L), search: suspend (String) -> T): Flow<T?> =
-    query.debounce { if (queryWords(it).isEmpty()) 0L else 300L }
+    query.debounce { if (looseWords(it).isEmpty()) 0L else 300L }
         .distinctUntilChanged()
         .combine(version) { q, v -> q to v }
         .distinctUntilChanged()
-        .mapLatest { (q, _) -> if (queryWords(q).isEmpty()) null else search(q) }
+        .mapLatest { (q, _) -> if (looseWords(q).isEmpty()) null else search(q) }
 
 data class GuideResults(val today: Section<GuideHit>, val later: Section<GuideHit>) {
     companion object { val EMPTY = GuideResults(Section(emptyList(), 0), Section(emptyList(), 0)) }
@@ -64,6 +65,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val query = MutableStateFlow("")
+    suspend fun voiceFirst() = c.settings.settings.first().voiceSearch
 
     /** null = nothing searched. */
     val results: StateFlow<SearchResults?> = searchFlow(query, c.search.version) { q ->
@@ -79,7 +81,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         val p = c.providerRepository.activeProviderId.first() ?: return@searchFlow GuideResults.EMPTY
         val strip = org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(p)?.nameStrip, c.settings.settings.first().removeNameSymbols, c.settings.settings.first().capitaliseNames)
         val now = System.currentTimeMillis()
-        guideResults(c.providerRepository.inUse(p, Kind.LIVE).flatMap { c.search.guide(it, strip, q, now) }.sortedBy { it.p.start }, now)
+        guideResults(c.providerRepository.inUse(p, Kind.LIVE).flatMap { c.search.guide(it, strip, q, now, loose = true) }.sortedBy { it.p.start }, now)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Catch-up matches (#75), newest first; empty with catch-up off. */
@@ -89,6 +91,13 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         if (p == null || !s.catchUpOn) return@searchFlow Section(emptyList(), 0)
         val strip = org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(p)?.nameStrip, s.removeNameSymbols, s.capitaliseNames)
         c.search.past(p, strip, q, System.currentTimeMillis()).let { Section(it.take(50), it.size) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Films and series with the actor or director searched for, by name (Discord, 23 Dec: search by people); null = nobody by that name, or no TMDB key. */
+    val people: StateFlow<Pair<String, List<org.imdtv.iptvtv.ui.vod.VodItem>>?> = searchFlow(query, c.search.version) { q ->
+        val s = c.settings.settings.first()
+        val who = if (s.tmdbOn) c.tmdb.person(s.tmdbInUse, q) else null
+        who?.let { it.name to c.titleFinder.find(c.tmdb.personTitles(s.tmdbInUse, it.id)) }?.takeIf { it.second.isNotEmpty() }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val logoSource: StateFlow<List<LogoKind>> = c.settings.settings.map { it.logoOrder }.distinctUntilChanged()
@@ -147,6 +156,6 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The result opened last (section 0–5, index), focused again on return from full screen or detail; null = a fresh visit. */
+    /** The result opened last (section 0–6, index), focused again on return from full screen or detail; null = a fresh visit. */
     var returnTo: Pair<Int, Int>? = null
 }

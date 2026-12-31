@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Ghost Cable TV\'ye hoş geldiniz</string>
     <string name="pl_welcome_expl">İzlemeye başlamak için oynatma listenizi ekleyin. Kodu telefonunuzla tarayın veya bilgileri kumandayla girin.</string>
+    <string name="pl_no_links">Uygulamada yerleşik oynatma listesi veya kanal bağlantısı yoktur. İstediğiniz kadar hesap ekleyin veya kaldırın.</string>
     <string name="pl_enter_remote">Kumandayla gir</string>
     <string name="pl_loading_title">Oynatma listeniz yükleniyor</string>
     <string name="pl_updating_title">%1$s güncelleniyor</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Αναζήτηση διευθύνσεων (DNS)</string>
+    <string name="dns_expl">Βρίσκει τους διακομιστές του παρόχου σας στο διαδίκτυο. Το Αυτόματο χρησιμοποιεί την αναζήτηση της συσκευής και δοκιμάζει Cloudflare και μετά Google για διακομιστή παρόχου που δεν βρίσκει. Λίστα με VPN αναζητά πάντα μέσα από το VPN</string>
+    <string name="dns_device">Μόνο αυτή η συσκευή</string>
+    <string name="backup_address">Εφεδρική διεύθυνση (προαιρετικά)</string>
+    <string name="backup_address_expl">Χρησιμοποιείται όταν η πρώτη δεν απαντά</string>
+    <string name="backup_address_wrong">Η εφεδρική διεύθυνση δεν είναι διεύθυνση ιστού. Μοιάζει με http://example.com:8080</string>
+</resources>

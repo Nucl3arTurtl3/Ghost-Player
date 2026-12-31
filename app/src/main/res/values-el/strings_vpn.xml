@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Στείλε αυτή τη λίστα μέσω VPN</string>
+    <string name="vpn_page_expl">Χρειάζεσαι λογαριασμό VPN που σου δίνει αρχείο WireGuard (το όνομά του τελειώνει σε .conf). Μόνο αυτή η λίστα χρησιμοποιεί το VPN. Αν σταματήσει το VPN, σταματά και η λίστα: δεν το παρακάμπτει ποτέ.</string>
+    <string name="vpn_using">Σε χρήση</string>
+    <string name="vpn_add_file">Προσθήκη αρχείου WireGuard</string>
+    <string name="vpn_add_expl">Διάλεξε το αρχείο σε αυτή τη συσκευή ή σε USB</string>
+    <string name="vpn_paste">Επικόλληση κειμένου του αρχείου</string>
+    <string name="vpn_field">Αρχείο WireGuard</string>
+    <string name="vpn_test">Δοκιμή του VPN</string>
+    <string name="vpn_testing">Σύνδεση…</string>
+    <string name="vpn_ok">Συνδέθηκε. Οι ιστότοποι βλέπουν τη διεύθυνση %1$s</string>
+    <string name="vpn_part">Συνδέθηκε, αλλά αυτό το VPN δεν οδηγεί σε όλο το διαδίκτυο</string>
+    <string name="vpn_delete">Διαγραφή αυτού του VPN</string>
+    <string name="vpn_delete_q">Πάτησε ξανά για διαγραφή. Οι λίστες που το χρησιμοποιούν δεν θα λειτουργούν μέχρι να διαλέξεις άλλο VPN ή Ανενεργό.</string>
+    <string name="vpn_missing">Το VPN αυτής της λίστας δεν είναι σε αυτή τη συσκευή. Άνοιξε τις ρυθμίσεις της λίστας › VPN και πρόσθεσε το αρχείο του ή διάλεξε Ανενεργό.</string>
+    <string name="vpn_down">Το VPN δεν συνδέεται, οπότε δεν περνά τίποτα. Έλεγξε το διαδίκτυο και μετά δοκίμασε το VPN στις ρυθμίσεις της λίστας.</string>
+    <string name="vpn_no_dns">Αυτό το αρχείο VPN δεν έχει γραμμή DNS, οπότε η διεύθυνση της λίστας δεν βρίσκεται.</string>
+    <string name="vpn_no_host">Το VPN λειτουργεί, αλλά αυτός ο διακομιστής δεν απαντά μέσω αυτού. Ορισμένοι πάροχοι αποκλείουν τα VPN.</string>
+    <string name="vpn_not_here">Τα VPN δεν λειτουργούν σε αυτό το είδος συσκευής.</string>
+    <string name="vpn_only_web">Αυτό το είδος συνδέσμου δεν περνά από το VPN, οπότε δεν αναπαράχθηκε.</string>
+    <string name="vpn_bad_file">Αυτό δεν είναι πλήρες αρχείο WireGuard.</string>
+    <string name="vpn_bad_key">Ένα κλειδί σε αυτό το αρχείο δεν είναι πλήρες. Αντίγραψε ξανά όλο το αρχείο.</string>
+    <string name="vpn_bad_amnezia">Αυτό το αρχείο είναι για AmneziaWG, που δεν λειτουργεί εδώ. Ζήτησε από το VPN σου απλό αρχείο WireGuard.</string>
+    <string name="vpn_no_picker">Δεν υπάρχει εδώ εφαρμογή για επιλογή αρχείου. Στείλε το από το κινητό σου με τον κωδικό.</string>
+</resources>

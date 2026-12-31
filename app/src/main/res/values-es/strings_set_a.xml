@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Desfase horario de reemisión</string>
     <string name="set_a_catchup_offset_expl">Desplaza las horas que la reemisión pide para esta lista de reproducción, cuando reproduce la parte equivocada de un programa</string>
     <string name="set_a_time_offset_all">Desfase horario: todas las guías</string>
-    <string name="set_a_time_offset_all_expl">Pone el mismo desfase a todas las guías de abajo. Un canal con desfase propio lo conserva</string>
+    <string name="set_a_time_offset_all_expl">Pone el mismo desfase a todas las guías de esta lista. Un canal con desfase propio lo conserva</string>
     <string name="set_a_logo_size">Tamaño del logo del canal</string>
-    <string name="set_a_logo_size_expl">Logo en la cabecera de la guía y en la información a pantalla completa. Una cabecera mediana muestra cada tamaño algo menor; una pequeña se queda en Mediano</string>
+    <string name="set_a_logo_size_expl">Logo en la cabecera de la guía y en la información a pantalla completa. Una cabecera mediana muestra cada tamaño algo menor; una pequeña se queda en Mediano. Pequeño también reduce los logos de la guía</string>
     <string name="set_a_categories_az">Categorías A–Z</string>
     <string name="set_a_categories_az_expl">Las categorías de la lista en la guía, en orden alfabético. Tus categorías, Favoritos y Vistos recientemente se quedan donde están</string>
     <string name="set_a_clock_colon">Dos puntos en las horas</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Código abierto</string>
     <string name="set_a_capitalise">Nombres con mayúscula inicial</string>
     <string name="set_a_capitalise_expl">Los nombres de canal escritos todo en mayúsculas se muestran como «Sky Movies Action»; siglas como BBC, ITV y HD siguen en mayúsculas</string>
-    <string name="set_a_move_up">Subir</string>
-    <string name="set_a_move_down">Bajar</string>
-    <string name="set_a_move_playlist_expl">Número %1$d de %2$d en la lista de listas, la de categorías y la búsqueda</string>
+    <string name="set_a_hold_to_move">mantén OK para mover</string>
     <string name="set_a_fav_per_playlist">Favoritos por lista</string>
     <string name="set_a_fav_per_playlist_expl">Favoritos muestra solo los de la lista en uso, no los de todas las listas</string>
+    <string name="set_a_info_bar">Duración de la barra de información</string>
+    <string name="set_a_info_bar_expl">Cuánto tiempo permanece la información del canal en la TV en directo a pantalla completa, tras pulsar OK o cambiar de canal</string>
     <string name="set_a_overlay_recents">Canales recientes en la barra de información</string>
     <string name="set_a_overlay_recents_expl">Las tarjetas de los canales vistos recientemente en la barra de información sobre la TV en directo a pantalla completa</string>
     <string name="set_a_category_counts">Número de canales en categorías</string>
@@ -448,4 +448,12 @@
     <string name="set_a_auto_guide_all">Todos los países</string>
     <string name="home_row_soon">Empieza pronto</string>
     <string name="home_row_tonight">Esta noche</string>
+    <string name="set_a_update_by_hand">Solo cuando yo la actualice</string>
+    <string name="set_a_update_by_hand_note">La guía se acaba a los pocos días si no la actualizas</string>
+    <string name="set_a_desc_scroll">Espera antes de desplazar</string>
+    <string name="set_a_desc_scroll_expl">Cuánto espera una descripción larga antes de desplazarse</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Muestra siempre la lista de categorías junto a los carteles; Izquierda desde el primer cartel entra en ella</string>
+    <string name="set_a_keep_picture">Mantener la imagen al cambiar de canal</string>
+    <string name="set_a_keep_picture_expl">La última imagen se queda hasta que el siguiente canal tenga la suya, en vez de una pantalla negra</string>
 </resources>

@@ -348,9 +348,9 @@
     <string name="set_a_catchup_offset">Zhvendosja e orës për rishikimin</string>
     <string name="set_a_catchup_offset_expl">Zhvendos orët që rishikimi kërkon për këtë listë, kur luan pjesën e gabuar të një programi</string>
     <string name="set_a_time_offset_all">Zhvendosja e orës: të gjithë guidat</string>
-    <string name="set_a_time_offset_all_expl">Vendos të njëjtën zhvendosje për të gjitha guidat më poshtë. Një kanal me zhvendosje të vetën e ruan atë</string>
+    <string name="set_a_time_offset_all_expl">Vendos të njëjtën zhvendosje për të gjitha guidat e kësaj liste. Një kanal me zhvendosje të vetën e ruan atë</string>
     <string name="set_a_logo_size">Madhësia e logos së kanalit</string>
-    <string name="set_a_logo_size_expl">Logoja në kokën e programit dhe në informacionin në ekran të plotë. Koka mesatare e tregon çdo madhësi pak më të vogël; e vogla mbetet Mesatare</string>
+    <string name="set_a_logo_size_expl">Logoja në kokën e programit dhe në informacionin në ekran të plotë. Koka mesatare e tregon çdo madhësi pak më të vogël; e vogla mbetet Mesatare. E vogël i zvogëlon edhe logot e programit</string>
     <string name="set_a_categories_az">Kategoritë A–Z</string>
     <string name="set_a_categories_az_expl">Kategoritë e listës në udhëzuesin TV sipas rendit alfabetik. Kategoritë e tua, Të preferuarat dhe Shikuar së fundmi mbeten ku janë</string>
     <string name="set_a_clock_colon">Dy pika te orët</string>
@@ -384,11 +384,11 @@
     <string name="set_a_sources_open">Burim i hapur</string>
     <string name="set_a_capitalise">Emrat me shkronjë të madhe</string>
     <string name="set_a_capitalise_expl">Emrat e kanaleve të shkruar të gjithë me shkronja të mëdha shfaqen si “Sky Movies Action”; inicialet si BBC, ITV dhe HD mbeten të mëdha</string>
-    <string name="set_a_move_up">Lëviz lart</string>
-    <string name="set_a_move_down">Lëviz poshtë</string>
-    <string name="set_a_move_playlist_expl">Numri %1$d nga %2$d në listën e listave, të kategorive dhe në kërkim</string>
+    <string name="set_a_hold_to_move">mbani OK për të zhvendosur</string>
     <string name="set_a_fav_per_playlist">Të preferuarat për çdo listë</string>
     <string name="set_a_fav_per_playlist_expl">Të preferuarat shfaqin vetëm ato të listës në përdorim, jo të të gjitha listave</string>
+    <string name="set_a_info_bar">Kohëzgjatja e shiritit të informacionit</string>
+    <string name="set_a_info_bar_expl">Sa kohë qëndron në ekran informacioni i kanalit në TV live në ekran të plotë, pas OK ose ndërrimit të kanalit</string>
     <string name="set_a_overlay_recents">Kanalet e fundit në shiritin e informacionit</string>
     <string name="set_a_overlay_recents_expl">Kartat e kanaleve të parë së fundmi në shiritin e informacionit mbi TV live në ekran të plotë</string>
     <string name="set_a_category_counts">Numri i kanaleve në kategori</string>
@@ -449,4 +449,12 @@
     <string name="set_a_auto_guide_all">Të gjitha vendet</string>
     <string name="home_row_soon">Fillon së shpejti</string>
     <string name="home_row_tonight">Sonte</string>
+    <string name="set_a_update_by_hand">Vetëm kur e përditësoj unë</string>
+    <string name="set_a_update_by_hand_note">Pa përditësim, guida mbaron pas disa ditësh</string>
+    <string name="set_a_desc_scroll">Pritja para lëvizjes</string>
+    <string name="set_a_desc_scroll_expl">Sa pret një përshkrim i gjatë i programit para se të lëvizë</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Shfaq gjithmonë listën e kategorive pranë posterave; Majtas nga posteri i parë hyn në të</string>
+    <string name="set_a_keep_picture">Mbaje figurën kur ndërron kanalin</string>
+    <string name="set_a_keep_picture_expl">Figura e fundit qëndron derisa kanali tjetër të ketë të vetën, në vend të ekranit të zi</string>
 </resources>

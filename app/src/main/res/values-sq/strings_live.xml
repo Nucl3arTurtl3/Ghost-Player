@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">joaktiv</string>
     <string name="live_press_left">"  Mbani majtas për kategoritë  |  Mbani djathtas për në krye"</string>
+    <string name="live_press_left_catch_up">"  Majtas për kategoritë  |  Mbani majtas për catch-up  |  Mbani djathtas për në krye"</string>
     <string name="live_press_select">Shtypni SELECT për të parë</string>
     <string name="live_rail_favourites">★ Të preferuarat</string>
     <string name="live_rail_move_hint">Lart/Poshtë zhvendos · OK lësho · Prapa anulo</string>
@@ -110,7 +111,7 @@
     <string name="live_genre_music">Gjithë muzika</string>
     <string name="live_genre_religion">Gjithë feja</string>
     <string name="live_genre_shopping">Gjithë blerjet</string>
-    <string name="live_row_move_hint">Lart/Poshtë për të zhvendosur · OK për të lëshuar · Prapa për të anuluar</string>
+    <string name="live_row_move_hint">Lart/Poshtë për të zhvendosur · Mbani Djathtas për në krye · OK për të lëshuar · Prapa për të anuluar</string>
     <string name="live_save">Ruaj</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Filma</string>
@@ -164,8 +165,8 @@
     <string name="crash_copy">Kopjo</string>
     <string name="crash_open_anyway">Hape gjithsesi</string>
     <string name="live_picker_now">Tani: %1$s</string>
-    <string name="multi_layout_pip">Paraqitja: figurë në figurë</string>
-    <string name="multi_layout_grid">Paraqitja: pllaka</string>
+    <string name="multi_layout_pip">Figurë në figurë</string>
+    <string name="multi_layout_grid">Pllaka</string>
     <string name="multi_make_main">Bëje pamjen kryesore</string>
     <string name="live_paused">Në pauzë</string>
     <string name="live_shift_pause">Pauzë</string>

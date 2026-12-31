@@ -43,6 +43,7 @@ fun fillIn(main: List<GuideProgramme>, fill: List<GuideProgramme>): List<GuidePr
 }
 
 class GuideRepository(private val db: AppDatabase,
+                      /** Kept by the app, so the guide stays loaded until it is updated. */ private val cache: GuideCache = GuideCache(),
                       /** A channel without guide data shown with its name as the programme, or null for none. */
                       private val nameGuide: suspend (ChannelEntity) -> String? = { null }) {
     /** Programmes overlapping [from, to) per channel id, in start order. Unlinked channels are absent. Worked out off the main thread. */
@@ -63,9 +64,13 @@ class GuideRepository(private val db: AppDatabase,
         }.toMap()
         if (offsets.isEmpty()) return@withContext withNames(channels, emptyMap(), from, to)
         val slack = (offsets.values + fills.values).maxOf { kotlin.math.abs(it.second) }
-        val byKey = (offsets.values + fills.values).map { it.first }.distinct().chunked(SQL_CHUNK)
-            .flatMap { db.programmeDao().window(it, from - slack, to + slack) }
-            .groupBy { it.epgChannelKey }
+        // An import gives a source a new generation; Clear guide data takes away its time.
+        val stamps = HashMap<String, Any>()
+        for (l in links.values) for ((id, xmltvId) in listOf(l.sourceId to l.xmltvId, l.fillSourceId to l.fillXmltvId)) {
+            val s = sources[id ?: continue] ?: continue
+            stamps[ProgrammeEntity.key(s.id, xmltvId ?: continue)] = s.gen to s.lastFetched
+        }
+        val byKey = cache.window(stamps, from - slack, to + slack) { keys, a, b -> keys.chunked(SQL_CHUNK).flatMap { db.programmeDao().window(it, a, b) } }
         fun of(ko: Pair<String, Long>?) = ko?.let { (key, off) ->
             byKey[key].orEmpty().map { GuideProgramme(it.title, it.desc, it.episodeNum, it.start + off, it.stop + off, it.ageRating, icon = it.icon) }
                 .filter { it.stop > from && it.start < to }

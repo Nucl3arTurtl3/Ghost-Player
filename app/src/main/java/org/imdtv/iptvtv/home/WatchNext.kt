@@ -31,7 +31,7 @@ import org.imdtv.iptvtv.data.settings.AppSettings
  * watching. The same cards also go in the app's own channel, for launchers that show app channels but not Play Next
  * (Projectivy). Only this app's rows are read or changed. Boxes without the TV provider (Fire TV, Android 7) get nothing.
  */
-class WatchNext(private val context: Context, private val db: AppDatabase, private val settings: Flow<AppSettings>, private val active: Flow<Long?>) {
+class WatchNext(private val context: Context, private val db: AppDatabase, private val settings: Flow<AppSettings>, private val active: Flow<Long?>, private val vpnOf: (Long) -> String) {
     private data class Card(val key: String, val type: Int, val next: Int, val title: String, val poster: String?, val ratio: Int,
                             val engaged: Long, val positionMs: Long = 0, val durationMs: Long = 0, val live: Boolean = false)
 
@@ -50,11 +50,11 @@ class WatchNext(private val context: Context, private val db: AppDatabase, priva
     private suspend fun cards(s: AppSettings, rows: List<ProgressEntity>): List<Card> {
         if (s.parentalOn) return emptyList() // locked channels and films would show on the home screen
         val out = ArrayList<Card>()
-        if (s.homeLive) s.lastLiveChannelId?.let { db.channelDao().get(it) }?.let { ch ->
+        if (s.homeLive) s.lastLiveChannelId?.let { db.channelDao().getMerged(it) }?.let { ch ->
             if (ch.id != liveId) { liveId = ch.id; liveAt = System.currentTimeMillis() }
             val name = ch.displayName(channelStrip(db.providerDao().get(ch.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames))
             val logo = shownLogo(ch, s.logoOrder)
-            out += Card(LIVE, W.TYPE_CHANNEL, W.WATCH_NEXT_TYPE_NEXT, name, squareLogo(ch.id, logo) ?: logo.web(), W.ASPECT_RATIO_1_1, liveAt, live = true)
+            out += Card(LIVE, W.TYPE_CHANNEL, W.WATCH_NEXT_TYPE_NEXT, name, squareLogo(ch.id, logo) ?: logo.web(ch.providerId), W.ASPECT_RATIO_1_1, liveAt, live = true)
         }
         if (s.homeVod) {
             // As Continue watching: movies left part-way, series with an episode in progress or watched in the last 30 days.
@@ -65,11 +65,11 @@ class WatchNext(private val context: Context, private val db: AppDatabase, priva
             val series = db.seriesDao().byIds(shown.filter { it.kind == Kind.SERIES }.map { it.itemId }).associateBy { it.id }
             shown.forEach { r ->
                 if (r.kind == Kind.MOVIE) movies[r.itemId]?.let { m ->
-                    out += Card("MOVIE:${m.id}", W.TYPE_MOVIE, W.WATCH_NEXT_TYPE_CONTINUE, m.name, m.poster.web(), W.ASPECT_RATIO_2_3,
+                    out += Card("MOVIE:${m.id}", W.TYPE_MOVIE, W.WATCH_NEXT_TYPE_CONTINUE, m.name, m.poster.web(m.providerId), W.ASPECT_RATIO_2_3,
                         r.updatedAt, r.positionMs, r.durationMs)
                 } else series[r.itemId]?.let { se ->
                     out += Card("SERIES:${se.id}", W.TYPE_TV_SERIES, if (r.completed) W.WATCH_NEXT_TYPE_NEXT else W.WATCH_NEXT_TYPE_CONTINUE, se.name,
-                        se.poster.web(), W.ASPECT_RATIO_2_3, r.updatedAt)
+                        se.poster.web(se.providerId), W.ASPECT_RATIO_2_3, r.updatedAt)
                 }
             }
         }
@@ -92,7 +92,8 @@ class WatchNext(private val context: Context, private val db: AppDatabase, priva
     }.onFailure { Log.i(TAG, "square logo failed: $it") }.getOrNull()
 
     /** The launcher loads the picture itself: a file of this app (logo packs) can't be read by it. */
-    private fun String?.web() = this?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    /** Nor does it go through a playlist's VPN: no picture then. */
+    private fun String?.web(provider: Long) = this?.takeIf { vpnOf(provider).isEmpty() && (it.startsWith("http://") || it.startsWith("https://")) }
 
     @RequiresApi(26)
     private fun publish(cards: List<Card>) {

@@ -53,4 +53,16 @@ class TmdbTitlesTest {
         server.enqueue(MockResponse().setBody("""{"results":[]}"""))
         assertEquals(null, client.lookup("k", false, "Nothing", null))
     }
+
+    @Test fun suggestAsksForWhatFitsAndGivesBothNames() = runTest {
+        server.enqueue(MockResponse().setBody("""{"results":[{"title":"Das Boot (Film)","original_title":"The Boat","release_date":"1981-09-17"},{"title":"Alien","original_title":"Alien","release_date":"1979-05-25"},{"original_title":null}]}"""))
+        val l = client.suggest("k", false, TmdbWish(listOf(28, 12), listOf(16), 40..95, 1900..1999), 3, "de")
+        assertEquals(2, l.size); assertEquals(2, l[0].size); assertEquals(listOf(TmdbRef(false, "MOVIE|alien|1979")), l[1])
+        val u = server.takeRequest().requestUrl!!
+        assertEquals("/3/discover/movie", u.encodedPath)
+        for ((k, v) in mapOf("with_genres" to "28|12", "without_genres" to "16", "with_runtime.gte" to "40", "with_runtime.lte" to "95", "primary_release_date.gte" to "1900-01-01", "primary_release_date.lte" to "1999-12-31",
+            "page" to "3", "language" to "de", "include_adult" to "false")) assertEquals(k, v, u.queryParameter(k))
+        server.enqueue(MockResponse().setBody("""{"results":[]}""")); client.suggest("k", true, TmdbWish(), 1, "en")
+        server.takeRequest().requestUrl!!.let { assertEquals("/3/discover/tv", it.encodedPath); assertEquals(null, it.queryParameter("with_genres")); assertEquals(null, it.queryParameter("with_runtime.gte")) }
+    }
 }

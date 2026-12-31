@@ -56,6 +56,7 @@ class PlaylistFlowTest {
     @Test fun welcomeSaysWhereToGetPlaylists() {
         show { WelcomeScreen({}, {}, {}, {}) }
         rule.onNodeWithText("If you're looking for playlists and services, visit GhostCable.vip").assertIsDisplayed()
+        rule.onNodeWithText("No playlist or channel links are built into the app. Add or remove as many accounts as you want.").assertIsDisplayed()
     }
 
     @Test fun pickThenBackTwiceKeepsThePick() {

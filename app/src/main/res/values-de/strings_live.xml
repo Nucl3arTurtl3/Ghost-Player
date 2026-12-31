@@ -97,6 +97,7 @@
     <string name="live_ping_ms">%1$d ms</string>
     <string name="live_ping_offline">offline</string>
     <string name="live_press_left">"  Links gedrückt halten für Kategorien  |  Rechts gedrückt halten für ganz oben"</string>
+    <string name="live_press_left_catch_up">"  Links für Kategorien  |  Links gedrückt halten für Catch-up  |  Rechts gedrückt halten für ganz oben"</string>
     <string name="live_press_select">SELECT drücken zum Ansehen</string>
     <string name="live_rail_favourites">★ Favoriten</string>
     <string name="live_rail_move_hint">Auf/Ab bewegen · OK ablegen · Zurück abbrechen</string>
@@ -110,7 +111,7 @@
     <string name="live_genre_music">Alle Musik</string>
     <string name="live_genre_religion">Alle Religion</string>
     <string name="live_genre_shopping">Alle Shopping</string>
-    <string name="live_row_move_hint">Auf/Ab bewegen · OK ablegen · Zurück abbrechen</string>
+    <string name="live_row_move_hint">Auf/Ab bewegen · Rechts halten: ganz nach oben · OK ablegen · Zurück abbrechen</string>
     <string name="live_save">Speichern</string>
     <string name="live_tab_live">Live</string>
     <string name="live_tab_movies">Filme</string>
@@ -164,8 +165,8 @@
     <string name="crash_copy">Kopieren</string>
     <string name="crash_open_anyway">Trotzdem öffnen</string>
     <string name="live_picker_now">Jetzt: %1$s</string>
-    <string name="multi_layout_pip">Layout: Bild im Bild</string>
-    <string name="multi_layout_grid">Layout: Kacheln</string>
+    <string name="multi_layout_pip">Bild im Bild</string>
+    <string name="multi_layout_grid">Kacheln</string>
     <string name="multi_make_main">Als Hauptbild</string>
     <string name="live_paused">Pausiert</string>
     <string name="live_shift_pause">Pause</string>

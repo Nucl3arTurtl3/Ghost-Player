@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_title">チャンネルを確認</string>
+    <string name="check_expl">各チャンネルを少しだけ開き、4K、FHD、HD、SD、再生不可、黒い画面の印を付けます</string>
+    <string name="check_ask">%1$d チャンネル、最長で約 %2$d 分。1つずつ開くので、その間はほかの再生ができません。いつでも停止でき、結果は残ります。</string>
+    <string name="check_all">すべて確認</string>
+    <string name="check_new">印のない %1$d 件だけ</string>
+    <string name="check_progress">%1$d / %2$d</string>
+    <string name="check_done">確認が終わりました</string>
+    <string name="check_server">プレイリストのサーバーが応答しなくなったため、確認を停止しました。最後のチャンネルには印を付けていません。</string>
+    <string name="check_busy">録画がこのプレイリストの接続を使っています。終わってからもう一度確認してください。</string>
+    <string name="check_offline">インターネットに接続していません。</string>
+    <string name="check_skipped">ロック中のため省いたチャンネル: %1$d</string>
+    <string name="check_dead">再生不可</string>
+    <string name="check_black">黒い画面</string>
+    <string name="check_dead_mark">OFF</string>
+    <string name="check_black_mark">黒</string>
+    <string name="marks_title">チャンネルの印</string>
+    <string name="marks_expl">チャンネルに小さな印を表示: 4K、FHD、HD、SD、再生不可、黒い画面。チャンネルを見ても印が付きます</string>
+    <string name="marks_clear">チャンネルの印を消す</string>
+    <string name="marks_clear_expl">次に確認または視聴するまで</string>
+    <string name="link_title">リンクを再生</string>
+    <string name="link_expl">プレイリストを追加せずに1つのアドレスを再生します。残したいものは保存できます</string>
+    <string name="link_url">リンク</string>
+    <string name="link_referer">Referer（任意）</string>
+    <string name="link_play">再生</string>
+    <string name="link_save">マイリンクに保存</string>
+    <string name="link_mine">マイリンク</string>
+    <string name="link_saved">保存しました。プレイリスト「マイリンク」にあります。</string>
+    <string name="link_bad">リンクではありません。http:// または https:// で始まる必要があります</string>
+    <string name="link_playlist">プレイリスト全体のようです。プレイリストとして追加すると全チャンネルが使えます。</string>
+    <string name="link_hint">OK で保存したリンクを再生します。長押しで削除します。</string>
+    <string name="check_films_title">映画を確認</string>
+    <string name="check_films_expl">このカテゴリの映画を少しだけ開き、ポスターに 4K、FHD、HD、SD、再生不可の印を付けます</string>
+    <string name="check_films_ask">映画 %1$d 本、最長で約 %2$d 分。1つずつ開くので、その間はほかの再生ができません。いつでも停止でき、結果は残ります。</string>
+    <string name="check_films_skipped">ロック中のため省いた映画: %1$d</string>
+    <string name="marks_vod_title">映画と番組の印</string>
+    <string name="marks_vod_expl">ポスターに小さな印を表示: 4K、FHD、HD、SD、再生不可。番組には最後に再生したエピソードの印が付きます</string>
+</resources>

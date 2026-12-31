@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
@@ -34,7 +37,9 @@ import org.imdtv.iptvtv.ui.cleanTabName
 import org.imdtv.iptvtv.ui.moveTab
 import org.imdtv.iptvtv.ui.topMenuOrder
 
-internal fun AppSettings.glass() = theme == ThemeId.CELESTIAL_GLASS || theme == ThemeId.LIQUID_GLASS
+/** The themes with room for the category list beside the posters: those that have it beside the guide. */
+internal fun AppSettings.vodRailFits() = glass() || theme == ThemeId.TV_FRIEND
+internal fun AppSettings.glass() = theme.isCelestialGlass || theme == ThemeId.LIQUID_GLASS
 /** #86/#92: the themes that take Theme colour and mode (the others are their colours by design). */
 private fun AppSettings.colourable() = glass() || theme == ThemeId.GAMESTATION || theme == ThemeId.TV_FRIEND
 
@@ -71,8 +76,11 @@ fun AppearanceAppRows(vm: SettingsViewModel, first: FocusRequester, openers: Map
                 }
             }
         }
+    }
+    if (s.colourable() || s.theme == ThemeId.CELESTIAL_Q) {
         ChoiceRow(stringResource(R.string.set_a_theme_mode), stringResource(R.string.set_a_theme_mode_expl), listOf(false, true), s.themeDark, { if (it) stringResource(R.string.set_a_mode_dark) else stringResource(R.string.set_a_mode_light) }, default = AppSettings().themeDark, onPick = { d -> vm.update { it.copy(themeDark = d) } })
     }
+    if (s.theme != ThemeId.TELETEXT) ChoiceRow(stringResource(R.string.set_a_font), stringResource(R.string.set_a_font_expl), listOf("", "DOSIS"), s.appFont, { if (it.isEmpty()) stringResource(R.string.set_a_font_theme) else "Dosis" }, default = "") { v -> vm.update { it.copy(appFont = v) } }
     SettingsHeading(R.string.set_h_menu_top_bar)
     // Celestial Q's column always shows (user, 15 Dec): no switch there.
     if (s.theme != ThemeId.CELESTIAL_Q) SwitchRow(stringResource(R.string.set_a_auto_hide_menu), stringResource(R.string.set_a_auto_hide_menu_expl), s.autoHideMenu) { on -> vm.update { it.copy(autoHideMenu = on) } }
@@ -112,6 +120,7 @@ fun AppearanceLiveRows(vm: SettingsViewModel, first: FocusRequester) {
             SwitchRow(stringResource(R.string.set_a_preview_fade), stringResource(R.string.set_a_preview_fade_expl), s.previewFade) { on -> vm.update { it.copy(previewFade = on) } }
         }
         SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_rail_docked_expl), s.railDocked) { on -> vm.update { it.copy(railDocked = on) } }
+        SwitchRow(stringResource(R.string.set_a_tiles), stringResource(R.string.set_a_tiles_expl), s.channelTiles) { on -> vm.update { it.copy(channelTiles = on) } }
     }
     if (s.theme == ThemeId.TV_FRIEND) SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_rail_docked_expl), s.railDocked, f) { on -> vm.update { it.copy(railDocked = on) } }
     SwitchRow(stringResource(R.string.set_a_multi_line), stringResource(R.string.set_a_multi_line_expl), s.multiLineGuide, if (s.glass() || s.theme == ThemeId.TV_FRIEND) Modifier else f) { on -> vm.update { it.copy(multiLineGuide = on) } }
@@ -119,11 +128,20 @@ fun AppearanceLiveRows(vm: SettingsViewModel, first: FocusRequester) {
     ChoiceRow(stringResource(R.string.set_a_wide_names), stringResource(R.string.set_a_wide_names_expl), org.imdtv.iptvtv.data.settings.ChannelWidth.entries, s.channelWidth, { stringResource(it.labelRes) }, default = AppSettings().channelWidth) { v -> vm.update { it.copy(channelWidth = v) } }
     SwitchRow(stringResource(R.string.set_a_mark_playing), stringResource(R.string.set_a_mark_playing_expl), s.markPlaying) { on -> vm.update { it.copy(markPlaying = on) } }
     SettingsHeading(R.string.set_h_playlist_name)
+    SwitchRow(stringResource(R.string.set_a_playlist_colours), stringResource(R.string.set_a_playlist_colours_expl), s.playlistColours) { on -> vm.update { it.copy(playlistColours = on) } }
     SwitchRow(stringResource(R.string.set_a_playlist_guide), stringResource(R.string.set_a_playlist_guide_expl), s.playlistInGuide) { on -> vm.update { it.copy(playlistInGuide = on) } }
     SwitchRow(stringResource(R.string.set_a_playlist_player), stringResource(R.string.set_a_playlist_player_expl), s.playlistInPlayer) { on -> vm.update { it.copy(playlistInPlayer = on) } }
+    SettingsHeading(R.string.set_h_player_info)
+    ChoiceRow(stringResource(R.string.set_a_info_bar), stringResource(R.string.set_a_info_bar_expl), listOf(3, 5, 10, 15, 30), s.infoBarSec, { stringResource(R.string.set_b_buffer_s, it) }, default = AppSettings().infoBarSec) { v ->
+        vm.update { it.copy(infoBarSec = v) }
+    }
+    SwitchRow(stringResource(R.string.set_b_player_tags), stringResource(R.string.set_b_player_tags_expl), s.playerTags) { on -> vm.update { it.copy(playerTags = on) } }
+    SwitchRow(stringResource(R.string.set_b_player_description), stringResource(R.string.set_b_player_description_expl), s.playerDescription) { on -> vm.update { it.copy(playerDescription = on) } }
     SettingsHeading(R.string.set_h_text)
     ChoiceRow(stringResource(R.string.set_a_title_size), stringResource(R.string.set_a_title_size_live_expl), TitleSize.entries, s.titleSize, { stringResource(it.labelRes) }, default = AppSettings().titleSize, onPick = { v -> vm.update { it.copy(titleSize = v) } })
     ChoiceRow(stringResource(R.string.set_a_logo_size), stringResource(R.string.set_a_logo_size_expl), org.imdtv.iptvtv.data.settings.LogoSize.entries, s.logoSize, { stringResource(it.labelRes) }, default = AppSettings().logoSize, onPick = { v -> vm.update { it.copy(logoSize = v) } })
+    SwitchRow(stringResource(R.string.set_a_logo_even), stringResource(R.string.set_a_logo_even_expl), s.logoEven) { on -> vm.update { it.copy(logoEven = on) } }
+    SwitchRow(stringResource(R.string.set_a_logo_left), stringResource(R.string.set_a_logo_left_expl), s.logoLeft) { on -> vm.update { it.copy(logoLeft = on) } }
     ChoiceRow(stringResource(R.string.set_a_epg_text_size), stringResource(R.string.set_a_epg_text_size_expl), org.imdtv.iptvtv.data.settings.EpgTextSize.entries, s.epgTextSize, { stringResource(it.labelRes) }, default = AppSettings().epgTextSize, onPick = { v -> vm.update { it.copy(epgTextSize = v) } })
     ChoiceRow(stringResource(R.string.set_a_desc_scroll), stringResource(R.string.set_a_desc_scroll_expl), listOf(5, 3, 2), s.descScrollSec, { stringResource(R.string.set_a_desc_scroll_sec, it) }, default = AppSettings().descScrollSec, onPick = { v -> vm.update { it.copy(descScrollSec = v) } })
     }
@@ -135,6 +153,7 @@ fun AppearanceVodRows(vm: SettingsViewModel, first: FocusRequester) {
     val s by vm.settings.collectAsState()
     ChoiceRow(stringResource(R.string.set_a_vod_rows), stringResource(R.string.set_a_vod_rows_expl), listOf(false, true), s.vodTwoRows, { if (it) stringResource(R.string.set_a_vod_rows_2) else stringResource(R.string.set_a_vod_rows_1) }, Modifier.focusRequester(first), default = AppSettings().vodTwoRows, onPick = { v -> vm.update { it.copy(vodTwoRows = v) } })
     ChoiceRow(stringResource(R.string.set_a_title_size), stringResource(R.string.set_a_title_size_vod_expl), TitleSize.entries, s.vodTitleSize, { stringResource(it.labelRes) }, default = AppSettings().vodTitleSize, onPick = { v -> vm.update { it.copy(vodTitleSize = v) } })
+    if (s.vodRailFits()) SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_vod_rail_expl), s.vodRailDocked) { on -> vm.update { it.copy(vodRailDocked = on) } }
 }
 
 /** Appearance › App › Top Menu (glass themes): the bar's look, then each tab under its heading: rename, position, show. */
@@ -163,8 +182,8 @@ fun TopMenuRows(vm: SettingsViewModel, first: FocusRequester) {
                 vm.update { it.copy(topMenuOrder = moveTab(it.topMenuOrder, t, to)) }
             }
             val locked = t in UNHIDEABLE_TABS
-            SwitchRow(stringResource(R.string.set_a_top_show), if (locked) stringResource(R.string.set_a_top_always) else "", locked || t.name !in s.topMenuHidden, enabled = !locked) { on ->
-                vm.update { it.copy(topMenuHidden = if (on) it.topMenuHidden - t.name else it.topMenuHidden + t.name) }
+            SwitchRow(stringResource(R.string.set_a_top_show), if (locked) stringResource(R.string.set_a_top_always) else "", locked || !org.imdtv.iptvtv.ui.tabHidden(s.topMenuHidden, t), enabled = !locked) { on ->
+                vm.update { it.copy(topMenuHidden = org.imdtv.iptvtv.ui.hideTab(it.topMenuHidden, t, !on)) }
             }
         }
     }
@@ -195,6 +214,10 @@ fun HomeRows(vm: SettingsViewModel, first: FocusRequester) {
                 { n -> "${n + 1}  ${names[n]}" }) { to -> vm.update { it.copy(homeOrder = org.imdtv.iptvtv.data.settings.moveHomeRow(it.homeOrder, key, to)) } }
         }
     }
+    val groups by vm.liveGroups.collectAsState()
+    SettingsHeading(stringResource(titles.getValue("soon")) + " · " + stringResource(titles.getValue("tonight")))
+    ChoiceRow(stringResource(R.string.set_a_home_channels), stringResource(R.string.set_a_home_channels_expl), (listOf("", "fav") + groups + listOfNotNull(s.homeChannels.takeIf { it.isNotEmpty() })).distinct(), s.homeChannels,
+        { when (it) { "" -> stringResource(R.string.set_a_home_channels_both); "fav" -> stringResource(R.string.live_rail_favourites); else -> it } }, default = "") { v -> vm.update { it.copy(homeChannels = v) } }
     // Home's preview follows the guide's Autoplay on Scroll: the same switch, shown here too so it can be found.
     SettingsHeading(R.string.set_h_playing)
     SwitchRow(stringResource(R.string.set_b_autoplay_title), stringResource(R.string.set_b_autoplay_expl), s.autoplayOnScroll) { on -> vm.update { it.copy(autoplayOnScroll = on) } }
@@ -228,6 +251,7 @@ fun DateTimeRows(vm: SettingsViewModel, first: FocusRequester) {
 /** A picture of [t]'s guide: beside the theme list here, and on first run's theme page. */
 internal fun themePreviewRes(t: ThemeId) = when (t) {
     ThemeId.CELESTIAL_GLASS -> R.drawable.theme_preview_celestial_glass
+    ThemeId.CELESTIAL_STREAM -> R.drawable.theme_preview_celestial_stream
     ThemeId.CELESTIAL_PLUS -> R.drawable.theme_preview_celestial_plus
     ThemeId.CELESTIAL_RETRO -> R.drawable.theme_preview_celestial_retro
     ThemeId.TV_FRIEND -> R.drawable.theme_preview_tv_friend
@@ -242,7 +266,8 @@ internal fun themePreviewRes(t: ThemeId) = when (t) {
 private fun ThemePreview(t: ThemeId) = androidx.compose.foundation.Image(
     androidx.compose.ui.res.painterResource(themePreviewRes(t)),
     contentDescription = null,
-    modifier = androidx.compose.ui.Modifier.width(480.dp).height(270.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+    // As wide as the space beside the list allows: 480 dp ran off the left of the screen (user, 27 Dec).
+    modifier = androidx.compose.ui.Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(16f / 9).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
 )
 
 /** Settings › System › Language. Not an AppSettings value: Android (13+) or AppLanguage keeps it, and the screen restarts in the new language. */

@@ -22,6 +22,7 @@ import org.imdtv.iptvtv.data.repo.CatalogueSync
 import org.imdtv.iptvtv.data.catalogue.tvLanguage
 import org.imdtv.iptvtv.data.catalogue.countriesOfLanguage
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import org.imdtv.iptvtv.data.repo.ProviderRepository
 import org.imdtv.iptvtv.data.logos.LogoRepository
 import org.imdtv.iptvtv.data.logos.LogoPackRepository
@@ -43,17 +44,54 @@ class AppContainer(context: Context) {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
+            .dns(names.app)
             .build()
+    }
+    /** The setting as it is now, for the web clients' threads; a change goes for the next connection. */
+    private val dnsChoice by lazy {
+        val now = kotlinx.coroutines.flow.MutableStateFlow(kotlinx.coroutines.runBlocking { settings.settings.first().dnsChoice })
+        background.launch { settings.settings.collect { s -> if (s.dnsChoice != now.value) { now.value = s.dnsChoice; names.forget(); http.connectionPool.evictAll() } } }
+        now
+    }
+    val names: org.imdtv.iptvtv.data.net.Names by lazy { org.imdtv.iptvtv.data.net.Names({ dnsChoice.value }) }
+    /** Reads the playlists the first time: from a request's thread, not the main one. */
+    val backups: org.imdtv.iptvtv.data.net.Backups by lazy {
+        org.imdtv.iptvtv.data.net.Backups().also { b ->
+            kotlinx.coroutines.runBlocking { b.set(db.providerDao().all()) }
+            background.launch { db.providerDao().observeAll().collect(b::set) }
+        }
     }
     /** Playlists, guides, recordings and the stream probe: accepts a panel's self-signed certificate ([org.imdtv.iptvtv.data.net.LenientTls]). */
     val iptvHttp: OkHttpClient by lazy {
         http.newBuilder().sslSocketFactory(org.imdtv.iptvtv.data.net.LenientTls.socketFactory, org.imdtv.iptvtv.data.net.LenientTls.trustManager)
-            .hostnameVerifier(org.imdtv.iptvtv.data.net.LenientTls.hostnames).build()
+            .hostnameVerifier(org.imdtv.iptvtv.data.net.LenientTls.hostnames).dns(names.provider).addInterceptor { backups.intercept(it) }.build()
     }
+    val vpns by lazy { org.imdtv.iptvtv.data.vpn.Vpns(appContext, iptvHttp, resolve = { host -> names.provider.lookup(host).let { all -> all.firstOrNull { it is java.net.Inet4Address } ?: all.first() } }) }
+    val playerWeb by lazy { org.imdtv.iptvtv.player.PlayerWeb(iptvHttp, names) { backups } }
+    /** For everything asked of [p]'s servers: through its VPN when it has one, else [iptvHttp]. */
+    fun httpFor(p: ProviderEntity): OkHttpClient { if (p.id != 0L) backups.note(p); return vpns.client(p.vpnId) }
     val json: Json = xtreamJson()
     val onlineSubtitles by lazy { org.imdtv.iptvtv.data.source.OnlineSubtitles(http, appContext.cacheDir) }
     val tmdbClient by lazy { org.imdtv.iptvtv.data.addons.TmdbClient(http) }
     val tmdb by lazy { org.imdtv.iptvtv.data.addons.TmdbRatings(tmdbClient, db.tmdbDao(), titles = db.tmdbTitleDao()) }
+    val trakt by lazy {
+        org.imdtv.iptvtv.data.addons.Trakt(org.imdtv.iptvtv.data.addons.TraktClient(http, BuildConfig.TRAKT_CLIENT_ID), appContext.getSharedPreferences("trakt", Context.MODE_PRIVATE), java.io.File(appContext.filesDir, "trakt.json"),
+            films = { providerRepository.activeProviderId.first()?.let { db.movieDao().titles(providerRepository.inUse(it, org.imdtv.iptvtv.data.model.Kind.MOVIE)) } ?: emptyList() },
+            rows = { db.progressDao().everything() }, save = { db.progressDao().upsertAll(it) }, title = ::traktPlay)
+    }
+    /** null = this build has no Google key ([BuildConfig.GOOGLE_CLIENT_ID]). */
+    val drive by lazy {
+        if (BuildConfig.GOOGLE_CLIENT_ID.isEmpty()) null
+        else org.imdtv.iptvtv.data.backup.GoogleDrive(http, appContext.getSharedPreferences("drive", Context.MODE_PRIVATE), BuildConfig.GOOGLE_CLIENT_ID, BuildConfig.GOOGLE_CLIENT_SECRET)
+    }
+    /** What [row] is of, for Trakt: an episode's numbers come from its series' page, asked for again if it wasn't opened. */
+    private suspend fun traktPlay(row: org.imdtv.iptvtv.data.db.ProgressEntity): org.imdtv.iptvtv.data.addons.TraktPlay? {
+        if (row.kind == org.imdtv.iptvtv.data.model.Kind.MOVIE) return db.movieDao().byIds(listOf(row.itemId)).firstOrNull()?.let { org.imdtv.iptvtv.data.addons.TraktPlay(false, it.name, it.year, null, null, row.updatedAt) }
+        val s = db.seriesDao().byIds(listOf(row.itemId)).firstOrNull() ?: return null
+        val episodes = trakt.episodesOf(s.id) ?: runCatching { sourceFor(db.providerDao().get(row.providerId) ?: return null).seriesDetail(s.remoteId).episodes }.getOrNull()
+        return episodes?.find { it.remoteId == row.episode }?.let { org.imdtv.iptvtv.data.addons.TraktPlay(true, s.name, s.year, it.season, it.number, row.updatedAt) }
+    }
+    val titleFinder by lazy { org.imdtv.iptvtv.ui.vod.TitleFinder(this) }
     val autoLibrary by lazy {
         org.imdtv.iptvtv.data.addons.AutoLibrary(tmdbClient, db.tmdbTitleDao(),
             rows = { k, ids -> if (k == org.imdtv.iptvtv.data.model.Kind.MOVIE) db.movieDao().titles(ids) else db.seriesDao().titles(ids) },
@@ -67,10 +105,10 @@ class AppContainer(context: Context) {
     /** A fresh source per call: M3U caches its parse per instance, i.e. per sync. */
     fun sourceFor(p: ProviderEntity): PlaylistSource = when (p.type) {
         ProviderType.XTREAM -> XtreamSource(
-            p.url, p.username.orEmpty(), p.password.orEmpty(), p.streamFormat, iptvHttp, json, p.userAgent,
+            p.url, p.username.orEmpty(), p.password.orEmpty(), p.streamFormat, httpFor(p), json, p.userAgent,
         )
-        ProviderType.M3U -> M3uSource(p.url, p.epgOverrideUrls, iptvHttp, p.userAgent)
-        ProviderType.DISPATCHARR -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, iptvHttp, p.userAgent)
+        ProviderType.M3U -> M3uSource(p.url, p.epgOverrideUrls, httpFor(p), p.userAgent, p.links.takeIf { p.url == org.imdtv.iptvtv.data.source.MY_LINKS })
+        ProviderType.DISPATCHARR -> org.imdtv.iptvtv.data.source.DispatcharrSource(p.url, httpFor(p), p.userAgent)
         ProviderType.STALKER -> org.imdtv.iptvtv.data.source.StalkerSource(p.id, stalkerLinks.client(p), moviesOff = !p.loads(org.imdtv.iptvtv.data.model.Kind.MOVIE))
         ProviderType.PLEX -> org.imdtv.iptvtv.data.source.PlexSource(p.url, p.password.orEmpty(), plexClientId,
             p.skipLibraries.split(',').filter { it.isNotEmpty() }.toSet(), http, json)
@@ -95,7 +133,7 @@ class AppContainer(context: Context) {
     val embyAuth by lazy { org.imdtv.iptvtv.data.source.JellyfinAuth(http, json, jellyfinHeader, emby = true) }
 
     /** Portal sessions per playlist, shared by sync, playback and recording. */
-    val stalkerLinks by lazy { org.imdtv.iptvtv.data.source.StalkerLinks(iptvHttp) { db.providerDao().get(it) } }
+    val stalkerLinks by lazy { org.imdtv.iptvtv.data.source.StalkerLinks(iptvHttp, ::httpFor) { db.providerDao().get(it) } }
 
     val catalogueSync: CatalogueSync by lazy {
         CatalogueSync(db, keepLanguage = { if (settings.settings.first().matchTvLanguage) tvLanguage() else null },
@@ -128,8 +166,10 @@ class AppContainer(context: Context) {
     // After [settings]: started any earlier, it could run before that field is set (a crash at app start).
     init { background.launch { settings.settings.collect { org.imdtv.iptvtv.data.epg.guideWorkHigh = it.updateSpeed == org.imdtv.iptvtv.data.settings.UpdateSpeed.HIGH } } }
     val parental by lazy { org.imdtv.iptvtv.data.parental.ParentalGate(settings, kids = { profiles.kidsInUse() }) }
-    val epgImporter: EpgImporter by lazy { EpgImporter(db, iptvHttp, XmltvParser(), wanted = { epgMatcher.wanted(it) }) }
+    val epgImporter: EpgImporter by lazy { EpgImporter(db, iptvHttp, XmltvParser(), wanted = { epgMatcher.wanted(it) }, httpFor = { p -> p?.let(::httpFor) ?: iptvHttp }) }
     val epgMatcher: EpgMatcher by lazy { EpgMatcher(db, settings = { settings.settings.first() }, ownUrls = { providerRepository.playlistGuideUrls(it) }) }
+    /** The TV guide as read so far, for as long as the app runs. */
+    val guideCache = org.imdtv.iptvtv.data.repo.GuideCache()
     val epgShare: EpgShareSources by lazy {
         // The TV language's countries (user, 2026-11-11): English → UK, US, CA, AU, IE, NZ (~22 MB), not every shown country (~32 MB).
         EpgShareSources(db, countries = { countriesOfLanguage(tvLanguage()) }) { url ->
@@ -157,7 +197,7 @@ class AppContainer(context: Context) {
             // New playlists get matched by the guide import; the rest only when the matcher's inputs changed.
             if (r.added.isNotEmpty()) org.imdtv.iptvtv.work.EpgRefreshWorker.runNow(appContext)
             else if (r.guideChanged) db.providerDao().ids().forEach { epgMatcher.rematch(it) }
-        }, background, mainInUse = { profiles.mainInUse() })
+        }, background, mainInUse = { profiles.mainInUse() }, drive = { drive?.takeIf { it.account.value != null } })
     }
 
     val updater: org.imdtv.iptvtv.data.update.Updater by lazy { org.imdtv.iptvtv.data.update.Updater(appContext, http, json, prefs) {
@@ -175,14 +215,18 @@ class AppContainer(context: Context) {
             java.io.File(appContext.cacheDir, "timeshift").listFiles()?.let { old -> Thread { old.forEach { it.deleteRecursively() } }.start() }
             p.guard = { retry -> downloads.makeWay(); recordings.blocksWatching { main.post(retry) } }
             p.resolveLink = stalkerLinks::resolve
+            p.vpns = vpns
+            p.web = playerWeb
+            p.memory = org.imdtv.iptvtv.player.TrackMemory(db.trackPickDao(), background)
             p.newMpv = { if (org.imdtv.iptvtv.player.LibMpv.available) org.imdtv.iptvtv.player.MpvPlayer(appContext) else null }
             p.smbSettings = { smbSettings(kotlinx.coroutines.runBlocking { settings.settings.first() }) } // on the player's loader thread
         }
     }
     /** First access must be on the main thread. */
     val playerManager: PlayerManager by player
+    val catchUpHistory by lazy { org.imdtv.iptvtv.data.repo.CatchUpHistory(java.io.File(context.filesDir, "catchup_left.json")) }
     /** First access on the main thread, like the player (first played movie or episode). */
-    val watchProgress by lazy { org.imdtv.iptvtv.player.WatchProgress(playerManager, db.progressDao(), background) { providerRepository.reportProgress(it) } }
+    val watchProgress by lazy { org.imdtv.iptvtv.player.WatchProgress(playerManager, db.progressDao(), background) { providerRepository.reportProgress(it); trakt.watched(it) } }
 
     /** Catch-up links for [start]–[stop] on [ch], best first (empty = none). M3U uses the channel's catchup-source; Xtream (or an M3U
      *  marked xc) asks in the server's time zone (the TV's when it doesn't say), on the panel's own clock. Its archive is indexed by its
@@ -201,7 +245,21 @@ class AppContainer(context: Context) {
     }
 
     /** #67: keeps the TV home screen's Play Next row up to date; started on first use. */
-    val watchNext by lazy { org.imdtv.iptvtv.home.WatchNext(appContext, db, settings.settings, providerRepository.activeProviderId).also { it.start(background) } }
+    val watchNext by lazy { org.imdtv.iptvtv.home.WatchNext(appContext, db, settings.settings, providerRepository.activeProviderId, ::vpnOf).also { it.start(background) } }
+
+    /** Which playlists, and which servers, go through a VPN; null until read. */
+    private class VpnUse(val byPlaylist: Map<Long, String>, val byHost: Map<String, String>, val active: String)
+    private val vpnUse by lazy {
+        kotlinx.coroutines.flow.combine(db.providerDao().observeAll(), providerRepository.activeProviderId) { all, active ->
+            // One server with and without a VPN: with.
+            VpnUse(all.associate { it.id to it.vpnId }, all.sortedBy { it.vpnId }.flatMap { p -> listOf(p.url, p.backupUrl).mapNotNull { u -> android.net.Uri.parse(u).host?.lowercase()?.let { it to p.vpnId } } }.toMap(), all.firstOrNull { it.id == active }?.vpnId.orEmpty())
+        }.stateIn(background, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+    }
+    private fun vpnUse() = vpnUse.value ?: kotlinx.coroutines.runBlocking { vpnUse.first { it != null }!! }
+    /** The VPN of playlist [id], empty = none. */
+    fun vpnOf(id: Long): String = vpnUse().byPlaylist[id].orEmpty()
+    /** The VPN a picture on [host] is fetched through: its playlist's; a server of no playlist (logos, posters) goes by the playlist in use. */
+    fun vpnForPicture(host: String): String = vpnUse().let { it.byHost[host.lowercase()] ?: it.active }
 
     /** The player is showing a provider stream (read from any thread; false before the player exists). */
     fun isWatching(): Boolean = player.isInitialized() && playerManager.playingUrl.value?.let { !org.imdtv.iptvtv.recording.isRecordingLocation(it) } == true
@@ -228,7 +286,7 @@ class AppContainer(context: Context) {
             stopPlayer = { main.post { if (player.isInitialized()) playerManager.stop() } },
             watching = ::isWatching, scope = background,
             server = org.imdtv.iptvtv.recording.ServerRecorder(db, { p ->
-                p.password?.takeIf { it.isNotBlank() }?.let { org.imdtv.iptvtv.data.source.DispatcharrApi(p.url, it, iptvHttp, json) } }, appContext::getString),
+                p.password?.takeIf { it.isNotBlank() }?.let { org.imdtv.iptvtv.data.source.DispatcharrApi(p.url, it, httpFor(p), json) } }, appContext::getString),
         )
     }
 
@@ -238,14 +296,14 @@ class AppContainer(context: Context) {
             folder = { settings.settings.first().let { s ->
                 org.imdtv.iptvtv.data.downloads.downloadStore(appContext, s.downloadTo, if (s.recordTo == org.imdtv.iptvtv.recording.RecStorage.USB) org.imdtv.iptvtv.recording.usbDirs(appContext).let { d -> d.firstOrNull { it.path == s.recordUsbPath } ?: d.firstOrNull() } else null)
             } },
-            files = org.imdtv.iptvtv.data.downloads.SavedFiles(appContext),
+            capture = org.imdtv.iptvtv.recording.StreamCapture(iptvHttp, vpns::client), files = org.imdtv.iptvtv.data.downloads.SavedFiles(appContext),
             link = { p, url ->
                 val real = when {
                     url.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) -> (sourceFor(p) as? org.imdtv.iptvtv.data.source.StremioSource)?.stream(url)
                     org.imdtv.iptvtv.data.source.isStalkerLink(url) -> stalkerLinks.resolve(url)
                     else -> url
                 }
-                real?.let { org.imdtv.iptvtv.data.source.streamRequest(it, p.userAgent, p.login()) }
+                real?.let { org.imdtv.iptvtv.data.source.streamRequest(it, p.userAgent, p.login(), p.vpnId) }
             },
             limit = { refreshLimit(it.id) ?: limits[it.id] },
             inUse = { p, starting -> recordings.running.value.values.count { it.providerId == p.id } + if (starting || isWatching() || tilesPlaying > 0) maxOf(1, tilesPlaying) else 0 })
@@ -256,12 +314,16 @@ class AppContainer(context: Context) {
         if (db.downloadDao().next() != null)
             org.imdtv.iptvtv.work.DownloadWorker.start(appContext, on, again = true)
     } }
+    /** Settings asks for a check of a playlist's channels; the Live view model does it. */
+    val checkAll = kotlinx.coroutines.channels.Channel<Long>(kotlinx.coroutines.channels.Channel.CONFLATED) // a channel: asked for before anyone listens, it waits
+    /** Check Movies, asked for from a category. */
+    val checkFilms = kotlinx.coroutines.channels.Channel<org.imdtv.iptvtv.player.FilmCheck>(kotlinx.coroutines.channels.Channel.CONFLATED)
     /** Multi-Watch's streams, each on its own player. */
     @Volatile var tilesPlaying = 0
 
     /** Series and keyword recordings (#219). */
     val recordRules: org.imdtv.iptvtv.recording.RecordRules by lazy {
-        val guide = org.imdtv.iptvtv.data.repo.GuideRepository(db)
+        val guide = org.imdtv.iptvtv.data.repo.GuideRepository(db, org.imdtv.iptvtv.data.repo.GuideCache(0)) // in the background: nothing to keep
         suspend fun strip(providerId: Long) = settings.settings.first().let {
             org.imdtv.iptvtv.data.catalogue.channelStrip(db.providerDao().get(providerId)?.nameStrip, it.removeNameSymbols, it.capitaliseNames) }
         org.imdtv.iptvtv.recording.RecordRules(db, recordings, recordingOn = { settings.settings.first().recordingOn },

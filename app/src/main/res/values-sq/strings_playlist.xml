@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Mirë se vini në Ghost Cable TV</string>
     <string name="pl_welcome_expl">Shtoni listën tuaj për të filluar. Skanoni kodin me telefon ose shkruani të dhënat me telekomandë.</string>
+    <string name="pl_no_links">Aplikacioni nuk ka lidhje të integruara listash ose kanalesh. Shtoni ose hiqni sa llogari të doni.</string>
     <string name="pl_enter_remote">Shkruaj me telekomandë</string>
     <string name="pl_loading_title">Po ngarkohet lista juaj</string>
     <string name="pl_updating_title">Po përditësohet %1$s</string>

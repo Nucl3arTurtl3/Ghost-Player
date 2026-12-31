@@ -10,14 +10,15 @@ data class M3uParseResult(val entries: List<M3uEntry>, val skipped: Int)
 object M3uParser {
     private val ATTR = Regex("""([\w-]+)="([^"]*)"""")
     private val SXXEYY = Regex("""(?i)\bS(?:eason\s*)?(\d{1,2})\s*E(\d{1,3})\b""")
-    private val CATCHUP_KEYS = setOf("catchup", "catchup-source", "catchup-days")
+    /** What the #EXTM3U line may say for every entry without its own. */
+    private val HEADER_KEYS = setOf("catchup", "catchup-source", "catchup-days", "tvg-shift")
     private val VOD_EXT = setOf("mp4", "mkv", "avi", "mov", "m4v", "wmv", "flv", "webm", "mpg", "mpeg")
 
     /** Streams line by line; never holds more than the parsed entries in memory. */
     fun parse(input: InputStream): M3uParseResult {
         val entries = ArrayList<M3uEntry>()
         var skipped = 0
-        val header = HashMap<String, String>() // #EXTM3U catchup defaults
+        val header = HashMap<String, String>() // #EXTM3U defaults
         var pending: Pair<String, Map<String, String>>? = null
         val headers = LinkedHashMap<String, String>() // #EXTVLCOPT http-user-agent / http-referrer of the pending entry
         // #KODIPROP lines may come before or after #EXTINF, so they last until the next URL line.
@@ -40,11 +41,12 @@ object M3uParser {
                         }
                     }
                     line.startsWith("#EXTM3U", ignoreCase = true) ->
-                        ATTR.findAll(line).forEach { m -> m.groupValues[1].lowercase().takeIf { it in CATCHUP_KEYS }?.let { header[it] = m.groupValues[2] } }
+                        ATTR.findAll(line).forEach { m -> m.groupValues[1].lowercase().takeIf { it in HEADER_KEYS }?.let { header[it] = m.groupValues[2] } }
                     line.startsWith("#EXTVLCOPT:", ignoreCase = true) -> {
                         val (k, v) = line.substring(11).split('=', limit = 2).let { it[0].trim().lowercase() to it.getOrElse(1) { "" }.trim() }
-                        when (k) { "http-user-agent" -> headers["User-Agent"] = v; "http-referrer", "http-referer" -> headers["Referer"] = v }
+                        when (k) { "http-user-agent" -> headers["User-Agent"] = v; "http-referrer", "http-referer" -> headers["Referer"] = v; "http-origin" -> headers["Origin"] = v }
                     }
+                    line.startsWith("#EXTHTTP:", ignoreCase = true) -> propHeaders += jsonHeaders(line.substring(9))
                     line.startsWith("#KODIPROP:", ignoreCase = true) -> {
                         val (k, v) = line.substring(10).split('=', limit = 2).let { it[0].trim().lowercase() to it.getOrElse(1) { "" }.trim() }
                         when (k) {
@@ -53,13 +55,15 @@ object M3uParser {
                             // Kodi 21: keysystem|key-or-url|headers
                             "inputstream.adaptive.drm_legacy" -> v.split('|', limit = 2).let { drmType = it[0]; drmKey = it.getOrNull(1) }
                             "inputstream.adaptive.stream_headers" -> propHeaders += splitStreamHeaders("|$v").second
+                            "inputstream.adaptive.manifest_type" -> v.lowercase().takeIf { it == "mpd" || it == "hls" }?.let { propHeaders[MANIFEST_TYPE] = it }
+                            "mimetype" -> when (v.lowercase()) { "application/dash+xml" -> "mpd"; "application/x-mpegurl", "application/vnd.apple.mpegurl" -> "hls"; else -> null }?.let { propHeaders.putIfAbsent(MANIFEST_TYPE, it) }
                         }
                     }
                     line.startsWith("#") -> Unit // #EXTM3U, #EXTGRP …
                     else -> {
                         pending?.let { (name, attrs) ->
                             val drm = drmType?.takeIf { it.isNotBlank() }?.let { Drm(it, drmKey?.takeIf(String::isNotBlank)) }
-                            entries += M3uEntry(name, if (header.isEmpty()) attrs else header + attrs, if ('|' in line) line else withStreamHeaders(line, propHeaders + headers), drm)
+                            entries += M3uEntry(name, if (header.isEmpty()) attrs else header + attrs, addStreamHeaders(line, propHeaders + headers), drm)
                             pending = null
                             headers.clear()
                         }
@@ -88,6 +92,22 @@ object M3uParser {
         return name.ifEmpty { attrs["tvg-name"].orEmpty() } to attrs
     }
 
+    /** `#EXTHTTP:{"cookie":"…","user-agent":"…"}`: what to send with the link. What belongs to the connection itself is left out. */
+    private fun jsonHeaders(json: String): Map<String, String> = runCatching {
+        val o = kotlinx.serialization.json.Json.parseToJsonElement(json.trim()) as kotlinx.serialization.json.JsonObject
+        o.keys.filter { it.trim().lowercase() !in OWN_HEADERS }.mapNotNull { k ->
+            val v = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty().trim().takeIf { t -> t.isNotEmpty() && t.none { it == '\r' || it == '\n' } } ?: return@mapNotNull null
+            when (k.trim().lowercase()) { "user-agent" -> "User-Agent"; "referer", "referrer" -> "Referer"; "cookie" -> "Cookie"; "origin" -> "Origin"; else -> k.trim() } to v
+        }.toMap()
+    }.getOrDefault(emptyMap())
+    private val OWN_HEADERS = setOf("host", "connection", "content-length", "transfer-encoding", "range", "accept-encoding")
+
+    /** The groups a channel is in: `group-title="Sports;HD"` is both, as in Kodi. */
+    fun groups(e: M3uEntry): List<String> = e.attrs["group-title"].orEmpty().split(';').map(String::trim).filter(String::isNotEmpty).distinct()
+
+    /** `tvg-shift` in hours ("+1", "-4.5") as minutes: its guide is another channel's, that much later. Null = none, or nonsense. */
+    fun guideShift(e: M3uEntry): Int? = e.attrs["tvg-shift"]?.trim()?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it != 0.0 && it in -24.0..24.0 }?.let { Math.round(it * 60).toInt() }
+
     /** (archiveDays, packed "type|template") from the catchup attributes; (null, null) when the entry has none. */
     fun catchUp(e: M3uEntry): Pair<Int?, String?> {
         val a = e.attrs
@@ -99,6 +119,7 @@ object M3uParser {
     }
 
     fun classify(e: M3uEntry): Kind {
+        if (org.imdtv.iptvtv.data.catalogue.RadioMarks.isMarked(e.attrs["radio"])) return Kind.LIVE
         val path = e.url.substringBefore('|').substringBefore('?').substringBefore('#')
         val lower = path.lowercase()
         // #225: Stalker playlists turned into M3U link films as ".../movie.php?...&type=movie".

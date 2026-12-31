@@ -59,12 +59,10 @@ data class TmdbTitle(val key: String, val genres: List<Int>, val popularity: Dou
     fun entity(now: Long) = TmdbTitleEntity(key, genres.joinToString(","), popularity, now)
 }
 
-private val YEAR_IN_NAME = Regex("[(\\[]((?:19|20)\\d{2})[)\\]]")
-
 /** "MOVIE|title|year" for a playlist [name] (its tags and year cleaned off; the year in the name first, else [year]); null = no title. */
 fun tmdbKey(series: Boolean, name: String, year: Int?): String? {
     val title = org.imdtv.iptvtv.data.source.subtitleQuery(name).ifBlank { return null }
-    val y = YEAR_IN_NAME.find(name)?.groupValues?.get(1)?.toInt() ?: year
+    val y = org.imdtv.iptvtv.data.source.yearIn(name)?.let { name.substring(it + 1, it + 5).toInt() } ?: year
     return "${if (series) "SERIES" else "MOVIE"}|${title.lowercase()}|${y ?: ""}"
 }
 
@@ -75,6 +73,21 @@ enum class TmdbStatus { OK, REFUSED, BUSY, OFFLINE }
 class TmdbRefused(val status: TmdbStatus) : Exception(status.name)
 
 data class TmdbMatch(val score: Double?, val id: Long?, val genres: List<Int> = emptyList(), val popularity: Double = 0.0)
+
+/** One episode as TMDB has it (Discord, 25 Dec); [score] null = too few votes. */
+data class TmdbEpisode(val plot: String?, val still: String?, val score: Double?, val aired: String?)
+
+/** #280: a title's logo (a picture of its name), its actors in billing order, and who directed and produced it. */
+data class TmdbDetails(val logo: String?, val cast: List<TmdbActor>, val crew: List<TmdbActor> = emptyList())
+/** [jobs]: only for [TmdbDetails.crew]. */
+data class TmdbActor(val name: String, val role: String?, val photo: String?, val id: Long? = null, val jobs: List<TmdbJob> = emptyList())
+/** The crew the Starring page lists, in its order; [tmdb] = TMDB's name for the job. */
+enum class TmdbJob(val tmdb: String) { DIRECTOR("Director"), PRODUCER("Producer"), EXECUTIVE_PRODUCER("Executive Producer") }
+/** A title TMDB names, by its [tmdbKey]. */
+data class TmdbRef(val series: Boolean, val key: String)
+/** What Discover asks for: any of [genres], none of [without]. */
+data class TmdbWish(val genres: List<Int> = emptyList(), val without: List<Int> = emptyList(), val minutes: IntRange? = null, val years: IntRange? = null, val score: Double = 6.2, val votes: Int = 100)
+data class TmdbPerson(val id: Long, val name: String)
 
 class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "https://api.themoviedb.org/".toHttpUrl()) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -92,6 +105,72 @@ class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "ht
             genreIds(first), first["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
     }
 
+    /** [season]'s episodes by number, texts in [language] (ISO 639-1; TMDB leaves out what it has no translation of). */
+    suspend fun season(key: String, seriesId: Long, season: Int, language: String): Map<Int, TmdbEpisode> {
+        val url = base.newBuilder().addPathSegments("3/tv/$seriesId/season/$season").addQueryParameter("language", language).build()
+        return json.parseToJsonElement(get(key, url)).jsonObject["episodes"]?.jsonArray.orEmpty().mapNotNull { e ->
+            val o = e.jsonObject
+            fun text(k: String) = o[k]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            val n = o["episode_number"]?.jsonPrimitive?.longOrNull?.toInt() ?: return@mapNotNull null
+            val voted = (o["vote_count"]?.jsonPrimitive?.longOrNull ?: 0) >= MIN_VOTES
+            n to TmdbEpisode(text("overview"), text("still_path")?.let { "https://image.tmdb.org/t/p/w500$it" },
+                o["vote_average"]?.jsonPrimitive?.doubleOrNull?.takeIf { voted }?.let { Math.round(it * 10) / 10.0 }, text("air_date"))
+        }.toMap()
+    }
+
+    /** Title [id]'s logo, in [language] if there is one, else English, else any; its cast in billing order, and its directors and producers. */
+    suspend fun details(key: String, series: Boolean, id: Long, language: String): TmdbDetails {
+        val url = base.newBuilder().addPathSegments("3/${if (series) "tv" else "movie"}/$id").addQueryParameter("append_to_response", "credits,images")
+            .addQueryParameter("include_image_language", "$language,en,null").build()
+        val o = json.parseToJsonElement(get(key, url)).jsonObject
+        fun kotlinx.serialization.json.JsonObject.text(k: String) = this[k]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        val logos = o["images"]?.jsonObject?.get("logos")?.jsonArray.orEmpty().map { it.jsonObject }.filter { it.text("file_path")?.endsWith(".png") == true } // some are .svg, which the app can't draw
+        val logo = logos.find { it.text("iso_639_1") == language } ?: logos.find { it.text("iso_639_1") == "en" } ?: logos.firstOrNull()
+        fun people(list: String) = o["credits"]?.jsonObject?.get(list)?.jsonArray.orEmpty().mapNotNull { e ->
+            val a = e.jsonObject
+            TmdbActor(a.text("name") ?: return@mapNotNull null, a.text("character"), a.text("profile_path")?.let { "https://image.tmdb.org/t/p/w185$it" }, a["id"]?.jsonPrimitive?.longOrNull,
+                TmdbJob.entries.filter { it.tmdb == a.text("job") })
+        }
+        // One entry a person: who directed and produced is in TMDB's list once for each.
+        val crew = people("crew").filter { it.jobs.isNotEmpty() }.groupBy { it.id ?: it.name }.values
+            .map { same -> same.first().copy(jobs = same.flatMap { it.jobs }.distinct().sorted()) }.sortedBy { it.jobs.first() }
+        return TmdbDetails(logo?.text("file_path")?.let { "https://image.tmdb.org/t/p/w500$it" }, people("cast"), crew)
+    }
+
+    /** The best-known person called [query]: the whole name, or how it starts once a second word is being typed (a film's title mustn't find people). */
+    suspend fun person(key: String, query: String): TmdbPerson? {
+        val q = org.imdtv.iptvtv.data.search.queryWords(query).joinToString(" ")
+        if (q.length < 4) return null
+        val url = base.newBuilder().addPathSegments("3/search/person").addQueryParameter("query", q).build()
+        return json.parseToJsonElement(get(key, url)).jsonObject["results"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { o ->
+            val name = o["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            val n = org.imdtv.iptvtv.data.search.foldForSearch(name)
+            if (n != q && !(' ' in q && n.startsWith(q))) return@mapNotNull null
+            TmdbPerson(o["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null, name) to (o["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
+        }.maxByOrNull { it.second }?.first
+    }
+
+    /** What person [id] acted in or directed (or [produced]), the most popular first; not talk shows and news, where everyone has been a guest. */
+    suspend fun personTitles(key: String, id: Long, produced: Boolean = false): List<TmdbRef> {
+        val jobs = TmdbJob.entries.filter { produced || it == TmdbJob.DIRECTOR }.map { it.tmdb }
+        val o = json.parseToJsonElement(get(key, base.newBuilder().addPathSegments("3/person/$id/combined_credits").build())).jsonObject
+        fun kotlinx.serialization.json.JsonObject.text(k: String) = this[k]?.jsonPrimitive?.contentOrNull
+        val made = o["crew"]?.jsonArray.orEmpty().map { it.jsonObject }.filter { it.text("job") in jobs }
+        return (o["cast"]?.jsonArray.orEmpty().map { it.jsonObject } + made).filter { r -> genreIds(r).none { it == 10767 || it == 10763 } }
+            .sortedByDescending { it["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0 }.mapNotNull { r ->
+                val series = r.text("media_type") == "tv"
+                tmdbKey(series, r.text(if (series) "name" else "title") ?: return@mapNotNull null, r.text(if (series) "first_air_date" else "release_date")?.take(4)?.toIntOrNull())?.let { TmdbRef(series, it) }
+            }.distinct()
+    }
+
+    /** Titles TMDB recommends to those who liked title [id]. */
+    suspend fun recommended(key: String, series: Boolean, id: Long): List<TmdbRef> =
+        titles(series, get(key, base.newBuilder().addPathSegments("3/${if (series) "tv" else "movie"}/$id/recommendations").build())).map { TmdbRef(series, it.key) }
+
+    /** Series [id]'s IMDb id ("tt0903747"), which IntroDB goes by. */
+    suspend fun imdbId(key: String, id: Long): String? =
+        json.parseToJsonElement(get(key, base.newBuilder().addPathSegments("3/tv/$id/external_ids").build())).jsonObject["imdb_id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("tt") }
+
     /** Genre id → name in [language] (ISO 639-1). */
     suspend fun genres(key: String, series: Boolean, language: String): Map<Int, String> {
         val url = base.newBuilder().addPathSegments(if (series) "3/genre/tv/list" else "3/genre/movie/list").addQueryParameter("language", language).build()
@@ -106,6 +185,22 @@ class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "ht
     suspend fun discover(key: String, series: Boolean, genre: Int, page: Int): List<TmdbTitle> = titles(series, get(key,
         base.newBuilder().addPathSegments(if (series) "3/discover/tv" else "3/discover/movie").addQueryParameter("with_genres", "$genre")
             .addQueryParameter("sort_by", "popularity.desc").addQueryParameter("page", "$page").build()))
+
+    /** One page of what fits [w], most popular first: each title by its name in [language] and by its own, as a playlist may have either. */
+    suspend fun suggest(key: String, series: Boolean, w: TmdbWish, page: Int, language: String): List<List<TmdbRef>> {
+        val date = if (series) "first_air_date" else "primary_release_date"
+        val url = base.newBuilder().addPathSegments(if (series) "3/discover/tv" else "3/discover/movie").addQueryParameter("sort_by", "popularity.desc").addQueryParameter("include_adult", "false")
+            .addQueryParameter("vote_average.gte", "${w.score}").addQueryParameter("vote_count.gte", "${w.votes}").addQueryParameter("language", language).addQueryParameter("page", "$page")
+        fun and(name: String, v: Any?) { if (v != null) url.addQueryParameter(name, "$v") }
+        and("with_genres", w.genres.joinToString("|").ifEmpty { null }); and("without_genres", w.without.joinToString(",").ifEmpty { null })
+        and("with_runtime.gte", w.minutes?.first); and("with_runtime.lte", w.minutes?.last)
+        and("$date.gte", w.years?.first?.let { "$it-01-01" }); and("$date.lte", w.years?.last?.let { "$it-12-31" })
+        return json.parseToJsonElement(get(key, url.build())).jsonObject["results"]?.jsonArray.orEmpty().map { e ->
+            val o = e.jsonObject
+            val year = o[if (series) "first_air_date" else "release_date"]?.jsonPrimitive?.contentOrNull?.take(4)?.toIntOrNull()
+            (if (series) listOf("name", "original_name") else listOf("title", "original_title")).mapNotNull { n -> o[n]?.jsonPrimitive?.contentOrNull?.let { tmdbKey(series, it, year) } }.distinct().map { TmdbRef(series, it) }
+        }.filter { it.isNotEmpty() }
+    }
 
     /** One page of this week's trending titles, in TMDB's order. */
     suspend fun trending(key: String, series: Boolean, page: Int): List<TmdbTitle> = titles(series, get(key,
@@ -250,6 +345,25 @@ class TmdbRatings(private val client: TmdbClient, private val dao: TmdbDao,
         if ((it as? TmdbRefused)?.status == TmdbStatus.REFUSED) { refused = key; status.value = TmdbStatus.REFUSED }
         android.util.Log.i("IptvTmdb", "No TMDB answer: ${it.javaClass.simpleName}")
     }.getOrNull()
+
+    /** [season] of the series called [name], by the match its score came from; empty when TMDB has none or can't be asked. */
+    suspend fun season(key: String, name: String, year: Int?, season: Int, language: String): Map<Int, TmdbEpisode> {
+        val id = id(key, true, name, year) ?: return emptyMap()
+        return runCatching { client.season(key, id, season, language) }.getOrDefault(emptyMap())
+    }
+
+    /** The logo and cast of the title called [name], by the match its score came from; null when TMDB has none or can't be asked. */
+    suspend fun details(key: String, series: Boolean, name: String, year: Int?, language: String): TmdbDetails? {
+        val id = id(key, series, name, year) ?: return null
+        return runCatching { client.details(key, series, id, language) }.getOrNull()
+    }
+
+    /** As [TmdbClient.recommended] for the title called [name]; empty when TMDB has none or can't be asked, as the ones below. */
+    suspend fun recommended(key: String, series: Boolean, name: String, year: Int?): List<TmdbRef> =
+        id(key, series, name, year)?.let { id -> runCatching { client.recommended(key, series, id) }.getOrNull() }.orEmpty()
+    suspend fun imdbId(key: String, name: String, year: Int?): String? = id(key, true, name, year)?.let { id -> runCatching { client.imdbId(key, id) }.getOrNull() }
+    suspend fun personTitles(key: String, id: Long, produced: Boolean = false): List<TmdbRef> = runCatching { client.personTitles(key, id, produced) }.getOrDefault(emptyList())
+    suspend fun person(key: String, query: String): TmdbPerson? = if (key.isBlank() || key == refused) null else runCatching { client.person(key, query) }.getOrNull()
 
     companion object {
         const val HIT_MS = 7 * 86_400_000L

@@ -102,14 +102,13 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
     fun star(l: League, t: Side, on: Boolean) = update { st ->
         val key = org.imdtv.iptvtv.data.sports.teamKey(l, t.id)
         st.copy(sportsTeams = if (on) st.sportsTeams + org.imdtv.iptvtv.data.sports.favouriteKey(l, t.id, t.name) else st.sportsTeams.filterNot { org.imdtv.iptvtv.data.sports.favouriteTeamKey(it) == key }.toSet(),
-            sportsLeagues = if (on && l.optIn) st.sportsLeagues + l.id else st.sportsLeagues)
+            sportsLeagues = if (on && l.tucked) st.sportsLeagues + l.id else st.sportsLeagues)
     }
 
     fun leagues(s: Sport) = LEAGUES.filter { it.sport == s }
 
     /** The leagues whose games a day shows: opt-in ones only when followed. */
-    private fun dayLeagues(s: List<Sport>) = LEAGUES.filter { it.sport in s }.filter { it.id in settings.value.sportsLeagues ||
-        !it.optIn && (!it.extra || s.size == 1 || espn.ownSportsDb) }
+    private fun dayLeagues(s: List<Sport>): List<League> = org.imdtv.iptvtv.data.sports.dayLeagues(s, settings.value.sportsLeagues, espn.ownSportsDb)
 
     fun day(): LocalDate = LocalDate.now().plusDays(dayOffset.value.toLong())
 
@@ -282,7 +281,24 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Every channel showing [g], best first (the match page's Where to watch row). Callers asking for the same game at once
      *  (auto-play and the focused card) share one lookup, run in the ViewModel so one caller leaving doesn't cancel it. */
-    suspend fun whereToWatch(g: Game, strip: List<String>): List<OnTv> = if (over(g)) emptyList() else
+    suspend fun whereToWatch(g: Game, strip: List<String>): List<OnTv> = if (over(g)) emptyList() else edited(g, found(g, strip))
+
+    private val edits by lazy { GameEdits(getApplication<Application>().getSharedPreferences("game_channels", android.content.Context.MODE_PRIVATE)) }
+    /** [found] as the user changed it: their own channels first. */
+    private suspend fun edited(g: Game, found: List<OnTv>): List<OnTv> {
+        val e = edits.of(g.id)
+        if (e.added.isEmpty() && e.removed.isEmpty()) return found
+        val own = if (e.added.isEmpty()) emptyMap() else c.db.channelDao().byIds(e.added).associateBy { it.id }
+        val p = GuideProgramme("${g.home.name} v ${g.away.name}", null, null, g.start, g.start + 3 * 3_600_000L)
+        return e.added.mapNotNull { own[it] }.map { OnTv(it, p) } + found.filter { it.ch.id !in e.added && it.ch.id !in e.removed }
+    }
+    /** Hold OK on a game › Choose Channels: [ch] on or off for [g]. */
+    suspend fun toggleChannel(g: Game, ch: ChannelEntity, strip: List<String>) {
+        val found = found(g, strip)
+        edits.save(g.id, g.start, edits.of(g.id).toggled(ch.id, shown = edited(g, found).any { it.ch.id == ch.id }, found = found.any { it.ch.id == ch.id }))
+    }
+
+    private suspend fun found(g: Game, strip: List<String>): List<OnTv> =
         // LAZY: Main.immediate would run a cached lookup to the end (and its remove) before getOrPut stores it.
         inFlight.getOrPut(g.id) { viewModelScope.async(start = kotlinx.coroutines.CoroutineStart.LAZY) { try { lookup(g, strip) } finally { inFlight.remove(g.id) } } }.await()
 
@@ -320,7 +336,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         val sameName = HashMap<String, List<ChannelEntity>>()
         for ((h, m) in hits.values.toList()) {
             val key = org.imdtv.iptvtv.data.logos.logoKey(h.ch.name)?.key ?: continue
-            sameName.getOrPut(key) { searchOrEmpty { c.search.universal(pid, strip, key.replace('-', ' '), cap = 100, vod = { emptyList() }).channels.items } }
+            sameName.getOrPut(key) { searchOrEmpty { c.search.universal(pid, strip, key.replace('-', ' '), cap = 100, vod = { emptyList() }, exact = true).channels.items } }
                 // Not another country's channel of that name: "DE: Sky Sport Mix" isn't "UK: Sky Sport Mix" (26 Nov).
                 .filter { !hits.containsKey(it.id) && org.imdtv.iptvtv.data.logos.logoKey(it.name)?.key == key &&
                     sameCountry(org.imdtv.iptvtv.data.catalogue.detectCountry(it.name), org.imdtv.iptvtv.data.catalogue.detectCountry(h.ch.name)) }
@@ -328,7 +344,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Event channels with no guide, named for the game ("EPL 03: Wolves v Leeds"): on from kick-off for 3 hours.
         for (q in names) {
-            searchOrEmpty { c.search.universal(pid, strip, q, cap = 100, vod = { emptyList() }).channels.items }
+            searchOrEmpty { c.search.universal(pid, strip, q, cap = 100, vod = { emptyList() }, exact = true).channels.items }
                 // Not one the provider has renamed as over ("ENDED | Australia - New Zealand", "End | …"): user, 18 Dec.
                 .filter { !hits.containsKey(it.id) && !ENDED_EVENT.containsMatchIn(it.name) }
                 .forEach { ch -> val m = strength(ch.name) ?: return@forEach; hits[ch.id] = org.imdtv.iptvtv.data.search.GuideHit(ch, GuideProgramme(ch.name, null, null, g.start, g.start + 3 * 3_600_000L)) to m }
@@ -358,7 +374,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         if (over(g)) return emptyList()
         val pid = c.providerRepository.activeProviderId.first() ?: return emptyList()
         val lang = org.imdtv.iptvtv.data.catalogue.tvLanguage(); val keep = settings.value.matchTvLanguage
-        suspend fun find(q: String) = searchOrEmpty { c.search.universal(pid, strip, q, cap = 200, vod = { emptyList() }).channels.items }
+        suspend fun find(q: String) = searchOrEmpty { c.search.universal(pid, strip, q, cap = 200, vod = { emptyList() }, exact = true).channels.items }
         val named = org.imdtv.iptvtv.data.sports.competitionNames(g.league).flatMap { find(it) }.filter { org.imdtv.iptvtv.data.sports.namedFor(it.name, g.league) }
         val casts = g.broadcasts.distinct().take(4).flatMap { b -> find(b).filter { org.imdtv.iptvtv.data.sports.broadcasterChannel(it.name, b) } }
         return (named + casts).distinctBy { it.id }.filter { !ENDED_EVENT.containsMatchIn(it.name) && !isRadio(it.name) &&
@@ -426,7 +442,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What the calendar covers: the favourite teams' and followed leagues' games; following nothing, one sport's main leagues. */
     fun calendarLeagues(sports: List<Sport>, s: AppSettings): List<League> = LEAGUES.filter { it.sport in sports && it.id in s.sportsLeagues }.ifEmpty {
-        if (sports.size != 1 || s.sportsTeams.any { it.startsWith(sports[0].key + ":") }) emptyList() else LEAGUES.filter { it.sport == sports[0] && !it.optIn && !it.cup }.take(2)
+        if (sports.size != 1 || s.sportsTeams.any { it.startsWith(sports[0].key + ":") }) emptyList() else LEAGUES.filter { it.sport == sports[0] && !it.tucked && !it.cup }.take(2)
     }.filter { org.imdtv.iptvtv.data.sports.hasMonth(it) }
 
     /** A month's games by local day, each part given as it arrives. */
@@ -463,7 +479,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         espn.sdbLeagueOf(sp, key.substringAfter(':'), org.imdtv.iptvtv.data.sports.favouriteName(fav))?.let { return it }
         // Football's schedule is asked for across all competitions: any league will do.
         if (sp == Sport.FOOTBALL) return all.first()
-        val likely = all.filter { !it.ownIds && !it.sdb && (it.id in settings.value.sportsLeagues || !it.optIn) }
+        val likely = all.filter { !it.ownIds && !it.sdb && (it.id in settings.value.sportsLeagues || !it.tucked) }
         if (likely.size < 2) return likely.firstOrNull()
         return likely.firstOrNull { l -> teams(l)?.any { org.imdtv.iptvtv.data.sports.teamKey(l, it.id) == key && it.name == org.imdtv.iptvtv.data.sports.favouriteName(fav) } == true } ?: likely.first()
     }
@@ -495,21 +511,8 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
     // --- Standings and team picker: fetched when their page opens. ---
     suspend fun standings(l: League): Fetched<List<Table>>? = runCatching { espn.standings(l) }.getOrNull()
 
-    /**
-     * Each team's last five (oldest first) from its latest result; the standings feed has no form. A week at a time, up to
-     * four, until every team in [teams] has one (European cups play every other week).
-     */
-    suspend fun form(l: League, teams: Set<String>): Map<String, String> = kotlinx.coroutines.coroutineScope {
-        val found = LinkedHashMap<String, String>()
-        for (week in 0 until 4) {
-            (week * 7 until week * 7 + 7).map { d -> async { runCatching { espn.day(listOf(l), LocalDate.now().minusDays(d.toLong()))?.value }.getOrNull().orEmpty() } }.awaitAll()
-                .flatten().filter { it.state == GameState.POST }.sortedByDescending { it.start }
-                .flatMap { listOf(it.home, it.away) }.filter { !it.form.isNullOrEmpty() && it.id !in found }
-                .forEach { found.putIfAbsent(it.id, it.form!!.take(5).reversed()) }
-            if (found.keys.containsAll(teams)) break
-        }
-        found
-    }
+    /** Each team's last five league games; the standings feed has none. */
+    suspend fun form(l: League, teams: Set<String>): Map<String, String> = espn.lastFive(l, teams)
     suspend fun teams(l: League): List<Side>? = runCatching { espn.teams(l) }.getOrNull()
 
     /** F1 drivers' teams: fetched once, when an F1 page first needs them. */

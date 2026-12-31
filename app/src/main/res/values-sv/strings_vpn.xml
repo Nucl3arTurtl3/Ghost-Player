@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Skicka den här spellistan genom ett VPN</string>
+    <string name="vpn_page_expl">Du behöver ett VPN-konto som ger dig en WireGuard-fil (namnet slutar på .conf). Bara den här spellistan använder VPN:et. Slutar VPN:et fungera slutar spellistan också: den går aldrig förbi det.</string>
+    <string name="vpn_using">Används</string>
+    <string name="vpn_add_file">Lägg till en WireGuard-fil</string>
+    <string name="vpn_add_expl">Välj filen på den här enheten eller ett USB-minne</string>
+    <string name="vpn_paste">Klistra in filens text</string>
+    <string name="vpn_field">WireGuard-fil</string>
+    <string name="vpn_test">Testa VPN:et</string>
+    <string name="vpn_testing">Ansluter…</string>
+    <string name="vpn_ok">Ansluten. Webbplatser ser adressen %1$s</string>
+    <string name="vpn_part">Ansluten, men det här VPN:et leder inte till hela internet</string>
+    <string name="vpn_delete">Ta bort det här VPN:et</string>
+    <string name="vpn_delete_q">Tryck igen för att ta bort det. Spellistor som använder det fungerar inte förrän du väljer ett annat VPN eller Av.</string>
+    <string name="vpn_missing">Spellistans VPN finns inte på den här enheten. Öppna spellistans inställningar › VPN och lägg till filen, eller välj Av.</string>
+    <string name="vpn_down">VPN:et ansluter inte, så inget går igenom. Kontrollera ditt internet och testa sedan VPN:et i spellistans inställningar.</string>
+    <string name="vpn_no_dns">Den här VPN-filen har ingen DNS-rad, så spellistans adress kan inte hittas.</string>
+    <string name="vpn_no_host">VPN:et fungerar, men den här servern svarar inte genom det. Vissa leverantörer blockerar VPN.</string>
+    <string name="vpn_not_here">VPN fungerar inte på den här typen av enhet.</string>
+    <string name="vpn_only_web">Den här typen av länk kan inte gå genom VPN:et, så den spelades inte.</string>
+    <string name="vpn_bad_file">Det här är inte en fullständig WireGuard-fil.</string>
+    <string name="vpn_bad_key">En nyckel i filen är inte fullständig. Kopiera hela filen igen.</string>
+    <string name="vpn_bad_amnezia">Den här filen är för AmneziaWG, som inte fungerar här. Be ditt VPN om en vanlig WireGuard-fil.</string>
+    <string name="vpn_no_picker">Det finns ingen app här att välja en fil med. Skicka den från mobilen med koden.</string>
+</resources>

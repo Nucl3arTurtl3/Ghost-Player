@@ -56,4 +56,13 @@ class ChannelMergeQualityTest {
         assertEquals(Quality(2160, 0, 25), ChannelMerge.measured[url])
         ChannelMerge.measured.remove(url)
     }
+
+    // #279: only UHD versions of the same channel, not another country's; nothing for a channel that is UHD itself.
+    @Test fun uhdVersions() {
+        fun row(id: Long, name: String, country: String? = "GB") = org.imdtv.iptvtv.data.db.PopularRow(id, name, country)
+        val rows = listOf(row(1, "Sky Sports Main Event HD"), row(2, "Sky Sports Main Event UHD"), row(3, "Sky Sports Main Event 4K", null),
+            row(4, "Sky Sports Main Event UHD", "DE"), row(5, "Sky Sports Golf UHD"), row(6, "Sky Sports Main Event FHD"))
+        assertEquals(listOf(2L, 3L), uhdOf(1, "Sky Sports Main Event HD", rows))
+        assertEquals(emptyList<Long>(), uhdOf(2, "Sky Sports Main Event UHD", rows))
+    }
 }

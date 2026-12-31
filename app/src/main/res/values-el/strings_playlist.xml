@@ -2,6 +2,7 @@
 <resources>
     <string name="pl_welcome">Καλώς ήρθατε στο Ghost Cable TV</string>
     <string name="pl_welcome_expl">Προσθέστε τη λίστα σας για να ξεκινήσετε. Σαρώστε τον κωδικό με το τηλέφωνό σας ή εισαγάγετε τα στοιχεία με το τηλεχειριστήριο.</string>
+    <string name="pl_no_links">Η εφαρμογή δεν περιέχει ενσωματωμένους συνδέσμους λιστών ή καναλιών. Προσθέστε ή αφαιρέστε όσους λογαριασμούς θέλετε.</string>
     <string name="pl_enter_remote">Εισαγωγή με το τηλεχειριστήριο</string>
     <string name="pl_loading_title">Φόρτωση της λίστας σας</string>
     <string name="pl_updating_title">Ενημέρωση: %1$s</string>

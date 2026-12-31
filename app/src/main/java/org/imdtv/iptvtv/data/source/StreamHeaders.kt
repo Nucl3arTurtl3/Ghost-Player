@@ -22,12 +22,23 @@ fun withStreamHeaders(url: String, headers: Map<String, String>): String =
     if (headers.isEmpty()) url
     else url + "|" + headers.entries.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8").replace("+", "%20") }
 
-/** What to request for a saved link: the login filled in, link headers (Kodi/EXTVLCOPT) over the playlist's user agent. */
-data class StreamRequest(val url: String, val headers: Map<String, String>)
+/** Kept among a saved link's headers: what #KODIPROP manifest_type says the stream is, "mpd" or "hls". Never sent to the server. */
+const val MANIFEST_TYPE = "x-manifest-type"
 
-fun streamRequest(savedUrl: String, userAgent: String?, login: org.imdtv.iptvtv.data.security.Login?): StreamRequest {
-    val (address, headers) = splitStreamHeaders(savedUrl)
+/** [line], a playlist's link, with [more] added to the headers it has of its own, which win. */
+fun addStreamHeaders(line: String, more: Map<String, String>): String {
+    if ('|' !in line) return withStreamHeaders(line, more)
+    val missing = more - splitStreamHeaders(line).second.keys
+    return if (missing.isEmpty()) line else line + "&" + withStreamHeaders("", missing).drop(1)
+}
+
+/** What to request for a saved link: the login filled in, link headers (Kodi/EXTVLCOPT) over the playlist's user agent. */
+data class StreamRequest(val url: String, val headers: Map<String, String>, /** The playlist's VPN, empty = none. */ val vpnId: String = "", /** See [MANIFEST_TYPE]; null = not said. */ val manifestType: String? = null)
+
+fun streamRequest(savedUrl: String, userAgent: String?, login: org.imdtv.iptvtv.data.security.Login?, vpnId: String): StreamRequest {
+    val (address, all) = splitStreamHeaders(savedUrl)
+    val headers = all - MANIFEST_TYPE
     val agent = headers["User-Agent"] ?: userAgent
     return StreamRequest(org.imdtv.iptvtv.data.security.withLogin(address, login),
-        if (agent == null) headers else headers + ("User-Agent" to agent))
+        if (agent == null) headers else headers + ("User-Agent" to agent), vpnId, all[MANIFEST_TYPE])
 }

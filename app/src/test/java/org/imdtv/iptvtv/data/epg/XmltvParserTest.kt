@@ -109,4 +109,14 @@ class XmltvParserTest {
         XmltvParser().parse(xml.byteInputStream(), {}, programmes::add)
         assertEquals("Line One: The Second Line", programmes.single().title)
     }
+
+    @Test fun usualTimesMatchTheCalendar() {
+        val f = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss XX")
+        for (zone in listOf("+0000", "+0100", "-0530", "+1200", "-0800")) for (h in 0 until 24 * 800 step 7) {
+            val t = java.time.OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, java.time.ZoneOffset.of(zone)).plusHours(h.toLong()).plusMinutes(h % 60L)
+            val s = f.format(t).replace("Z", "+0000")
+            assertEquals(s, t.toInstant().toEpochMilli(), XmltvTime.parse(s))
+        }
+        assertEquals(null, XmltvTime.parse("20261326010000 +0000"))
+    }
 }

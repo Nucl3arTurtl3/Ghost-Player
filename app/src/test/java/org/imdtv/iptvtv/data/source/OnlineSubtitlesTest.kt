@@ -26,6 +26,27 @@ class OnlineSubtitlesTest {
         assertEquals("Mission: Impossible", subtitleQuery("Mission: Impossible"))
     }
 
+    /** The quick checks in front of the expressions change no answer: compared with running all of them on every name. */
+    @Test fun quickChecksChangeNothing() {
+        val year = Regex("\\s*[(\\[](?:19|20)\\d{2}[)\\]].*$"); val yearIn = Regex("[(\\[]((?:19|20)\\d{2})[)\\]]")
+        val tags = Regex("^\\s*(\\|[^|]{1,6}\\||\\[[^]]{1,6}]|([A-Z0-9+]{2,4}[\\s-]+)*[A-Z0-9+]{2,4}\\s*[-:|]\\s+)\\s*")
+        val bracket = Regex("\\s*\\([^()]*\\)\\s*$")
+        val quality = Regex("(\\s+(HEVC|H\\.?265|x265|4K|UHD|HDR|FHD|HD|SD|\\d{3,4}p))+\\s*$", RegexOption.IGNORE_CASE)
+        fun all(name: String): String {
+            var t = name.replace(year, "")
+            while (true) { val n = t.replace(tags, ""); if (n == t) break; t = n }
+            return t.replace(bracket, "").replace(quality, "").trim()
+        }
+        val parts = listOf("EN", "4K-NF", "D+", "|UK|", "[DE]", "|", "[", "]", "(", ")", " - ", ": ", "-", " ", "  ", "Up", "WALL-E", "The Matrix", "Élite", "Дом", "8", "2012", "1984", "300",
+            "(1999)", "[2024]", "(2024]", "(1899)", "(20244)", "(US)", "(Felicidades)", "HEVC", "h.265", "x265", "uhd", "1080p", "4K", "HD", "Part 1", "S01")
+        val r = java.util.Random(1)
+        repeat(60_000) {
+            val name = buildString { repeat(1 + r.nextInt(6)) { append(parts[r.nextInt(parts.size)]); if (r.nextBoolean()) append(' ') } }
+            assertEquals("[$name]", all(name), subtitleQuery(name))
+            assertEquals("[$name]", yearIn.find(name)?.range?.first, yearIn(name))
+        }
+    }
+
     @Test fun firstSrtFromZip() {
         val out = java.io.ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(out).use { z ->

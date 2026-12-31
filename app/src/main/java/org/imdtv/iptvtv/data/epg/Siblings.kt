@@ -33,12 +33,16 @@ fun guideSiblings(target: ChannelEntity, withGuide: List<ChannelEntity>): List<C
     return withGuide.filter { it.id != target.id && logoKey(it.name)?.key == key }.sortedBy { it.id }
 }
 
+/** For searching: "U&Dave", "U and Dave" and "u.and.dave" are the same, as are "MysteryX" and "Mystery X" (Discord, 28 Dec). */
+private fun squeezed(s: String) = s.lowercase().replace("&", "and").filter { it.isLetterOrDigit() || it == '+' }
+private fun searchWords(query: String) = query.split(' ').map(::squeezed).filter { it.isNotEmpty() }
+
 /** "Use guide from…" (spec §5.4): same-name channels first (by id), then channels whose name has every word of [query]. */
 fun guideDonors(target: ChannelEntity, withGuide: List<ChannelEntity>, query: String, limit: Int = 50,
                 siblings: List<ChannelEntity> = guideSiblings(target, withGuide)): List<ChannelEntity> {
     val others = withGuide.filter { it.id != target.id }
-    val words = query.lowercase().split(' ').filter { it.isNotBlank() }
-    val found = if (words.isEmpty()) emptyList() else others.filter { c -> words.all { c.name.lowercase().contains(it) } }.sortedBy { it.name }
+    val words = searchWords(query)
+    val found = if (words.isEmpty()) emptyList() else others.filter { c -> squeezed(c.name).let { n -> words.all { it in n } } }.sortedBy { it.name }
     return (siblings + found).distinctBy { it.id }.take(limit)
 }
 
@@ -52,11 +56,13 @@ data class SourceChannel(val sourceId: Long, val xmltvId: String, val name: Stri
  */
 fun sourceChannelChoices(target: String, rows: List<EpgChannelEntity>, labels: Map<Long, String>, query: String,
                          limit: Int = 50): List<SourceChannel> {
-    val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+    val words = searchWords(query)
     val hits = if (words.isEmpty()) {
         val key = logoKey(target)?.key ?: return emptyList()
         rows.filter { logoKey(it.displayName)?.key == key }
-    } else rows.filter { r -> words.all { r.displayName.lowercase().contains(it) } }.sortedBy { it.displayName.lowercase() }
+    } else rows.filter { r -> val n = squeezed(r.displayName); val id = squeezed(r.xmltvId); words.all { it in n || it in id } }
+        // Names that start with what was typed come first, so the limit doesn't cut them off.
+        .sortedWith(compareBy({ !squeezed(it.displayName).startsWith(words.joinToString("")) }, { it.displayName.lowercase() }))
     return hits.distinctBy { it.sourceId to it.xmltvId }.take(limit)
         .map { SourceChannel(it.sourceId, it.xmltvId, it.displayName, labels[it.sourceId].orEmpty()) }
 }

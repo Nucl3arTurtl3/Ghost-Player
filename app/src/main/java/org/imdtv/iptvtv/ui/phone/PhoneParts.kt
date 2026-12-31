@@ -140,10 +140,10 @@ internal fun BigButton(text: String, modifier: Modifier = Modifier, primary: Boo
 
 /** A page's top line: Back (when it has somewhere to go back to), its title, and buttons on the right. */
 @Composable
-internal fun PageBar(title: String, onBack: (() -> Unit)? = null, big: Boolean = onBack == null, actions: @Composable RowScope.() -> Unit = {}) =
+internal fun PageBar(title: String, onBack: (() -> Unit)? = null, big: Boolean = onBack == null, size: Int = if (big) 28 else 20, actions: @Composable RowScope.() -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(start = if (onBack == null) EDGE else 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconTap(R.drawable.ic_ph_back, stringResource(R.string.phone_back), onClick = onBack)
-        Text(title, fontSize = if (big) 28.sp else 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = if (big) 0.dp else 6.dp))
+        Text(title, fontSize = size.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = if (big) 0.dp else 6.dp))
         actions()
     }
 
@@ -247,6 +247,7 @@ internal fun PosterCard(item: VodItem, width: Dp?, progress: Float? = null, onCl
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(12.dp)).background(c.vodCard)) {
         Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(8.dp), textAlign = TextAlign.Center)
         if (item.poster != null) AsyncImage(item.poster, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        org.imdtv.iptvtv.ui.posterMark(item)?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = if (progress != null) 15.dp else 7.dp), 10.sp) }
         if (progress != null) Progress(progress, Modifier.align(Alignment.BottomCenter).padding(6.dp))
     }
     Text(item.name, fontSize = 13.sp, lineHeight = 16.sp, color = Color.White, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp))

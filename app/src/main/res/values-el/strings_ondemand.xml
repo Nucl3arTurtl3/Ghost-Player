@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_vod">Βίντεο κατ\' απαίτηση</string>
+    <!-- Where there is little room: the phone's bottom bar -->
+    <string name="tab_vod_short">On Demand</string>
+    <string name="vod_ask">Τι θέλεις να δεις;</string>
+</resources>

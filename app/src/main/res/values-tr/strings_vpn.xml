@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_row_expl">Bu listeyi VPN üzerinden gönder</string>
+    <string name="vpn_page_expl">Sana WireGuard dosyası (adı .conf ile biter) veren bir VPN hesabı gerekir. VPN\'i yalnızca bu liste kullanır. VPN durursa liste de durur: onu asla atlamaz.</string>
+    <string name="vpn_using">Kullanımda</string>
+    <string name="vpn_add_file">WireGuard dosyası ekle</string>
+    <string name="vpn_add_expl">Dosyayı bu cihazda veya bir USB bellekte seç</string>
+    <string name="vpn_paste">Dosyanın metnini yapıştır</string>
+    <string name="vpn_field">WireGuard dosyası</string>
+    <string name="vpn_test">VPN\'i test et</string>
+    <string name="vpn_testing">Bağlanıyor…</string>
+    <string name="vpn_ok">Bağlandı. Siteler %1$s adresini görüyor</string>
+    <string name="vpn_part">Bağlandı, ama bu VPN tüm internete çıkmıyor</string>
+    <string name="vpn_delete">Bu VPN\'i sil</string>
+    <string name="vpn_delete_q">Silmek için tekrar bas. Onu kullanan listeler, başka bir VPN veya Kapalı seçene kadar çalışmaz.</string>
+    <string name="vpn_missing">Bu listenin VPN\'i bu cihazda yok. Listenin ayarları › VPN bölümünden dosyasını ekle veya Kapalı\'yı seç.</string>
+    <string name="vpn_down">VPN bağlanmıyor, bu yüzden hiçbir şey geçmiyor. İnternetini kontrol et, sonra listenin ayarlarında VPN\'i test et.</string>
+    <string name="vpn_no_dns">Bu VPN dosyasında DNS satırı yok, bu yüzden listenin adresi bulunamıyor.</string>
+    <string name="vpn_no_host">VPN çalışıyor, ama bu sunucu onun üzerinden yanıt vermiyor. Bazı sağlayıcılar VPN\'leri engeller.</string>
+    <string name="vpn_not_here">VPN\'ler bu tür cihazda çalışmaz.</string>
+    <string name="vpn_only_web">Bu tür bağlantı VPN\'den geçemez, bu yüzden oynatılmadı.</string>
+    <string name="vpn_bad_file">Bu, eksiksiz bir WireGuard dosyası değil.</string>
+    <string name="vpn_bad_key">Bu dosyadaki bir anahtar eksik. Dosyanın tamamını yeniden kopyala.</string>
+    <string name="vpn_bad_amnezia">Bu dosya AmneziaWG için, burada çalışmaz. VPN\'inden normal bir WireGuard dosyası iste.</string>
+    <string name="vpn_no_picker">Burada dosya seçecek bir uygulama yok. Kodla telefonundan gönder.</string>
+</resources>

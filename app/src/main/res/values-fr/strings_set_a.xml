@@ -347,9 +347,9 @@
     <string name="set_a_catchup_offset">Décalage horaire du rattrapage</string>
     <string name="set_a_catchup_offset_expl">Décale les heures demandées au rattrapage pour cette playlist, quand il lit la mauvaise partie d\'une émission</string>
     <string name="set_a_time_offset_all">Décalage horaire : tous les guides</string>
-    <string name="set_a_time_offset_all_expl">Applique le même décalage à tous les guides ci-dessous. Une chaîne ayant son propre décalage le garde</string>
+    <string name="set_a_time_offset_all_expl">Applique le même décalage à tous les guides de cette playlist. Une chaîne ayant son propre décalage le garde</string>
     <string name="set_a_logo_size">Taille du logo de la chaîne</string>
-    <string name="set_a_logo_size_expl">Logo dans l\'en-tête du guide et les infos plein écran. Un en-tête moyen affiche chaque taille un peu plus petite ; un petit reste à Moyen</string>
+    <string name="set_a_logo_size_expl">Logo dans l\'en-tête du guide et les infos plein écran. Un en-tête moyen affiche chaque taille un peu plus petite ; un petit reste à Moyen. Petit réduit aussi les logos du guide</string>
     <string name="set_a_categories_az">Catégories A–Z</string>
     <string name="set_a_categories_az_expl">Les catégories de la playlist dans le guide TV par ordre alphabétique. Vos catégories, Favoris et Regardées récemment restent à leur place</string>
     <string name="set_a_clock_colon">Deux-points dans les heures</string>
@@ -383,11 +383,11 @@
     <string name="set_a_sources_open">Open source</string>
     <string name="set_a_capitalise">Noms en minuscules</string>
     <string name="set_a_capitalise_expl">Les noms de chaîne tout en majuscules s’affichent comme « Sky Movies Action » ; les sigles comme BBC, ITV et HD restent en majuscules</string>
-    <string name="set_a_move_up">Monter</string>
-    <string name="set_a_move_down">Descendre</string>
-    <string name="set_a_move_playlist_expl">Numéro %1$d sur %2$d dans la liste des playlists, des catégories et la recherche</string>
+    <string name="set_a_hold_to_move">OK long pour déplacer</string>
     <string name="set_a_fav_per_playlist">Favoris par playlist</string>
     <string name="set_a_fav_per_playlist_expl">Les Favoris ne montrent que ceux de la playlist utilisée, pas ceux de toutes les playlists</string>
+    <string name="set_a_info_bar">Durée de la barre d\'infos</string>
+    <string name="set_a_info_bar_expl">Combien de temps les infos de la chaîne restent affichées sur la TV en direct en plein écran, après OK ou un changement de chaîne</string>
     <string name="set_a_overlay_recents">Chaînes récentes dans la barre d\'infos</string>
     <string name="set_a_overlay_recents_expl">Les cartes des chaînes regardées récemment dans la barre d\'infos sur la TV en direct en plein écran</string>
     <string name="set_a_category_counts">Nombre de chaînes dans les catégories</string>
@@ -448,4 +448,12 @@
     <string name="set_a_auto_guide_all">Tous les pays</string>
     <string name="home_row_soon">Bientôt</string>
     <string name="home_row_tonight">Ce soir</string>
+    <string name="set_a_update_by_hand">Seulement quand je le mets à jour</string>
+    <string name="set_a_update_by_hand_note">Sans mise à jour, le guide s\'arrête au bout de quelques jours</string>
+    <string name="set_a_desc_scroll">Délai avant défilement</string>
+    <string name="set_a_desc_scroll_expl">Temps d’attente avant qu’une longue description ne défile</string>
+    <string name="set_a_desc_scroll_sec">%1$d s</string>
+    <string name="set_a_vod_rail_expl">Affiche toujours la liste des catégories à côté des affiches ; Gauche depuis la première affiche y entre</string>
+    <string name="set_a_keep_picture">Garder l’image en changeant de chaîne</string>
+    <string name="set_a_keep_picture_expl">La dernière image reste jusqu’à celle de la chaîne suivante, au lieu d’un écran noir</string>
 </resources>
