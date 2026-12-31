@@ -69,6 +69,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         note({ "the backup address loads and plays: ${app.problem}" }) { plays() }; app.stop()
         if (System.getenv("GHOST_SELF_TEST_DNS") != null) { app.add(Playlist("dns", "Other lookup", PlaylistType.XTREAM, "http://panel.ghost-cable-test.example:" + java.net.URI(at).port, "test", "pass", ""))
             note({ "a server only another lookup knows loads and plays: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "dns" } && plays() }; app.stop() }
+        app.set { it.copy(nameSize = 1.4f, twoLineNames = true) }; app.page = Page.LIVE; shot("11g-names"); app.page = Page.GUIDE; shot("11g-names-guide"); app.set { it.copy(nameSize = 1f, twoLineNames = false) }; app.page = Page.SETTINGS
         app.editing = app.config.playlists.first { it.id == "two" }.opened(); shot("11h-form"); app.editing = null
         val (past, last) = app.config.recordings; File(past.file!!).setLastModified(1); File(last.file!!).setLastModified(1); app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == last.id) it.copy(keep = true) else it }) }
         app.page = Page.RECORDINGS; shot("11i-pinned"); app.deleteOld(30); delay(6000); note({ "an old recording has a day's grace" }) { File(past.file).exists() }

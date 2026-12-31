@@ -4,7 +4,8 @@ name: Windows and Linux
 on:
   push:
     branches: ["**"]
-    paths: ["desktop/**", ".github/workflows/windows.yml"]
+    # With every Android build, not only when desktop/ changed.
+    paths: ["app/**", "desktop/**", "gradle/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,7 +24,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: echo "VERSION=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' desktop/build.gradle.kts)" >> "$GITHUB_ENV"
+      - run: echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - run: ./gradlew -p desktop test packageExe --no-daemon
       - name: Installer
         run: |
@@ -59,7 +60,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: echo "VERSION=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' desktop/build.gradle.kts)" >> "$GITHUB_ENV"
+      - run: echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - run: sudo apt-get update -q && sudo apt-get install -yq fakeroot
       - run: ./gradlew -p desktop test packageDeb createDistributable --no-daemon
       - run: sh desktop/linux.sh "$VERSION" out
@@ -87,8 +88,8 @@ jobs:
         with: { path: files }
       - name: Draft release
         run: |
-          VERSION=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' desktop/build.gradle.kts); T="windows-v$VERSION"; ls -la files/*/out
+          VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts); T="windows-v$VERSION"; ls -la files/*/out
           gh release view "$T" --json isDraft --jq .isDraft > draft.txt 2>/dev/null || true
-          if grep -q false draft.txt; then echo "::notice::$T is published. Raise appVersion to release again."; exit 0; fi
+          if grep -q false draft.txt; then echo "::notice::$T is published. Raise the version to release again."; exit 0; fi
           if grep -q true draft.txt; then gh release upload "$T" files/*/out/* --clobber; gh release edit "$T" --draft --notes-file desktop/NOTES.md
           else gh release create "$T" files/*/out/* --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Ghost Cable TV for Windows and Linux $VERSION (test)" --notes-file desktop/NOTES.md; fi

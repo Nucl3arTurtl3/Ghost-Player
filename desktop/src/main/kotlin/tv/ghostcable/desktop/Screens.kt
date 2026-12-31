@@ -156,14 +156,17 @@ private fun LivePage(app: App, c: Catalogue) {
     }
 }
 
+/** What a row needs on top of one line of names of [sp]. */
+private fun nameRoom(app: App, sp: Float) = (sp * 1.35f * (app.config.nameSize * (if (app.config.twoLineNames) 2 else 1) - 1)).coerceAtLeast(0f).dp
+
 @Composable
 private fun ChannelRow(app: App, c: Channel) {
     if (isDivider(c)) return Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) { T(c.name.trim(' ', '#'), color = C.accent, weight = FontWeight.SemiBold) }
     val now = LocalNow.current; val on = app.guide?.at(c, now)
-    Row(Modifier.fillMaxWidth().height(58.dp).pressable(app.playing?.channel?.remoteId == c.remoteId, idle = C.cell) { app.watch(c, asked = app.playing?.channel?.remoteId == c.remoteId) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(58.dp + nameRoom(app, 14f)).pressable(app.playing?.channel?.remoteId == c.remoteId, idle = C.cell) { app.watch(c, asked = app.playing?.channel?.remoteId == c.remoteId) }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Picture(c.logo, c.name, Modifier.size(54.dp, 40.dp), fit = true, small = true); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) { T(c.name, Modifier.weight(1f, false), weight = FontWeight.Medium); app.markOf(c)?.let { Spacer(Modifier.width(8.dp)); Mark(it) } }
+            Row(verticalAlignment = Alignment.CenterVertically) { T(c.name, Modifier.weight(1f, false), 14.sp * app.config.nameSize, weight = FontWeight.Medium, lines = if (app.config.twoLineNames) 2 else 1); app.markOf(c)?.let { Spacer(Modifier.width(8.dp)); Mark(it) } }
             if (on != null) { Spacer(Modifier.height(2.dp)); T(on.title, size = 12.sp, color = C.muted); Spacer(Modifier.height(4.dp)); Progress((now - on.start).toFloat() / (on.stop - on.start)) }
         }
         val fav = app.isFavourite(c)
@@ -314,9 +317,9 @@ private fun GuidePage(app: App, c: Catalogue) {
                     val state = rememberLazyListState()
                     LazyColumn(Modifier.fillMaxSize().padding(end = 12.dp), state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(list, key = { it.remoteId }) { ch ->
-                            Row(Modifier.fillMaxWidth().height(50.dp)) {
+                            Row(Modifier.fillMaxWidth().height(50.dp + ((app.config.nameSize - 1) * 35).coerceAtLeast(0f).dp)) {
                                 Row(Modifier.width(names - 6.dp).fillMaxHeight().pressable(idle = C.cell) { app.watch(ch, asked = true) }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Picture(ch.logo, ch.name, Modifier.size(40.dp, 30.dp), fit = true, small = true); Spacer(Modifier.width(8.dp)); T(ch.name, Modifier.weight(1f), 13.sp, weight = FontWeight.Medium, lines = 2); Mark(app.markOf(ch), Modifier.padding(start = 4.dp))
+                                    Picture(ch.logo, ch.name, Modifier.size(40.dp, 30.dp), fit = true, small = true); Spacer(Modifier.width(8.dp)); T(ch.name, Modifier.weight(1f), 13.sp * app.config.nameSize, weight = FontWeight.Medium, lines = 2); Mark(app.markOf(ch), Modifier.padding(start = 4.dp))
                                 }
                                 Spacer(Modifier.width(6.dp))
                                 Box(Modifier.width(wide).fillMaxHeight().clip(RoundedCornerShape(8.dp))) {
@@ -545,6 +548,9 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     switch("Quality marks", "4K, FHD, HD or SD on channels and posters, from what they were when they played. Check Channels on Live TV marks a whole category", app.config.showMarks) { on -> app.set { it.copy(showMarks = on) } }
     switch("Use HLS for live TV", "Try this if Xtream channels stop or won't start. The playlist loads again.", app.config.hls) { on -> app.set { it.copy(hls = on) }; app.refresh() }
     switch("Use the graphics card", "Turn off if the picture is broken or green. Takes effect when the app is next opened.", app.config.hardware) { on -> app.set { it.copy(hardware = on) } }
+    heading("Channel names")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((v, n) in listOf(.85f to "Small", 1f to "Medium", 1.2f to "Large", 1.4f to "Extra large")) Chip(n, app.config.nameSize == v) { app.set { it.copy(nameSize = v) } } }
+    Spacer(Modifier.height(6.dp)); switch("Two lines", "Long channel names go on to a second line on Live TV instead of being cut off", app.config.twoLineNames) { on -> app.set { it.copy(twoLineNames = on) } }
     heading("Delete old recordings")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((d, n) in listOf(0 to "Never", 7 to "After a week", 14 to "After 2 weeks", 30 to "After a month", 90 to "After 3 months")) Chip(n, app.config.deleteOldAfter == d) { app.deleteOld(d) } }
     val old = remember(app.config.deleteOldAfter, app.config.recordings) { app.config.deleteOldAfter.takeIf { it > 0 }?.let { app.recorder.old(it).size } ?: 0 }

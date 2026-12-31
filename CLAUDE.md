@@ -17,9 +17,11 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 2. **Make the change** they asked for.
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
    release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
-4. **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
+4. **Build all three together, every time** (the owner's rule): Android, Windows and Linux, with the same version number. A push that touches `app/` or
+   `desktop/` builds all three on GitHub. Put a change into the computer app too where it makes sense, and in `desktop/NOTES.md`.
+   **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
    The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
-5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`. Say the version, what changed, and what both checks in step 1 found.
+5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows and Linux builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
 
 ## Releases
 
@@ -37,5 +39,5 @@ is made from the change log. `docs/style.css` and `docs/site.js` are written by 
 
 ## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
-- Its version is `appVersion` in `desktop/build.gradle.kts`. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one **draft** release for both, `windows-v<version>` (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
+- Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one **draft** release for both, `windows-v<version>` (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
 - Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).

@@ -9,7 +9,8 @@ plugins {
 }
 
 /** The computer app's own version (Windows and Linux), apart from the Android one. Released as "windows-v<version>", which 0.1 and 0.2 look for. */
-val appVersion = "0.3.0"
+/** The Android app's version: all three systems share one number. */
+val appVersion = Regex("versionName = \"([0-9.]+)\"").find(file("../app/build.gradle.kts").readText())!!.groupValues[1]
 val appDir = file("../app/src/main")
 
 /** Code shared with the Android app, compiled from where it is: playlists, guide and quality names behave the same in both. */

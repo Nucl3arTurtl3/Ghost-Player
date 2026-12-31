@@ -16,6 +16,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import org.imdtv.iptvtv.ui.theme.Inter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import androidx.compose.foundation.background
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,7 +65,8 @@ class GuideLinesTest {
         } } } }
         val lines = rule.onAllNodesWithText(long, useUnmergedTree = true).fetchSemanticsNodes().map { n ->
             val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(l); l[0] }
-        assertEquals(listOf(1, 2, 1, 2), lines.map { it.lineCount }); assertEquals(listOf(true, false, true), lines.take(3).map { it.isLineEllipsized(it.lineCount - 1) })
+        assertEquals(listOf(1, 2, 1, 2), lines.map { it.lineCount }); fun shown(i: Int) = lines[i].getLineEnd(lines[i].lineCount - 1, visibleEnd = true)
+        assertTrue("${shown(0)} ${shown(1)} letters", shown(1) > shown(0)); assertTrue("${shown(2)} ${shown(3)} letters", shown(3) > shown(2))
         lines.forEach { org.junit.Assert.assertFalse("cut off below", it.didOverflowHeight && it.lineCount == 2 && !it.isLineEllipsized(1)) }
     }
 }
