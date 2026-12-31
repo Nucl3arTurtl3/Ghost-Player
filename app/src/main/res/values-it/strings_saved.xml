@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive non è raggiungibile. Si riproverà</string>
     <string name="tidy_pin">Tieni sempre così</string>
     <string name="tidy_unpin">Non tenere sempre</string>
+    <string name="name_size">Dimensione dei nomi dei canali</string>
+    <string name="name_size_expl">Dimensione dei nomi nella guida e negli elenchi dei canali. Con nomi più grandi possono starci meno canali</string>
+    <string name="name_lines">Righe dei nomi dei canali</string>
+    <string name="name_lines_expl">Con due righe i nomi lunghi si vedono interi più spesso invece di essere tagliati. La guida può quindi mostrare meno canali</string>
+    <string name="name_lines_one">Una riga</string>
+    <string name="name_lines_two">Due righe</string>
 </resources>

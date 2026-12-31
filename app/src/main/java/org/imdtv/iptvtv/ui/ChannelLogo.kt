@@ -45,6 +45,14 @@ val LocalRailHoldSides = androidx.compose.runtime.staticCompositionLocalOf { fal
 
 /** Appearance › Title size: multiply a title's sp by this (font scale itself stays pinned to 1.0). */
 val LocalTitleScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+/** How channel names are written: [scale] times their size, and on two lines when [two]; [asked] = the user chose two lines for names themselves. */
+data class ChannelNames(val scale: Float = 1f, val two: Boolean = false, val asked: Boolean = two) {
+    val lines get() = if (two) 2 else 1
+    /** A row [base] tall, with room for these names of [sp]. */
+    fun room(base: androidx.compose.ui.unit.Dp, sp: Float) = base + androidx.compose.ui.unit.Dp((sp * 1.25f * (scale * lines - 1)).coerceAtLeast(0f))
+}
+fun org.imdtv.iptvtv.data.settings.AppSettings.channelNames() = ChannelNames(nameSize.scale, twoLineNames ?: multiLineGuide, twoLineNames == true)
+val LocalChannelNames = androidx.compose.runtime.staticCompositionLocalOf { ChannelNames() }
 /** Appearance › Movies & Series › Title size: the same for movie and series titles. */
 val LocalVodTitleScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
 /** Movies & Series › TMDB ratings: the user's key while it's on (the score line on posters), else null. */

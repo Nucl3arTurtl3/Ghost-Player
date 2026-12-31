@@ -21,4 +21,10 @@
     <string name="tidy_away">Não foi possível ligar ao Google Drive. Será tentado de novo</string>
     <string name="tidy_pin">Manter sempre assim</string>
     <string name="tidy_unpin">Não manter sempre</string>
+    <string name="name_size">Tamanho dos nomes dos canais</string>
+    <string name="name_size_expl">Tamanho dos nomes no guia e nas listas de canais. Com nomes maiores podem caber menos canais</string>
+    <string name="name_lines">Linhas dos nomes dos canais</string>
+    <string name="name_lines_expl">Com duas linhas, os nomes longos aparecem inteiros mais vezes em vez de cortados. O guia pode então mostrar menos canais</string>
+    <string name="name_lines_one">Uma linha</string>
+    <string name="name_lines_two">Duas linhas</string>
 </resources>

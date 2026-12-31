@@ -119,6 +119,7 @@ fun TileGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
 
 @Composable
 private fun ChannelTile(ch: ChannelEntity, name: String, p: GuideProgramme?, now: Long, logos: List<org.imdtv.iptvtv.data.settings.LogoKind>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val names = org.imdtv.iptvtv.ui.LocalChannelNames.current
     val shape = RoundedCornerShape(10.dp)
     FocusBox(onClick = onClick, onFocused = onFocused, modifier = modifier) { f ->
         Column(Modifier.fillMaxWidth().clip(shape).glass(shape, blur = false).background(if (f) Color.White else Color(0x26FFFFFF)).border(1.dp, if (f) Color.White else Color(0x33FFFFFF), shape).padding(10.dp)) {
@@ -126,9 +127,9 @@ private fun ChannelTile(ch: ChannelEntity, name: String, p: GuideProgramme?, now
             Box(Modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(6.dp)).background(Color(if (f) 0xE61B2244 else 0x331B2244)).padding(6.dp)) { ChannelLogo(ch, logos, Modifier.fillMaxSize()) }
             val fg = if (f) Color.Black else Color.White
             // With no programme to show, a long name has both lines.
-            Column(Modifier.padding(top = 6.dp).height(36.dp)) {
-                Text(name, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = if (p == null) 2 else 1, overflow = if (f && p != null) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    modifier = if (f && p != null) Modifier.marquee(3) else Modifier)
+            Column(Modifier.padding(top = 6.dp).height(names.room(36.dp, 15f))) {
+                Text(name, fontSize = 15.sp * names.scale, lineHeight = 18.sp * names.scale, fontWeight = FontWeight.SemiBold, color = fg, maxLines = if (p == null) 2 else names.lines, overflow = if (f && p != null && !names.two) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (f && p != null && !names.two) Modifier.marquee(3) else Modifier)
                 if (p != null) Text(p.title, fontSize = 12.sp, lineHeight = 16.sp, color = fg.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).background(if (p == null) Color.Transparent else fg.copy(alpha = .2f))) {

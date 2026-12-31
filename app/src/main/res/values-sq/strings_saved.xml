@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive nuk u arrit. Do të provohet përsëri</string>
     <string name="tidy_pin">Mbaje gjithmonë kështu</string>
     <string name="tidy_unpin">Mos e mbaj gjithmonë</string>
+    <string name="name_size">Madhësia e emrave të kanaleve</string>
+    <string name="name_size_expl">Madhësia e emrave në guidë dhe në listat e kanaleve. Me emra më të mëdhenj mund të hyjnë më pak kanale</string>
+    <string name="name_lines">Rreshtat e emrave të kanaleve</string>
+    <string name="name_lines_expl">Me dy rreshta emrat e gjatë shihen më shpesh të plotë në vend që të priten. Guida atëherë mund të tregojë më pak kanale</string>
+    <string name="name_lines_one">Një rresht</string>
+    <string name="name_lines_two">Dy rreshta</string>
 </resources>

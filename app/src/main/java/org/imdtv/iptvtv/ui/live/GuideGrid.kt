@@ -88,6 +88,7 @@ data class GridStyle(
     val sky: Boolean = false,
     /** Set by [forGuide]: scales the guide's fonts to the row height; [lines] is the max lines for names and titles. */
     val textScale: Float = 1f, val lines: Int = 1,
+    /** Channel names, by themselves: their size, and the most lines. */ val nameSp: Float = 14f, val nameLines: Int = 1,
 ) {
     fun sp(size: Float) = (size * textScale).sp
 }
@@ -110,14 +111,25 @@ fun guideRowPx(areaPx: Int, count: Int, gapPx: Int): Int = (areaPx - gapPx * (co
  * Fonts shrink once the rows are shorter than ~21dp (14sp text), never below 65%. With [multiLine], names and titles get 2 lines
  * when the font can still be at least 70% size and fit both (rows of 27dp and up); shorter rows keep 1 line.
  */
-fun GridStyle.forGuide(multiLine: Boolean, epgScale: Float = 1f): GridStyle {
+fun GridStyle.forGuide(multiLine: Boolean, epgScale: Float = 1f, names: org.imdtv.iptvtv.ui.ChannelNames = org.imdtv.iptvtv.ui.ChannelNames(two = multiLine, asked = false)): GridStyle {
     val h = rowHeight.value
     val fit = (h - 2) / 33.6f // two lines of 14sp at 1.2 line height
     val two = multiLine && fit >= .7f
     // EPG text size, capped at what one line of the row holds (the 1f case is the old coerceIn(.65f, 1f)).
     val shrink = minOf(epgScale * (if (sky) 1.2f else 1f), (h - 4) / 17.5f).coerceAtLeast(.65f) // Sky Q's guide text is larger
-    return copy(textScale = if (two) minOf(shrink, fit) else shrink, lines = if (two) 2 else 1)
+    val twoNames = names.two && fit >= if (names.asked) .65f else .7f
+    val nameSp = minOf(14 * epgScale * (if (sky) 1.2f else 1f) * names.scale, if (twoNames) (h - 2) / (if (names.asked) 2.55f else 2.4f) else (h - 4) / 1.25f).coerceAtLeast(9.1f)
+    return copy(nameSp = nameSp, nameLines = if (twoNames) 2 else 1, textScale = if (two) minOf(shrink, fit) else shrink, lines = if (two) 2 else 1)
 }
+
+/** The lowest row that holds [names]: two lines may shrink to three quarters of their size, a bigger single line keeps it. 0 = as low as the rows were chosen. */
+fun GridStyle.lowestRow(names: org.imdtv.iptvtv.ui.ChannelNames, epgScale: Float): Dp {
+    val sp = 14 * epgScale * (if (sky) 1.2f else 1f) * names.scale
+    return when { names.asked -> sp * .75f * 2.55f + 2; names.scale > 1f -> sp * 1.25f + 4; else -> 0f }.dp
+}
+
+/** How many of [rows] fit in [areaPx] when none may be lower than [lowPx]; at least 3. */
+fun rowsWithRoom(areaPx: Int, rows: Int, gapPx: Int, lowPx: Int): Int = if (lowPx <= 0) rows else ((areaPx + gapPx) / (lowPx + gapPx)).coerceIn(minOf(3, rows), rows)
 
 /**
  * Guide text takes the font's own line height. The TV theme's 24sp body line height made 2 lines of 14sp text need
@@ -172,7 +184,7 @@ internal fun wrapRow(i: Int, count: Int, key: Key): Int? = when {
 @Composable
 fun GuideGrid(
     vm: LiveViewModel, state: GuideState, base: GridStyle, onFullScreen: (ChannelEntity) -> Unit, onLeftAtStart: () -> Unit,
-    modifier: Modifier = Modifier, onUpAtTop: (() -> Unit)? = null, rows: Int = 0,
+    modifier: Modifier = Modifier, onUpAtTop: (() -> Unit)? = null, /** The most rows; bigger or two-line channel names may leave room for fewer. */ rows: Int = 0,
     /** Left held down; null = as [onLeftAtStart] (Celestial Q: a tap goes to the menu, a hold to the categories). */ onHoldLeft: (() -> Unit)? = null,
     /** Celestial Stream: how far up from the bottom the small player covers the rows; the highlighted one stays above it. */ covered: Dp = 0.dp,
     /** Celestial Q's Catch-Up TV: programmes that started before now only. */ pastOnly: Boolean = false,
@@ -186,8 +198,10 @@ fun GuideGrid(
     val wide = vm.settings.collectAsState().value.channelWidth.scale
     val markPlaying = vm.settings.collectAsState().value.markPlaying
     val playingId by vm.previewingId.collectAsState()
+    val names = org.imdtv.iptvtv.ui.LocalChannelNames.current
+    val most = rows
     val grid = remember(base, wide) { if (wide != 1f) base.wideChannels(wide) else base }
-    val style = remember(grid, multiLine, epg) { grid.forGuide(multiLine, epg) }
+    val style = remember(grid, multiLine, epg, names) { grid.copy(rowHeight = maxOf(grid.rowHeight, grid.lowestRow(names, epg))).forGuide(multiLine, epg, names) }
     val listed by vm.channels.collectAsState()
     val move = state.rowMove
     val channels = move?.order ?: listed
@@ -248,11 +262,12 @@ fun GuideGrid(
             // rows > 0: [rows] whole-pixel rows fill the measured height (5–9 in Glass and Liquid); else the style's row height.
             val density = LocalDensity.current
             val area = constraints.maxHeight
+            val rows = if (most <= 0) most else with(density) { rowsWithRoom(area, most, style.gap.roundToPx(), grid.lowestRow(names, epg).roundToPx()) }
             val (style, listHeight, scrollSpec) = remember(style, rows, area, epg, covered) {
                 if (rows <= 0) Triple(style, null, null) else with(density) {
                     val gap = style.gap.roundToPx()
                     val row = guideRowPx(area, rows, gap)
-                    Triple(grid.copy(rowHeight = row.toDp()).forGuide(multiLine, epg), (row * rows + gap * (rows - 1)).toDp(), wholeRowScroll((row + gap) * rowsAbove(area, row, gap, covered.roundToPx())))
+                    Triple(grid.copy(rowHeight = row.toDp()).forGuide(multiLine, epg, names), (row * rows + gap * (rows - 1)).toDp(), wholeRowScroll((row + gap) * rowsAbove(area, row, gap, covered.roundToPx())))
                 }
             }
             val toTop = rows > 0 && with(density) { rowsAbove(area, style.rowHeight.roundToPx(), style.gap.roundToPx(), covered.roundToPx()) } == 0
@@ -445,7 +460,7 @@ private fun mergeKey(e: androidx.compose.ui.input.key.KeyEvent, m: RowMerge, ch:
 }
 
 @Composable
-private fun GuideRow(
+internal fun GuideRow(
     ch: ChannelEntity, name: String, progs: List<GuideProgramme>, now: Long, at: Long, windowStart: Long, style: GridStyle, isFocused: Boolean,
     marked: (GuideProgramme) -> Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
     /** Picked up by Move: the gold of every move (Settings, the category rail). */
@@ -479,22 +494,22 @@ private fun GuideRow(
                 val fg = if (moving) Color.Black else if (fill) colors.onFocus else Color.White
                 val guideLogo = org.imdtv.iptvtv.ui.LocalLogoScale.current.coerceAtMost(1f) // Small reaches the guide's logos; the bigger sizes have no room here
                 // The focused row scrolls a name too long for its box (issue #5); multi-line names wrap instead.
-                val marquee = f && style.lines == 1
+                val marquee = f && style.nameLines == 1
                 val number = (ch.customNumber ?: ch.number)?.takeIf { org.imdtv.iptvtv.ui.LocalShowNumbers.current }
-                val nameText = @Composable { Text(name, fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                val nameText = @Composable { Text(name, fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.nameLines, overflow = TextOverflow.Ellipsis) }
                 if (logo != null && display == org.imdtv.iptvtv.data.settings.GuideChannelDisplay.BOTH) {
                     // Logo in a fixed box, then the name (marquee when focused, as the plain name).
-                    if (style.numberFirst) number?.let { Text("$it  ", fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg) }
+                    if (style.numberFirst) number?.let { Text("$it  ", fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg) }
                     Box(Modifier.fillMaxHeight().padding(vertical = 3.dp).aspectRatio(1.6f), contentAlignment = Alignment.Center) {
                         org.imdtv.iptvtv.ui.ChannelLogo(ch, logo, Modifier.fillMaxSize(guideLogo), fallback = {})
                     }
-                    Text(name, fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.lines,
+                    Text(name, fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.nameLines,
                         overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(start = 6.dp).then(if (marquee) Modifier.marquee(MARQUEE_TIMES) else Modifier))
                     if (ch.hasCatchUp) CatchUpClock(fg, Modifier.padding(start = 6.dp))
                     if (!style.numberFirst) number?.let { Text("  $it", fontSize = style.sp(12f), color = fg.copy(alpha = .85f)) }
                 } else if (logo != null) {
-                    if (style.numberFirst) number?.let { Text("$it  ", fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg) }
+                    if (style.numberFirst) number?.let { Text("$it  ", fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg) }
                     Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 3.dp), contentAlignment = Alignment.CenterStart) {
                         org.imdtv.iptvtv.ui.ChannelLogo(ch, logo, Modifier.fillMaxSize().padding(vertical = style.rowHeight * (1 - guideLogo) / 2), fallback = nameText)
                     }
@@ -502,14 +517,14 @@ private fun GuideRow(
                     else if (org.imdtv.iptvtv.ui.LocalLogoEven.current) Spacer(Modifier.width(17.dp)) // the clock's room, so wide logos match too
                     if (!style.numberFirst) number?.let { Text("  $it", fontSize = style.sp(12f), color = fg.copy(alpha = .85f)) }
                 } else if (style.numberFirst) {
-                    Text(listOfNotNull(number, name).joinToString("  "), fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.lines,
+                    Text(listOfNotNull(number, name).joinToString("  "), fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.nameLines,
                         overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (marquee) Modifier.marquee(MARQUEE_TIMES) else Modifier))
                     org.imdtv.iptvtv.ui.LocalChannelMarks.current[ch.id]?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.padding(start = 6.dp), 9.sp) }
                     if (ch.hasCatchUp) CatchUpClock(fg, Modifier.padding(start = 6.dp))
                 } else {
                     // Name and clock fill the box up to the number; a weighted spacer beside the name capped it at half the box.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, fontSize = style.sp(14f) * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.lines,
+                        Text(name, fontSize = style.nameSp.sp * org.imdtv.iptvtv.ui.LocalTitleScale.current, fontWeight = style.font, color = fg, maxLines = style.nameLines,
                             overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).then(if (marquee) Modifier.marquee(MARQUEE_TIMES) else Modifier))
                         org.imdtv.iptvtv.ui.LocalChannelMarks.current[ch.id]?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.padding(start = 6.dp), 9.sp) }
                         if (ch.hasCatchUp) CatchUpClock(fg, Modifier.padding(start = 6.dp))

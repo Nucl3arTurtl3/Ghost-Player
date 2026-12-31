@@ -21,4 +21,10 @@
     <string name="tidy_away">Google ドライブに接続できませんでした。もう一度試します</string>
     <string name="tidy_pin">常にこのまま残す</string>
     <string name="tidy_unpin">常に残すのをやめる</string>
+    <string name="name_size">チャンネル名の大きさ</string>
+    <string name="name_size_expl">番組表とチャンネル一覧のチャンネル名の大きさです。大きくすると表示できるチャンネルが減ることがあります</string>
+    <string name="name_lines">チャンネル名の行数</string>
+    <string name="name_lines_expl">2行にすると、長いチャンネル名が途中で切れにくくなります。番組表に表示できるチャンネルが減ることがあります</string>
+    <string name="name_lines_one">1行</string>
+    <string name="name_lines_two">2行</string>
 </resources>

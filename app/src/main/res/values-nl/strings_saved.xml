@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive was niet bereikbaar. Het wordt opnieuw geprobeerd</string>
     <string name="tidy_pin">Altijd zo bewaren</string>
     <string name="tidy_unpin">Niet altijd bewaren</string>
+    <string name="name_size">Grootte van zendernamen</string>
+    <string name="name_size_expl">Grootte van zendernamen in de gids en de zenderlijsten. Bij grotere namen passen er soms minder zenders</string>
+    <string name="name_lines">Regels voor zendernamen</string>
+    <string name="name_lines_expl">Met twee regels zijn lange zendernamen vaker helemaal te lezen in plaats van afgekapt. De gids toont dan soms minder zenders</string>
+    <string name="name_lines_one">Eén regel</string>
+    <string name="name_lines_two">Twee regels</string>
 </resources>

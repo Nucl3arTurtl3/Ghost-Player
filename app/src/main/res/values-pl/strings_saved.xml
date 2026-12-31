@@ -21,4 +21,10 @@
     <string name="tidy_away">Nie udało się połączyć z Dyskiem Google. Próba zostanie ponowiona</string>
     <string name="tidy_pin">Zawsze zachowuj bez zmian</string>
     <string name="tidy_unpin">Nie zachowuj zawsze</string>
+    <string name="name_size">Rozmiar nazw kanałów</string>
+    <string name="name_size_expl">Rozmiar nazw kanałów w przewodniku i na listach. Przy większych nazwach może zmieścić się mniej kanałów</string>
+    <string name="name_lines">Wiersze nazw kanałów</string>
+    <string name="name_lines_expl">Dwa wiersze częściej pokazują długie nazwy w całości zamiast je ucinać. Przewodnik może wtedy pokazywać mniej kanałów</string>
+    <string name="name_lines_one">Jeden wiersz</string>
+    <string name="name_lines_two">Dwa wiersze</string>
 </resources>

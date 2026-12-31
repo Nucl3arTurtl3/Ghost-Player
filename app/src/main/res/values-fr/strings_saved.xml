@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive est injoignable. Un nouvel essai aura lieu</string>
     <string name="tidy_pin">Toujours garder tel quel</string>
     <string name="tidy_unpin">Ne plus toujours garder</string>
+    <string name="name_size">Taille des noms de chaînes</string>
+    <string name="name_size_expl">Taille des noms dans le guide et les listes de chaînes. Des noms plus grands peuvent laisser la place à moins de chaînes</string>
+    <string name="name_lines">Lignes des noms de chaînes</string>
+    <string name="name_lines_expl">Deux lignes montre plus souvent les noms longs en entier au lieu de les couper. Le guide peut alors afficher moins de chaînes</string>
+    <string name="name_lines_one">Une ligne</string>
+    <string name="name_lines_two">Deux lignes</string>
 </resources>

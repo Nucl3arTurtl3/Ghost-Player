@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive couldn’t be reached. It will be tried again</string>
     <string name="tidy_pin">Always Keep As It Is</string>
     <string name="tidy_unpin">Don’t Always Keep</string>
+    <string name="name_size">Channel Name Size</string>
+    <string name="name_size_expl">Size of channel names in the guide and the channel lists. Bigger names can leave room for fewer channels</string>
+    <string name="name_lines">Channel Name Lines</string>
+    <string name="name_lines_expl">Two Lines shows long channel names in full more often, instead of cutting them off. The guide can then show fewer channels</string>
+    <string name="name_lines_one">One Line</string>
+    <string name="name_lines_two">Two Lines</string>
 </resources>

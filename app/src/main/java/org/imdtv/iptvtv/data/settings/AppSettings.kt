@@ -126,6 +126,9 @@ enum class EpgTextSize(@StringRes val labelRes: Int, val scale: Float) {
     XLARGE(R.string.set_a_size_xlarge, 1.2f), LARGE(R.string.set_a_size_large, 1.1f), MEDIUM(R.string.set_a_size_medium, 1f), SMALL(R.string.set_a_size_small, .88f)
 }
 
+/** The size of channel names in the guide, the channel lists and on a phone, by itself. */
+enum class NameSize(@StringRes val labelRes: Int, val scale: Float) { SMALL(R.string.set_a_size_small, .85f), MEDIUM(R.string.set_a_size_medium, 1f), LARGE(R.string.set_a_size_large, 1.2f), XLARGE(R.string.set_a_size_xlarge, 1.4f) }
+
 /** Channel logo in the guide header and the info overlay (Appearance › Live TV, #80). */
 /** The guide's channel column (#223): Medium is the theme's own width; X-Large is the old Wide Channel Names (#20). */
 enum class ChannelWidth(@StringRes val labelRes: Int, val scale: Float) { SMALL(R.string.set_a_size_small, .8f), MEDIUM(R.string.set_a_size_medium, 1f), LARGE(R.string.set_a_size_large, 1.5f), XLARGE(R.string.set_a_size_xlarge, 2f) }
@@ -295,6 +298,9 @@ data class AppSettings(
     val multiLineGuide: Boolean = false,
     /** Twice the guide's channel column, and the channel name beside the header logo (#20). */
     val channelWidth: ChannelWidth = ChannelWidth.MEDIUM,
+    val nameSize: NameSize = NameSize.MEDIUM,
+    /** Long channel names on two lines; null = not chosen, as [multiLineGuide]. */
+    val twoLineNames: Boolean? = null,
     /** #57: ▶ before the playing channel's name in the guide. */
     val markPlaying: Boolean = false,
     /** #105 / #106: the playlist's name in the player overlay / the guide's header (off by default). */
@@ -626,7 +632,7 @@ data class AppSettings(
     /** Appearance › Reset: every Appearance setting (all themes' looks too) back to its default. */
     fun resetAppearance() = AppSettings().let { d ->
         copy(theme = d.theme, appFont = d.appFont, themeColour = d.themeColour, themeDark = d.themeDark, guideRows = d.guideRows, headerSize = d.headerSize,
-            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, channelWidth = d.channelWidth, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, vodRailDocked = d.vodRailDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
+            previewFade = d.previewFade, themeLooks = emptyMap(), multiLineGuide = d.multiLineGuide, channelWidth = d.channelWidth, nameSize = d.nameSize, twoLineNames = null, markPlaying = d.markPlaying, playlistInPlayer = d.playlistInPlayer, playlistInGuide = d.playlistInGuide, railDocked = d.railDocked, vodRailDocked = d.vodRailDocked, autoHideMenu = d.autoHideMenu, showDateTime = d.showDateTime,
             showDate = d.showDate, clock24h = d.clock24h, playerClock = d.playerClock, epgTextSize = d.epgTextSize, logoSize = d.logoSize, customColours = d.customColours, clock12Colon = d.clock12Colon, dateFormat = d.dateFormat,
             topMenuOrder = d.topMenuOrder, topMenuNames = d.topMenuNames, topMenuHidden = d.topMenuHidden, topMenuStyle = d.topMenuStyle, topMenuDim = d.topMenuDim, topMenuOpenOnHighlight = d.topMenuOpenOnHighlight, homeHidden = d.homeHidden, homeOrder = d.homeOrder)
     }

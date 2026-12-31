@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import org.imdtv.iptvtv.data.settings.LogoKind
@@ -234,9 +235,10 @@ private fun GlassLiveOverlay(vm: LiveViewModel, showClock: Boolean, onPick: (Cha
 @Composable
 private fun UpGuide(channels: List<ChannelEntity>, playing: Long, now: Long, programmes: Map<Long, List<GuideProgramme>>, recentProgs: Map<Long, List<GuideProgramme>>,
                     strip: List<String>, logoSource: List<LogoKind>, first: FocusRequester, onPick: (ChannelEntity) -> Unit) {
+    val names = org.imdtv.iptvtv.ui.LocalChannelNames.current
     val at = channels.indexOfFirst { it.id == playing }.coerceAtLeast(0)
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (at - 2).coerceAtLeast(0))
-    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().height(UP_ROW * 5), state = list,
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().height(names.room(UP_ROW, 13f).let { row -> row * (UP_ROW * 5 / row).toInt().coerceAtLeast(3) }), state = list,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 48.dp)) {
         items(channels.size, key = { channels[it].id }) { i ->
             val c = channels[i]
@@ -245,7 +247,7 @@ private fun UpGuide(channels: List<ChannelEntity>, playing: Long, now: Long, pro
                 if (i == 0) up = FocusRequester.Cancel
                 if (i == channels.lastIndex) down = FocusRequester.Cancel
             }
-            FocusBox(onClick = { onPick(c) }, modifier = (if (i == at) Modifier.focusRequester(first) else Modifier).then(edges).fillMaxWidth().height(UP_ROW).padding(vertical = 2.dp)) { f ->
+            FocusBox(onClick = { onPick(c) }, modifier = (if (i == at) Modifier.focusRequester(first) else Modifier).then(edges).fillMaxWidth().height(names.room(UP_ROW, 13f)).padding(vertical = 2.dp)) { f ->
                 val fg = if (f) Color.Black else Color.White
                 Row(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(if (f) Color.White else Color(0x1FFFFFFF)).padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -254,7 +256,7 @@ private fun UpGuide(channels: List<ChannelEntity>, playing: Long, now: Long, pro
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.displayName(strip), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+                            Text(c.displayName(strip), fontSize = 13.sp * names.scale, fontWeight = FontWeight.SemiBold, color = fg, lineHeight = 1.2.em, maxLines = names.lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                             Text("   " + (cur?.title ?: stringResource(R.string.live_no_guide_info)), fontSize = 13.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {

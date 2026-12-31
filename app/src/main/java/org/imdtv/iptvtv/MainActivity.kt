@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv
 
+import org.imdtv.iptvtv.ui.channelNames
 import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.ui.hasCatchUp
 import org.imdtv.iptvtv.ui.celestialq.QItem
@@ -210,6 +211,7 @@ class MainActivity : ComponentActivity() {
                 org.imdtv.iptvtv.ui.LocalLogoLeft provides app.settings.collectAsState().value.logoLeft,
                 org.imdtv.iptvtv.ui.LocalLogoScale provides app.settings.collectAsState().value.logoSize.scale,
                 org.imdtv.iptvtv.ui.LocalDescScrollMs provides app.settings.collectAsState().value.descScrollSec * 1000L,
+                org.imdtv.iptvtv.ui.LocalChannelNames provides app.settings.collectAsState().value.channelNames(),
                 org.imdtv.iptvtv.ui.LocalTitleScale provides app.settings.collectAsState().value.titleSize.scale,
                 org.imdtv.iptvtv.ui.LocalVodTitleScale provides app.settings.collectAsState().value.vodTitleSize.scale,
                 org.imdtv.iptvtv.ui.LocalTmdbKey provides app.settings.collectAsState().value.let { s -> s.tmdbInUse.takeIf { s.tmdbOn && it.isNotBlank() } }) {

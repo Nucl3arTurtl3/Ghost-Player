@@ -21,4 +21,10 @@
     <string name="tidy_away">Δεν ήταν δυνατή η σύνδεση με το Google Drive. Θα γίνει νέα προσπάθεια</string>
     <string name="tidy_pin">Να μένει πάντα ως έχει</string>
     <string name="tidy_unpin">Να μη μένει πάντα</string>
+    <string name="name_size">Μέγεθος ονομάτων καναλιών</string>
+    <string name="name_size_expl">Μέγεθος των ονομάτων καναλιών στον οδηγό και στις λίστες. Με μεγαλύτερα ονόματα μπορεί να χωρούν λιγότερα κανάλια</string>
+    <string name="name_lines">Γραμμές ονομάτων καναλιών</string>
+    <string name="name_lines_expl">Με δύο γραμμές τα μεγάλα ονόματα φαίνονται πιο συχνά ολόκληρα αντί να κόβονται. Ο οδηγός μπορεί τότε να δείχνει λιγότερα κανάλια</string>
+    <string name="name_lines_one">Μία γραμμή</string>
+    <string name="name_lines_two">Δύο γραμμές</string>
 </resources>

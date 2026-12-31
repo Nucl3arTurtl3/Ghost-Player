@@ -123,8 +123,9 @@ fun AppearanceLiveRows(vm: SettingsViewModel, first: FocusRequester) {
         SwitchRow(stringResource(R.string.set_a_tiles), stringResource(R.string.set_a_tiles_expl), s.channelTiles) { on -> vm.update { it.copy(channelTiles = on) } }
     }
     if (s.theme == ThemeId.TV_FRIEND) SwitchRow(stringResource(R.string.set_a_rail_docked), stringResource(R.string.set_a_rail_docked_expl), s.railDocked, f) { on -> vm.update { it.copy(railDocked = on) } }
-    SwitchRow(stringResource(R.string.set_a_multi_line), stringResource(R.string.set_a_multi_line_expl), s.multiLineGuide, if (s.glass() || s.theme == ThemeId.TV_FRIEND) Modifier else f) { on -> vm.update { it.copy(multiLineGuide = on) } }
+    SwitchRow(stringResource(R.string.set_a_multi_line), stringResource(R.string.set_a_multi_line_expl), s.multiLineGuide, if (s.glass() || s.theme == ThemeId.TV_FRIEND) Modifier else f) { on -> vm.update { it.copy(multiLineGuide = on, twoLineNames = null) } }
     SettingsHeading(R.string.set_h_channel_names)
+    ChannelNameRows(vm, s)
     ChoiceRow(stringResource(R.string.set_a_wide_names), stringResource(R.string.set_a_wide_names_expl), org.imdtv.iptvtv.data.settings.ChannelWidth.entries, s.channelWidth, { stringResource(it.labelRes) }, default = AppSettings().channelWidth) { v -> vm.update { it.copy(channelWidth = v) } }
     SwitchRow(stringResource(R.string.set_a_mark_playing), stringResource(R.string.set_a_mark_playing_expl), s.markPlaying) { on -> vm.update { it.copy(markPlaying = on) } }
     SettingsHeading(R.string.set_h_playlist_name)
@@ -292,3 +293,10 @@ fun LanguageChoiceRow() {
     }
 }
 
+
+/** Channel names by themselves: their size, and one line or two. */
+@Composable
+private fun ChannelNameRows(vm: SettingsViewModel, s: AppSettings) {
+    ChoiceRow(stringResource(R.string.name_size), stringResource(R.string.name_size_expl), org.imdtv.iptvtv.data.settings.NameSize.entries, s.nameSize, { stringResource(it.labelRes) }, default = AppSettings().nameSize) { v -> vm.update { it.copy(nameSize = v) } }
+    ChoiceRow(stringResource(R.string.name_lines), stringResource(R.string.name_lines_expl), listOf(false, true), s.twoLineNames ?: s.multiLineGuide, { stringResource(if (it) R.string.name_lines_two else R.string.name_lines_one) }, default = false) { v -> vm.update { it.copy(twoLineNames = v) } }
+}

@@ -155,6 +155,8 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Block(stringResource(R.string.set_b_group_appearance)) {
                 Line(stringResource(R.string.set_h_theme), value = stringResource(s.theme.labelRes)) { sheet = "theme" }
                 Line(stringResource(R.string.set_a_channel_numbers), on = s.showChannelNumbers) { vm.update { it.copy(showChannelNumbers = !it.showChannelNumbers) } }
+                Line(stringResource(R.string.name_size), value = stringResource(s.nameSize.labelRes)) { sheet = "names" }
+                Line(stringResource(R.string.name_lines), value = stringResource(if (s.twoLineNames ?: s.multiLineGuide) R.string.name_lines_two else R.string.name_lines_one)) { vm.update { it.copy(twoLineNames = !(it.twoLineNames ?: it.multiLineGuide)) } }
                 Line(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), on = s.qualityMarks) { vm.update { it.copy(qualityMarks = !it.qualityMarks) } }
                 Line(stringResource(R.string.marks_vod_title), stringResource(R.string.marks_vod_expl), on = s.posterMarks) { vm.update { it.copy(posterMarks = !it.posterMarks) } }
                 Line(stringResource(R.string.dns_title), stringResource(R.string.dns_expl), value = stringResource(s.dnsChoice.labelRes)) { sheet = "dns" }
@@ -191,6 +193,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
         "theme" -> PickSheet(stringResource(R.string.set_h_theme), ThemeId.entries.map { stringResource(it.labelRes) }, s.theme.ordinal, { sheet = "" }) { i -> vm.update { it.withTheme(ThemeId.entries[i]) }; sheet = "" }
         "language" -> (listOf("") + AppLanguage.TAGS).let { l -> PickSheet(stringResource(R.string.set_b_language), l.map { if (it.isEmpty()) stringResource(R.string.set_b_system_default) else AppLanguage.nativeName(it) },
             l.indexOf(AppLanguage.get(activity).substringBefore('-').substringBefore(',')), { sheet = "" }) { sheet = ""; AppLanguage.set(activity, l[it]) } }
+        "names" -> org.imdtv.iptvtv.data.settings.NameSize.entries.let { l -> PickSheet(stringResource(R.string.name_size), l.map { stringResource(it.labelRes) }, s.nameSize.ordinal, { sheet = "" }) { i -> vm.update { it.copy(nameSize = l[i]) }; sheet = "" } }
         "dns" -> org.imdtv.iptvtv.data.settings.DnsChoice.entries.let { l -> PickSheet(stringResource(R.string.dns_title), l.map { stringResource(it.labelRes) }, s.dnsChoice.ordinal, { sheet = "" }) { i -> vm.update { it.copy(dnsChoice = l[i]) }; sheet = "" } }
         "still" -> org.imdtv.iptvtv.ui.settings.STILL_CHOICES.let { l -> PickSheet(stringResource(R.string.still_title), l.map { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) },
             l.indexOf(s.stillWatching), { sheet = "" }) { i -> vm.update { it.copy(stillWatching = l[i]) }; sheet = "" } }

@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive’a ulaşılamadı. Yeniden denenecek</string>
     <string name="tidy_pin">Hep böyle sakla</string>
     <string name="tidy_unpin">Hep saklama</string>
+    <string name="name_size">Kanal adı boyutu</string>
+    <string name="name_size_expl">Rehberdeki ve kanal listelerindeki kanal adlarının boyutu. Daha büyük adlarla daha az kanal sığabilir</string>
+    <string name="name_lines">Kanal adı satırları</string>
+    <string name="name_lines_expl">İki satır, uzun kanal adlarını kesmek yerine daha sık tam gösterir. Rehber o zaman daha az kanal gösterebilir</string>
+    <string name="name_lines_one">Tek satır</string>
+    <string name="name_lines_two">İki satır</string>
 </resources>

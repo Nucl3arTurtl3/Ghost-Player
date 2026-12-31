@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive war nicht erreichbar. Es wird erneut versucht</string>
     <string name="tidy_pin">Immer so behalten</string>
     <string name="tidy_unpin">Nicht mehr immer behalten</string>
+    <string name="name_size">Größe der Sendernamen</string>
+    <string name="name_size_expl">Größe der Sendernamen im Programmführer und in den Senderlisten. Bei größeren Namen passen eventuell weniger Sender</string>
+    <string name="name_lines">Zeilen für Sendernamen</string>
+    <string name="name_lines_expl">Zwei Zeilen zeigt lange Sendernamen öfter ganz, statt sie abzuschneiden. Der Programmführer zeigt dann eventuell weniger Sender</string>
+    <string name="name_lines_one">Eine Zeile</string>
+    <string name="name_lines_two">Zwei Zeilen</string>
 </resources>

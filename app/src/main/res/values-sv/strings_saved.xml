@@ -21,4 +21,10 @@
     <string name="tidy_away">Google Drive kunde inte nås. Ett nytt försök görs senare</string>
     <string name="tidy_pin">Behåll alltid som den är</string>
     <string name="tidy_unpin">Behåll inte alltid</string>
+    <string name="name_size">Storlek på kanalnamn</string>
+    <string name="name_size_expl">Storleken på kanalnamn i guiden och kanallistorna. Med större namn kan färre kanaler få plats</string>
+    <string name="name_lines">Rader för kanalnamn</string>
+    <string name="name_lines_expl">Med två rader visas långa kanalnamn oftare i sin helhet i stället för att klippas av. Guiden kan då visa färre kanaler</string>
+    <string name="name_lines_one">En rad</string>
+    <string name="name_lines_two">Två rader</string>
 </resources>
