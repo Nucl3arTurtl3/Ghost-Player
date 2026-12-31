@@ -45,7 +45,7 @@ def page(f, title, desc, body):
 <meta property="og:image" content="{SITE}assets/share.jpg">
 <meta property="og:url" content="{SITE}{"" if f == "index.html" else f}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.className = "js"</script>

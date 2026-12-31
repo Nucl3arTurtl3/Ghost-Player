@@ -54,5 +54,13 @@ for name, colours in (("logo_stacked", (LIGHT, GLOW)), ("logo_stacked_on_light",
 body, w = stacked(LIGHT, GLOW)
 s = 1060 / w
 save("banner.svg", 1280, 720, BG.format(1280, 720, 30) + f'<g transform="translate(110,{360-100*s:.1f}) scale({s:.4f})">{badge(0, 0, H)}{body}</g>')
-save("launcher.svg", 512, 512, BG.format(512, 512, 5) + badge(26, 28, 460))
+# The app icon: the ghost in a glowing ring. The mark's own circle is 281 round (262, 263).
+def ringed(c, r, w, plate):
+    s = .84 * (r - w) / 281
+    return (f'<circle cx="{c}" cy="{c}" r="{r - w / 2:g}" fill="{plate}" stroke="{GLOW}" stroke-width="{w}"/>'
+            f'<g transform="translate({c - 262 * s:.2f},{c - 263 * s:.2f}) scale({s:.4f})">{MARK}</g>')
+SHADE = '<defs><radialGradient id="g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#14606a"/><stop offset=".6" stop-color="#0a2a30"/><stop offset="1" stop-color="#040c0e"/></radialGradient></defs>'
+save("launcher.svg", 512, 512, SHADE + ringed(256, 252, 14, "url(#g)"))
+# Android 8 and up: the launcher cuts the shape itself, out of the middle 72 of 108. The ring stays inside every shape.
+save("launcher_front.svg", 432, 432, SHADE + ringed(216, 134, 8, "url(#g)"))
 print("wordmark", W, "x", H)

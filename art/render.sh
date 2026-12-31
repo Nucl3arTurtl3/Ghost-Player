@@ -6,6 +6,11 @@ cd "$(dirname "$0")/.."
 r() { rsvg-convert -w "$2" -h "$3" "art/$1.svg" -o "$4"; }
 R=app/src/main/res
 for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do r launcher ${d#*:} ${d#*:} $R/mipmap-${d%%:*}/ic_launcher.png; done
+r launcher_front 432 432 /tmp/front.png; python3 -c "from PIL import Image; Image.open('/tmp/front.png').save('$R/mipmap-xxxhdpi/ic_launcher_front.webp', 'WEBP', quality=92, method=6)"; rm /tmp/front.png
+# The computer app's: Windows' sizes in one file, and the picture for Linux and the window.
+r launcher 512 512 art/icon.png
+python3 -c "from PIL import Image; Image.open('art/icon.png').save('desktop/icon.ico', sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])"
+cp art/launcher.svg docs/assets/icon.svg
 r banner 640 360 $R/drawable-xhdpi/banner.png
 python3 -I art/svg2vd.py art/logo_name.svg $R/drawable/logo_name.xml  # the opening animation's lettering
 W() { python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], 'WEBP', quality=90, method=6)" "$1" "$2"; rm "$1"; }

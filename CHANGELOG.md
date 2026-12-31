@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.30.1
+
+- **A round icon:** the ghost watching TV now sits in a glowing ring, on phones, TVs, Windows and Linux
+
 ## 1.30.0
 
 - **Channel names your way:** choose their size (Small to Extra Large) and **One Line** or **Two Lines**, by themselves. In the guide, the channel tiles, the list while you watch, and on phones. On a TV under Settings › Appearance › Live TV, on a phone in Settings under Appearance. When the rows need the room, the guide shows fewer channels

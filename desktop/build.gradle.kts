@@ -44,7 +44,7 @@ sourceSets.main {
     kotlin.srcDir(appDir.resolve("java")).include { f -> !f.file.startsWith(appDir) || f.isDirectory || sharedFiles.any { f.file.invariantSeparatorsPath.endsWith(it) } }
 }
 tasks.processResources {
-    from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from(appDir.resolve("assets/sports_teams.txt")); from("../LICENSE"); from("../NOTICE")
+    from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from("../art/icon.png"); from(appDir.resolve("assets/sports_teams.txt")); from("../LICENSE"); from("../NOTICE")
 }
 
 dependencies {
@@ -95,7 +95,7 @@ compose.desktop.application {
         modules("java.naming", "java.logging", "java.management", "java.instrument", "jdk.unsupported", "jdk.crypto.ec", "jdk.accessibility")
         appResourcesRootDir.set(layout.buildDirectory.dir("vlc"))
         linux {
-            iconFile.set(file("../art/mark.png")); packageName = "ghost-cable-tv"; debMaintainer = "Nucl3arTurtl3@users.noreply.github.com"; menuGroup = "AudioVideo;Video;TV;"; appCategory = "video"; shortcut = true
+            iconFile.set(file("../art/icon.png")); packageName = "ghost-cable-tv"; debMaintainer = "Nucl3arTurtl3@users.noreply.github.com"; menuGroup = "AudioVideo;Video;TV;"; appCategory = "video"; shortcut = true
         }
         windows {
             iconFile.set(file("icon.ico"))
