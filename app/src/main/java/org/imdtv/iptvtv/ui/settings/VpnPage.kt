@@ -133,6 +133,7 @@ internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (St
                     if (!deleting) deleting = true else { val id = picked; runCatching { first.requestFocus() }; pick(""); scope.launch(Dispatchers.IO) { vpns.remove(id) } }
                 }
             }
+            Shop(phone)
             if (phone) SettingRow(stringResource(R.string.set_b_close), "", null) { onClose() }
         }
     }
@@ -152,6 +153,23 @@ private fun android.content.Intent.asked(): android.content.Intent? = getParcela
 @Composable
 private fun Choice(title: String, explanation: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
     SettingRow(title, explanation, if (on) "✓ " + stringResource(R.string.vpn_using) else null, modifier, onClick = onClick)
+
+/** Where to get a VPN that gives such a file. A phone opens the shop; a TV has no browser, so there it is only said. */
+@Composable
+private fun Shop(phone: Boolean) {
+    val site = stringResource(R.string.pl_services_site)
+    val title = stringResource(R.string.vpn_shop); val text = stringResource(R.string.vpn_shop_expl, site)
+    val context = LocalContext.current
+    if (phone) return SettingRow(title, text, null) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://" + site.lowercase()))) } }
+    val accent = LocalTheme.current.colors.accent
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+        Text(title, fontSize = 15.sp, color = Color.White)
+        Text(androidx.compose.ui.text.buildAnnotatedString {
+            append(text); val at = text.indexOf(site)
+            addStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), at, at + site.length)
+        }, fontSize = 13.sp, lineHeight = 18.sp, color = LocalTheme.current.colors.muted)
+    }
+}
 
 /** The file's text, for a phone where it came in an email or on a web page. */
 @Composable

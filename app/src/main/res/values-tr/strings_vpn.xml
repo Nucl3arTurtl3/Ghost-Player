@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">Bu dosyadaki bir anahtar eksik. Dosyanın tamamını yeniden kopyala.</string>
     <string name="vpn_bad_amnezia">Bu dosya AmneziaWG için, burada çalışmaz. VPN\'inden normal bir WireGuard dosyası iste.</string>
     <string name="vpn_no_picker">Burada dosya seçecek bir uygulama yok. Kodla telefonundan gönder.</string>
+    <string name="vpn_shop">Henüz VPN\'in yok mu?</string>
+    <string name="vpn_shop_expl">Mağazamız %1$s üzerinden Veil VPN sipariş et. Buraya ekleyeceğin WireGuard dosyası birlikte gelir.</string>
 </resources>

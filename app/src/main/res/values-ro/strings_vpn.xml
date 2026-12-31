@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">O cheie din acest fișier nu este completă. Copiază din nou tot fișierul.</string>
     <string name="vpn_bad_amnezia">Acest fișier este pentru AmneziaWG, care nu merge aici. Cere VPN-ului tău un fișier WireGuard simplu.</string>
     <string name="vpn_no_picker">Nu există aici o aplicație pentru alegerea unui fișier. Trimite-l de pe telefon cu codul.</string>
+    <string name="vpn_shop">Nu ai încă un VPN?</string>
+    <string name="vpn_shop_expl">Comandă Veil VPN din magazinul nostru, %1$s. Include fișierul WireGuard pe care îl adaugi aici.</string>
 </resources>

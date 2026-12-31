@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">Një çelës në këtë skedar nuk është i plotë. Kopjo përsëri gjithë skedarin.</string>
     <string name="vpn_bad_amnezia">Ky skedar është për AmneziaWG, që nuk punon këtu. Kërkoji VPN-së një skedar të thjeshtë WireGuard.</string>
     <string name="vpn_no_picker">Këtu nuk ka aplikacion për të zgjedhur skedar. Dërgoje nga telefoni me kodin.</string>
+    <string name="vpn_shop">Nuk ke ende VPN?</string>
+    <string name="vpn_shop_expl">Porosit Veil VPN në dyqanin tonë, %1$s. Përfshin skedarin WireGuard që shtohet këtu.</string>
 </resources>

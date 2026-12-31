@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">このファイルの鍵が途中で切れています。ファイル全体をもう一度コピーしてください。</string>
     <string name="vpn_bad_amnezia">これはAmneziaWG用のファイルで、ここでは使えません。通常のWireGuardファイルをVPN会社に求めてください。</string>
     <string name="vpn_no_picker">ここにはファイルを選ぶアプリがありません。コードを使ってスマホから送ってください。</string>
+    <string name="vpn_shop">VPNをお持ちでない場合</string>
+    <string name="vpn_shop_expl">当店(%1$s)でVeil VPNを注文できます。ここに追加するWireGuardファイルが付いています。</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
@@ -69,6 +70,14 @@ class VpnPageTest {
         press(Key.DirectionCenter); focusedOn("Press again"); assertEquals(v.id, picked)
         press(Key.DirectionCenter); assertEquals("", picked)
         rule.waitUntil(5000) { vpns.list.value.isEmpty() }
+    }
+
+    @Test fun aTvSaysWhereToGetOne() { show(phone = false); picture("vpn-shop-tv"); rule.onNodeWithText("Order Veil VPN in our store, GhostCable.vip.", substring = true).assertIsDisplayed() }
+
+    @Test @Config(qualifiers = "w360dp-h780dp-xhdpi") fun aPhoneOpensTheShop() {
+        show(phone = true); picture("vpn-shop-phone")
+        rule.onNodeWithText("No VPN yet?").performScrollTo().performClick()
+        assertEquals("https://ghostcable.vip", org.robolectric.Shadows.shadowOf(rule.activity).nextStartedActivity.dataString)
     }
 
     @Test fun aPlaylistWhoseVpnIsntHereSaysSo() {

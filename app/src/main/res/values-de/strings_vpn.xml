@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">Ein Schlüssel in dieser Datei ist unvollständig. Kopiere die ganze Datei noch einmal.</string>
     <string name="vpn_bad_amnezia">Diese Datei ist für AmneziaWG, das hier nicht funktioniert. Frage deinen VPN-Anbieter nach einer normalen WireGuard-Datei.</string>
     <string name="vpn_no_picker">Hier gibt es keine App zum Auswählen einer Datei. Sende sie mit dem Code von deinem Handy.</string>
+    <string name="vpn_shop">Noch kein VPN?</string>
+    <string name="vpn_shop_expl">Bestelle Veil VPN in unserem Shop, %1$s. Die WireGuard-Datei, die du hier hinzufügst, ist dabei.</string>
 </resources>

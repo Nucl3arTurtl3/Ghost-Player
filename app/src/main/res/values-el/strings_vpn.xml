@@ -23,4 +23,6 @@
     <string name="vpn_bad_key">Ένα κλειδί σε αυτό το αρχείο δεν είναι πλήρες. Αντίγραψε ξανά όλο το αρχείο.</string>
     <string name="vpn_bad_amnezia">Αυτό το αρχείο είναι για AmneziaWG, που δεν λειτουργεί εδώ. Ζήτησε από το VPN σου απλό αρχείο WireGuard.</string>
     <string name="vpn_no_picker">Δεν υπάρχει εδώ εφαρμογή για επιλογή αρχείου. Στείλε το από το κινητό σου με τον κωδικό.</string>
+    <string name="vpn_shop">Δεν έχεις VPN;</string>
+    <string name="vpn_shop_expl">Παράγγειλε το Veil VPN από το κατάστημά μας, %1$s. Περιλαμβάνει το αρχείο WireGuard που προσθέτεις εδώ.</string>
 </resources>
