@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">アドレス検索（DNS）</string>
+    <string name="dns_expl">プロバイダーのサーバーをインターネット上で見つけます。自動ではこの端末の検索を使い、見つからないプロバイダーのサーバーは Cloudflare、次に Google で調べます。VPN を使うプレイリストは常に VPN 内で検索します</string>
+    <string name="dns_device">この端末のみ</string>
+    <string name="backup_address">予備アドレス（任意）</string>
+    <string name="backup_address_expl">最初のアドレスが応答しないときに使います</string>
+    <string name="backup_address_wrong">この予備アドレスはウェブアドレスではありません。例：http://example.com:8080</string>
+</resources>

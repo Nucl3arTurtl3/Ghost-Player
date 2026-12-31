@@ -58,6 +58,8 @@ data class ProviderEntity(
     @ColumnInfo(defaultValue = "0") val catchUpOffsetMinutes: Int = 0,
     /** The VPN all of this playlist's traffic goes through ([org.imdtv.iptvtv.data.vpn.Vpns]); empty = none. One that isn't on this device blocks the playlist. */
     @ColumnInfo(defaultValue = "") val vpnId: String = "",
+    /** A second address of the same server, asked when [url]'s doesn't answer ([org.imdtv.iptvtv.data.net.Backups]); empty = none. */
+    @ColumnInfo(defaultValue = "") val backupUrl: String = "",
 ) {
     fun loads(kind: org.imdtv.iptvtv.data.model.Kind) = kind.name !in contentOff.split(',')
 }

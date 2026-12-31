@@ -828,7 +828,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 if (!p?.vpnId.isNullOrEmpty()) return@launch // another app wouldn't go through the VPN: the callers ask [usesVpn]
                 val link = if (org.imdtv.iptvtv.data.source.isStalkerLink(real)) runCatching { c.stalkerLinks.resolve(real) }.getOrNull() else real
                 val opened = link != null && org.imdtv.iptvtv.player.canOpenExternally(link) &&
-                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login(), p?.vpnId.orEmpty()), external, startMs)
+                    org.imdtv.iptvtv.player.openExternally(app, org.imdtv.iptvtv.data.source.streamRequest(link, p?.userAgent, p?.login(), p?.vpnId.orEmpty()).let { r -> r.copy(url = c.backups.now(r.url)) }, external, startMs)
                 if (!opened) android.widget.Toast.makeText(app, R.string.vod_external_none, android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }

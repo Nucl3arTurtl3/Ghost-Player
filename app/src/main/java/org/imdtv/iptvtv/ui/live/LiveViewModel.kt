@@ -514,7 +514,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             val link = if (org.imdtv.iptvtv.data.source.isStalkerLink(ch.streamUrl)) runCatching { c.stalkerLinks.resolve(ch.streamUrl) }.getOrNull() else ch.streamUrl
             player.toBackground()
             val opened = link != null && org.imdtv.iptvtv.player.canOpenExternally(link) && org.imdtv.iptvtv.player.openExternally(c.appContext,
-                org.imdtv.iptvtv.data.source.streamRequest(link, prov?.userAgent, prov?.login(), prov?.vpnId.orEmpty()), ch.displayName(strip.value))
+                org.imdtv.iptvtv.data.source.streamRequest(link, prov?.userAgent, prov?.login(), prov?.vpnId.orEmpty()).let { r -> r.copy(url = c.backups.now(r.url)) }, ch.displayName(strip.value))
             if (!opened) { player.toForeground(); android.widget.Toast.makeText(c.appContext, R.string.vod_external_none, android.widget.Toast.LENGTH_LONG).show() }
         }
     }
@@ -678,6 +678,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     fun tilePlayer(): org.imdtv.iptvtv.player.PlayerManager = org.imdtv.iptvtv.player.PlayerManager(getApplication()).also {
         it.resolveLink = c.stalkerLinks::resolve
         it.vpns = c.vpns
+        it.web = c.playerWeb
         it.setAudioDecoder(settings.value.audioDecoder)
     }
 

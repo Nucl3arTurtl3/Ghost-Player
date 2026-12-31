@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Adressen opzoeken (DNS)</string>
+    <string name="dns_expl">Vindt de servers van je aanbieder op internet. Automatisch gebruikt de opzoekdienst van dit apparaat en probeert Cloudflare en daarna Google als die de server van een aanbieder niet vindt. Een playlist met VPN zoekt altijd binnen de VPN</string>
+    <string name="dns_device">Alleen dit apparaat</string>
+    <string name="backup_address">Reserveadres (optioneel)</string>
+    <string name="backup_address_expl">Wordt gebruikt als het eerste niet antwoordt</string>
+    <string name="backup_address_wrong">Dat reserveadres is geen webadres. Het ziet eruit als http://example.com:8080</string>
+</resources>

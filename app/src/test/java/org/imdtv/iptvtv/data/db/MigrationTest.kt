@@ -254,6 +254,7 @@ class MigrationTest {
     @Test fun v42ToV43KeepsWhatTheUserSetUp() = keeps(42, 43)
     @Test fun v42ToV44KeepsWhatTheUserSetUp() = keeps(42, 44)
     @Test fun v43ToV44KeepsWhatTheUserSetUp() = keeps(43, 44)
+    @Test fun v44ToV45KeepsWhatTheUserSetUp() = keeps(44, 45)
     private fun keeps(from: Int, to: Int) {
         helper.createDatabase(DB, from).use { db ->
             db.execSQL("INSERT INTO provider (id,name,type,url,username,password,streamFormat,epgOverrideUrls) VALUES (1,'p','XTREAM','http://x','u','pw','TS','')")

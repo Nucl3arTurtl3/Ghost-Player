@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Adressauflösung (DNS)</string>
+    <string name="dns_expl">Findet die Server deines Anbieters im Internet. Automatisch nutzt die Auflösung dieses Geräts und fragt Cloudflare, dann Google, wenn sie den Server eines Anbieters nicht findet. Eine Playlist mit VPN löst Namen immer im VPN auf</string>
+    <string name="dns_device">Nur dieses Gerät</string>
+    <string name="backup_address">Ersatzadresse (optional)</string>
+    <string name="backup_address_expl">Wird genutzt, wenn die erste nicht antwortet</string>
+    <string name="backup_address_wrong">Diese Ersatzadresse ist keine Webadresse. Sie sieht so aus: http://example.com:8080</string>
+</resources>

@@ -147,7 +147,7 @@ class BackupRepository(
             .mapNotNull { (cid, chs) -> liveCats[cid]?.let { BChannelOrder(it, chs.sortedBy { c -> c.sortOrder }.map { c -> c.remoteId }) } }
         return BPlaylist(
             // An M3U address carrying a login keeps placeholders, filled in on restore (from the login fields below if they were included).
-            name = p.name, type = p.type.name, vpn = p.vpnId, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, links = ownLinks(p, logins), streamFormat = p.streamFormat.name,
+            name = p.name, type = p.type.name, vpn = p.vpnId, backupUrl = p.backupUrl, url = if (p.type == ProviderType.M3U) m3uBackupUrl(p.url) else p.url, userAgent = p.userAgent, links = ownLinks(p, logins), streamFormat = p.streamFormat.name,
             nameStrip = p.nameStrip, epgSources = sources,
             categories = db.categoryDao().allKinds(p.id).map { BCategory(it.kind.name, it.remoteId, it.hidden, it.sortOrder, it.pinned, it.sortBy.name, it.parentalLock, it.customName) },
             groups = db.customGroupDao().observe(p.id).first().map { BGroup(it.name, it.sortOrder, db.customGroupDao().memberRemoteIds(it.id), it.placement.name, it.sortBy.name) },
@@ -363,12 +363,12 @@ class BackupRepository(
         val id = if (existing != null) {
             providers.update(existing.copy(name = b.name, url = url,
                 username = if (m3uLogin != null) existing.username else username ?: existing.username,
-                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format, links = b.links.ifEmpty { existing.links }))
+                password = if (m3uLogin != null) existing.password else password ?: existing.password, userAgent = b.userAgent, streamFormat = format, links = b.links.ifEmpty { existing.links }, backupUrl = if (mirror) b.backupUrl else b.backupUrl.ifEmpty { existing.backupUrl }))
             existing.id
         } else {
             providers.add(ProviderEntity(name = b.name, type = type, url = url,
                 username = username.takeIf { m3uLogin == null }, password = password.takeIf { m3uLogin == null },
-                userAgent = b.userAgent, links = b.links, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null, vpnId = b.vpn)) // one already here keeps its own choice
+                userAgent = b.userAgent, links = b.links, streamFormat = format, epgOverrideUrls = emptyList(), lastSync = null, vpnId = b.vpn, backupUrl = b.backupUrl)) // one already here keeps its own choice
         }
         db.providerDao().setNameStrip(id, b.nameStrip)
         db.providerDao().setCategoryStrip(id, b.categoryStrip)
@@ -514,7 +514,7 @@ class BackupRepository(
     /** What a backup doesn't hold stays as it is here (#289: it went back to its default, on a follower at every sync). */
     suspend fun restoreSettings(s: BSettings, mirror: Boolean = false) {
         val kids = db.profileDao().all().any { it.kids }
-        settings.update { s.over(it).toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, recordUsbPath = it.recordUsbPath, downloadTo = it.downloadTo, smbPassword = it.smbPassword,
+        settings.update { s.over(it).toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, dnsChoice = it.dnsChoice, recordUsbPath = it.recordUsbPath, downloadTo = it.downloadTo, smbPassword = it.smbPassword,
             onlineSubsKey = it.onlineSubsKey, tmdbOn = it.tmdbOn, tmdbKey = it.tmdbKey, seenThemes = it.seenThemes, nameGuideChannels = it.nameGuideChannels,
             playlistOrder = it.playlistOrder, channelAudioDelays = it.channelAudioDelays, lastLiveEntryKey = it.lastLiveEntryKey,
             // These depend on the box (its storage, sound and speed), so a follower keeps its own.

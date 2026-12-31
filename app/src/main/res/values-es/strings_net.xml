@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Búsqueda de direcciones (DNS)</string>
+    <string name="dns_expl">Encuentra los servidores de tu proveedor en internet. Automático usa la búsqueda de este dispositivo y prueba con Cloudflare y luego Google si no encuentra el servidor de un proveedor. Una lista con VPN siempre busca dentro de la VPN</string>
+    <string name="dns_device">Solo este dispositivo</string>
+    <string name="backup_address">Dirección de reserva (opcional)</string>
+    <string name="backup_address_expl">Se usa cuando la primera no responde</string>
+    <string name="backup_address_wrong">Esa dirección de reserva no es una dirección web. Es como http://example.com:8080</string>
+</resources>

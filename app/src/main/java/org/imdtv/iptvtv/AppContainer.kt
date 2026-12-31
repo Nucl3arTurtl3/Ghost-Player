@@ -44,16 +44,32 @@ class AppContainer(context: Context) {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
+            .dns(names.app)
             .build()
+    }
+    /** The setting as it is now, for the web clients' threads; a change goes for the next connection. */
+    private val dnsChoice by lazy {
+        val now = kotlinx.coroutines.flow.MutableStateFlow(kotlinx.coroutines.runBlocking { settings.settings.first().dnsChoice })
+        background.launch { settings.settings.collect { s -> if (s.dnsChoice != now.value) { now.value = s.dnsChoice; names.forget(); http.connectionPool.evictAll() } } }
+        now
+    }
+    val names: org.imdtv.iptvtv.data.net.Names by lazy { org.imdtv.iptvtv.data.net.Names({ dnsChoice.value }) }
+    /** Reads the playlists the first time: from a request's thread, not the main one. */
+    val backups: org.imdtv.iptvtv.data.net.Backups by lazy {
+        org.imdtv.iptvtv.data.net.Backups().also { b ->
+            kotlinx.coroutines.runBlocking { b.set(db.providerDao().all()) }
+            background.launch { db.providerDao().observeAll().collect(b::set) }
+        }
     }
     /** Playlists, guides, recordings and the stream probe: accepts a panel's self-signed certificate ([org.imdtv.iptvtv.data.net.LenientTls]). */
     val iptvHttp: OkHttpClient by lazy {
         http.newBuilder().sslSocketFactory(org.imdtv.iptvtv.data.net.LenientTls.socketFactory, org.imdtv.iptvtv.data.net.LenientTls.trustManager)
-            .hostnameVerifier(org.imdtv.iptvtv.data.net.LenientTls.hostnames).build()
+            .hostnameVerifier(org.imdtv.iptvtv.data.net.LenientTls.hostnames).dns(names.provider).addInterceptor { backups.intercept(it) }.build()
     }
-    val vpns by lazy { org.imdtv.iptvtv.data.vpn.Vpns(appContext, iptvHttp) }
+    val vpns by lazy { org.imdtv.iptvtv.data.vpn.Vpns(appContext, iptvHttp, resolve = { host -> names.provider.lookup(host).let { all -> all.firstOrNull { it is java.net.Inet4Address } ?: all.first() } }) }
+    val playerWeb by lazy { org.imdtv.iptvtv.player.PlayerWeb(iptvHttp, names) { backups } }
     /** For everything asked of [p]'s servers: through its VPN when it has one, else [iptvHttp]. */
-    fun httpFor(p: ProviderEntity): OkHttpClient = vpns.client(p.vpnId)
+    fun httpFor(p: ProviderEntity): OkHttpClient { if (p.id != 0L) backups.note(p); return vpns.client(p.vpnId) }
     val json: Json = xtreamJson()
     val onlineSubtitles by lazy { org.imdtv.iptvtv.data.source.OnlineSubtitles(http, appContext.cacheDir) }
     val tmdbClient by lazy { org.imdtv.iptvtv.data.addons.TmdbClient(http) }
@@ -200,6 +216,7 @@ class AppContainer(context: Context) {
             p.guard = { retry -> downloads.makeWay(); recordings.blocksWatching { main.post(retry) } }
             p.resolveLink = stalkerLinks::resolve
             p.vpns = vpns
+            p.web = playerWeb
             p.memory = org.imdtv.iptvtv.player.TrackMemory(db.trackPickDao(), background)
             p.newMpv = { if (org.imdtv.iptvtv.player.LibMpv.available) org.imdtv.iptvtv.player.MpvPlayer(appContext) else null }
             p.smbSettings = { smbSettings(kotlinx.coroutines.runBlocking { settings.settings.first() }) } // on the player's loader thread
@@ -235,7 +252,7 @@ class AppContainer(context: Context) {
     private val vpnUse by lazy {
         kotlinx.coroutines.flow.combine(db.providerDao().observeAll(), providerRepository.activeProviderId) { all, active ->
             // One server with and without a VPN: with.
-            VpnUse(all.associate { it.id to it.vpnId }, all.sortedBy { it.vpnId }.mapNotNull { p -> android.net.Uri.parse(p.url).host?.lowercase()?.let { it to p.vpnId } }.toMap(), all.firstOrNull { it.id == active }?.vpnId.orEmpty())
+            VpnUse(all.associate { it.id to it.vpnId }, all.sortedBy { it.vpnId }.flatMap { p -> listOf(p.url, p.backupUrl).mapNotNull { u -> android.net.Uri.parse(u).host?.lowercase()?.let { it to p.vpnId } } }.toMap(), all.firstOrNull { it.id == active }?.vpnId.orEmpty())
         }.stateIn(background, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
     }
     private fun vpnUse() = vpnUse.value ?: kotlinx.coroutines.runBlocking { vpnUse.first { it != null }!! }

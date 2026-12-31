@@ -86,6 +86,7 @@ private class SetupFields(p: ProviderEntity?) {
     var off by mutableStateOf("")
     var more by mutableStateOf(false)
     var vpn by mutableStateOf(p?.vpnId.orEmpty())
+    var backup by mutableStateOf(p?.backupUrl.orEmpty())
     fun secret() = if (type == ProviderType.STALKER) StalkerLogin(user, pass, deviceId, deviceId2, model).packed().orEmpty() else pass
 }
 
@@ -114,6 +115,8 @@ private fun Form(m: PhoneModels, f: SetupFields, editing: ProviderEntity?, first
                     ProviderType.M3U -> if (editing == null) Entry(stringResource(R.string.set_b_epg_urls), f.epg, keyboard = KeyboardType.Uri) { f.epg = it }
                     else -> { Entry(stringResource(R.string.set_b_username), f.user) { f.user = it }; Entry(stringResource(R.string.set_b_password), f.pass, keyboard = KeyboardType.Password, secret = true) { f.pass = it } }
                 }
+                Entry(stringResource(R.string.backup_address), f.backup, keyboard = KeyboardType.Uri, hint = "http://") { f.backup = it }
+                Text(stringResource(R.string.backup_address_expl), fontSize = 13.sp, color = c.muted)
                 Entry(stringResource(R.string.set_b_name_optional), f.name, last = !f.more) { f.name = it }
                 Row(Modifier.fillMaxWidth().clip(CARD).background(VEIL).clickable { vpnPage = true }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Text(stringResource(R.string.vpn_title), fontSize = 16.sp, color = Color.White); Text(stringResource(R.string.vpn_row_expl), fontSize = 13.sp, color = c.muted) }
@@ -133,9 +136,9 @@ private fun Form(m: PhoneModels, f: SetupFields, editing: ProviderEntity?, first
                 } else Text(stringResource(R.string.phone_more_options), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.accent, modifier = Modifier.clickable { f.more = true }.padding(vertical = 8.dp))
                 state.error?.let { Text(it, fontSize = 14.sp, lineHeight = 19.sp, color = Color(0xFFFF8A80)) }
                 BigButton(stringResource(if (editing == null) R.string.set_b_add_playlist else R.string.set_b_save), Modifier.fillMaxWidth(), enabled = f.url.isNotBlank()) {
-                    m.app.save(f.type, f.url.trim(), f.user.trim(), f.secret(), f.epg, f.agent, editing, f.name, f.off, vpnId = f.vpn)
+                    m.app.save(f.type, f.url.trim(), f.user.trim(), f.secret(), f.epg, f.agent, editing, f.name, f.off, vpnId = f.vpn, backupUrl = f.backup)
                 }
-                if (state.keyAnyway) BigButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth(), primary = false) { m.app.save(f.type, f.url, f.user, editing?.password.orEmpty(), f.epg, f.agent, editing, f.name, f.off, keyChecked = true, vpnId = f.vpn) }
+                if (state.keyAnyway) BigButton(stringResource(R.string.dis_save_anyway), Modifier.fillMaxWidth(), primary = false) { m.app.save(f.type, f.url, f.user, editing?.password.orEmpty(), f.epg, f.agent, editing, f.name, f.off, keyChecked = true, vpnId = f.vpn, backupUrl = f.backup) }
                 if (first) BigButton(stringResource(R.string.phone_other_ways), Modifier.fillMaxWidth(), primary = false, onClick = onOtherWays)
                 if (editing == null) { NoLinksHint(Modifier.fillMaxWidth().padding(top = 8.dp), TextAlign.Center); ServicesHint(Modifier.fillMaxWidth()); SupportCard() }
             }

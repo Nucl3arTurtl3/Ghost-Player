@@ -481,6 +481,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         LanguageChoiceRow()
                         DeviceRow()
                         if (!s.simpleMode) {
+                            ChoiceRow(stringResource(R.string.dns_title), stringResource(R.string.dns_expl), org.imdtv.iptvtv.data.settings.DnsChoice.entries, s.dnsChoice, { stringResource(it.labelRes) }) { v -> vm.update { it.copy(dnsChoice = v) } }
                             SwitchRow(stringResource(R.string.set_b_whats_new_on), stringResource(R.string.set_b_whats_new_on_expl), s.whatsNewOn) { on -> vm.update { it.copy(whatsNewOn = on) } }
                             SwitchRow(stringResource(R.string.set_b_update_check), stringResource(R.string.set_b_update_check_expl), s.updateCheck) { on -> vm.update { it.copy(updateCheck = on) } }
                             var confirmHistory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

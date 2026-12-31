@@ -21,6 +21,9 @@ files (data/vpn/WireGuardConfig.kt), changed in December 2026. The engine is bui
 License), gVisor's network stack (https://gvisor.dev, Apache License 2.0) and the Go libraries (BSD License); their licences are in
 app/src/main/assets/licenses/wireguard.txt, which is part of the app. "WireGuard" is a registered trademark of Jason A. Donenfeld.
 
+A backup address for a login, and asking Cloudflare or Google for a provider's server the device can't find, follow the ideas of NuvioPlusIPTV
+(https://github.com/homelessbrian/NuvioPlusIPTV, GNU General Public License, version 3); no code was copied.
+
 Finding the radio stations of a playlist, tidying up song titles and the tests for both are from OpenTV
 (https://github.com/opentvproject/opentv), Copyright (C) 2026 The OpenTV Contributors, licensed under the GNU General Public License, version 3 or later;
 the Radio pages follow its example.

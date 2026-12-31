@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Căutarea adreselor (DNS)</string>
+    <string name="dns_expl">Găsește serverele furnizorului tău pe internet. Automat folosește căutarea acestui dispozitiv și încearcă Cloudflare, apoi Google, pentru un server pe care nu îl găsește. O listă cu VPN caută mereu în interiorul VPN-ului</string>
+    <string name="dns_device">Doar acest dispozitiv</string>
+    <string name="backup_address">Adresă de rezervă (opțional)</string>
+    <string name="backup_address_expl">Folosită când prima nu răspunde</string>
+    <string name="backup_address_wrong">Această adresă de rezervă nu este o adresă web. Arată ca http://example.com:8080</string>
+</resources>

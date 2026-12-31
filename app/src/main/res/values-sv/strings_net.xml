@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Adressuppslag (DNS)</string>
+    <string name="dns_expl">Hittar din leverantörs servrar på internet. Automatiskt använder enhetens eget uppslag och provar Cloudflare, sedan Google, för en leverantörs server som inte hittas. En spellista med VPN slår alltid upp namn inuti VPN:et</string>
+    <string name="dns_device">Endast den här enheten</string>
+    <string name="backup_address">Reservadress (valfritt)</string>
+    <string name="backup_address_expl">Används när den första inte svarar</string>
+    <string name="backup_address_wrong">Reservadressen är ingen webbadress. Den ser ut som http://example.com:8080</string>
+</resources>

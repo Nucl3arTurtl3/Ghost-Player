@@ -54,6 +54,9 @@ data class CustomColours(val accent: Long?, val background: Long?, val text: Lon
     }
 }
 
+/** Who turns a server's name into its address ([org.imdtv.iptvtv.data.net.Names]). Kept per device, in no backup: it goes by the network. */
+enum class DnsChoice(@StringRes val labelRes: Int) { AUTO(R.string.set_b_automatic), DEVICE(R.string.dns_device), CLOUDFLARE(R.string.dns_cloudflare), GOOGLE(R.string.dns_google) }
+
 enum class AudioDecoder { HARDWARE, SOFTWARE }
 
 /** What plays the streams. AUTO: ExoPlayer for live TV, libmpv for movies and series, and each for what the other can't play. */
@@ -450,6 +453,7 @@ data class AppSettings(
     val matchFrameRate: Boolean = false,
     /** Changing channels: the last picture stays until the next channel's first, instead of black. */
     val keepLastPicture: Boolean = true,
+    val dnsChoice: DnsChoice = DnsChoice.AUTO,
     /** Playback › OK opens full screen (#97): one OK on a channel goes full screen, no preview first. */
     val okFullScreen: Boolean = false,
     /** App behaviour › home screen (#67): the TV's Play Next row shows the last channel / movies and series part-way. */

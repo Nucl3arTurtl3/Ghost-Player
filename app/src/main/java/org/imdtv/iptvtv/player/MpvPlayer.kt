@@ -43,6 +43,7 @@ internal class MpvRequest(
     val url: String, val headers: Map<String, String> = emptyMap(), val live: Boolean = false, val startMs: Long = 0, val lengthMs: Long = 0,
     val bufferMs: Int = 0, var audioDelayMs: Int = 0, var subtitleDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
     /** The playlist's VPN: gives its proxy, starting it; null = none. */ val proxy: (() -> String)? = null,
+    /** What to load instead of [url], found out just before: the playlist's backup address when its server doesn't answer. */ val address: (() -> String)? = null,
 ) {
     class Subtitle(val url: String, val label: String?, val language: String?)
 }
@@ -117,6 +118,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         val pause = !playWhenReady; val text = captionStyle(context) + textSettings(params)
         call {
             after?.join(CLOSE_MS)
+            val address = r.address?.invoke() ?: r.url // first: the proxy may depend on it
             if (!route(r)) return@call
             core.command("change-list", "http-header-fields", "clr", "")
             for ((k, v) in r.headers) if (!k.equals("User-Agent", true)) core.command("change-list", "http-header-fields", "append", "$k: $v")
@@ -131,7 +133,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
             core.set("speed", "1")
             text.forEach { (k, v) -> core.set(k, v) }
             core.set("pause", if (pause) "yes" else "no")
-            core.command("loadfile", r.url, "replace")
+            core.command("loadfile", address, "replace")
         }
         invalidateState()
     }

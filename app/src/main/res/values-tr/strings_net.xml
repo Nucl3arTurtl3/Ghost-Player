@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Adres arama (DNS)</string>
+    <string name="dns_expl">Sağlayıcının sunucularını internette bulur. Otomatik, bu cihazın aramasını kullanır; bulamadığı sağlayıcı sunucusu için önce Cloudflare, sonra Google denenir. VPN kullanan liste adları her zaman VPN içinde arar</string>
+    <string name="dns_device">Yalnızca bu cihaz</string>
+    <string name="backup_address">Yedek adres (isteğe bağlı)</string>
+    <string name="backup_address_expl">İlki yanıt vermediğinde kullanılır</string>
+    <string name="backup_address_wrong">Bu yedek adres bir web adresi değil. Şuna benzer: http://example.com:8080</string>
+</resources>

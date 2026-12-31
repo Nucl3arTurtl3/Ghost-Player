@@ -157,6 +157,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
                 Line(stringResource(R.string.set_a_channel_numbers), on = s.showChannelNumbers) { vm.update { it.copy(showChannelNumbers = !it.showChannelNumbers) } }
                 Line(stringResource(R.string.marks_title), stringResource(R.string.marks_expl), on = s.qualityMarks) { vm.update { it.copy(qualityMarks = !it.qualityMarks) } }
                 Line(stringResource(R.string.marks_vod_title), stringResource(R.string.marks_vod_expl), on = s.posterMarks) { vm.update { it.copy(posterMarks = !it.posterMarks) } }
+                Line(stringResource(R.string.dns_title), stringResource(R.string.dns_expl), value = stringResource(s.dnsChoice.labelRes)) { sheet = "dns" }
                 Line(stringResource(R.string.set_b_language)) { sheet = "language" }
                 Line(stringResource(R.string.device_row), stringResource(R.string.device_row_expl), R.drawable.ic_tab_live, value = stringResource(R.string.device_phone)) { sheet = "tv" }
             }
@@ -190,6 +191,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
         "theme" -> PickSheet(stringResource(R.string.set_h_theme), ThemeId.entries.map { stringResource(it.labelRes) }, s.theme.ordinal, { sheet = "" }) { i -> vm.update { it.withTheme(ThemeId.entries[i]) }; sheet = "" }
         "language" -> (listOf("") + AppLanguage.TAGS).let { l -> PickSheet(stringResource(R.string.set_b_language), l.map { if (it.isEmpty()) stringResource(R.string.set_b_system_default) else AppLanguage.nativeName(it) },
             l.indexOf(AppLanguage.get(activity).substringBefore('-').substringBefore(',')), { sheet = "" }) { sheet = ""; AppLanguage.set(activity, l[it]) } }
+        "dns" -> org.imdtv.iptvtv.data.settings.DnsChoice.entries.let { l -> PickSheet(stringResource(R.string.dns_title), l.map { stringResource(it.labelRes) }, s.dnsChoice.ordinal, { sheet = "" }) { i -> vm.update { it.copy(dnsChoice = l[i]) }; sheet = "" } }
         "still" -> org.imdtv.iptvtv.ui.settings.STILL_CHOICES.let { l -> PickSheet(stringResource(R.string.still_title), l.map { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) },
             l.indexOf(s.stillWatching), { sheet = "" }) { i -> vm.update { it.copy(stillWatching = l[i]) }; sheet = "" } }
         "tv" -> Sheet(stringResource(R.string.device_row), { sheet = "" }) {

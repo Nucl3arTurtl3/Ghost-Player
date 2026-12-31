@@ -839,7 +839,9 @@ class PlayerManager(private val context: Context) {
             val at = startAt; startAt = 0
             return quietly { m.load(MpvRequest(req.url, req.headers, live = !vod, startMs = at, lengthMs = clipMs, bufferMs = bufferSeconds * 1000, audioDelayMs = effectiveDelayMs, subtitleDelayMs = subtitleDelayMs,
                 subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList(),
-                proxy = vpn.takeIf { id -> id.isNotEmpty() && (listOf(req.url) + sideSubs.map { it.url }).any(::isWeb) }?.let { id -> { tunnels().proxyUrl(id) } }), closing) }
+                proxy = vpn.takeIf { id -> id.isNotEmpty() && (listOf(req.url) + sideSubs.map { it.url }).any(::isWeb) }?.let { id -> { tunnels().proxyUrl(id) } }
+                    ?: web?.takeIf { vpn.isEmpty() && isWeb(req.url) }?.let { w -> { w.proxyFor(w.backups.now(req.url)) } },
+                address = web?.takeIf { isWeb(req.url) }?.let { w -> val id = vpn; { w.backups.knock(req.url, if (id.isEmpty()) w.client else tunnels().client(id)) } }), closing) }
         }
         use(exo)
         val last = closing
@@ -1252,10 +1254,17 @@ class PlayerManager(private val context: Context) {
     var vpns: org.imdtv.iptvtv.data.vpn.Vpns? = null
     private fun tunnels() = vpns ?: throw java.io.IOException("No VPN here")
 
+    /** Set by the app container; without it (tests) the player finds servers by itself and knows no backup addresses. */
+    var web: PlayerWeb? = null
+
     /** Where ExoPlayer's web requests go: straight there, or through the playlist's VPN. */
     private fun httpSources(headers: Map<String, String>, listener: androidx.media3.datasource.TransferListener? = null, otherProtocol: Boolean = true): androidx.media3.datasource.HttpDataSource.Factory =
         if (vpn.isEmpty()) DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(otherProtocol).setConnectTimeoutMs(15_000).setReadTimeoutMs(READ_TIMEOUT_MS)
-            .setUserAgent(headers["User-Agent"]).setDefaultRequestProperties(headers - "User-Agent").setTransferListener(listener)
+            .setUserAgent(headers["User-Agent"]).setDefaultRequestProperties(headers - "User-Agent").setTransferListener(listener).let { usual ->
+                val w = web ?: return@let usual
+                DirectSources(usual, TunnelSources(w.client.newBuilder().followSslRedirects(otherProtocol).readTimeout(READ_TIMEOUT_MS.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS).build(), headers, listener)) {
+                    w.names.picked || w.backups.has(it) }
+            }
         else TunnelSources(tunnels().client(vpn).newBuilder().followSslRedirects(otherProtocol).connectTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(READ_TIMEOUT_MS.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS).build(), headers, listener)
     private var drm: Drm? = null

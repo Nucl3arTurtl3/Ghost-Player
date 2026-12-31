@@ -164,6 +164,21 @@ class BackupTest {
         assertEquals("", b.db.providerDao().all().single().vpnId)
     }
 
+    @Test fun theBackupAddressComesAlongAndTheAddressLookupStays() = runTest {
+        val a = env(); a.providers.add(xtream().copy(backupUrl = "http://spare")); a.settings.update { it.copy(dnsChoice = org.imdtv.iptvtv.data.settings.DnsChoice.GOOGLE) }
+        val file = decodeBackup(encodeBackup(a.backup.create()))
+        val b = env(); b.settings.update { it.copy(dnsChoice = org.imdtv.iptvtv.data.settings.DnsChoice.CLOUDFLARE) }
+        b.backup.restorePlaylist(file.playlists.single(), "alice-user", "s3cret-pw") {}
+        assertEquals("http://spare", b.db.providerDao().all().single().backupUrl)
+        b.backup.restorePlaylist(file.playlists.single().copy(backupUrl = ""), "alice-user", "s3cret-pw") {}
+        assertEquals("an older file has none", "http://spare", b.db.providerDao().all().single().backupUrl)
+        b.backup.restoreSettings(file.settings)
+        assertEquals(org.imdtv.iptvtv.data.settings.DnsChoice.CLOUDFLARE, b.settings.settings.first().dnsChoice)
+        a.db.providerDao().all().single().let { a.providers.update(it.copy(backupUrl = "")) }
+        b.backup.mirror(a.backup.syncSnapshot()) {}
+        assertEquals("a follower does as the main device", "", b.db.providerDao().all().single().backupUrl)
+    }
+
     @Test fun oldBackupWithoutProgressStillDecodes() {
         val json = """{"version": 1, "playlists": [{"name": "P", "type": "XTREAM", "url": "http://h", "userAgent": null, "streamFormat": "TS",
             "nameStrip": "", "epgSources": [], "categories": [], "groups": [], "favourites": []}], "settings": {}}"""

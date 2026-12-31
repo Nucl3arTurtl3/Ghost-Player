@@ -64,6 +64,9 @@ class SettingsRepositoryTest {
         assertEquals(true, repo.settings.first().keepLastPicture)
         repo.update { it.copy(keepLastPicture = false) }
         assertEquals(false, repo.settings.first().keepLastPicture)
+        assertEquals(DnsChoice.AUTO, repo.settings.first().dnsChoice)
+        repo.update { it.copy(dnsChoice = DnsChoice.CLOUDFLARE) }
+        assertEquals(DnsChoice.CLOUDFLARE, repo.settings.first().dnsChoice)
     }
 
     @Test fun marksSwitchedOffIn1240StayOffOnPosters() = runTest {

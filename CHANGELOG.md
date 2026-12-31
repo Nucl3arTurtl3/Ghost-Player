@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.29.0
+
+- **A backup address for a login:** did your provider give you a second address? Put it in **Backup Address** when you add or edit a playlist. When the first address doesn't answer, the app switches to the second one by itself, for the lists, the guide, watching, recording, downloads and pictures. After five minutes it tries the first one again
+- **Address Lookup (DNS):** when your internet can't find a provider's server, the app now asks Cloudflare, then Google. You can also choose Cloudflare or Google for everything, or only this device's own lookup, under Settings › App. On a phone it is in Settings under Appearance. A playlist with a VPN still looks everything up inside the VPN
+
 ## 1.28.0
 
 - **No more black screen between channels:** the last picture stays until the next channel has one. In full screen, in the guide and on phones. A channel that takes longer than 5 seconds, or doesn't play, lets it go

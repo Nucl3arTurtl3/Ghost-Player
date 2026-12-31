@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Recherche d’adresses (DNS)</string>
+    <string name="dns_expl">Trouve les serveurs de votre fournisseur sur Internet. Automatique utilise la recherche de cet appareil et essaie Cloudflare, puis Google, pour un serveur de fournisseur introuvable. Une playlist avec VPN cherche toujours dans le VPN</string>
+    <string name="dns_device">Cet appareil uniquement</string>
+    <string name="backup_address">Adresse de secours (facultatif)</string>
+    <string name="backup_address_expl">Utilisée quand la première ne répond pas</string>
+    <string name="backup_address_wrong">Cette adresse de secours n’est pas une adresse web. Exemple : http://example.com:8080</string>
+</resources>

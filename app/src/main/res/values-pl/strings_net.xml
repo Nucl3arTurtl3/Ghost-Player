@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dns_title">Wyszukiwanie adresów (DNS)</string>
+    <string name="dns_expl">Znajduje serwery dostawcy w internecie. Automatycznie korzysta z wyszukiwania tego urządzenia, a gdy nie znajdzie serwera dostawcy, pyta Cloudflare, potem Google. Playlista z VPN zawsze szuka wewnątrz VPN</string>
+    <string name="dns_device">Tylko to urządzenie</string>
+    <string name="backup_address">Adres zapasowy (opcjonalnie)</string>
+    <string name="backup_address_expl">Używany, gdy pierwszy nie odpowiada</string>
+    <string name="backup_address_wrong">Ten adres zapasowy nie jest adresem internetowym. Wygląda jak http://example.com:8080</string>
+</resources>

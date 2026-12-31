@@ -1,14 +1,14 @@
 # Other open-source players we compare with and take ideas from: address, and the last commit we have looked at.
 # "extra" = an update can go ahead when that one can't be reached; the others must always be checked.
 # tools/check-others.sh lists what is newer; tools/check-others.sh --seen moves these on once it has been looked through.
-https://github.com/ahXN00/OwnTV 28d4e7a32b5741f97b2a4667f7371ec7d629ce94
-https://github.com/ahXN00/OwnTV_Core 2912f096a787e78bd8ed07020719f8c542ab2926
-https://github.com/ahXN00/OwnTV_Mobile 24b3c40c9626d179013febec9e8d5f49741a934a
+https://github.com/ahXN00/OwnTV 39625dc561374eb512d28ae670336dac30db7e72
+https://github.com/ahXN00/OwnTV_Core d42564c7be0b7d8030654e228592f419bf694efc
+https://github.com/ahXN00/OwnTV_Mobile 61bc8571001911ff415906ab89d13858f7ffd0bb
 https://github.com/Amitk2108/tiviate 64abf69047a19ccf117d1859bcc304e4fd8feb67 extra
 https://github.com/NoXqc/VesperTV 66e451415999ab2f0af028e81b530b56cb11072b
-https://github.com/4gray/iptvnator 18c024d6470a95112a6d3095e441262ed91bee2e extra
+https://github.com/4gray/iptvnator 6544c125b0c445a160b328eb444296fb87e1ac92 extra
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
 https://github.com/opentvproject/opentv b1ba0750c2030aff483b36606fb6ec04e3e014ea extra
-https://github.com/Emrodev/IPVIO-Stream 9a6f79dfabe84661ccac53f780757b691cf1b1f0 extra
+https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b extra
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
 https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c extra

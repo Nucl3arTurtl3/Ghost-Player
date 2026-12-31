@@ -496,11 +496,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A blank [name] keeps the automatic one: the URL's host. */
     fun save(type: ProviderType, url: String, username: String, password: String, epgUrls: String, userAgent: String, editing: ProviderEntity? = null, name: String = "", contentOff: String = "",
-             keyChecked: Boolean = false, vpnId: String = editing?.vpnId.orEmpty()) {
+             keyChecked: Boolean = false, vpnId: String = editing?.vpnId.orEmpty(), backupUrl: String = editing?.backupUrl.orEmpty()) {
         val dispatcharr = type == ProviderType.DISPATCHARR
         val trimmed = if (dispatcharr) org.imdtv.iptvtv.data.source.dispatcharrBase(url) else url.trim().trimEnd('/')
         if (Uri.parse(trimmed).host.isNullOrEmpty()) {
             form.value = FormState(error = str(R.string.set_b_enter_full_url))
+            return
+        }
+        val backup = org.imdtv.iptvtv.data.net.Backups.backupAddress(type, backupUrl)
+        if (backup == null && backupUrl.isNotBlank()) {
+            form.value = FormState(error = str(R.string.backup_address_wrong))
             return
         }
         if (type == ProviderType.STALKER && !org.imdtv.iptvtv.data.source.isValidMac(username)) {
@@ -512,7 +517,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // A new or changed key is tried once before saving; what was typed stays in the form if it fails.
             viewModelScope.launch {
                 val access = org.imdtv.iptvtv.data.source.DispatcharrApi(trimmed, key, c.vpns.client(vpnId), c.json).check()
-                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true, vpnId)
+                if (access == org.imdtv.iptvtv.data.source.DispatcharrAccess.OK) save(type, url, username, key, epgUrls, userAgent, editing, name, contentOff, keyChecked = true, vpnId, backupUrl)
                 else form.value = FormState(keyAnyway = true, error = str(when (access) {
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.KEY_REFUSED -> R.string.dis_key_refused
                     org.imdtv.iptvtv.data.source.DispatcharrAccess.NO_RECORDINGS -> R.string.dis_no_recordings
@@ -525,7 +530,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val pass = password.ifEmpty { null }
         val agent = userAgent.trim().ifEmpty { null }
         if (editing != null) {
-            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent, vpnId = vpnId))
+            saveEdit(editing, editing.copy(name = name.trim().ifEmpty { Uri.parse(trimmed).host ?: editing.name }, url = trimmed, username = login, password = pass, userAgent = agent, vpnId = vpnId, backupUrl = backup.orEmpty()))
             return
         }
         val entity = ProviderEntity(
@@ -533,7 +538,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             username = login, password = pass,
             userAgent = agent, streamFormat = StreamFormat.TS,
             epgOverrideUrls = epgUrls.split('\n', ',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
-            lastSync = null, contentOff = contentOff, vpnId = vpnId,
+            lastSync = null, contentOff = contentOff, vpnId = vpnId, backupUrl = backup.orEmpty(),
         )
         startImport(FormState(busy = true, load = LoadState.of(), name = entity.name, m3u = type == ProviderType.M3U)) { show ->
             var id: Long? = null
@@ -678,7 +683,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Saves the edit and re-syncs with it; if the playlist no longer loads, the old details are put back. A new name alone needs no sync. */
     private fun saveEdit(old: ProviderEntity, new: ProviderEntity) {
-        if (new.name != old.name && new == old.copy(name = new.name)) {
+        if (new != old && new == old.copy(name = new.name, backupUrl = new.backupUrl)) { // nothing to load again for
             viewModelScope.launch { c.providerRepository.update(new); if (stack.value.last() is Screen.Setup) back() }
             return
         }
