@@ -23,7 +23,7 @@ OWN["shield"] = "M12 2l8 3v6c0 5-3.400 9.200-8 11-4.600-1.800-8-6-8-11V5zm0 2.10
 def own(n): return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="{OWN[n]}"/></svg>'
 
 NAV = [("index.html", "Home", ic("ic_tab_home")), ("features.html", "Features", ic("ic_ph_star")), ("screenshots.html", "Screenshots", own("pic")),
-       ("whats-new.html", "What's New", ic("ic_soon")), ("support.html", "Support", own("help")), ("contact.html", "Contact", own("mail")), ("download.html", "Download", ic("ic_download"))]
+       ("whats-new.html", "What's New", ic("ic_soon")), ("guide.html", "Setup", ic("ic_ph_guide")), ("support.html", "Support", own("help")), ("contact.html", "Contact", own("mail")), ("download.html", "Download", ic("ic_download"))]
 
 def page(f, title, desc, body):
     href = lambda h: "./" if h == "index.html" else h
@@ -111,7 +111,7 @@ digits = f'<span class="say">{CODE}</span>' + "".join(f'<span aria-hidden="true"
 def scanned(): return f'<p class="scan">{own("shield")}<span>VirusTotal scanned our download link and it came back clean. <a href="{SCAN}">See the report</a></span></p>'
 def apk(): return f'<a class="btn" href="{APK}" data-goatcounter-click="download-apk" data-goatcounter-title="Download button">{ic("ic_download")}Download</a>'
 def get(): return f"""<div class="lit">
-    <div><h2>Get it on your TV</h2><p>Type this code in the free Downloader app.</p><p class="code">{digits}</p><p><a href="download.html">Show me step by step</a></p></div>
+    <div><h2>Get it on your TV</h2><p>Type this code in the free Downloader app.</p><p class="code">{digits}</p><p><a href="guide.html">Show me step by step</a></p></div>
     <div><h2>Or on your phone</h2><p>For Android phones and tablets.</p>{apk()}<p class="small"><span data-version></span></p></div>
   </div>
   {scanned()}"""
@@ -172,11 +172,54 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
 </div>
 {scanned()}</div></section>
-<section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
+<section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="guide.html">Setup with pictures</a><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
   <ol class="steps"><li>Choose <strong>Xtream Codes</strong>, <strong>M3U</strong> or another kind.</li><li>Type your details, or scan the QR code and type them on your phone.</li><li>Wait for the first load. A big playlist can take a few minutes.</li></ol>
 </div></section>""")
 
 def q(s, a): return f"<details><summary>{s}</summary><p>{a}</p></details>\n"
+def steps(*l, start=1): return (f'<ol class="steps" start="{start}" style="counter-reset: s {start - 1}">' if start > 1 else '<ol class="steps">') + "".join(f"<li>{x}</li>" for x in l) + "</ol>"
+def beside(l, n, alt): return f'<div class="beside">{l}{ph(n, alt)}</div>'
+page("guide.html", "How to set up Ghost Cable TV", "Step by step: get the Downloader app, type the code, install Ghost Cable TV, add your playlist and add a VPN.", head("Setup guide", "From an empty TV to your first channel, one step at a time.") + "<section>" + side([
+    ("before", own("help"), "Before you start"), ("downloader", ic("ic_download"), "Get Downloader"), ("code", ic("ic_tab_search"), "Type the code"), ("install", ic("ic_tab_live"), "Install it"), ("playlist", ic("ic_ph_guide"), "Add a playlist"), ("vpn", own("shield"), "Add a VPN"), ("phone", ic("ic_ph_phone"), "On a phone")], f"""
+<article id="before"><h2>Before you start</h2><p class="lead">You need three things.</p>
+<ul class="plain"><li><strong>A TV or box that runs Android 7.1 or newer:</strong> most Fire TVs, Android TV or Google TV.</li><li><strong>A playlist.</strong> The app has no channels of its own. Your provider gives you a login or a link. If you're looking for one, visit <a href="{SHOP}">GhostCable.vip</a>.</li><li><strong>A phone on the same Wi-Fi.</strong> You can do without, but typing is much easier on it.</li></ul>
+<p class="note"><strong>Some new Fire TV Sticks can't install it.</strong> The Fire TV Stick 4K Select and the 2026 Fire TV Stick HD run Vega OS, which doesn't open Android apps. To check yours, open Settings, My Fire TV, About, and look for the words Vega OS.</p></article>
+
+<article id="downloader"><h2>Get the Downloader app</h2><p class="lead">Downloader is a free app by AFTVnews. It fetches Ghost Cable TV for you.</p>
+{steps("On your TV's home screen, open the search. On Fire TV it's under <strong>Find</strong>. On Google TV and Android TV, open the <strong>Play Store</strong>.", "Search for <strong>Downloader</strong> and pick the orange one by <strong>AFTVnews</strong>.", "Choose <strong>Download</strong> or <strong>Install</strong>, then open it.", "If it asks to use your files, choose <strong>Allow</strong>. It needs that to save the download.")}</article>
+
+<article id="code"><h2>Type the code</h2><p class="lead">The code always gets the newest version.</p>
+<div class="lit one"><div><p>In Downloader, choose the box on the Home page and type</p><p class="code">{digits}</p><p>Then press <strong>Go</strong> and wait. The download starts by itself.</p></div></div></article>
+
+<article id="install"><h2>Install Ghost Cable TV</h2><p class="lead">The first time, your TV asks if Downloader may install apps. That's normal for any app from outside the store.</p>
+{steps("When the download finishes, choose <strong>Install</strong>.", "If your TV says it isn't allowed, choose <strong>Settings</strong> in that message and turn on the switch next to <strong>Downloader</strong>.", "Press Back and choose <strong>Install</strong> again.", "Choose <strong>Done</strong>. Downloader then offers to delete the file it fetched. Choose <strong>Delete</strong>: you don't need it any more.", "Open <strong>Ghost Cable TV</strong> from your apps and choose <strong>TV</strong>.")}
+<div class="asks">{q("The message has no Settings button (Fire TV)", "Open Settings, My Fire TV, Developer Options, Install Unknown Apps, and turn on Downloader. No Developer Options there? Open About, move to your device's name and press OK seven times. If Downloader is missing from the list, check for a system update under About.")}{q("The message has no Settings button (Google TV and Android TV)", "Open Settings, Apps, Security &amp; Restrictions, Unknown Sources, and turn on Downloader. The names differ a little from one maker to another. On some TVs this is under Privacy.")}</div></article>
+
+<article id="playlist"><h2>Add your playlist</h2><p class="lead">Ghost Cable TV opens on this page. Type with your phone, or with the remote.</p>
+{img("tv-setup-welcome", "The welcome page, with a code to scan on the right", "shot")}
+<h3>With your phone</h3>
+{beside(steps("Scan the code <strong>on your own TV</strong> with your phone's camera and open the link. The code in our picture doesn't lead anywhere.", "Choose the kind of playlist and fill in what your provider gave you.", "Tap <strong>Send to TV</strong>.", "On the TV, check the details and press <strong>Save</strong>."), "phone-setup-playlist", "The form on the phone, with an address, a username and a password")}
+<h3>With the remote</h3>
+{steps("Choose <strong>Enter with the Remote</strong>.", "At the top, pick <strong>Xtream</strong> if you have a username and password, or <strong>M3U</strong> if you have one long link.", "Fill in the boxes. You can leave the optional ones empty.", "Move down past VPN and press <strong>Save</strong>.")}
+{img("tv-setup-form", "The Add Playlist page, filled in with an example login", "shot")}
+<p class="after">A big playlist can take a few minutes to load. The app may ask which countries you want, which theme and which favourites, and then you can watch. To add another playlist later, open Settings, Playlists &amp; Servers, Playlists, <strong>Add Playlist</strong>.</p></article>
+
+<article id="vpn"><h2>Add a VPN</h2><p class="lead">You can skip this. With a VPN, your internet company can't see which server your playlist comes from.</p>
+<h3>Get the file from your VPN</h3>
+{steps("You need a VPN that offers <strong>WireGuard files</strong>. Proton VPN, Mullvad and Surfshark do, for example. A VPN that only has its own app won't work here.", "On your phone, sign in on the VPN's website and look for <strong>WireGuard</strong> or <strong>manual setup</strong>.", "Pick a country and download the file. Its name ends in <strong>.conf</strong>.")}
+<h3>Put it in the app</h3>
+{steps("On the TV, open Settings, Playlists &amp; Servers, Playlists, then your playlist. Choose <strong>VPN</strong>. You can also do it while adding a playlist: VPN is just above Save.")}
+{img("tv-setup-settings", "A playlist's page in Settings, with VPN in the middle", "shot")}
+{img("tv-setup-vpn", "The VPN page, with a code to scan", "shot")}
+{beside(steps("Scan the code on the VPN page with your phone.", "Tap <strong>Choose File</strong> and pick the .conf file. Or paste its text into the box.", "Tap <strong>Send to TV</strong>.", "The TV tries it at once. When it says <strong>Connected</strong> in green, press Back. If you were adding a playlist, press <strong>Save</strong> now.", start=2), "phone-setup-vpn", "The page on the phone for choosing a WireGuard file")}
+<ul class="plain after"><li><strong>Only this playlist uses the VPN.</strong> Other playlists and other apps don't.</li><li><strong>If the VPN stops, the playlist stops too.</strong> It never goes around the VPN. To play without it, choose Off.</li><li><strong>If it connects but nothing loads,</strong> your provider may block VPNs. Try a file for another country.</li><li><strong>Keep the file to yourself.</strong> It holds the key to your VPN account.</li></ul></article>
+
+<article id="phone"><h2>On an Android phone or tablet</h2><p class="lead">No Downloader and no code. There is no iPhone version.</p>
+{steps(f'On the phone, tap this button: <br>{apk()}', "Open the downloaded file. If the phone asks, allow installs from your browser, go back and choose <strong>Install</strong>.", "Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.", "Choose the kind of playlist, fill in the boxes and tap <strong>Add Playlist</strong>.", "For a VPN, tap <strong>VPN</strong> on that same page, then <strong>Add a WireGuard file</strong>. Later, you find it by tapping your playlist in Settings.")}</article>
+""") + f"""</section>
+<section><div class="wrap"><h2>Stuck on a step?</h2><p class="lead">Tell us which one, and what your TV says. Never share your playlist link, username, password or VPN file.</p>
+<div class="actions"><a class="btn" href="{CHAT}">{ic("ic_ph_chat")}Ask in the chat</a><a class="btn quiet" href="support.html">More answers</a></div></div></section>""")
+
 page("support.html", "Support for Ghost Cable TV", "Answers to common questions about installing and using Ghost Cable TV.", head("Support", f'Start with the answers below. If yours isn\'t here, <a href="{CHAT}">ask in the chat</a>.') + '<section>' + side([("install", ic("ic_download"), "Installing"), ("playlists", ic("ic_tab_live"), "Playlists"), ("vpn", own("shield"), "VPN"), ("guide", ic("ic_ph_guide"), "Guide and sport"), ("layout", ic("ic_ph_phone"), "Layout")], f'''<h2 id="install">Installing and updating</h2>
 {q("My TV says it blocked the install", "Fire TV and Android TV block apps from outside their store until you allow it. When the message appears, choose Settings and turn on the switch next to Downloader, then open the download again.")}{q("How do I update?", f"The app tells you when a new version is out, and you can install it from there. You can also type the Downloader code {CODE} again. Your playlists and settings stay.")}{q("Is there an iPhone, Samsung or LG version?", "No. It runs on Android only: Fire TV, Android TV, Google TV, and Android phones and tablets.")}
 <h2 id="playlists">Playlists and channels</h2>
@@ -184,7 +227,7 @@ page("support.html", "Support for Ghost Cable TV", "Answers to common questions 
 <h2 id="address">Provider addresses</h2>
 {q("My provider gave me a second address. Where does it go?", "Open the playlist in Settings, choose Edit and fill in Backup Address. When the first address doesn't answer, the app uses the second one and tries the first again after five minutes.")}{q("My playlist works on mobile data but not on my home internet", "Your internet company may not find your provider's server. The app then asks Cloudflare and Google by itself. If it still doesn't work, open Settings, App, Address Lookup (DNS) and choose Cloudflare or Google. If that doesn't help either, the server itself may be blocked, and a VPN can help.")}
 <h2 id="vpn">VPN</h2>
-{q("How do I use a VPN?", "Open the playlist in Settings and choose VPN, then add your WireGuard file. You get that file, whose name ends in .conf, from your VPN's website. Only that playlist uses the VPN.")}{q("My playlist stopped working with the VPN on", "Choose Test the VPN on the same page. If it connects, your provider may block VPNs: try a file for another country or city. If it doesn't connect, get a new file from your VPN. The playlist never goes around the VPN, so choose Off to play without it.")}
+{q("How do I use a VPN?", "Open the playlist in Settings and choose VPN, then add your WireGuard file. You get that file, whose name ends in .conf, from your VPN's website. Only that playlist uses the VPN. <a href=\"guide.html#vpn\">See every step</a>.")}{q("My playlist stopped working with the VPN on", "Choose Test the VPN on the same page. If it connects, your provider may block VPNs: try a file for another country or city. If it doesn't connect, get a new file from your VPN. The playlist never goes around the VPN, so choose Off to play without it.")}
 <h2 id="guide">Guide, sport and subtitles</h2>
 {q("Some channels have no TV guide", "Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.")}{q("A game is missing from SportsHub", "Open SportsHub, pick the sport and choose “Missing a game?” to add more competitions. Some leagues need your own free key from TheSportsDB, which you can add in Settings.")}{q("Subtitles don't match the speech", "While the film plays, open the Subtitles menu and choose Subtitle Timing.")}
 <h2 id="layout">Changing the layout</h2>
