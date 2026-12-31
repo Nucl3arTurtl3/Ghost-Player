@@ -32,6 +32,9 @@ Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/downloa
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
 
+A release goes out on all three systems: publish the draft `windows-v<version>` (still a prerelease, never latest) just before pushing to `main`, as the
+website's Windows and Linux links carry the version.
+
 ## Website
 
 The site (GitHub Pages) is in `docs/`. After changing `CHANGELOG.md`, run `python3 tools/website.py`: it writes the pages, and What's New

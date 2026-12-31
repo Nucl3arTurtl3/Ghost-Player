@@ -4,6 +4,8 @@ import html, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
+import re as _re; VERSION = _re.search(r'versionName = "([0-9.]+)"', open("app/build.gradle.kts").read())[1]
+PC = f"{REPO}/releases/download/windows-v{VERSION}/ghost-cable-tv-"  # a computer release is never "latest", so its links carry the version
 SCAN = "https://www.virustotal.com/gui/url/33550a20d2e94c646eff6f2214e8250e297917bcc13de0ef3a20aedd327054c1/gti-summary"  # VirusTotal's report on APK, the download link
 COUNTER = "https://nucl3arturtl3.goatcounter.com/count"  # visits to the website, without cookies; the app is not counted
 SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
@@ -164,7 +166,7 @@ page("whats-new.html", "What's new in Ghost Cable TV", "What changed in each ver
      "".join(f'<article class="ver"><h2>{v}</h2><ul>{"".join(f"<li>{x}</li>" for x in l)}</ul></article>\n' for v, l in log[:8]) +
      f'<p><a href="{REPO}/blob/main/CHANGELOG.md">Older versions</a></p></div></section>')
 
-page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire TV, Android TV, Google TV or an Android phone.", head("Download", "For Android 7.1 or newer: Fire TV, Android TV, Google TV, phones and tablets.") + f"""
+page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire TV, Android TV, Google TV, an Android phone, Windows or Linux.", head("Download", "For Android 7.1 or newer: Fire TV, Android TV, Google TV, phones and tablets. There is a test version for <a href=\"#computer\">Windows and Linux</a> too.") + f"""
 <section><div class="wrap"><div class="lit">
   <div><h2>On your TV</h2><p>Type this code in the Downloader app. It always gets the newest version.</p><p class="code">{digits}</p>
     <ol class="steps"><li>Install the free <strong>Downloader</strong> app by AFTVnews from your TV's app store.</li><li>Open it, type <strong>{CODE}</strong> and press <strong>Go</strong>.</li><li>Open the download. If your TV asks, allow installs from Downloader.</li><li>Open Ghost Cable TV and choose <strong>TV</strong>.</li></ol></div>
@@ -172,6 +174,12 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
     <ol class="steps"><li>Tap the button above on the phone.</li><li>Open the downloaded file. If the phone asks, allow installs from your browser.</li><li>Open Ghost Cable TV and choose <strong>Phone or Tablet</strong>.</li></ol><p><a href="{REPO}/releases">All versions</a></p></div>
 </div>
 {scanned()}</div></section>
+<section><div class="wrap"><h2 id="computer">On a computer</h2><p class="lead">A test version for 64-bit Windows and Linux. It has live TV, the guide, radio, SportsHub, movies, TV shows and recording, but not everything in the Android app yet.</p><div class="lit">
+  <div><h3>Windows 10 and 11</h3><a class="btn" href="{PC}windows-{VERSION}.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Windows">{ic("ic_download")}Windows</a>
+    <ol class="steps"><li>Open the downloaded file.</li><li>Windows may say it doesn't know the app. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li><li>Open Ghost Cable TV from the Start menu.</li></ol></div>
+  <div><h3>Linux</h3><div class="actions"><a class="btn" href="{PC}linux-{VERSION}.deb" data-goatcounter-click="download-linux-deb" data-goatcounter-title="Ubuntu, Mint, Debian">{ic("ic_download")}Ubuntu, Mint, Debian</a><a class="btn quiet" href="{PC}linux-{VERSION}.tar.gz" data-goatcounter-click="download-linux-tar" data-goatcounter-title="Other Linux">{ic("ic_download")}Other Linux</a></div>
+    <p><strong>Ubuntu, Mint or Debian:</strong> open the file with your software store and install it.</p><p><strong>Any other Linux:</strong> install VLC first, unpack the file, and open ghost-cable-tv in its folder.</p></div>
+</div></div></section>
 <section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="guide.html">Setup with pictures</a><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
   <ol class="steps"><li>Choose <strong>Xtream Codes</strong>, <strong>M3U</strong> or another kind.</li><li>Type your details, or scan the QR code and type them on your phone.</li><li>Wait for the first load. A big playlist can take a few minutes.</li></ol>
 </div></section>""")

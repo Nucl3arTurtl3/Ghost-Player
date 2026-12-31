@@ -94,6 +94,8 @@ The channels, films, teams and artwork shown are made up for these pictures. The
 
 The code always gets the newest version. After that, the app tells you about updates itself.
 
+**On Windows or Linux:** a test version is on the [download page](https://nucl3arturtl3.github.io/Ghost-Player/docs/download.html#computer).
+
 **Other ways:** open [aftv.news/8877900](http://aftv.news/8877900), or get the APK from the
 [latest release](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest). From a computer:
 
