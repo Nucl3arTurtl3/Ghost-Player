@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import android.system.Os
 import android.webkit.MimeTypeMap
 import org.imdtv.iptvtv.recording.FileStore
+import org.imdtv.iptvtv.data.saved.DriveFile
 import org.imdtv.iptvtv.recording.RecStorage
 import org.imdtv.iptvtv.recording.RecordingStore
 import org.imdtv.iptvtv.recording.usbDirs
@@ -20,13 +21,13 @@ import java.io.OutputStream
 internal fun picked(location: String) = location.startsWith("content://")
 
 /** The files behind [DownloadEntity.location]: a path, or a content:// address in a folder the user picked. Call off the main thread. */
-class SavedFiles(private val context: Context?) {
+class SavedFiles(private val context: Context?, private val drive: () -> org.imdtv.iptvtv.data.backup.GoogleDrive? = { null }) {
     /** The file's size; 0 = there is none, or its drive is out. */
-    fun length(location: String): Long = if (!picked(location)) File(location).length() else runCatching {
+    fun length(location: String): Long = DriveFile.of(location)?.size ?: if (!picked(location)) File(location).length() else runCatching {
         context!!.contentResolver.query(Uri.parse(location), arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
     }.getOrNull() ?: 0
 
-    fun exists(location: String): Boolean = if (!picked(location)) File(location).exists() else runCatching {
+    fun exists(location: String): Boolean = DriveFile.of(location) != null || if (!picked(location)) File(location).exists() else runCatching {
         context!!.contentResolver.query(Uri.parse(location), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() }
     }.getOrNull() == true
 
@@ -35,7 +36,7 @@ class SavedFiles(private val context: Context?) {
         else try { context!!.contentResolver.openOutputStream(Uri.parse(location), if (append) "wa" else "wt") ?: throw IOException("no stream") }
         catch (e: Exception) { throw e as? IOException ?: IOException(e) } // SecurityException, IllegalArgumentException: the folder isn't ours any more
 
-    fun delete(location: String) { if (!picked(location)) File(location).delete() else runCatching { DocumentsContract.deleteDocument(context!!.contentResolver, Uri.parse(location)) } }
+    fun delete(location: String) { val far = DriveFile.of(location); if (far != null) runCatching { kotlinx.coroutines.runBlocking { drive()?.deleteSync(far.id) } } else if (!picked(location)) File(location).delete() else runCatching { DocumentsContract.deleteDocument(context!!.contentResolver, Uri.parse(location)) } }
 
     /** Room left where the file is; null = can't tell. */
     fun free(location: String): Long? = if (!picked(location)) generateSequence(File(location).parentFile) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace

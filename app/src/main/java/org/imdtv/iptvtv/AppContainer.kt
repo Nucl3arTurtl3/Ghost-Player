@@ -219,6 +219,7 @@ class AppContainer(context: Context) {
             p.web = playerWeb
             p.memory = org.imdtv.iptvtv.player.TrackMemory(db.trackPickDao(), background)
             p.newMpv = { if (org.imdtv.iptvtv.player.LibMpv.available) org.imdtv.iptvtv.player.MpvPlayer(appContext) else null }
+            p.drive = { drive }
             p.smbSettings = { smbSettings(kotlinx.coroutines.runBlocking { settings.settings.first() }) } // on the player's loader thread
         }
     }
@@ -264,6 +265,21 @@ class AppContainer(context: Context) {
     /** The player is showing a provider stream (read from any thread; false before the player exists). */
     fun isWatching(): Boolean = player.isInitialized() && playerManager.playingUrl.value?.let { !org.imdtv.iptvtv.recording.isRecordingLocation(it) } == true
 
+    /** Anything plays, a saved file too. */
+    fun isPlaying(): Boolean = tilesPlaying > 0 || player.isInitialized() && playerManager.playingUrl.value != null
+    fun playingNow(): String? = if (player.isInitialized()) playerManager.playingUrl.value else null
+
+    /** Saved files to Google Drive, and what a month does to them. */
+    val tidy by lazy { org.imdtv.iptvtv.data.saved.Tidy(org.imdtv.iptvtv.data.saved.SavedPlaces(this, appContext), appContext.getSharedPreferences("saved_files", Context.MODE_PRIVATE), { settings.settings.first() }) }
+    fun startTidy() { background.launch { runCatching { org.imdtv.iptvtv.work.TidyWorker.start(appContext, settings.settings.first()) }.onFailure { android.util.Log.e("IptvTidy", "not started", it) } } }
+    /** A new choice for Google Drive or After a Month. */
+    fun setTidy(f: (org.imdtv.iptvtv.data.settings.AppSettings) -> org.imdtv.iptvtv.data.settings.AppSettings) { background.launch {
+        val before = settings.settings.first().whenOld
+        settings.update(f)
+        if (settings.settings.first().whenOld != before) tidy.chosen()
+        startTidy()
+    } }
+
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     /** Last known stream limit per playlist (Xtream max_connections), for the player guard. */
     private val limits = java.util.concurrent.ConcurrentHashMap<Long, Int>()
@@ -296,7 +312,7 @@ class AppContainer(context: Context) {
             folder = { settings.settings.first().let { s ->
                 org.imdtv.iptvtv.data.downloads.downloadStore(appContext, s.downloadTo, if (s.recordTo == org.imdtv.iptvtv.recording.RecStorage.USB) org.imdtv.iptvtv.recording.usbDirs(appContext).let { d -> d.firstOrNull { it.path == s.recordUsbPath } ?: d.firstOrNull() } else null)
             } },
-            capture = org.imdtv.iptvtv.recording.StreamCapture(iptvHttp, vpns::client), files = org.imdtv.iptvtv.data.downloads.SavedFiles(appContext),
+            capture = org.imdtv.iptvtv.recording.StreamCapture(iptvHttp, vpns::client), files = org.imdtv.iptvtv.data.downloads.SavedFiles(appContext) { drive },
             link = { p, url ->
                 val real = when {
                     url.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) -> (sourceFor(p) as? org.imdtv.iptvtv.data.source.StremioSource)?.stream(url)
@@ -359,6 +375,7 @@ class AppContainer(context: Context) {
     suspend fun deleteRecordingFile(r: org.imdtv.iptvtv.recording.RecordingEntity) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val loc = r.location ?: return@withContext
         if (loc.startsWith("smb://")) org.imdtv.iptvtv.recording.SmbStore(smbSettings(settings.settings.first())).delete(loc)
+        else if (loc.startsWith(org.imdtv.iptvtv.data.saved.DriveFile.PREFIX)) org.imdtv.iptvtv.data.downloads.SavedFiles(appContext) { drive }.delete(loc)
         else { java.io.File(loc).delete(); java.io.File(org.imdtv.iptvtv.recording.infoName(loc)).delete() }
     }
 

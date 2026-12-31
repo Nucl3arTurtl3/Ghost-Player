@@ -114,6 +114,8 @@ fun RecordingMenu(r: RecordingEntity, all: Boolean, onPlay: (RecordingEntity) ->
     val c = (LocalContext.current.applicationContext as IptvApp).container
     val scope = c.background // not the menu's own scope: closing the menu would cancel the delete halfway
     var confirm by remember(r.id) { mutableStateOf(false) }
+    val old = c.settings.settings.collectAsState(null).value?.whenOld.let { it != null && it != org.imdtv.iptvtv.data.settings.WhenOld.KEEP }
+    val pinned = "r${r.id}" in c.tidy.kept.collectAsState().value
     var times by remember(r.id) { mutableStateOf<RecordingEntity?>(null) }
     times?.let { t -> TimesMenu(t, { n -> times = n; scope.launch { c.recordings.retime(n, n.scheduledStart, n.scheduledEnd) } }) { times = null }; return }
     if (confirm) {
@@ -135,6 +137,7 @@ fun RecordingMenu(r: RecordingEntity, all: Boolean, onPlay: (RecordingEntity) ->
             else -> {
                 if (r.fromCatchUp && r.status == RecStatus.STOPPED && r.location != null)
                     add(stringResource(R.string.vod_rec_resume) to { scope.launch { c.recordings.resumeDownload(r.id) }; onDismiss() })
+                if (r.id > 0 && r.serverId == null && r.location != null && old) add(stringResource(if (pinned) R.string.tidy_unpin else R.string.tidy_pin) to { c.tidy.keep("r${r.id}", !pinned); onDismiss() })
                 if (r.id > 0) add(stringResource(R.string.vod_rec_delete) to { confirm = true })
             }
         }

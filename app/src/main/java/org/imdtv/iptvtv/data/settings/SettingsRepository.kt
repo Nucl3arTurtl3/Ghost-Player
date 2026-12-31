@@ -196,6 +196,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val clock12Colon = booleanPreferencesKey("clock_12_colon")
     private val categoriesAz = booleanPreferencesKey("categories_az")
     private val wideGuideNames = booleanPreferencesKey("wide_guide_names") // before #223: on reads as X-Large
+    private val nameSize = stringPreferencesKey("name_size"); private val twoLineNames = booleanPreferencesKey("two_line_names")
     private val channelWidth = stringPreferencesKey("channel_width")
     private val multiPip = booleanPreferencesKey("multi_pip") // before 1.4: tiles or picture in picture
     private val multiLayout = stringPreferencesKey("multi_layout")
@@ -231,6 +232,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val backupFolder = stringPreferencesKey("backup_folder")
     private val recordingOn = booleanPreferencesKey("recording_on")
     private val recordButtons = booleanPreferencesKey("record_buttons")
+    private val driveSave = stringPreferencesKey("drive_save"); private val whenOld = stringPreferencesKey("when_old")
     private val recordTo = stringPreferencesKey("record_to")
     private val shiftTo = stringPreferencesKey("shift_to")
     private val recordUsbPath = stringPreferencesKey("record_usb_path")
@@ -409,6 +411,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             dateFormat = this[dateFormat]?.let { n -> DateFormat.entries.find { it.name == n } } ?: if (this[dateMonthFirst] == true) DateFormat.MD else d.dateFormat,
             clock12Colon = this[clock12Colon] ?: d.clock12Colon,
             categoriesAz = this[categoriesAz] ?: d.categoriesAz,
+            nameSize = NameSize.entries.find { it.name == this[nameSize] } ?: d.nameSize, twoLineNames = this[twoLineNames],
             channelWidth = ChannelWidth.entries.find { it.name == this[channelWidth] } ?: if (this[wideGuideNames] == true) ChannelWidth.XLARGE else d.channelWidth,
             multiLayout = MultiLayout.entries.find { it.name == this[multiLayout] } ?: if (this[multiPip] == true) MultiLayout.PIP else d.multiLayout,
             multiFrame = this[multiFrame] ?: d.multiFrame, multiAddTile = this[multiAddTile] ?: d.multiAddTile,
@@ -425,6 +428,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             backupFolder = this[backupFolder],
             recordingOn = this[recordingOn] ?: d.recordingOn,
             recordButtons = this[recordButtons] ?: d.recordButtons,
+            driveSave = DriveSave.entries.find { it.name == this[driveSave] } ?: d.driveSave, whenOld = WhenOld.entries.find { it.name == this[whenOld] } ?: d.whenOld,
             recordTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[recordTo] } ?: d.recordTo,
             shiftTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[shiftTo] } ?: d.shiftTo,
             recordUsbPath = this[recordUsbPath],
@@ -586,6 +590,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[dateFormat] = s.dateFormat.name
         this[clock12Colon] = s.clock12Colon
         this[categoriesAz] = s.categoriesAz
+        this[nameSize] = s.nameSize.name; s.twoLineNames.let { if (it == null) remove(twoLineNames) else this[twoLineNames] = it }
         this[channelWidth] = s.channelWidth.name
         this[markPlaying] = s.markPlaying
         this[playlistInPlayer] = s.playlistInPlayer; this[playlistInGuide] = s.playlistInGuide; this[railDocked] = s.railDocked; this[vodRailDocked] = s.vodRailDocked; this[autoHideMenu] = s.autoHideMenu; this[railOpenOnFocus] = s.railOpenOnFocus
@@ -605,6 +610,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         s.lastLiveEntryKey?.let { this[lastEntry] = it } ?: remove(lastEntry)
         this[recordingOn] = s.recordingOn
         this[recordButtons] = s.recordButtons
+        this[driveSave] = s.driveSave.name; this[whenOld] = s.whenOld.name
         this[recordTo] = s.recordTo.name
         this[shiftTo] = s.shiftTo.name
         s.recordUsbPath?.let { this[recordUsbPath] = it } ?: remove(recordUsbPath)

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Ficheiros guardados</string>
+    <string name="tidy_channel">Ficheiros guardados</string>
+    <string name="tidy_drive">Guardar no Google Drive</string>
+    <string name="tidy_drive_first">Ligue primeiro o Google Drive, em Cópia e sincronização</string>
+    <string name="tidy_drive_expl">Passa-os para o seu próprio Google Drive depois de guardados e liberta este dispositivo. Continuam a ver-se daqui, pela internet</string>
+    <string name="tidy_drive_rec">Gravações</string>
+    <string name="tidy_drive_all">Gravações, filmes e séries</string>
+    <string name="tidy_old">Depois de um mês</string>
+    <string name="tidy_old_expl">O que acontece às gravações, filmes e séries guardados há um mês. Os ficheiros mais pequenos ocupam cerca de metade e mantêm a imagem e a primeira faixa de som, não as legendas do ficheiro. É feito quando nada está a dar e começa um dia depois da escolha</string>
+    <string name="tidy_old_keep">Deixar ficar</string>
+    <string name="tidy_old_shrink">Tornar mais pequenos</string>
+    <string name="tidy_old_delete">Apagar</string>
+    <string name="tidy_cant">Este dispositivo não consegue reduzir vídeos: não tem um chip para isso</string>
+    <string name="tidy_uploading">A guardar no Google Drive</string>
+    <string name="tidy_shrinking">A reduzir uma gravação antiga</string>
+    <string name="tidy_doing_upload">A guardar %1$s no Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">A reduzir %1$s: %2$d%%</string>
+    <string name="tidy_full">O seu Google Drive está cheio. Os ficheiros ficam neste dispositivo</string>
+    <string name="tidy_away">Não foi possível ligar ao Google Drive. Será tentado de novo</string>
+    <string name="tidy_pin">Manter sempre assim</string>
+    <string name="tidy_unpin">Não manter sempre</string>
+    <string name="name_size">Tamanho dos nomes dos canais</string>
+    <string name="name_size_expl">Tamanho dos nomes no guia e nas listas de canais. Com nomes maiores podem caber menos canais</string>
+    <string name="name_lines">Linhas dos nomes dos canais</string>
+    <string name="name_lines_expl">Com duas linhas, os nomes longos aparecem inteiros mais vezes em vez de cortados. O guia pode então mostrar menos canais</string>
+    <string name="name_lines_one">Uma linha</string>
+    <string name="name_lines_two">Duas linhas</string>
+</resources>

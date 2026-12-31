@@ -27,6 +27,13 @@ class RecordingStoreTest {
         assertNotNull(store.freeBytes())
     }
 
+    @Test fun recordingsOfOneNameStartingTogetherGetAFileEach() {
+        val store = FileStore(RecStorage.INTERNAL, File(tmp.root, "same")); val at = java.util.concurrent.ConcurrentLinkedQueue<String>(); val go = java.util.concurrent.CountDownLatch(1)
+        val t = List(16) { kotlin.concurrent.thread { go.await(); store.create("x.ts").let { (p, o) -> o.close(); at += p } } }
+        go.countDown(); t.forEach { it.join() }
+        assertEquals(16, at.toSet().size)
+    }
+
     @Test fun freeSpaceText() {
         assertEquals("About 4.0 GB free ≈ 2 h HD", freeSpaceText(ctx, 4_000_000_000))
         assertEquals("About 3.8 GB free ≈ 1 h 54 min HD", freeSpaceText(ctx, 3_800_000_000))

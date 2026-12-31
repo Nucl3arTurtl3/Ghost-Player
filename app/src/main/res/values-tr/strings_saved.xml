@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Kaydedilen dosyalar</string>
+    <string name="tidy_channel">Kaydedilen dosyalar</string>
+    <string name="tidy_drive">Google Drive’a kaydet</string>
+    <string name="tidy_drive_first">Önce Yedekleme ve eşitleme bölümünden Google Drive’a bağlan</string>
+    <string name="tidy_drive_expl">Kaydedildikten sonra kendi Google Drive’ına taşır ve bu cihazda yer açar. İnternet üzerinden yine buradan oynatılır</string>
+    <string name="tidy_drive_rec">Kayıtlar</string>
+    <string name="tidy_drive_all">Kayıtlar, filmler ve diziler</string>
+    <string name="tidy_old">Bir ay sonra</string>
+    <string name="tidy_old_expl">Bir ay önce kaydedilen kayıtlara, filmlere ve dizilere ne olacağı. Küçültülen dosyalar yaklaşık yarı yer kaplar; görüntü ve ilk ses parçası kalır, dosyadaki altyazılar kalmaz. Hiçbir şey oynamazken yapılır ve seçtikten bir gün sonra başlar</string>
+    <string name="tidy_old_keep">Olduğu gibi bırak</string>
+    <string name="tidy_old_shrink">Küçült</string>
+    <string name="tidy_old_delete">Sil</string>
+    <string name="tidy_cant">Bu cihaz videoları küçültemez: bunun için bir video çipi yok</string>
+    <string name="tidy_uploading">Google Drive’a kaydediliyor</string>
+    <string name="tidy_shrinking">Eski bir kayıt küçültülüyor</string>
+    <string name="tidy_doing_upload">%1$s Google Drive’a kaydediliyor: %%%2$d</string>
+    <string name="tidy_doing_shrink">%1$s küçültülüyor: %%%2$d</string>
+    <string name="tidy_full">Google Drive’ın dolu. Dosyalar bu cihazda kalır</string>
+    <string name="tidy_away">Google Drive’a ulaşılamadı. Yeniden denenecek</string>
+    <string name="tidy_pin">Hep böyle sakla</string>
+    <string name="tidy_unpin">Hep saklama</string>
+    <string name="name_size">Kanal adı boyutu</string>
+    <string name="name_size_expl">Rehberdeki ve kanal listelerindeki kanal adlarının boyutu. Daha büyük adlarla daha az kanal sığabilir</string>
+    <string name="name_lines">Kanal adı satırları</string>
+    <string name="name_lines_expl">İki satır, uzun kanal adlarını kesmek yerine daha sık tam gösterir. Rehber o zaman daha az kanal gösterebilir</string>
+    <string name="name_lines_one">Tek satır</string>
+    <string name="name_lines_two">İki satır</string>
+</resources>

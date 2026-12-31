@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Fichiers enregistrés</string>
+    <string name="tidy_channel">Fichiers enregistrés</string>
+    <string name="tidy_drive">Enregistrer dans Google Drive</string>
+    <string name="tidy_drive_first">Connectez d’abord Google Drive, dans Sauvegarde et synchronisation</string>
+    <string name="tidy_drive_expl">Les déplace dans votre propre Google Drive une fois enregistrés, ce qui libère cet appareil. Ils se lisent toujours d’ici, par internet</string>
+    <string name="tidy_drive_rec">Enregistrements</string>
+    <string name="tidy_drive_all">Enregistrements, films et séries</string>
+    <string name="tidy_old">Après un mois</string>
+    <string name="tidy_old_expl">Ce que deviennent les enregistrements, films et séries sauvegardés il y a un mois. Les fichiers réduits prennent environ moitié moins de place et gardent l’image et la première piste audio, pas les sous-titres du fichier. Cela se fait quand rien n’est lu et commence un jour après votre choix</string>
+    <string name="tidy_old_keep">Les laisser</string>
+    <string name="tidy_old_shrink">Les réduire</string>
+    <string name="tidy_old_delete">Les supprimer</string>
+    <string name="tidy_cant">Cet appareil ne peut pas réduire les vidéos : il n’a pas de puce pour cela</string>
+    <string name="tidy_uploading">Enregistrement dans Google Drive</string>
+    <string name="tidy_shrinking">Réduction d’un ancien enregistrement</string>
+    <string name="tidy_doing_upload">%1$s vers Google Drive : %2$d%%</string>
+    <string name="tidy_doing_shrink">Réduction de %1$s : %2$d%%</string>
+    <string name="tidy_full">Votre Google Drive est plein. Les fichiers restent sur cet appareil</string>
+    <string name="tidy_away">Google Drive est injoignable. Un nouvel essai aura lieu</string>
+    <string name="tidy_pin">Toujours garder tel quel</string>
+    <string name="tidy_unpin">Ne plus toujours garder</string>
+    <string name="name_size">Taille des noms de chaînes</string>
+    <string name="name_size_expl">Taille des noms dans le guide et les listes de chaînes. Des noms plus grands peuvent laisser la place à moins de chaînes</string>
+    <string name="name_lines">Lignes des noms de chaînes</string>
+    <string name="name_lines_expl">Deux lignes montre plus souvent les noms longs en entier au lieu de les couper. Le guide peut alors afficher moins de chaînes</string>
+    <string name="name_lines_one">Une ligne</string>
+    <string name="name_lines_two">Deux lignes</string>
+</resources>

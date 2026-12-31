@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Saved Files</string>
+    <string name="tidy_channel">Saved files</string>
+    <string name="tidy_drive">Save to Google Drive</string>
+    <string name="tidy_drive_first">Connect Google Drive first, under Backup &amp; Sync</string>
+    <string name="tidy_drive_expl">Moves them to your own Google Drive once they’re saved, which frees this device. They still play from here, over the internet</string>
+    <string name="tidy_drive_rec">Recordings</string>
+    <string name="tidy_drive_all">Recordings, Movies and TV Shows</string>
+    <string name="tidy_old">After a Month</string>
+    <string name="tidy_old_expl">What happens to recordings, movies and TV shows saved a month ago. Smaller files take about half the room, and keep the picture and the first sound track, not subtitles inside the file. It works while nothing plays, and starts a day after you choose it</string>
+    <string name="tidy_old_keep">Leave Them</string>
+    <string name="tidy_old_shrink">Make Them Smaller</string>
+    <string name="tidy_old_delete">Delete Them</string>
+    <string name="tidy_cant">This device can’t make videos smaller: it has no video chip for that</string>
+    <string name="tidy_uploading">Saving to Google Drive</string>
+    <string name="tidy_shrinking">Making an old recording smaller</string>
+    <string name="tidy_doing_upload">Saving %1$s to Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">Making %1$s smaller: %2$d%%</string>
+    <string name="tidy_full">Your Google Drive is full. The files stay on this device</string>
+    <string name="tidy_away">Google Drive couldn’t be reached. It will be tried again</string>
+    <string name="tidy_pin">Always Keep As It Is</string>
+    <string name="tidy_unpin">Don’t Always Keep</string>
+    <string name="name_size">Channel Name Size</string>
+    <string name="name_size_expl">Size of channel names in the guide and the channel lists. Bigger names can leave room for fewer channels</string>
+    <string name="name_lines">Channel Name Lines</string>
+    <string name="name_lines_expl">Two Lines shows long channel names in full more often, instead of cutting them off. The guide can then show fewer channels</string>
+    <string name="name_lines_one">One Line</string>
+    <string name="name_lines_two">Two Lines</string>
+</resources>

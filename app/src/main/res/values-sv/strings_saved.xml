@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Sparade filer</string>
+    <string name="tidy_channel">Sparade filer</string>
+    <string name="tidy_drive">Spara i Google Drive</string>
+    <string name="tidy_drive_first">Anslut Google Drive först, under Säkerhetskopiering och synk</string>
+    <string name="tidy_drive_expl">Flyttar dem till din egen Google Drive när de har sparats och frigör den här enheten. De spelas fortfarande härifrån, via internet</string>
+    <string name="tidy_drive_rec">Inspelningar</string>
+    <string name="tidy_drive_all">Inspelningar, filmer och serier</string>
+    <string name="tidy_old">Efter en månad</string>
+    <string name="tidy_old_expl">Vad som händer med inspelningar, filmer och serier som sparades för en månad sedan. Mindre filer tar ungefär halva utrymmet och behåller bilden och det första ljudspåret, men inte undertexter i filen. Det görs när inget spelas och börjar en dag efter ditt val</string>
+    <string name="tidy_old_keep">Låt dem vara</string>
+    <string name="tidy_old_shrink">Gör dem mindre</string>
+    <string name="tidy_old_delete">Ta bort dem</string>
+    <string name="tidy_cant">Den här enheten kan inte göra videor mindre: den saknar ett videochip för det</string>
+    <string name="tidy_uploading">Sparar i Google Drive</string>
+    <string name="tidy_shrinking">Gör en gammal inspelning mindre</string>
+    <string name="tidy_doing_upload">Sparar %1$s i Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">Gör %1$s mindre: %2$d%%</string>
+    <string name="tidy_full">Din Google Drive är full. Filerna blir kvar på den här enheten</string>
+    <string name="tidy_away">Google Drive kunde inte nås. Ett nytt försök görs senare</string>
+    <string name="tidy_pin">Behåll alltid som den är</string>
+    <string name="tidy_unpin">Behåll inte alltid</string>
+    <string name="name_size">Storlek på kanalnamn</string>
+    <string name="name_size_expl">Storleken på kanalnamn i guiden och kanallistorna. Med större namn kan färre kanaler få plats</string>
+    <string name="name_lines">Rader för kanalnamn</string>
+    <string name="name_lines_expl">Med två rader visas långa kanalnamn oftare i sin helhet i stället för att klippas av. Guiden kan då visa färre kanaler</string>
+    <string name="name_lines_one">En rad</string>
+    <string name="name_lines_two">Två rader</string>
+</resources>

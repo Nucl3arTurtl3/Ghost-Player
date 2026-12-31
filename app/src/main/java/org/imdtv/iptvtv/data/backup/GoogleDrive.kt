@@ -38,7 +38,10 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** Google answered with an error; [reason] is its own word for it. */
-class DriveException(val code: Int, val reason: String) : IOException("Google Drive: $reason ($code)")
+class DriveException(val code: Int, val reason: String) : IOException("Google Drive: $reason ($code)") {
+    /** The account has no room left. */
+    val full get() = code == 403 && "quota" in reason && "storage" in reason
+}
 
 /**
  * Backups in the user's own Google Drive, in a folder called Ghost Cable TV Backups. The sign-in (a code entered on a phone) only
@@ -120,6 +123,67 @@ class GoogleDrive(
         SharedFile(f.text("name").orEmpty(), Uri.fromParts(SCHEME, f.text("id"), null), NAME, f.long("size") ?: 0, f.text("modifiedTime")?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0)
     }
 
+    /**
+     * Puts a file of [size] bytes in the folder [folder], in pieces, each asked of [read] (from a place in the file, into all of an array: how many came).
+     * [session]: where an earlier try left off, as [keep] was told (null = there's nothing to go on with). Google keeps it for a week.
+     */
+    suspend fun upload(folder: String, name: String, size: Long, session: String?, keep: (String?) -> Unit, read: (Long, ByteArray) -> Int, progress: (Long) -> Unit): String = withContext(Dispatchers.IO) {
+        var to = session; var at = 0L; var failed = 0
+        suspend fun <T> trying(what: suspend () -> T): T { // a break in the network, or Google busy: again a few times, ever later
+            while (true) try { return what().also { failed = 0 } } catch (e: IOException) {
+                if (e is DriveException && e.code < 500 && e.code != 429 || ++failed > TRIES) throw e
+                pause(1000L shl failed)
+            }
+        }
+        val buf = ByteArray(PIECE)
+        while (true) {
+            if (to == null) {
+                val parent = trying { folder(folder) }
+                val meta = buildJsonObject { put("name", name); putJsonArray("parents") { add(JsonPrimitive(parent)) } }.toString()
+                to = trying { answered(Request.Builder().url(url("upload/drive/v3/files", "uploadType" to "resumable")).header("X-Upload-Content-Type", "video/*").header("X-Upload-Content-Length", "$size").post(meta.toRequestBody(JSON)).build())
+                    .use { it.header("Location") ?: throw IOException("Google Drive gave no address to send to") } }
+                keep(to); at = 0
+            } else if (session != null && at == 0L) when (val a = trying { sent(to!!, "bytes */$size", ByteArray(0), 0) }) { is Sent.All -> return@withContext a.id; is Sent.To -> at = a.next; Sent.Gone -> { keep(null); to = null; continue } }
+            while (true) {
+                progress(at)
+                val n = minOf(PIECE.toLong(), size - at).toInt()
+                if (n > 0 && read(at, buf) < n) throw IOException("The file is shorter than it was")
+                val a = trying {
+                    // After a break it may have taken some of the piece: it says how much.
+                    val again = if (failed > 0) sent(to!!, "bytes */$size", ByteArray(0), 0) else null
+                    if (again != null && (again !is Sent.To || again.next != at)) again else sent(to!!, "bytes $at-${at + n - 1}/$size", buf, n)
+                }
+                when (a) { is Sent.All -> return@withContext a.id; is Sent.To -> at = a.next; Sent.Gone -> { keep(null); throw DriveException(410, "the upload ran out") } }
+            }
+        }
+        @Suppress("UNREACHABLE_CODE") error("")
+    }
+    private sealed interface Sent { data class All(val id: String) : Sent; data class To(val next: Long) : Sent; data object Gone : Sent }
+    private suspend fun sent(to: String, range: String, buf: ByteArray, n: Int): Sent =
+        http.newCall(Request.Builder().url(to).header("Content-Range", range).put(buf.toRequestBody(null, 0, n)).build()).execute().use { a ->
+            when {
+                a.isSuccessful -> Sent.All(json(a.body!!.string()).text("id") ?: throw IOException("Google Drive gave no name for the file"))
+                a.code == 308 -> Sent.To(a.header("Range")?.substringAfterLast('-')?.toLongOrNull()?.plus(1) ?: 0) // "Resume Incomplete"
+                a.code == 404 || a.code == 410 -> Sent.Gone
+                else -> throw DriveException(a.code, reason(a.body?.string().orEmpty()) ?: a.message)
+            }
+        }
+
+    /** How many bytes Google has of a file; null = it isn't there. */
+    suspend fun sizeOf(id: String): Long? = try { json(signedIn(get("drive/v3/files/$id", "fields" to "size,trashed"))).takeIf { it.text("trashed") != "true" }?.long("size") } catch (e: DriveException) { if (e.code == 404) null else throw e }
+
+    /** A file's bytes from [from] on; the caller closes it. */
+    suspend fun open(id: String, from: Long): okhttp3.Response = answered(get("drive/v3/files/$id", "alt" to "media").newBuilder().header("Range", "bytes=$from-").build())
+        .also { if (from > 0 && it.code != 206) { it.close(); throw IOException("Google Drive can't go on from there") } }
+
+    private suspend fun answered(r: Request): okhttp3.Response {
+        suspend fun ask(t: String) = withContext(Dispatchers.IO) { http.newCall(r.newBuilder().header("Authorization", "Bearer $t").build()).execute() }
+        val t = token(null)
+        val a = ask(t).let { if (it.code != 401) it else { it.close(); ask(token(refused = t)) } }
+        if (!a.isSuccessful) a.use { throw DriveException(it.code, reason(it.body?.string().orEmpty()) ?: it.message) }
+        return a
+    }
+
     suspend fun read(uri: Uri): String = signedIn(get("drive/v3/files/${uri.schemeSpecificPart}", "alt" to "media"))
 
     private suspend fun folder(name: String): String = (files("name = '$name' and mimeType = '$FOLDER' and trashed = false").firstOrNull()
@@ -169,6 +233,11 @@ class GoogleDrive(
     companion object {
         const val SCHEME = "gdrive"
         const val NAME = "Google Drive"
+        const val RECORDINGS = "Ghost Cable TV Recordings"
+        const val DOWNLOADS = "Ghost Cable TV Movies and TV Shows"
+        /** Google takes multiples of 256 KB. */
+        private const val PIECE = 4 shl 20
+        private const val TRIES = 5
         private const val SCOPE = "https://www.googleapis.com/auth/drive.file"
         private const val FOLDER = "application/vnd.google-apps.folder"
         private val TEXT = "text/plain".toMediaType()

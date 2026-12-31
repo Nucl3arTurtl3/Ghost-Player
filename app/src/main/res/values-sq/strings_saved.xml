@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Skedarët e ruajtur</string>
+    <string name="tidy_channel">Skedarët e ruajtur</string>
+    <string name="tidy_drive">Ruaj në Google Drive</string>
+    <string name="tidy_drive_first">Lidh më parë Google Drive, te Kopja rezervë dhe sinkronizimi</string>
+    <string name="tidy_drive_expl">I zhvendos në Google Drive-in tënd pasi ruhen dhe liron këtë pajisje. Luhen ende nga këtu, përmes internetit</string>
+    <string name="tidy_drive_rec">Regjistrimet</string>
+    <string name="tidy_drive_all">Regjistrimet, filmat dhe serialet</string>
+    <string name="tidy_old">Pas një muaji</string>
+    <string name="tidy_old_expl">Çfarë ndodh me regjistrimet, filmat dhe serialet e ruajtura para një muaji. Skedarët më të vegjël zënë rreth gjysmën e vendit dhe ruajnë figurën dhe zërin e parë, jo titrat brenda skedarit. Bëhet kur nuk luhet asgjë dhe nis një ditë pas zgjedhjes</string>
+    <string name="tidy_old_keep">Lëri</string>
+    <string name="tidy_old_shrink">Zvogëloji</string>
+    <string name="tidy_old_delete">Fshiji</string>
+    <string name="tidy_cant">Kjo pajisje nuk mund t’i zvogëlojë videot: nuk ka çip për këtë</string>
+    <string name="tidy_uploading">Po ruhet në Google Drive</string>
+    <string name="tidy_shrinking">Po zvogëlohet një regjistrim i vjetër</string>
+    <string name="tidy_doing_upload">%1$s po ruhet në Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">%1$s po zvogëlohet: %2$d%%</string>
+    <string name="tidy_full">Google Drive është plot. Skedarët mbeten në këtë pajisje</string>
+    <string name="tidy_away">Google Drive nuk u arrit. Do të provohet përsëri</string>
+    <string name="tidy_pin">Mbaje gjithmonë kështu</string>
+    <string name="tidy_unpin">Mos e mbaj gjithmonë</string>
+    <string name="name_size">Madhësia e emrave të kanaleve</string>
+    <string name="name_size_expl">Madhësia e emrave në guidë dhe në listat e kanaleve. Me emra më të mëdhenj mund të hyjnë më pak kanale</string>
+    <string name="name_lines">Rreshtat e emrave të kanaleve</string>
+    <string name="name_lines_expl">Me dy rreshta emrat e gjatë shihen më shpesh të plotë në vend që të priten. Guida atëherë mund të tregojë më pak kanale</string>
+    <string name="name_lines_one">Një rresht</string>
+    <string name="name_lines_two">Dy rreshta</string>
+</resources>

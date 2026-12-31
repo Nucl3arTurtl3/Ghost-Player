@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
@@ -83,6 +84,7 @@ internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, on
     val cache = remember(from) { live.guidePage(from) }
     val stamp by live.guideStamp.collectAsState()
     val rows = rememberLazyListState()
+    val names = org.imdtv.iptvtv.ui.LocalChannelNames.current
     val width = (((to - from) / MIN) * DP_MIN).dp
     Column(Modifier.fillMaxSize()) {
         PageBar(stringResource(R.string.live_tv_guide)) { IconTap(R.drawable.ic_soon, stringResource(R.string.soon_title), onClick = onSoon); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
@@ -117,10 +119,10 @@ internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, on
                             cache[ch.id] = stamp to live.programmesBetween(listOf(ch), from, to)[ch.id].orEmpty() // the old row stays until then
                         }
                         val progs = cache[ch.id]?.second
-                        Row(Modifier.height(LINE)) {
+                        Row(Modifier.height(names.room(LINE, 10f))) {
                             Column(Modifier.width(LEFT).fillMaxHeight().padding(start = 6.dp, end = 4.dp).clip(RoundedCornerShape(10.dp)).background(VEIL).tap({ menu = ch }) { onFull(ch) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 ChannelLogo(ch, logos, Modifier.size(52.dp, 30.dp), 9.sp)
-                                Text(ch.displayName(strip), fontSize = 10.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                                Text(ch.displayName(strip), fontSize = 10.sp * names.scale, lineHeight = 1.2.em, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.White, maxLines = names.lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                             }
                             Box(Modifier.weight(1f).horizontalScroll(scroll)) { Box(Modifier.width(width).fillMaxHeight()) {
                                 if (progs != null && progs.isEmpty()) Text(stringResource(R.string.live_no_guide_info), fontSize = 13.sp, color = c.muted, maxLines = 1, modifier = Modifier.offset { IntOffset(scroll.value, 0) }.padding(start = 10.dp, top = 20.dp))

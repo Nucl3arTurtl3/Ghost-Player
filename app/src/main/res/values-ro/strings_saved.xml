@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_h">Fișiere salvate</string>
+    <string name="tidy_channel">Fișiere salvate</string>
+    <string name="tidy_drive">Salvează în Google Drive</string>
+    <string name="tidy_drive_first">Conectează mai întâi Google Drive, la Backup și sincronizare</string>
+    <string name="tidy_drive_expl">Le mută în propriul tău Google Drive după salvare și eliberează acest dispozitiv. Se redau în continuare de aici, prin internet</string>
+    <string name="tidy_drive_rec">Înregistrări</string>
+    <string name="tidy_drive_all">Înregistrări, filme și seriale</string>
+    <string name="tidy_old">După o lună</string>
+    <string name="tidy_old_expl">Ce se întâmplă cu înregistrările, filmele și serialele salvate acum o lună. Fișierele mai mici ocupă cam jumătate din spațiu și păstrează imaginea și prima pistă audio, nu și subtitrările din fișier. Se face când nu se redă nimic și începe la o zi după alegere</string>
+    <string name="tidy_old_keep">Lasă-le</string>
+    <string name="tidy_old_shrink">Micșorează-le</string>
+    <string name="tidy_old_delete">Șterge-le</string>
+    <string name="tidy_cant">Acest dispozitiv nu poate micșora videoclipuri: nu are un cip pentru asta</string>
+    <string name="tidy_uploading">Se salvează în Google Drive</string>
+    <string name="tidy_shrinking">Se micșorează o înregistrare veche</string>
+    <string name="tidy_doing_upload">Se salvează %1$s în Google Drive: %2$d%%</string>
+    <string name="tidy_doing_shrink">Se micșorează %1$s: %2$d%%</string>
+    <string name="tidy_full">Google Drive este plin. Fișierele rămân pe acest dispozitiv</string>
+    <string name="tidy_away">Google Drive nu a putut fi accesat. Se va încerca din nou</string>
+    <string name="tidy_pin">Păstrează mereu așa</string>
+    <string name="tidy_unpin">Nu păstra mereu</string>
+    <string name="name_size">Dimensiunea numelor canalelor</string>
+    <string name="name_size_expl">Dimensiunea numelor în ghid și în listele de canale. Cu nume mai mari pot încăpea mai puține canale</string>
+    <string name="name_lines">Rânduri pentru numele canalelor</string>
+    <string name="name_lines_expl">Cu două rânduri, numele lungi se văd mai des întregi în loc să fie tăiate. Ghidul poate arăta atunci mai puține canale</string>
+    <string name="name_lines_one">Un rând</string>
+    <string name="name_lines_two">Două rânduri</string>
+</resources>

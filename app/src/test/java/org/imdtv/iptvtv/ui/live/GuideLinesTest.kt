@@ -17,6 +17,8 @@ import androidx.tv.material3.Text
 import org.imdtv.iptvtv.ui.theme.Inter
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import androidx.compose.foundation.background
+import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,5 +51,20 @@ class GuideLinesTest {
         }
         rule.waitForIdle()
         assertEquals(2, drawn)
+    }
+
+    /** Channel Name Size and Lines, drawn as in the guide. */
+    @Test fun aLongNameIsWholeOnTwoLinesAndGrowsWithItsSize() {
+        val long = "Sky Sports Premier League UHD"; val names = listOf(1f to false, 1f to true, 1.4f to false, 1.4f to true)
+        rule.setContent { CompositionLocalProvider(LocalDensity provides Density(2f, 1f)) { MaterialTheme { CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Inter)) {
+            androidx.compose.foundation.layout.Column(Modifier.background(androidx.compose.ui.graphics.Color(0xFF101830))) { for ((scale, two) in names) {
+                val n = org.imdtv.iptvtv.ui.ChannelNames(scale, two); val style = GLASS_GRID.copy(rowHeight = maxOf(32.dp, GLASS_GRID.lowestRow(n, 1f))).forGuide(false, 1f, n)
+                GuideLines { GuideRow(org.imdtv.iptvtv.data.db.ChannelEntity(id = 1, providerId = 1, categoryId = 1, remoteId = "1", name = long, logo = null, number = 101, tvgId = null, streamUrl = "u"), long, emptyList(), 0, 0, 0, style, false, { false }, Modifier, {}, {}) }
+            } }
+        } } } }
+        val lines = rule.onAllNodesWithText(long, useUnmergedTree = true).fetchSemanticsNodes().map { n ->
+            val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); n.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(l); l[0] }
+        assertEquals(listOf(1, 2, 1, 2), lines.map { it.lineCount }); assertEquals(listOf(true, false, true), lines.take(3).map { it.isLineEllipsized(it.lineCount - 1) })
+        lines.forEach { org.junit.Assert.assertFalse("cut off below", it.didOverflowHeight && it.lineCount == 2 && !it.isLineEllipsized(1)) }
     }
 }

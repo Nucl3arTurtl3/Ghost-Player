@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.data.settings.END_LATE
+import org.imdtv.iptvtv.data.settings.DriveSave
 import org.imdtv.iptvtv.data.settings.START_EARLY
+import org.imdtv.iptvtv.data.settings.WhenOld
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
 import org.imdtv.iptvtv.ui.settings.ChoiceRow
@@ -93,6 +95,9 @@ fun RecordingGroupRows(vm: SettingsViewModel, first: Modifier) {
             vm.update { it.copy(keepAwake = on) }
         }
     }
+
+    SettingsHeading(R.string.tidy_h)
+    SavedFilesRows(vm)
 
     if (rules) RecordRulesMenu { rules = false }
     if (info) MenuFrame(stringResource(R.string.vod_rec_before_title), onDismiss = { info = false }) { f ->
@@ -177,5 +182,28 @@ private fun SmbBrowser(vm: SettingsViewModel, onDone: () -> Unit) {
             }
         }
         if (share == null && (error != null || items?.isEmpty() == true)) MenuItem(stringResource(R.string.vod_cancel), mod()) { onDone() }
+    }
+}
+
+/** Google Drive for what is saved, and what happens to it after a month. For downloads too, so it shows with recording off. */
+@Composable
+internal fun SavedFilesRows(vm: SettingsViewModel, old: Boolean = true) {
+    val c = (LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container
+    val s by vm.settings.collectAsState()
+    val doing by c.tidy.doing.collectAsState()
+    val trouble by c.tidy.trouble.collectAsState()
+    val state = when {
+        doing != null -> stringResource(if (doing!!.step == org.imdtv.iptvtv.data.saved.Tidy.Step.SHRINK) R.string.tidy_doing_shrink else R.string.tidy_doing_upload, doing!!.title, doing!!.percent)
+        trouble != null -> stringResource(if (trouble == org.imdtv.iptvtv.data.saved.Tidy.Trouble.DRIVE_FULL) R.string.tidy_full else R.string.tidy_away)
+        else -> null
+    }
+    fun with(text: String) = if (state == null) text else "$text\n$state"
+    if (c.drive != null) {
+        if (org.imdtv.iptvtv.ui.settings.driveAccount() == null) SettingRow(stringResource(R.string.tidy_drive), stringResource(R.string.tidy_drive_first), null) {}
+        else ChoiceRow(stringResource(R.string.tidy_drive), with(stringResource(R.string.tidy_drive_expl)), DriveSave.entries, s.driveSave, { stringResource(it.labelRes) }, default = DriveSave.OFF) { v -> c.setTidy { it.copy(driveSave = v) } }
+    }
+    val cant = stringResource(R.string.tidy_cant)
+    if (old) ChoiceRow(stringResource(R.string.tidy_old), if (c.drive == null) with(stringResource(R.string.tidy_old_expl)) else stringResource(R.string.tidy_old_expl), WhenOld.entries, s.whenOld, { stringResource(it.labelRes) }, default = WhenOld.KEEP) { v ->
+        if (v == WhenOld.SHRINK && !org.imdtv.iptvtv.data.saved.Shrinker.can) vm.notice(cant) else c.setTidy { it.copy(whenOld = v) }
     }
 }

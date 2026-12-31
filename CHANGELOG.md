@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.30.0
+
+- **Channel names your way:** choose their size (Small to Extra Large) and **One Line** or **Two Lines**, by themselves. In the guide, the channel tiles, the list while you watch, and on phones. On a TV under Settings › Appearance › Live TV, on a phone in Settings under Appearance. When the rows need the room, the guide shows fewer channels
+- **Make old files smaller, or delete them:** choose what happens to recordings, movies and TV shows a month after they were saved, with **After a Month** under Settings › Recording. **Make Them Smaller** takes about half the room and keeps the picture and the first sound track, not subtitles inside the file. **Delete Them** removes them. It's off until you choose, starts a day later, and works while nothing plays. Making files smaller needs a device with the right video chip; the app tells you if yours has none
+- **Always Keep As It Is:** hold OK on a recording, or open a saved movie's menu, to leave that one alone
+- **Save to Google Drive:** recordings, and movies and TV shows if you want, move to your own Google Drive once they're saved, and still play from the app. A broken connection doesn't matter: it goes on where it was. If your Drive is full, the files stay on the device. This shows in versions made with a Google key
+
 ## 1.29.0
 
 - **A backup address for a login:** did your provider give you a second address? Put it in **Backup Address** when you add or edit a playlist. When the first address doesn't answer, the app switches to the second one by itself, for the lists, the guide, watching, recording, downloads and pictures. After five minutes it tries the first one again

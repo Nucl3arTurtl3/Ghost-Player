@@ -23,7 +23,7 @@ import org.imdtv.iptvtv.recording.StreamCapture
 import java.io.IOException
 
 /** Whether [url] can be saved: a file on the home network is at hand anyway. */
-fun canDownload(url: String?): Boolean = !url.isNullOrBlank() && !url.startsWith("smb://") && !url.startsWith("/")
+fun canDownload(url: String?): Boolean = !url.isNullOrBlank() && !url.startsWith("smb://") && !url.startsWith("gdrive://") && !url.startsWith("/")
 
 private val EXTENSIONS = setOf("mp4", "mkv", "avi", "ts", "m4v", "mov", "webm", "mpg", "mpeg", "wmv", "flv")
 private fun path(url: String) = url.substringBefore('|').substringBefore('?')
