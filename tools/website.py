@@ -5,7 +5,8 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
 import re as _re; VERSION = _re.search(r'versionName = "([0-9.]+)"', open("app/build.gradle.kts").read())[1]
-PC = f"{REPO}/releases/download/windows-v{VERSION}/ghost-cable-tv-"  # a computer release is never "latest", so its links carry the version
+PC_VERSION = "1.30.1"  # the newest computer release that is public: raise it only once "windows-v<version>" is published
+PC = f"{REPO}/releases/download/windows-v{PC_VERSION}/ghost-cable-tv-"  # a computer release is never "latest", so its links carry the version
 SCAN = "https://www.virustotal.com/gui/url/33550a20d2e94c646eff6f2214e8250e297917bcc13de0ef3a20aedd327054c1/gti-summary"  # VirusTotal's report on APK, the download link
 COUNTER = "https://nucl3arturtl3.goatcounter.com/count"  # visits to the website, without cookies; the app is not counted
 SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
@@ -175,9 +176,9 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
 </div>
 {scanned()}</div></section>
 <section><div class="wrap"><h2 id="computer">On a computer</h2><p class="lead">A test version for 64-bit Windows and Linux. It has live TV, the guide, radio, SportsHub, movies, TV shows and recording, but not everything in the Android app yet.</p><div class="lit">
-  <div><h3>Windows 10 and 11</h3><a class="btn" href="{PC}windows-{VERSION}.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Windows">{ic("ic_download")}Windows</a>
+  <div><h3>Windows 10 and 11</h3><a class="btn" href="{PC}windows-{PC_VERSION}.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Windows">{ic("ic_download")}Windows</a>
     <ol class="steps"><li>Open the downloaded file.</li><li>Windows may say it doesn't know the app. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li><li>Open Ghost Cable TV from the Start menu.</li></ol></div>
-  <div><h3>Linux</h3><div class="actions"><a class="btn" href="{PC}linux-{VERSION}.deb" data-goatcounter-click="download-linux-deb" data-goatcounter-title="Ubuntu, Mint, Debian">{ic("ic_download")}Ubuntu, Mint, Debian</a><a class="btn quiet" href="{PC}linux-{VERSION}.tar.gz" data-goatcounter-click="download-linux-tar" data-goatcounter-title="Other Linux">{ic("ic_download")}Other Linux</a></div>
+  <div><h3>Linux</h3><div class="actions"><a class="btn" href="{PC}linux-{PC_VERSION}.deb" data-goatcounter-click="download-linux-deb" data-goatcounter-title="Ubuntu, Mint, Debian">{ic("ic_download")}Ubuntu, Mint, Debian</a><a class="btn quiet" href="{PC}linux-{PC_VERSION}.tar.gz" data-goatcounter-click="download-linux-tar" data-goatcounter-title="Other Linux">{ic("ic_download")}Other Linux</a></div>
     <p><strong>Ubuntu, Mint or Debian:</strong> open the file with your software store and install it.</p><p><strong>Any other Linux:</strong> install VLC first, unpack the file, and open ghost-cable-tv in its folder.</p></div>
 </div></div></section>
 <section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="guide.html">Setup with pictures</a><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
@@ -225,7 +226,7 @@ page("guide.html", "How to set up Ghost Cable TV", "Step by step: get the Downlo
 
 <article id="vpn"><h2>Add a VPN</h2><p class="lead">You can skip this. With a VPN, your internet company can't see which server your playlist comes from.</p>
 <h3>Get the file from your VPN</h3>
-<p style="margin-top:.8rem">No VPN yet? Order <strong>Veil VPN</strong> in our store, <a href="{SHOP}">GhostCable.vip</a>. It comes with the WireGuard file, so you can go straight to the next part.</p>
+<p style="margin-top:.8rem">No VPN yet? Order <a href="{SHOP}/p/veil-vpn">Veil VPN in our store</a>. It comes with the WireGuard file, so you can go straight to the next part.</p>
 <p style="margin-top:1rem">With another VPN:</p>
 {steps("You need a VPN that offers <strong>WireGuard files</strong>. Proton VPN, Mullvad and Surfshark do, for example. A VPN that only has its own app won't work here.", "On your phone, sign in on the VPN's website and look for <strong>WireGuard</strong> or <strong>manual setup</strong>.", "Pick a country and download the file. Its name ends in <strong>.conf</strong>.")}
 <h3>Put it in the app</h3>
@@ -248,7 +249,7 @@ page("support.html", "Support for Ghost Cable TV", "Answers to common questions 
 <h2 id="address">Provider addresses</h2>
 {q("My provider gave me a second address. Where does it go?", "Open the playlist in Settings, choose Edit and fill in Backup Address. When the first address doesn't answer, the app uses the second one and tries the first again after five minutes.")}{q("My playlist works on mobile data but not on my home internet", "Your internet company may not find your provider's server. The app then asks Cloudflare and Google by itself. If it still doesn't work, open Settings, App, Address Lookup (DNS) and choose Cloudflare or Google. If that doesn't help either, the server itself may be blocked, and a VPN can help.")}
 <h2 id="vpn">VPN</h2>
-{q("How do I use a VPN?", "Open the playlist in Settings and choose VPN, then add your WireGuard file. You get that file, whose name ends in .conf, from your VPN's website. No VPN yet? Veil VPN, in our store at <a href=\"https://ghostcable.vip\">GhostCable.vip</a>, comes with it. Only that playlist uses the VPN. <a href=\"guide.html#vpn\">See every step</a>.")}{q("My playlist stopped working with the VPN on", "Choose Test the VPN on the same page. If it connects, your provider may block VPNs: try a file for another country or city. If it doesn't connect, get a new file from your VPN. The playlist never goes around the VPN, so choose Off to play without it.")}
+{q("How do I use a VPN?", "Open the playlist in Settings and choose VPN, then add your WireGuard file. You get that file, whose name ends in .conf, from your VPN's website. No VPN yet? <a href=\"https://ghostcable.vip/p/veil-vpn\">Veil VPN, in our store</a>, comes with it. Only that playlist uses the VPN. <a href=\"guide.html#vpn\">See every step</a>.")}{q("My playlist stopped working with the VPN on", "Choose Test the VPN on the same page. If it connects, your provider may block VPNs: try a file for another country or city. If it doesn't connect, get a new file from your VPN. The playlist never goes around the VPN, so choose Off to play without it.")}
 <h2 id="guide">Guide, sport and subtitles</h2>
 {q("Some channels have no TV guide", "Open Settings, then TV Guide (EPG). On a phone, choose All Settings first. Fix Missing Guides lists those channels, and Match All links the ones it is sure about. If there is no match, turn on your country under Free Guides by Country. You can also hold OK on a channel (press and hold on a phone) and choose “Use Guide From…”.")}{q("A game is missing from SportsHub", "Open SportsHub, pick the sport and choose “Missing a game?” to add more competitions. Some leagues need your own free key from TheSportsDB, which you can add in Settings.")}{q("Subtitles don't match the speech", "While the film plays, open the Subtitles menu and choose Subtitle Timing.")}
 <h2 id="layout">Changing the layout</h2>

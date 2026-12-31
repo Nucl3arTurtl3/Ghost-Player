@@ -8,6 +8,9 @@ import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.imdtv.iptvtv.data.db.login
 
+/** How long after the app opens its background work starts. */
+const val AFTER_START_MS = 4_000L
+
 class IptvApp : Application(), coil.ImageLoaderFactory {
     lateinit var container: AppContainer
         private set
@@ -22,14 +25,16 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         // Once per old playlist: encrypt its login and take it out of saved links (no-op afterwards).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             org.imdtv.iptvtv.data.support.LogCollector.start(this@IptvApp)
-            container.sync.start()
-            container.startTidy()
             container.vpnForPicture("") // read before the first picture asks on another thread
             container.search // created here, not lazily on the main thread (it registers a Room observer)
             runCatching { container.providerRepository.sealOldRows() }.onFailure { android.util.Log.e("IptvApp", "Sealing logins failed", it) }
             // A fresh process runs no recording: alarms are set again (boot and updates clear them) and cut-off rows closed.
             runCatching { container.recordingScheduler.rearm { container.recordings.running.value.keys } }
                 .onFailure { android.util.Log.e("IptvApp", "Setting recording alarms failed", it) }
+            // What the first screen doesn't need waits until it is there: on a slow box they shared its few seconds.
+            kotlinx.coroutines.delay(AFTER_START_MS)
+            container.sync.start()
+            container.startTidy()
             runCatching { container.recordRules.apply() }.onFailure { android.util.Log.e("IptvApp", "Recording rules failed", it) }
             runCatching { container.recordings.server?.syncAll() }.onFailure { android.util.Log.e("IptvApp", "Dispatcharr recordings failed", it) }
         }

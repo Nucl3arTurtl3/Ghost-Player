@@ -8,7 +8,6 @@ plugins {
     id("org.jetbrains.compose") version "1.8.2"
 }
 
-/** The computer app's own version (Windows and Linux), apart from the Android one. Released as "windows-v<version>", which 0.1 and 0.2 look for. */
 /** The Android app's version: all three systems share one number. */
 val appVersion = Regex("versionName = \"([0-9.]+)\"").find(file("../app/build.gradle.kts").readText())!!.groupValues[1]
 val appDir = file("../app/src/main")
@@ -47,10 +46,27 @@ tasks.processResources {
     from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from("../art/icon.png"); from(appDir.resolve("assets/sports_teams.txt")); from("../LICENSE"); from("../NOTICE")
 }
 
+/** The icons the app names in its code, out of a library of thousands (38 MB). Each kind of icon is a class of its own. */
+val allIcons by configurations.creating { isTransitive = false }
+val icons = tasks.register<Zip>("icons") {
+    val code = layout.projectDirectory.dir("src/main/kotlin"); inputs.dir(code)
+    val wanted = provider {
+        code.asFile.walk().filter { it.extension == "kt" }.flatMap { Regex("""Icons\.((?:AutoMirrored\.)?\w+)\.(\w+)""").findAll(it.readText()) }
+            .map { m -> "androidx/compose/material/icons/" + m.groupValues[1].lowercase().replace('.', '/') + "/" + m.groupValues[2] + "Kt.class" }.toSet()
+    }
+    from({ allIcons.map { zipTree(it) } }) { include { it.isDirectory || it.path in wanted.get() } }
+    includeEmptyDirs = false; archiveFileName = "icons.jar"; destinationDirectory = layout.buildDirectory.dir("icons")
+}
+// The same classes under two names each.
+configurations.configureEach { exclude(group = "net.java.dev.jna", module = "jna-jpms"); exclude(group = "net.java.dev.jna", module = "jna-platform-jpms") }
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
-    implementation(compose.materialIconsExtended)
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    allIcons("org.jetbrains.compose.material:material-icons-extended-desktop:1.7.3")
+    compileOnly(compose.materialIconsExtended)
+    runtimeOnly(files(icons))
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
@@ -70,15 +86,19 @@ tasks.test { testLogging { exceptionFormat = org.gradle.api.tasks.testing.loggin
 
 /** VideoLAN's own Windows build of VLC's engine, bundled so users needn't install VLC. */
 val vlcVersion = "3.0.24"
+/** Parts of VLC for what this app never does: sending streams out, making files, discs, music visuals, VLC's own windows. Everything that plays stays. */
+val unusedVlc = listOf("access_output", "stream_out", "mux", "visualization", "gui", "control", "services_discovery").map { "**/plugins/$it/**" } +
+    listOf("access/libdcp", "access/liblibbluray", "access/libbluray", "access/libdvd", "access/libcdda", "access/libvcd", "access/libvnc", "access/libscreen",
+        "codec/libx26", "codec/libaom", "codec/libqsv", "codec/libt140", "codec/libtwolame", "codec/libedummy").map { "**/plugins/$it*" }
 val vlc = tasks.register("vlc") {
     val out = layout.buildDirectory.dir("vlc/windows-x64/vlc"); val pkg = layout.buildDirectory.file("vlc-$vlcVersion.nupkg")
-    inputs.property("version", vlcVersion); outputs.dir(out)
+    inputs.property("version", vlcVersion); inputs.property("without", unusedVlc); outputs.dir(out)
     doLast {
         val file = pkg.get().asFile.apply { parentFile.mkdirs() }
         ant.withGroovyBuilder { "get"("src" to "https://api.nuget.org/v3-flatcontainer/videolan.libvlc.windows/$vlcVersion/videolan.libvlc.windows.$vlcVersion.nupkg", "dest" to file) }
         val sha = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { b -> "%02x".format(b) }
         check(sha == "3da3f37ee2b2b10e5c788d830a3b513658c36521ea1b0f966ed86eb69f41ef3c") { "Unexpected VLC download: $sha" }
-        project.sync { from(project.zipTree(file)) { include("build/x64/**"); exclude("**/*.lib", "**/include/**", "**/lua/**"); eachFile { relativePath = RelativePath(true, *relativePath.segments.drop(2).toTypedArray()) }; includeEmptyDirs = false }; into(out) }
+        project.sync { from(project.zipTree(file)) { include("build/x64/**"); exclude("**/*.lib", "**/include/**", "**/lua/**"); exclude(unusedVlc); eachFile { relativePath = RelativePath(true, *relativePath.segments.drop(2).toTypedArray()) }; includeEmptyDirs = false }; into(out) }
     }
 }
 

@@ -15,6 +15,8 @@ android {
     // Two newer libraries each carry this OSGi manifest: unused at runtime.
     packaging {
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        // Tables of smbj's encryption library for a signature method network shares never use.
+        resources.excludes += "org/bouncycastle/pqc/**"
         // Packed in the APK: libmpv would make it some 40 MB larger to download otherwise.
         jniLibs.useLegacyPackaging = true
         // libmpv (25 MB per kind of processor) only for ARM, which TV boxes, sticks and phones have; -PmpvEverywhere for an emulator.
@@ -28,8 +30,10 @@ android {
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 44
-        versionName = "1.30.1"
+        // The app's own languages only: the libraries bring some 70 more, for texts the app never shows.
+        resourceConfigurations += listOf("en", "de", "el", "es", "fr", "it", "ja", "nl", "pl", "pt", "ro", "sq", "sv", "tr")
+        versionCode = 45
+        versionName = "1.40.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
@@ -42,6 +46,9 @@ android {
         // Trakt: the id of this app's own registration there (trakt.tv/oauth/applications). Empty: Trakt is left out.
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${providers.environmentVariable("TRAKT_CLIENT_ID").getOrElse("").filter { it.isLetterOrDigit() || it in "_-" }}\"")
     }
+
+    // -PsplitApks: besides the app for every device, one per kind of processor, for the app's own updates.
+    if (providers.gradleProperty("splitApks").isPresent) splits.abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a"); isUniversalApk = true }
 
     // Release key, kept outside the repo: ~/.config/ghost-cable-tv/keystore.properties (storeFile, storePassword, keyAlias,
     // keyPassword), or the file named by the IPTV_KEYSTORE_PROPERTIES environment variable. Without it, release builds

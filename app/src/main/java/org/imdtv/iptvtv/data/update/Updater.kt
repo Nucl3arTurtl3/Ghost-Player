@@ -41,6 +41,15 @@ data class Update(val version: String, val apkUrl: String)
 /** The APK in a release: "ghost-cable-tv-1.0.2.apk", or without the version. */
 fun isOurApk(name: String) = Regex("ghost-cable-tv(-v?\\d+(\\.\\d+)*)?\\.apk", RegexOption.IGNORE_CASE).matches(name)
 
+/**
+ * This device's file of a release: the one with only its own kind of processor in it ([abis], best first), about half the size, else the one
+ * for every device. Versions before 1.40.0 only know the latter, so a release always has both.
+ */
+fun apkFor(names: List<String>, abis: List<String>): String? {
+    val own = when (abis.firstOrNull()) { "arm64-v8a" -> "arm64"; "armeabi-v7a" -> "arm32"; else -> null }
+    return names.find { own != null && it.equals("ghost-cable-tv-$own.apk", true) } ?: names.find(::isOurApk)
+}
+
 /** True when release tag [tag] ("v0.2.0") is a newer version than [current] ("0.1.0"). */
 fun isNewer(tag: String, current: String): Boolean {
     fun parts(v: String) = v.trim().trimStart('v', 'V').substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
@@ -110,7 +119,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
             return@withContext false
         }
         lastCheck = System.currentTimeMillis()
-        val apk = release.assets.find { isOurApk(it.name) }
+        val apk = apkFor(release.assets.map { it.name }, Build.SUPPORTED_ABIS.toList())?.let { n -> release.assets.first { it.name == n } }
         val u = if (apk != null && isNewer(release.tag, BuildConfig.VERSION_NAME))
             Update(release.tag.trimStart('v', 'V'), apk.url) else null
         available.value = u

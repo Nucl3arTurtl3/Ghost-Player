@@ -14,6 +14,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import org.imdtv.iptvtv.data.db.ChannelEntity
 
@@ -80,12 +81,11 @@ internal data class RowMove(val ch: ChannelEntity, val before: List<ChannelEntit
 fun rememberGuideState(vm: LiveViewModel, previews: Boolean = true): GuideState {
     val entry by vm.entry.collectAsState()
     val channels by vm.channels.collectAsState()
-    val focused by vm.focused.collectAsState()
     val autoplay = vm.settings.collectAsState().value.autoplayOnScroll
     // Back from full screen: restore the exact scroll position, else start on the watched row. Either way the
     // first frame is already in place instead of showing the top of the list and then jumping.
-    val saved = remember { vm.guidePos?.takeIf { it.channelId == focused?.id } }
-    val startRow = remember { Timeline.rowFor(vm.listing.value.takeIf { it.first == entry?.key }?.second.orEmpty().map { it.id }, focused?.id) }
+    val saved = remember { vm.guidePos?.takeIf { it.channelId == vm.focused.value?.id } }
+    val startRow = remember { Timeline.rowFor(vm.listing.value.takeIf { it.first == entry?.key }?.second.orEmpty().map { it.id }, vm.focused.value?.id) }
     val list = rememberLazyListState(saved?.index ?: startRow, saved?.offset ?: 0)
     // Coming back from full screen the stream is still playing: show it straight away.
     val state = remember { GuideState(vm, startRow, list, vm.player.player.currentMediaItem != null, previews).also { it.restored = saved != null } }
@@ -105,12 +105,15 @@ fun rememberGuideState(vm: LiveViewModel, previews: Boolean = true): GuideState 
         }
     }
     // Autoplay on: preview after focus has rested ~700ms (spec §4.1), so scrolling doesn't thrash the stream.
-    LaunchedEffect(focused?.id, autoplay) {
-        if (!autoplay || !previews || vm.player.onRadio) return@LaunchedEffect // the radio goes on until something is picked
-        val ch = focused ?: return@LaunchedEffect
-        delay(700)
-        vm.preview(ch, ask = false)
-        state.previewing = true
+    // Collected here, not read by the screen: each press of Up or Down worked out the whole page again.
+    LaunchedEffect(autoplay) {
+        if (!autoplay || !previews) return@LaunchedEffect
+        vm.focused.distinctUntilChangedBy { it?.id }.collectLatest { ch ->
+            if (ch == null || vm.player.onRadio) return@collectLatest // the radio goes on until something is picked
+            delay(700)
+            vm.preview(ch, ask = false)
+            state.previewing = true
+        }
     }
     // A number typed on the remote: focus that channel's row (once its category's list is showing); the autoplay effect above previews it.
     LaunchedEffect(Unit) {

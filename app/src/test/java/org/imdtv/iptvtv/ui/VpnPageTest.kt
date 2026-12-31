@@ -72,12 +72,12 @@ class VpnPageTest {
         rule.waitUntil(5000) { vpns.list.value.isEmpty() }
     }
 
-    @Test fun aTvSaysWhereToGetOne() { show(phone = false); picture("vpn-shop-tv"); rule.onNodeWithText("Order Veil VPN in our store, GhostCable.vip.", substring = true).assertIsDisplayed() }
+    @Test fun aTvSaysWhereToGetOne() { show(phone = false); picture("vpn-shop-tv"); rule.onNodeWithText("Order Veil VPN in our store, GhostCable.vip/p/veil-vpn.", substring = true).assertIsDisplayed() }
 
     @Test @Config(qualifiers = "w360dp-h780dp-xhdpi") fun aPhoneOpensTheShop() {
         show(phone = true); picture("vpn-shop-phone")
         rule.onNodeWithText("No VPN yet?").performScrollTo().performClick()
-        assertEquals("https://ghostcable.vip", org.robolectric.Shadows.shadowOf(rule.activity).nextStartedActivity.dataString)
+        assertEquals("https://ghostcable.vip/p/veil-vpn", org.robolectric.Shadows.shadowOf(rule.activity).nextStartedActivity.dataString)
     }
 
     @Test fun aPlaylistWhoseVpnIsntHereSaysSo() {

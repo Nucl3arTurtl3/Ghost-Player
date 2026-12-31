@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.40.0
+
+- **Smaller updates:** the app now downloads only the part your device needs, about 23 MB instead of 40 MB. This starts with the update after this one. The full app is a little smaller too
+- **Smoother guide:** moving left or right redraws only the channel you're on, and moving up or down leaves the rest of the page alone
+- **Lighter start:** playlist updates, sync and recording rules wait a few seconds, so the first screen has the device to itself
+- **No VPN yet?** The VPN page shows where to order Veil VPN, which comes with the WireGuard file to add. On a phone, tap it to open the store
+- **Windows and Linux:** much smaller downloads, with nothing taken away
+
 ## 1.30.1
 
 - **A round icon:** the ghost watching TV now sits in a glowing ring, on phones, TVs, Windows and Linux

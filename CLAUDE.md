@@ -19,7 +19,7 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
 4. **Build all three together, every time** (the owner's rule): Android, Windows and Linux, with the same version number. A push that touches `app/` or
    `desktop/` builds all three on GitHub. Put a change into the computer app too where it makes sense, and in `desktop/NOTES.md`.
-   **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
+   **Test and build:** `./gradlew testDebugUnitTest assembleRelease -PsplitApks`, signed with the release key, never the debug key.
    The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
 5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows and Linux builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
 
@@ -28,12 +28,14 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 Pushing a new version to `main` publishes it: `.github/workflows/apk.yml` tests, builds, signs and releases it, and installed
 apps offer it within an hour of being opened. Only push to `main` what users should get. It attaches the APK as
 `ghost-cable-tv-<version>.apk`, and again as `ghost-cable-tv.apk`, the only name version 1.0.1 looks for.
+It also attaches `ghost-cable-tv-arm64.apk` and `ghost-cable-tv-arm32.apk`, about half the size: from 1.40.0 the app updates itself with the one
+for its device. Hand over and link to the full one (`app-universal-release.apk`), which works on every device.
 Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/download/ghost-cable-tv.apk`: never drop or rename that file.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
 
-A release goes out on all three systems: publish the draft `windows-v<version>` (still a prerelease, never latest) just before pushing to `main`, as the
-website's Windows and Linux links carry the version.
+A release goes out on all three systems. The owner publishes the draft `windows-v<version>` by hand (pre-release ticked, never latest). Then raise
+`PC_VERSION` in `tools/website.py`: the website's Windows and Linux links carry the version.
 
 ## Website
 

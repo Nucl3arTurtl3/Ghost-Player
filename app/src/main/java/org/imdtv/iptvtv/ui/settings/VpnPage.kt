@@ -157,10 +157,10 @@ private fun Choice(title: String, explanation: String, on: Boolean, modifier: Mo
 /** Where to get a VPN that gives such a file. A phone opens the shop; a TV has no browser, so there it is only said. */
 @Composable
 private fun Shop(phone: Boolean) {
-    val site = stringResource(R.string.pl_services_site)
+    val site = stringResource(R.string.vpn_shop_site)
     val title = stringResource(R.string.vpn_shop); val text = stringResource(R.string.vpn_shop_expl, site)
     val context = LocalContext.current
-    if (phone) return SettingRow(title, text, null) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://" + site.lowercase()))) } }
+    if (phone) return SettingRow(title, text, null) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://" + site.replaceBefore('/', site.substringBefore('/').lowercase())))) } }
     val accent = LocalTheme.current.colors.accent
     Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
         Text(title, fontSize = 15.sp, color = Color.White)

@@ -55,17 +55,20 @@ jobs:
               echo "PUBLISH=1" >> "$GITHUB_ENV"
             else echo "::notice::v$V is already published. Raise the version to publish again."; fi
           fi
-      - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PupdateRepo="$GITHUB_REPOSITORY"
+      - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PsplitApks -PupdateRepo="$GITHUB_REPOSITORY"
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      - run: cp app/build/outputs/apk/release/app-release.apk ghost-cable-tv.apk && cp ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk"
+      - run: |
+          cd app/build/outputs/apk/release
+          cp app-universal-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv.apk"; cp app-universal-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv-$VERSION.apk"
+          cp app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv-arm64.apk"; cp app-armeabi-v7a-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv-arm32.apk"
       - uses: actions/upload-artifact@v4
         with: { name: "ghost-cable-tv-${{ env.VERSION }}", path: "ghost-cable-tv-${{ env.VERSION }}.apk" }
       - name: Publish the update
         if: env.PUBLISH == '1'
         run: |
           awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk \
+          gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk ghost-cable-tv-arm64.apk ghost-cable-tv-arm32.apk \
             --target "$GITHUB_SHA" --title "Ghost Cable TV $VERSION" --notes-file notes.md --latest

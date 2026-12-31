@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.data
 
 import org.imdtv.iptvtv.data.update.isNewer
+import org.imdtv.iptvtv.data.update.apkFor
 import org.imdtv.iptvtv.data.update.isOurApk
 import org.imdtv.iptvtv.data.update.plainNotes
 import org.junit.Assert.assertEquals
@@ -35,5 +36,16 @@ class UpdaterTest {
         val long = (1..100).joinToString("\n") { "- change $it" }
         assertEquals(long, plainNotes(long, max = Int.MAX_VALUE))
         assertTrue(plainNotes(long).endsWith("…"))
+    }
+
+    @Test fun eachDeviceGetsItsOwnFile() {
+        val all = listOf("ghost-cable-tv-1.40.0.apk", "ghost-cable-tv-arm32.apk", "ghost-cable-tv-arm64.apk", "ghost-cable-tv.apk")
+        assertEquals("ghost-cable-tv-arm64.apk", apkFor(all, listOf("arm64-v8a", "armeabi-v7a", "armeabi")))
+        assertEquals("a Fire TV Stick", "ghost-cable-tv-arm32.apk", apkFor(all, listOf("armeabi-v7a", "armeabi")))
+        assertEquals("an emulator", "ghost-cable-tv-1.40.0.apk", apkFor(all, listOf("x86_64", "arm64-v8a")))
+        assertEquals("a release without them", "ghost-cable-tv.apk", apkFor(listOf("ghost-cable-tv.apk"), listOf("arm64-v8a")))
+        assertEquals(null, apkFor(listOf("notes.txt"), listOf("arm64-v8a")))
+        // What the versions before 1.40.0 pick: never a file for one kind of processor.
+        assertEquals(listOf("ghost-cable-tv-1.40.0.apk", "ghost-cable-tv.apk"), all.filter(::isOurApk))
     }
 }

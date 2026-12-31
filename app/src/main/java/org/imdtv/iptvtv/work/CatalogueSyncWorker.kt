@@ -37,6 +37,7 @@ class CatalogueSyncWorker(context: Context, params: WorkerParameters) : Coroutin
     }
 
     private suspend fun work(): Result {
+        if (inputData.getBoolean(LAUNCH, false)) kotlinx.coroutines.delay(org.imdtv.iptvtv.AFTER_START_MS) // the saved playlist shows first
         val c = (applicationContext as IptvApp).container
         var failed = false
         var synced = false

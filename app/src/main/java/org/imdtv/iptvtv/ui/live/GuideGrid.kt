@@ -210,7 +210,7 @@ fun GuideGrid(
     state.hasGrid = true
     androidx.activity.compose.BackHandler(enabled = merging != null) { state.rowMerge = null }
     // #152: off the programme on now (scrolled ahead or into catch-up), Back first returns to now.
-    androidx.activity.compose.BackHandler(enabled = vm.cursor.collectAsState().value != null && move == null && merging == null && !state.railOpen && state.heldFocus == null && state.menu == null) { vm.leavePast() }
+    LeavePastOnBack(vm, state)
     androidx.compose.runtime.LaunchedEffect(listed) { if (state.rowMove?.dropped == true) state.rowMove = null }
     // Keep the moved row clear of the list's edges, so the channel it is passing shows. Measured after the move is laid
     // out: the list keeps its first visible item by key, so a row moving up past the top drags the view with it.
@@ -231,12 +231,13 @@ fun GuideGrid(
     if (merging != null) androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter) {
         org.imdtv.iptvtv.ui.InfoBar(stringResource(R.string.live_row_merge_hint, merging.ch.displayName(vm.strip.value)), Modifier.padding(bottom = 40.dp))
     }
-    val programmes by vm.programmes.collectAsState()
+    val programmes = vm.programmes.collectAsState()
     val now by vm.now.collectAsState()
     val windowStart by vm.windowStart.collectAsState()
-    val cursor by vm.cursor.collectAsState()
-    val past by vm.inPast.collectAsState()
-    val at = Timeline.cursorAt(cursor, now, past) // the focused row highlights the programme on at
+    val cursor = vm.cursor.collectAsState()
+    val inPast = vm.inPast.collectAsState()
+    /** The focused row highlights the programme on at this time. Read there only: read here, each Left or Right redrew every row. */
+    fun cursorTime(now: Long) = Timeline.cursorAt(cursor.value, now, inPast.value)
     // Left on now: 1 = held down on a catch-up channel (key-up opens the rail, holding goes into the past), 2 = went into the past.
     val leftHold = remember { IntArray(1) }
     // Right: 1 = pressed (key-up steps the cursor), 2 = held (jumped to the top channel).
@@ -280,8 +281,10 @@ fun GuideGrid(
                     val moving = move?.ch?.id == ch.id && !move.dropped || merging?.ch?.id == ch.id
                     val hasFocus by remember(ch.id) { androidx.compose.runtime.derivedStateOf { focused.value?.id == ch.id } }
                     val focusTarget by remember(i) { androidx.compose.runtime.derivedStateOf { i == state.focusIndex } }
+                    val isFocused = hasFocus && !state.railOpen && state.heldFocus == null
+                    val progs by remember(ch.id) { androidx.compose.runtime.derivedStateOf { programmes.value[ch.id].orEmpty() } } // this row's only: the others stay as they are
                     GuideRow(
-                        ch, (if (moving && merging == null) "↕ " else if (markPlaying && ch.id == playingId) "▶ " else "") + ch.displayName(strip), programmes[ch.id].orEmpty().let { ps -> if (pastOnly) ps.filter { it.start < now } else ps }, now, at, windowStart, style, isFocused = hasFocus && !state.railOpen && state.heldFocus == null, moving = moving, logos = logos, display = display,
+                        ch, (if (moving && merging == null) "↕ " else if (markPlaying && ch.id == playingId) "▶ " else "") + ch.displayName(strip), if (pastOnly) progs.filter { it.start < now } else progs, now, if (isFocused) cursorTime(now) else now, windowStart, style, isFocused = isFocused, moving = moving, logos = logos, display = display,
                         marked = { p -> (ch.id to p.start) in marks || ch.id in recordingOnChannel && p.start <= now && now < p.stop },
                         modifier = (if (focusTarget) Modifier.focusRequester(state.rowFocus) else Modifier)
                             .onPreviewKeyEvent { e ->
@@ -295,7 +298,7 @@ fun GuideGrid(
                                     state.railOpen = false
                                 }
                                 if (vm.numberKey(e, false)) return@onPreviewKeyEvent true
-                                if (e.key == Key.DirectionLeft) return@onPreviewKeyEvent leftKey(e, leftHold, ch, programmes[ch.id].orEmpty(), style.windowMin, vm, { state.focusIndex = i; (onHoldLeft ?: onLeftAtStart)() }) { state.focusIndex = i; onLeftAtStart() }
+                                if (e.key == Key.DirectionLeft) return@onPreviewKeyEvent leftKey(e, leftHold, ch, progs, style.windowMin, vm, { state.focusIndex = i; (onHoldLeft ?: onLeftAtStart)() }) { state.focusIndex = i; onLeftAtStart() }
                                 if (e.key == Key.DirectionRight) {
                                     // Tap steps the cursor on key-up; hold jumps to the top channel, as hold Left opens the rail.
                                     val repeat = e.nativeKeyEvent.repeatCount > 0
@@ -306,7 +309,7 @@ fun GuideGrid(
                                             scope.launch { state.list.scrollToItem(0); state.refocus() }
                                         }
                                         e.type == KeyEventType.KeyUp -> {
-                                            if (rightHold[0] == 1) vm.moveCursor(programmes[ch.id].orEmpty(), 1, style.windowMin, ch.archiveDays)
+                                            if (rightHold[0] == 1) vm.moveCursor(progs, 1, style.windowMin, ch.archiveDays)
                                             rightHold[0] = 0
                                         }
                                     }
@@ -344,27 +347,27 @@ fun GuideGrid(
                             } else Modifier.onSwipe(vertical = false) { dx, _ ->
                                 if (state.railOpen || merging != null) return@onSwipe
                                 state.focusIndex = i; vm.focused.value = ch
-                                val progs = programmes[ch.id].orEmpty()
                                 if (dx < 0) vm.moveCursor(progs, 1, style.windowMin, ch.archiveDays)
                                 else if (!vm.moveCursor(progs, -1, style.windowMin, ch.archiveDays)) {
                                     if (ch.hasCatchUp && !vm.inPast.value) vm.enterPast(ch, style.windowMin) else onLeftAtStart()
                                 }
                             })
-                            .onLongOk { state.focusIndex = i; state.menu = if (past && ch.hasCatchUp) GuideMenu.PickDay(ch, style.windowMin) else GuideMenu.Channel(ch) },
-                        onFocused = { vm.focused.value = ch; state.focusIndex = i; if (past && !ch.hasCatchUp) vm.leavePast() },
+                            .onLongOk { state.focusIndex = i; state.menu = if (vm.inPast.value && ch.hasCatchUp) GuideMenu.PickDay(ch, style.windowMin) else GuideMenu.Channel(ch) },
+                        onFocused = { vm.focused.value = ch; state.focusIndex = i; if (vm.inPast.value && !ch.hasCatchUp) vm.leavePast() },
                         onClick = {
                             if (tapDuringPick(ch, state, vm)) return@GuideRow
+                            val at = cursorTime(now)
                             // A past programme highlighted (catch-up): OK plays it.
-                            val aired = if (past) programmes[ch.id].orEmpty().firstOrNull { it.start <= at && at < it.stop && it.stop <= now } else null
+                            val aired = if (vm.inPast.value) progs.firstOrNull { it.start <= at && at < it.stop && it.stop <= now } else null
                             // A later programme highlighted: OK offers a reminder and, with recording on, to record it, instead of playing.
-                            val later = programmes[ch.id].orEmpty().firstOrNull { at > now && it.start <= at && at < it.stop }
+                            val later = progs.firstOrNull { at > now && it.start <= at && at < it.stop }
                             if (aired != null) vm.playCatchUp(ch, aired)
                             else if (later != null) { state.focusIndex = i; state.menu = GuideMenu.Programme(ch, later) } else state.onOk(ch, onFullScreen)
                         },
                         // The tapped programme, not the row's cursor: aired (catch-up) plays, later offers Record/Remind, on now is OK.
                         onTapAt = { t ->
                             if (tapDuringPick(ch, state, vm)) return@GuideRow
-                            val p = programmes[ch.id].orEmpty().firstOrNull { it.start <= t && t < it.stop }
+                            val p = progs.firstOrNull { it.start <= t && t < it.stop }
                             state.focusIndex = i; vm.focused.value = ch
                             when {
                                 p != null && p.stop <= now && ch.hasCatchUp -> vm.playCatchUp(ch, p)
@@ -382,6 +385,13 @@ fun GuideGrid(
             }
         }
     } }
+}
+
+/** Back, off the programme on now: returns to it (#152). On its own, so that moving along a row doesn't work out the grid again. */
+@Composable
+private fun LeavePastOnBack(vm: LiveViewModel, state: GuideState) {
+    val away = vm.cursor.collectAsState().value != null
+    androidx.activity.compose.BackHandler(enabled = away && state.rowMove == null && state.rowMerge == null && !state.railOpen && state.heldFocus == null && state.menu == null) { vm.leavePast() }
 }
 
 /** Key repeats (about 50 ms each) per programme while Left is held in catch-up. */
