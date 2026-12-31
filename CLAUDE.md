@@ -8,7 +8,7 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    (`git merge upstream/main`) unless it is risky or clashes with something they asked for; then ask them. When merging, keep our:
    name, `applicationId`, version, logo and art, Ghost Glass colours, `updateRepo`, README, NOTICE and About credits. Leave
    out their `site/` and Pages workflow. Look for new "IMD TV" text, links and update addresses: `git grep -nE "IMD|majorleeevil|imd-tv"`.
-   **Then the other players we take ideas from, always VesperTV and OwnTV:** `tools/check-others.sh` (OwnTV, tiviate, VesperTV, iptvnator, Nyx Player, OpenTV, IPVIO Stream, StreamVault; listed in
+   **Then the other players we take ideas from, always VesperTV and OwnTV:** `tools/check-others.sh` (OwnTV, tiviate, VesperTV, iptvnator, Nyx Player, OpenTV, IPVIO Stream, NuvioPlusIPTV, StreamVault; listed in
    `tools/others.txt`). They share no history with this app, so nothing is merged: look at what is new, see whether we have the
    same fault or lack the feature, and tell the owner in plain words what is worth having. Small fixes for faults we really
    have can go in with the update; ask before adding features. StreamVault is not open source: ideas only, never its code. Mind each one's licence and credit it in NOTICE if code is

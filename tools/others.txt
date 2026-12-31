@@ -10,5 +10,6 @@ https://github.com/4gray/iptvnator 6544c125b0c445a160b328eb444296fb87e1ac92 extr
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
 https://github.com/opentvproject/opentv b1ba0750c2030aff483b36606fb6ec04e3e014ea extra
 https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b extra
+https://github.com/homelessbrian/NuvioPlusIPTV 57afe08f4d6f61be34882eaf03e5fd8f5ccb0187 extra
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
 https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c extra
