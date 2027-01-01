@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    runs-on: macos-26 # AetherEngine is made with Xcode 27 (`xcode-27`), which had no free machine on 2027-01-01
+    runs-on: macos-26-intel # Apple-chip machines (`macos-26`, `xcode-27`) have had no room since November 2026: github.com/orgs/community/discussions/211885
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +46,7 @@ jobs:
         include:
           - { scheme: iPhone, to: iOS Simulator }
           - { scheme: AppleTV, to: tvOS Simulator }
-    runs-on: macos-26 # AetherEngine is made with Xcode 27 (`xcode-27`), which had no free machine on 2027-01-01
+    runs-on: macos-26-intel # Apple-chip machines (`macos-26`, `xcode-27`) have had no room since November 2026: github.com/orgs/community/discussions/211885
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
