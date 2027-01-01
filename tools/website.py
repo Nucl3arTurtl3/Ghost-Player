@@ -5,8 +5,7 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = "https://github.com/Nucl3arTurtl3/Ghost-Player"; APK = REPO + "/releases/latest/download/ghost-cable-tv.apk"
 CHAT = "https://cipherline.chat/invite/9FinayOsUBw"; SHOP = "https://ghostcable.vip"; CODE = "8877900"
 import re as _re; VERSION = _re.search(r'versionName = "([0-9.]+)"', open("app/build.gradle.kts").read())[1]
-PC_VERSION = "1.30.1"  # the newest computer release that is public: raise it only once "windows-v<version>" is published
-PC = f"{REPO}/releases/download/windows-v{PC_VERSION}/ghost-cable-tv-"  # a computer release is never "latest", so its links carry the version
+PC = f"{REPO}/releases/latest/download/ghost-cable-tv-"  # apk.yml puts the computer files into every release, under these names
 SCAN = "https://www.virustotal.com/gui/url/33550a20d2e94c646eff6f2214e8250e297917bcc13de0ef3a20aedd327054c1/gti-summary"  # VirusTotal's report on APK, the download link
 COUNTER = "https://nucl3arturtl3.goatcounter.com/count"  # visits to the website, without cookies; the app is not counted
 SITE = "https://nucl3arturtl3.github.io/Ghost-Player/docs/"
@@ -176,9 +175,9 @@ page("download.html", "Download Ghost Cable TV", "Install Ghost Cable TV on Fire
 </div>
 {scanned()}</div></section>
 <section><div class="wrap"><h2 id="computer">On a computer</h2><p class="lead">A test version for 64-bit Windows and Linux. It has live TV, the guide, radio, SportsHub, movies, TV shows and recording, but not everything in the Android app yet.</p><div class="lit">
-  <div><h3>Windows 10 and 11</h3><a class="btn" href="{PC}windows-{PC_VERSION}.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Windows">{ic("ic_download")}Windows</a>
+  <div><h3>Windows 10 and 11</h3><a class="btn" href="{PC}windows.exe" data-goatcounter-click="download-windows" data-goatcounter-title="Windows">{ic("ic_download")}Windows</a>
     <ol class="steps"><li>Open the downloaded file.</li><li>Windows may say it doesn't know the app. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li><li>Open Ghost Cable TV from the Start menu.</li></ol></div>
-  <div><h3>Linux</h3><div class="actions"><a class="btn" href="{PC}linux-{PC_VERSION}.deb" data-goatcounter-click="download-linux-deb" data-goatcounter-title="Ubuntu, Mint, Debian">{ic("ic_download")}Ubuntu, Mint, Debian</a><a class="btn quiet" href="{PC}linux-{PC_VERSION}.tar.gz" data-goatcounter-click="download-linux-tar" data-goatcounter-title="Other Linux">{ic("ic_download")}Other Linux</a></div>
+  <div><h3>Linux</h3><div class="actions"><a class="btn" href="{PC}linux.deb" data-goatcounter-click="download-linux-deb" data-goatcounter-title="Ubuntu, Mint, Debian">{ic("ic_download")}Ubuntu, Mint, Debian</a><a class="btn quiet" href="{PC}linux.tar.gz" data-goatcounter-click="download-linux-tar" data-goatcounter-title="Other Linux">{ic("ic_download")}Other Linux</a></div>
     <p><strong>Ubuntu, Mint or Debian:</strong> open the file with your software store and install it.</p><p><strong>Any other Linux:</strong> install VLC first, unpack the file, and open ghost-cable-tv in its folder.</p></div>
 </div></div></section>
 <section><div class="wrap two"><div><h2>Then add your playlist</h2><p class="lead">No links are hardcoded in the app, so you need a playlist or a login from a provider. Add as many different accounts as you want, and remove them at any time.</p><div class="actions"><a class="btn quiet" href="guide.html">Setup with pictures</a><a class="btn quiet" href="{SHOP}">Playlists at GhostCable.vip</a></div></div>
