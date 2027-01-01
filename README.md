@@ -19,7 +19,9 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Sound and subtitles:** make subtitles earlier or later when they don't match the speech. The languages you pick are remembered for each TV show, movie and channel
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
-Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
+Android 7.1 or newer. Older Fire TV Sticks work too, as long as they run the AFTVnews Downloader app and have Fire OS 6 or newer. Sticks with Fire OS 5 are too old, and the newest ones with Vega OS can't open Android apps.
+
+The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
 
 ### New in 1.20
 
