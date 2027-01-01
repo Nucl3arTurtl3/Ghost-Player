@@ -160,11 +160,15 @@ struct ShowPage: View {
 }
 
 struct AddPlaylist: View {
-    var first = false
+    let first: Bool
+    init(first: Bool = false) { self.first = first }
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var form = Playlist.Form.xtream
-    @State private var name = "", address = "", user = "", password = ""
+    @State private var name = ""
+    @State private var address = ""
+    @State private var user = ""
+    @State private var password = ""
     @State private var busy = false
     @State private var problem: String?
     var body: some View {

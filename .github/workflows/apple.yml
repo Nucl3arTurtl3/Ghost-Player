@@ -20,10 +20,10 @@ jobs:
       - run: |
           echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
           echo "CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
-          command -v xcodegen || brew install -q xcodegen; xcodebuild -version; cd apple && xcodegen generate
+          sh apple/xcodegen.sh; xcodebuild -version
       - name: Build
         run: |
-          set -o pipefail; cd apple
+          set -o pipefail; cd apple; xcodegen generate
           xcodebuild -project GhostCableTV.xcodeproj -scheme Mac -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build/dd -skipPackagePluginValidation -skipMacroValidation \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$CODE" build > build.txt 2>&1 || { grep -E "error:|warning: unre" build.txt | sort -u | head -60; tail -5 build.txt; exit 1; }
           sh mac.sh "build/dd/Build/Products/Release/Ghost Cable TV.app" "$VERSION" ../out
@@ -50,8 +50,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: command -v xcodegen || brew install -q xcodegen; cd apple && xcodegen generate
+      - run: sh apple/xcodegen.sh
       - name: Build
         run: |
-          cd apple; xcodebuild -project GhostCableTV.xcodeproj -scheme ${{ matrix.scheme }} -configuration Debug -destination 'generic/platform=${{ matrix.to }}' -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build > build.txt 2>&1 \
+          cd apple; xcodegen generate; xcodebuild -project GhostCableTV.xcodeproj -scheme ${{ matrix.scheme }} -configuration Debug -destination 'generic/platform=${{ matrix.to }}' -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build > build.txt 2>&1 \
             || { grep -E "error:" build.txt | sort -u | head -60; tail -5 build.txt; exit 1; }
