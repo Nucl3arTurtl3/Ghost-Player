@@ -1,10 +1,20 @@
 import AetherEngine
+import Combine
 import SwiftUI
 
 /// Goes through the real app against the pretend provider in desktop/ci/provider.py, for the build machine: GHOST_SELF_TEST names the folder for
 /// result.txt, GHOST_SELF_TEST_SERVER the provider. Nothing of it is kept.
 enum SelfTest {
     static let folder = ProcessInfo.processInfo.environment["GHOST_SELF_TEST"]
+    /// Opens the player page of Live TV, or closes it.
+    static let open = PassthroughSubject<Watch?, Never>()
+    private static func picture(_ name: String) async {
+        try? await Task.sleep(for: .seconds(3))
+        #if os(macOS)
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); p.arguments = ["-x", "\(folder!)/\(name).png"]
+        if (try? p.run()) != nil { while p.isRunning { try? await Task.sleep(for: .milliseconds(200)) } }
+        #endif
+    }
 
     @MainActor static func run(_ store: Store, _ engine: AetherEngine) async {
         var lines: [String] = []
@@ -20,6 +30,7 @@ enum SelfTest {
         }
         do {
             try FileManager.default.createDirectory(atPath: folder!, withIntermediateDirectories: true)
+            await picture("1-first")
             let server = ProcessInfo.processInfo.environment["GHOST_SELF_TEST_SERVER"] ?? "http://127.0.0.1:8765"
             var refused = false
             do { try await store.add(Playlist(name: "Bad", form: .xtream, address: server, user: "test", password: "wrong")) } catch { refused = true }
@@ -28,6 +39,12 @@ enum SelfTest {
             let all = store.catalogue.titles
             try check("channels, movies and shows: \(Kind.allCases.map { all[$0]?.count ?? 0 })", Kind.allCases.allSatisfy { !(all[$0] ?? []).isEmpty })
             let c = all[.live]![0]; store.toggleFavorite(c); try check("favorite", store.isFavorite(c))
+            await picture("2-live")
+            let live = all[.live]!; engine.stop()
+            open.send(Watch(name: c.name, address: c.address!, live: true, list: live, at: 0))
+            for _ in 0..<60 where engine.clock.currentTime < 3 { try await Task.sleep(for: .milliseconds(500)) }
+            try check("the player page plays (\(engine.clock.currentTime), \(engine.state))", engine.clock.currentTime >= 3)
+            await picture("3-player"); open.send(nil); try await Task.sleep(for: .seconds(1))
             try await plays("the channel \(c.name)", c.address, live: true)
             try await plays("another channel", all[.live]![1].address, live: true)
             try await plays("a movie", all[.movies]![0].address, live: false)
@@ -38,7 +55,7 @@ enum SelfTest {
             try check("an M3U list", m.titles[.live]?.first?.name == "One, Two" && m.titles[.live]?.first?.category == "News, World" && m.titles[.movies]?.count == 1)
             say("ALL OK")
         } catch { say("STOPPED: \(error.localizedDescription) \(error)") }
-        try? await Task.sleep(for: .seconds(4)) // for a picture of the page
+        await picture("4-last")
         exit(0)
     }
 }

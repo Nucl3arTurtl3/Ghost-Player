@@ -88,6 +88,7 @@ struct Browse: View {
         }
         .navigationDestination(for: Title.self) { ShowPage(show: $0) }
         .onChange(of: store.active?.id) { category = "" }
+        .onReceive(SelfTest.open) { if kind == .live { watch = $0 } }
         .watching($watch)
         .background(Look.back.ignoresSafeArea())
     }

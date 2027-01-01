@@ -35,9 +35,11 @@ jobs:
           mkdir dmg && hdiutil attach -quiet -nobrowse -mountpoint "$PWD/dmg" out/*.dmg && cp -R "dmg/Ghost Cable TV.app" /Applications/ && hdiutil detach -quiet "$PWD/dmg"
           lipo -archs "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV"; mkdir -p walk
           python3 desktop/ci/provider.py 8765 > /dev/null 2>&1 & P=$!
-          (sleep 25; screencapture -x walk/screen.png || true) &
           GHOST_SELF_TEST="$PWD/walk" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 perl -e 'alarm 240; exec {$ARGV[0]} @ARGV or die $!' "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV" > walk/app.txt 2>&1 || echo "exit $?"
-          kill $P; cat walk/result.txt || true; echo; tail -30 walk/app.txt; grep -q "ALL OK" walk/result.txt
+          kill $P; cat walk/result.txt || true; echo; tail -30 walk/app.txt; true
+          # The pictures, small, for those who only have this log. Only the pretend provider is on them.
+          for f in walk/*.png; do sips -Z 1000 -s format jpeg -s formatOptions 55 "$f" --out s.jpg > /dev/null && { echo "PICTURE $f"; base64 -i s.jpg | fold -w 1000; echo "PICTURE-END"; }; done
+          grep -q "ALL OK" walk/result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "mac-${{ env.VERSION }}", path: "out\nwalk\napple/build.txt" }
