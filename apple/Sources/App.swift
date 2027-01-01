@@ -24,6 +24,15 @@ enum Look {
     static let accent = Color(red: 0.25, green: 0.90, blue: 0.88)
     static let back = LinearGradient(colors: [Color(red: 0.03, green: 0.07, blue: 0.10), Color(red: 0.05, green: 0.11, blue: 0.16)], startPoint: .top, endPoint: .bottom)
     static let card = Color.white.opacity(0.07)
+    /// By its file: Image("ghost") only finds pictures in an asset catalogue.
+    static let ghost: Image? = {
+        guard let f = Bundle.main.path(forResource: "ghost", ofType: "png") else { return nil }
+        #if os(macOS)
+        return NSImage(contentsOfFile: f).map { Image(nsImage: $0) }
+        #else
+        return UIImage(contentsOfFile: f).map { Image(uiImage: $0) }
+        #endif
+    }()
 }
 
 struct Root: View {
@@ -185,7 +194,7 @@ struct AddPlaylist: View {
     @State private var problem: String?
     var body: some View {
         Form {
-            if first { Section { VStack(spacing: 12) { Image("ghost").resizable().scaledToFit().frame(height: 190).accessibilityHidden(true); Text("Ghost Cable TV").font(.title.bold()); Text("Add your own playlist to start. Ghost Cable TV comes with no channels.").foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 8) } }
+            if first { Section { VStack(spacing: 12) { (Look.ghost ?? Image(systemName: "tv")).resizable().scaledToFit().frame(height: 190).accessibilityHidden(true); Text("Ghost Cable TV").font(.title.bold()); Text("Add your own playlist to start. Ghost Cable TV comes with no channels.").foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 8) } }
             Section {
                 Picker("Type", selection: $form) { Text("Xtream Codes").tag(Playlist.Form.xtream); Text("M3U link").tag(Playlist.Form.m3u) }
                 TextField("Name", text: $name)

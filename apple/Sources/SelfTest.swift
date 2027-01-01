@@ -31,6 +31,7 @@ enum SelfTest {
         do {
             try FileManager.default.createDirectory(atPath: folder!, withIntermediateDirectories: true)
             await picture("1-first")
+            try check("the ghost on the first page", Look.ghost != nil)
             let server = ProcessInfo.processInfo.environment["GHOST_SELF_TEST_SERVER"] ?? "http://127.0.0.1:8765"
             var refused = false
             do { try await store.add(Playlist(name: "Bad", form: .xtream, address: server, user: "test", password: "wrong")) } catch { refused = true }
