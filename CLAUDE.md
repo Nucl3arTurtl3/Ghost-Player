@@ -34,8 +34,9 @@ Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/downloa
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
 
-A release goes out on all three systems. The owner publishes the draft `windows-v<version>` by hand (pre-release ticked, never latest). Then raise
-`PC_VERSION` in `tools/website.py`: the website's Windows and Linux links carry the version.
+A release goes out on all three systems by itself: the same push to `main` makes `windows.yml` publish `windows-v<version>` once its checks pass, always as a
+pre-release, never latest (the Android downloads and updates follow "latest"). The owner has nothing to tap. Other branches only make a draft.
+Once it is out, raise `PC_VERSION` in `tools/website.py`, run it and push: the website's Windows and Linux links carry the version. The release go-ahead covers that.
 
 ## Website
 
@@ -44,5 +45,5 @@ is made from the change log. `docs/style.css` and `docs/site.js` are written by 
 
 ## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
-- Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one **draft** release for both, `windows-v<version>` (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
+- Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one release for both, `windows-v<version>`: a draft from a branch, published by itself from `main` (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
 - Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).
