@@ -1,0 +1,51 @@
+# The app for Apple devices. The Xcode project is made from this file on the build machine: xcodegen generate
+name: GhostCableTV
+options:
+  bundleIdPrefix: io.github.ghostcabletv
+  deploymentTarget: { macOS: "14.4", iOS: "17.4", tvOS: "17.4", visionOS: "1.0" }
+packages:
+  AetherEngine: { url: "https://github.com/superuser404notfound/AetherEngine", from: "8.1.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    PRODUCT_NAME: Ghost Cable TV
+    PRODUCT_MODULE_NAME: GhostCableTV
+    PRODUCT_BUNDLE_IDENTIFIER: io.github.ghostcabletv.apple
+    MARKETING_VERSION: "0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    DEAD_CODE_STRIPPING: YES
+targetTemplates:
+  App:
+    type: application
+    sources: [Sources]
+    dependencies: [{ package: AetherEngine }]
+    info:
+      path: "build/${target_name}.plist"
+      properties:
+        CFBundleDisplayName: Ghost Cable TV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } # many providers only have http
+        NSLocalNetworkUsageDescription: Plays from addresses on your home network that you add yourself.
+        LSApplicationCategoryType: public.app-category.video
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+targets:
+  Mac:
+    templates: [App]
+    platform: macOS
+    sources: [Sources, { path: Icon/AppIcon.icns, buildPhase: resources }]
+    info:
+      path: build/Mac.plist
+      properties: { CFBundleIconFile: AppIcon, NSHumanReadableCopyright: "" }
+  iPhone:
+    templates: [App]
+    platform: iOS
+    settings: { base: { TARGETED_DEVICE_FAMILY: "1,2", SUPPORTS_MACCATALYST: NO } }
+  AppleTV:
+    templates: [App]
+    platform: tvOS
+  VisionPro:
+    templates: [App]
+    platform: visionOS

@@ -1,0 +1,56 @@
+# The app for Apple devices (apple/), made with AetherEngine: builds it for the Mac, iPhone and iPad, and Apple TV, then opens the Mac one and
+# lets it play from a pretend provider. Nothing is published from here yet.
+name: Apple
+on:
+  push:
+    branches: ["**"]
+    paths: ["apple/**", ".github/workflows/apple.yml", "app/build.gradle.kts"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
+          echo "CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
+          command -v xcodegen || brew install -q xcodegen; xcodebuild -version; cd apple && xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail; cd apple
+          xcodebuild -project GhostCableTV.xcodeproj -scheme Mac -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build/dd -skipPackagePluginValidation -skipMacroValidation \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$CODE" build > build.txt 2>&1 || { grep -E "error:|warning: unre" build.txt | sort -u | head -60; tail -5 build.txt; exit 1; }
+          sh mac.sh "build/dd/Build/Products/Release/Ghost Cable TV.app" "$VERSION" ../out
+      - name: Install it as a user would, and play
+        run: |
+          mkdir dmg && hdiutil attach -quiet -nobrowse -mountpoint "$PWD/dmg" out/*.dmg && cp -R "dmg/Ghost Cable TV.app" /Applications/ && hdiutil detach -quiet "$PWD/dmg"
+          lipo -archs "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV"; mkdir -p walk
+          python3 desktop/ci/provider.py 8765 > /dev/null 2>&1 & P=$!
+          (sleep 25; screencapture -x walk/screen.png || true) &
+          GHOST_SELF_TEST="$PWD/walk" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 perl -e 'alarm 240; exec @ARGV' "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV" > walk/app.txt 2>&1 || echo "exit $?"
+          kill $P; cat walk/result.txt; tail -30 walk/app.txt; grep -q "ALL OK" walk/result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "mac-${{ env.VERSION }}", path: "out\nwalk\napple/build.txt" }
+  others:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { scheme: iPhone, to: iOS Simulator }
+          - { scheme: AppleTV, to: tvOS Simulator }
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install -q xcodegen; cd apple && xcodegen generate
+      - name: Build
+        run: |
+          cd apple; xcodebuild -project GhostCableTV.xcodeproj -scheme ${{ matrix.scheme }} -configuration Debug -destination 'generic/platform=${{ matrix.to }}' -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build > build.txt 2>&1 \
+            || { grep -E "error:" build.txt | sort -u | head -60; tail -5 build.txt; exit 1; }

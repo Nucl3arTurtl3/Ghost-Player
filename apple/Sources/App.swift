@@ -1,0 +1,226 @@
+import AetherEngine
+import SwiftUI
+
+@main struct GhostCableApp: App {
+    @StateObject private var store = Store(keeps: SelfTest.folder == nil)
+    /// One engine for as long as the app runs.
+    @StateObject private var engine = AetherEngine()
+
+    var body: some Scene {
+        WindowGroup {
+            Root().environmentObject(store).environmentObject(engine).preferredColorScheme(.dark).tint(Look.accent)
+                .task { if SelfTest.folder != nil { await SelfTest.run(store, engine) } else { await store.refresh() } }
+            #if os(macOS)
+                .frame(minWidth: 900, minHeight: 560)
+            #endif
+        }
+        #if os(macOS)
+        .defaultSize(width: 1280, height: 800)
+        #endif
+    }
+}
+
+enum Look {
+    static let accent = Color(red: 0.25, green: 0.90, blue: 0.88)
+    static let back = LinearGradient(colors: [Color(red: 0.03, green: 0.07, blue: 0.10), Color(red: 0.05, green: 0.11, blue: 0.16)], startPoint: .top, endPoint: .bottom)
+    static let card = Color.white.opacity(0.07)
+}
+
+struct Root: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        Group {
+            if store.playlists.isEmpty { NavigationStack { AddPlaylist(first: true) } }
+            else {
+                TabView {
+                    ForEach(Kind.allCases) { k in NavigationStack { Browse(kind: k) }.tabItem { Label(k.title, systemImage: k.icon) } }
+                    NavigationStack { SettingsPage() }.tabItem { Label("Settings", systemImage: "gearshape") }
+                }
+            }
+        }.background(Look.back.ignoresSafeArea())
+    }
+}
+
+/// What is being watched, with the channels to step through.
+struct Watch: Identifiable { let id = UUID(); let name: String; let address: URL; let live: Bool; var list: [Title] = []; var at = 0 }
+
+struct Browse: View {
+    let kind: Kind
+    @EnvironmentObject var store: Store
+    @State private var category = ""
+    @State private var search = ""
+    @State private var watch: Watch?
+    private static let favorites = "\u{1}favorites"
+
+    private var shown: [Title] {
+        let all = store.catalogue.titles[kind] ?? []; let words = search.split(separator: " ")
+        if !words.isEmpty { return all.filter { t in words.allSatisfy { t.name.localizedStandardContains($0) } } }
+        if category == Self.favorites { return all.filter(store.isFavorite) }
+        return category.isEmpty ? all : all.filter { $0.category == category }
+    }
+
+    var body: some View {
+        let titles = shown
+        ScrollView {
+            if let p = store.problem { Text(p).foregroundStyle(.orange).padding() }
+            if titles.isEmpty {
+                if store.loading { ProgressView("Loading \(kind.title)…").padding(60) }
+                else { Text(search.isEmpty ? (category == Self.favorites ? "No favorites yet. Hold a title to add it." : "Nothing here.") : "Nothing found for “\(search)”.").foregroundStyle(.secondary).padding(60) }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: kind == .live ? Size.channel : Size.poster), spacing: Size.gap)], spacing: Size.gap) {
+                ForEach(Array(titles.enumerated()), id: \.element.id) { i, t in
+                    Group {
+                        if kind == .shows { NavigationLink(value: t) { Card(title: t) } }
+                        else { Button { if let a = t.address { watch = Watch(name: t.name, address: a, live: kind == .live, list: kind == .live ? titles : [], at: i) } } label: { Card(title: t) } }
+                    }
+                    .buttonStyle(CardStyle())
+                    .contextMenu { Button(store.isFavorite(t) ? "Remove from Favorites" : "Add to Favorites", systemImage: "star") { store.toggleFavorite(t) } }
+                }
+            }.padding(Size.gap)
+        }
+        .navigationTitle(kind.title)
+        .searchable(text: $search, prompt: "Search \(kind.title)")
+        .toolbar {
+            Picker("Category", selection: $category) {
+                Text("All").tag(""); Text("Favorites").tag(Self.favorites)
+                ForEach(store.catalogue.categories[kind] ?? []) { Text($0.name).tag($0.id) }
+            }
+        }
+        .navigationDestination(for: Title.self) { ShowPage(show: $0) }
+        .onChange(of: store.active?.id) { category = "" }
+        .watching($watch)
+        .background(Look.back.ignoresSafeArea())
+    }
+}
+
+enum Size {
+    #if os(tvOS)
+    static let channel = 420.0, poster = 260.0, gap = 40.0
+    #else
+    static let channel = 240.0, poster = 140.0, gap = 14.0
+    #endif
+}
+
+struct CardStyle: ButtonStyle {
+    @Environment(\.isFocused) private var focused
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Look.accent, lineWidth: focused ? 3 : 0)).scaleEffect(configuration.isPressed ? 0.97 : focused ? 1.05 : 1).animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+
+struct Card: View {
+    let title: Title
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let star = store.isFavorite(title)
+        if title.kind == .live {
+            HStack(spacing: 12) {
+                Picture(url: title.picture, icon: "tv").frame(width: 56, height: 40)
+                Text(title.name).lineLimit(2).multilineTextAlignment(.leading); Spacer(minLength: 0)
+                if star { Image(systemName: "star.fill").foregroundStyle(Look.accent) }
+            }.padding(12).frame(maxWidth: .infinity, minHeight: 64).background(Look.card, in: RoundedRectangle(cornerRadius: 14)).contentShape(Rectangle())
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Picture(url: title.picture, icon: title.kind.icon).aspectRatio(2 / 3, contentMode: .fit).background(Look.card).clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(alignment: .topTrailing) { if star { Image(systemName: "star.fill").foregroundStyle(Look.accent).padding(8) } }
+                Text(title.name).font(.callout).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+            }.contentShape(Rectangle())
+        }
+    }
+}
+
+struct Picture: View {
+    let url: URL?; let icon: String
+    var body: some View {
+        AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { Image(systemName: icon).font(.title2).foregroundStyle(.secondary) }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct ShowPage: View {
+    let show: Title
+    @EnvironmentObject var store: Store
+    @State private var episodes: [Episode]?
+    @State private var problem: String?
+    @State private var watch: Watch?
+    var body: some View {
+        List {
+            if let problem { Text(problem).foregroundStyle(.orange) } else if episodes == nil { ProgressView() }
+            ForEach(Array(Set((episodes ?? []).map(\.season))).sorted(), id: \.self) { s in
+                Section("Season \(s)") {
+                    ForEach((episodes ?? []).filter { $0.season == s }) { e in
+                        Button { watch = Watch(name: "\(show.name), \(e.name)", address: e.address, live: false) } label: { Text("\(e.number). \(e.name)").frame(maxWidth: .infinity, alignment: .leading) }
+                    }
+                }
+            }
+        }
+        .navigationTitle(show.name)
+        .task { do { episodes = try await store.provider?.episodes(of: show) ?? [] } catch { problem = error.localizedDescription } }
+        .watching($watch)
+    }
+}
+
+struct AddPlaylist: View {
+    var first = false
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var form = Playlist.Form.xtream
+    @State private var name = "", address = "", user = "", password = ""
+    @State private var busy = false
+    @State private var problem: String?
+    var body: some View {
+        Form {
+            if first { Section { Text("Add your own playlist to start. Ghost Cable TV comes with no channels.").foregroundStyle(.secondary) } }
+            Section {
+                Picker("Type", selection: $form) { Text("Xtream Codes").tag(Playlist.Form.xtream); Text("M3U link").tag(Playlist.Form.m3u) }
+                TextField("Name", text: $name)
+                plain(TextField(form == .xtream ? "Server address" : "Link", text: $address))
+                if form == .xtream { plain(TextField("Username", text: $user)); SecureField("Password", text: $password) }
+            }
+            if let problem { Text(problem).foregroundStyle(.orange) }
+            Button { Task { await add() } } label: { if busy { ProgressView() } else { Text("Add Playlist") } }.disabled(busy || address.isEmpty || (form == .xtream && (user.isEmpty || password.isEmpty)))
+            Section { Text("Looking for playlists and services? Visit GhostCable.vip").font(.footnote).foregroundStyle(.secondary) }
+        }
+        #if !os(tvOS)
+        .formStyle(.grouped)
+        #endif
+        .navigationTitle("Add Playlist")
+    }
+    @ViewBuilder private func plain(_ f: some View) -> some View {
+        #if os(macOS)
+        f.autocorrectionDisabled()
+        #else
+        f.autocorrectionDisabled().textInputAutocapitalization(.never)
+        #endif
+    }
+    private func add() async {
+        busy = true; problem = nil; defer { busy = false }
+        let host = URL(string: address)?.host
+        do { try await store.add(Playlist(name: name.isEmpty ? host ?? "My Playlist" : name, form: form, address: address, user: user.trimmingCharacters(in: .whitespaces), password: password)); if !first { dismiss() } }
+        catch { problem = error.localizedDescription }
+    }
+}
+
+struct SettingsPage: View {
+    @EnvironmentObject var store: Store
+    @State private var removing: Playlist?
+    var body: some View {
+        List {
+            Section("Playlists") {
+                ForEach(store.playlists) { p in
+                    HStack {
+                        Button { store.use(p) } label: { Label(p.name, systemImage: p.id == store.active?.id ? "checkmark.circle.fill" : "circle") }
+                        Spacer(); Button("Remove", role: .destructive) { removing = p }
+                    }.buttonStyle(.borderless)
+                }
+                NavigationLink("Add Playlist") { AddPlaylist() }
+                Button("Update Now") { Task { await store.refresh() } }.disabled(store.loading)
+            }
+            Section("About") {
+                Text("Ghost Cable TV \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                Text("Plays with AetherEngine by Vincent Herbst (LGPL-3.0, github.com/superuser404notfound/AetherEngine), FFmpeg (LGPL-2.1-or-later), dav1d (BSD) and libdovi by quietvoid (MIT).").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Settings")
+        .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: .init(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { p in Button("Remove", role: .destructive) { store.remove(p) } }
+    }
+}
