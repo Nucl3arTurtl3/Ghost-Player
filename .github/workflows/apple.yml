@@ -41,13 +41,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "mac-${{ env.VERSION }}", path: "out\nwalk\napple/build.txt" }
-  others:
+  others: # for real devices: the engine has no Dolby Vision part for simulators on Intel machines
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { scheme: iPhone, to: iOS Simulator }
-          - { scheme: AppleTV, to: tvOS Simulator }
+          - { scheme: iPhone, to: iOS }
+          - { scheme: AppleTV, to: tvOS }
     runs-on: macos-26-intel # Apple-chip machines (`macos-26`, `xcode-27`) have had no room since November 2026: github.com/orgs/community/discussions/211885
     timeout-minutes: 60
     steps:
