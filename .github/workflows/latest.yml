@@ -14,7 +14,7 @@ concurrency:
 jobs:
   latest:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -27,3 +27,9 @@ jobs:
           now=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name || true)
           echo "latest was $now, should be $new"
           if [ -n "$new" ] && [ "$now" != "$new" ]; then gh release edit "$new" --latest; fi
+      # The website's Windows and Linux buttons go to the latest release. One made without those files (1.40.0) gets them from the computer release.
+      - run: |
+          V=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name); V=${V#v}
+          gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx ghost-cable-tv-windows.exe && exit 0
+          gh release download "windows-v$V" --dir pc || exit 0
+          for f in pc/*; do mv "$f" "$(echo "$f" | sed "s/-$V//")"; done; gh release upload "v$V" pc/*
