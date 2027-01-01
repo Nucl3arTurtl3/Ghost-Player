@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Më trego si</string>
+    <string name="sg_row_expl">Konfiguroni sinkronizimin hap pas hapi</string>
+    <string name="sg_way">A është kjo pajisja juaj kryesore?</string>
+    <string name="sg_way_text">Sinkronizimi i mban njësoj pajisjet në shtëpi: listat, hyrjet, cilësimet dhe të preferuarat. Zgjidhni drejtimin e kopjimit.</string>
+    <string name="sg_from">Kopjo nga kjo pajisje</string>
+    <string name="sg_to">Kopjo te kjo pajisje</string>
+    <string name="sg_forget">Kjo pajisje është çiftuar tashmë. Nëse ndryshoni drejtimin, çiftimi harrohet dhe duhet bërë përsëri.</string>
+    <string name="sg_other">Tani shkoni te pajisja tjetër</string>
+    <string name="sg_first">Së pari shkoni te pajisja kryesore</string>
+    <string name="sg_go_text">Ndizeni, në të njëjtin rrjet shtëpie me këtë. Hapni atje Ghost Cable TV, shkoni te %1$s dhe zgjidhni %2$s.</string>
+    <string name="sg_replace">Listat dhe cilësimet e kësaj pajisjeje zëvendësohen pastaj me ato të pajisjes kryesore.</string>
+    <string name="sg_wait">Në pritje të pajisjes tjetër</string>
+    <string name="sg_wait_text">Në pajisjen tjetër zgjidhni %1$s. Këtu shfaqet pastaj një kod: shkruajeni në pajisjen tjetër.</string>
+    <string name="sg_pick">Zgjidhni pajisjen kryesore</string>
+    <string name="sg_looking">Po kërkohet…</string>
+    <string name="sg_none">Nuk shfaqet ende? Kontrolloni që të dyja pajisjet janë në të njëjtin rrjet shtëpie dhe që Ghost Cable TV është i hapur te kryesorja.</string>
+    <string name="sg_code">Shkruani kodin</string>
+    <string name="sg_code_text">%1$s tani tregon gjashtë shifra në ekran.</string>
+    <string name="sg_done">Gati</string>
+    <string name="sg_done_from">%1$s tani kopjon këtë pajisje. Ndryshoni listat dhe cilësimet këtu, dhe tjetra i ndjek.</string>
+    <string name="sg_done_to">Kjo pajisje tani kopjon %1$s. Ndryshoni listat dhe cilësimet atje: ndryshimet e bëra këtu zëvendësohen.</string>
+    <string name="sg_watched">Ajo që shikoni ndahet në të dyja drejtimet.</string>
+    <string name="sg_back">Prapa</string>
+</resources>

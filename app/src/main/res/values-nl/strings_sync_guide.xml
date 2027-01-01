@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Laat zien hoe</string>
+    <string name="sg_row_expl">Synchronisatie stap voor stap instellen</string>
+    <string name="sg_way">Is dit je hoofdbox?</string>
+    <string name="sg_way_text">Synchronisatie houdt de boxen in huis gelijk: afspeellijsten, logins, instellingen en favorieten. Kies welke kant op wordt gekopieerd.</string>
+    <string name="sg_from">Van deze box kopiëren</string>
+    <string name="sg_to">Naar deze box kopiëren</string>
+    <string name="sg_forget">Deze box is al gekoppeld. De andere kant op wordt dat vergeten en koppel je opnieuw.</string>
+    <string name="sg_other">Ga nu naar je andere box</string>
+    <string name="sg_first">Ga eerst naar je hoofdbox</string>
+    <string name="sg_go_text">Zet die aan, op hetzelfde thuisnetwerk als deze. Open daar Ghost Cable TV, ga naar %1$s en kies %2$s.</string>
+    <string name="sg_replace">De afspeellijsten en instellingen op deze box worden dan vervangen door die van je hoofdbox.</string>
+    <string name="sg_wait">Wachten op je andere box</string>
+    <string name="sg_wait_text">Kies op de andere box %1$s. Hier verschijnt dan een code: typ die op de andere box.</string>
+    <string name="sg_pick">Kies je hoofdbox</string>
+    <string name="sg_looking">Zoeken…</string>
+    <string name="sg_none">Nog niet te zien? Controleer of beide boxen op hetzelfde thuisnetwerk zitten en of Ghost Cable TV open is op de hoofdbox.</string>
+    <string name="sg_code">Typ de code</string>
+    <string name="sg_code_text">%1$s toont nu zes cijfers op het scherm.</string>
+    <string name="sg_done">Klaar</string>
+    <string name="sg_done_from">%1$s kopieert nu deze box. Wijzig afspeellijsten en instellingen hier, de andere box volgt.</string>
+    <string name="sg_done_to">Deze box kopieert nu %1$s. Wijzig afspeellijsten en instellingen daar: wijzigingen hier worden vervangen.</string>
+    <string name="sg_watched">Wat je kijkt, wordt beide kanten op gedeeld.</string>
+    <string name="sg_back">Terug</string>
+</resources>

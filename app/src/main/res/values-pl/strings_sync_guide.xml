@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Pokaż, jak to zrobić</string>
+    <string name="sg_row_expl">Skonfiguruj synchronizację krok po kroku</string>
+    <string name="sg_way">Czy to twój główny dekoder?</string>
+    <string name="sg_way_text">Synchronizacja dba o to, by dekodery w domu miały to samo: playlisty, loginy, ustawienia i ulubione. Wybierz kierunek kopiowania.</string>
+    <string name="sg_from">Kopiuj z tego dekodera</string>
+    <string name="sg_to">Kopiuj na ten dekoder</string>
+    <string name="sg_forget">Ten dekoder jest już sparowany. Zmiana kierunku usuwa to połączenie i trzeba sparować ponownie.</string>
+    <string name="sg_other">Teraz przejdź do drugiego dekodera</string>
+    <string name="sg_first">Najpierw przejdź do głównego dekodera</string>
+    <string name="sg_go_text">Włącz go w tej samej sieci domowej co ten. Otwórz tam Ghost Cable TV, przejdź do %1$s i wybierz %2$s.</string>
+    <string name="sg_replace">Playlisty i ustawienia na tym dekoderze zostaną wtedy zastąpione tymi z głównego.</string>
+    <string name="sg_wait">Czekam na drugi dekoder</string>
+    <string name="sg_wait_text">Na drugim dekoderze wybierz %1$s. Tutaj pojawi się kod: wpisz go na drugim dekoderze.</string>
+    <string name="sg_pick">Wybierz główny dekoder</string>
+    <string name="sg_looking">Szukam…</string>
+    <string name="sg_none">Jeszcze go nie ma? Sprawdź, czy oba dekodery są w tej samej sieci domowej i czy Ghost Cable TV jest otwarte na głównym.</string>
+    <string name="sg_code">Wpisz kod</string>
+    <string name="sg_code_text">%1$s pokazuje teraz na ekranie sześć cyfr.</string>
+    <string name="sg_done">Gotowe</string>
+    <string name="sg_done_from">%1$s kopiuje teraz ten dekoder. Zmieniaj playlisty i ustawienia tutaj, a drugi się dostosuje.</string>
+    <string name="sg_done_to">Ten dekoder kopiuje teraz %1$s. Zmieniaj playlisty i ustawienia tam: zmiany zrobione tutaj są zastępowane.</string>
+    <string name="sg_watched">To, co oglądasz, jest współdzielone w obie strony.</string>
+    <string name="sg_back">Wstecz</string>
+</resources>

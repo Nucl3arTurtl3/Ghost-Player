@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Mostrami come</string>
+    <string name="sg_row_expl">Configura la sincronizzazione un passo alla volta</string>
+    <string name="sg_way">È questo il tuo box principale?</string>
+    <string name="sg_way_text">La sincronizzazione mantiene uguali i box di casa: playlist, accessi, impostazioni e preferiti. Scegli in che direzione copiare.</string>
+    <string name="sg_from">Copia da questo box</string>
+    <string name="sg_to">Copia su questo box</string>
+    <string name="sg_forget">Questo box è già associato. Cambiando direzione si perde l’associazione e va rifatta.</string>
+    <string name="sg_other">Ora vai all’altro box</string>
+    <string name="sg_first">Prima vai al box principale</string>
+    <string name="sg_go_text">Accendilo, sulla stessa rete di casa di questo. Apri lì Ghost Cable TV, vai a %1$s e scegli %2$s.</string>
+    <string name="sg_replace">Le playlist e le impostazioni di questo box vengono poi sostituite da quelle del box principale.</string>
+    <string name="sg_wait">In attesa dell’altro box</string>
+    <string name="sg_wait_text">Sull’altro box scegli %1$s. Qui comparirà un codice: digitalo sull’altro box.</string>
+    <string name="sg_pick">Scegli il box principale</string>
+    <string name="sg_looking">Ricerca in corso…</string>
+    <string name="sg_none">Non compare ancora? Controlla che i due box siano sulla stessa rete di casa e che Ghost Cable TV sia aperto sul principale.</string>
+    <string name="sg_code">Digita il codice</string>
+    <string name="sg_code_text">%1$s mostra ora sei cifre sullo schermo.</string>
+    <string name="sg_done">Tutto pronto</string>
+    <string name="sg_done_from">%1$s ora copia questo box. Modifica playlist e impostazioni qui e l’altro si adegua.</string>
+    <string name="sg_done_to">Questo box ora copia %1$s. Modifica playlist e impostazioni lì: le modifiche fatte qui vengono sostituite.</string>
+    <string name="sg_watched">Ciò che guardi è condiviso in entrambe le direzioni.</string>
+    <string name="sg_back">Indietro</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Enséñame cómo</string>
+    <string name="sg_row_expl">Configura la sincronización paso a paso</string>
+    <string name="sg_way">¿Es este tu equipo principal?</string>
+    <string name="sg_way_text">La sincronización mantiene iguales los equipos de tu casa: listas, accesos, ajustes y favoritos. Elige en qué sentido copiar.</string>
+    <string name="sg_from">Copiar desde este equipo</string>
+    <string name="sg_to">Copiar a este equipo</string>
+    <string name="sg_forget">Este equipo ya está vinculado. Si cambias el sentido, se olvida y hay que vincularlo de nuevo.</string>
+    <string name="sg_other">Ahora ve al otro equipo</string>
+    <string name="sg_first">Primero ve a tu equipo principal</string>
+    <string name="sg_go_text">Enciéndelo, en la misma red de casa que este. Abre allí Ghost Cable TV, ve a %1$s y elige %2$s.</string>
+    <string name="sg_replace">Las listas y los ajustes de este equipo se sustituyen entonces por los de tu equipo principal.</string>
+    <string name="sg_wait">Esperando al otro equipo</string>
+    <string name="sg_wait_text">En el otro equipo, elige %1$s. Aquí aparecerá un código: escríbelo en el otro equipo.</string>
+    <string name="sg_pick">Elige tu equipo principal</string>
+    <string name="sg_looking">Buscando…</string>
+    <string name="sg_none">¿Aún no aparece? Comprueba que los dos equipos están en la misma red de casa y que Ghost Cable TV está abierto en el principal.</string>
+    <string name="sg_code">Escribe el código</string>
+    <string name="sg_code_text">%1$s muestra ahora seis dígitos en su pantalla.</string>
+    <string name="sg_done">Listo</string>
+    <string name="sg_done_from">%1$s copia ahora este equipo. Cambia tus listas y ajustes aquí y el otro los seguirá.</string>
+    <string name="sg_done_to">Este equipo copia ahora %1$s. Cambia tus listas y ajustes allí: los cambios hechos aquí se sustituyen.</string>
+    <string name="sg_watched">Lo que ves se comparte en ambos sentidos.</string>
+    <string name="sg_back">Atrás</string>
+</resources>

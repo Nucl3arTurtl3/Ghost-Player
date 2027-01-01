@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Arată-mi cum</string>
+    <string name="sg_row_expl">Configurează sincronizarea pas cu pas</string>
+    <string name="sg_way">Este acesta aparatul tău principal?</string>
+    <string name="sg_way_text">Sincronizarea păstrează la fel aparatele din casă: liste, date de conectare, setări și favorite. Alege în ce sens se copiază.</string>
+    <string name="sg_from">Copiază de pe acest aparat</string>
+    <string name="sg_to">Copiază pe acest aparat</string>
+    <string name="sg_forget">Acest aparat este deja asociat. Dacă schimbi sensul, asocierea se pierde și trebuie refăcută.</string>
+    <string name="sg_other">Acum mergi la celălalt aparat</string>
+    <string name="sg_first">Mai întâi mergi la aparatul principal</string>
+    <string name="sg_go_text">Pornește-l, în aceeași rețea de acasă cu acesta. Deschide acolo Ghost Cable TV, mergi la %1$s și alege %2$s.</string>
+    <string name="sg_replace">Listele și setările de pe acest aparat sunt apoi înlocuite cu cele de pe aparatul principal.</string>
+    <string name="sg_wait">Se așteaptă celălalt aparat</string>
+    <string name="sg_wait_text">Pe celălalt aparat, alege %1$s. Aici apare apoi un cod: scrie-l pe celălalt aparat.</string>
+    <string name="sg_pick">Alege aparatul principal</string>
+    <string name="sg_looking">Se caută…</string>
+    <string name="sg_none">Încă nu apare? Verifică dacă ambele aparate sunt în aceeași rețea de acasă și dacă Ghost Cable TV este deschis pe cel principal.</string>
+    <string name="sg_code">Scrie codul</string>
+    <string name="sg_code_text">%1$s afișează acum șase cifre pe ecran.</string>
+    <string name="sg_done">Gata</string>
+    <string name="sg_done_from">%1$s copiază acum acest aparat. Schimbă listele și setările aici, iar celălalt le preia.</string>
+    <string name="sg_done_to">Acest aparat copiază acum %1$s. Schimbă listele și setările acolo: modificările făcute aici sunt înlocuite.</string>
+    <string name="sg_watched">Ce vizionezi se partajează în ambele sensuri.</string>
+    <string name="sg_back">Înapoi</string>
+</resources>

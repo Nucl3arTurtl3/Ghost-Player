@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Visa mig hur</string>
+    <string name="sg_row_expl">Ställ in synk ett steg i taget</string>
+    <string name="sg_way">Är det här din huvudbox?</string>
+    <string name="sg_way_text">Synk håller boxarna hemma lika: spellistor, inloggningar, inställningar och favoriter. Välj åt vilket håll det ska kopieras.</string>
+    <string name="sg_from">Kopiera från den här boxen</string>
+    <string name="sg_to">Kopiera till den här boxen</string>
+    <string name="sg_forget">Den här boxen är redan parkopplad. Åt andra hållet glöms det, och du parkopplar igen.</string>
+    <string name="sg_other">Gå nu till din andra box</string>
+    <string name="sg_first">Gå först till din huvudbox</string>
+    <string name="sg_go_text">Slå på den, i samma hemnätverk som den här. Öppna Ghost Cable TV där, gå till %1$s och välj %2$s.</string>
+    <string name="sg_replace">Spellistorna och inställningarna på den här boxen ersätts sedan av dem från huvudboxen.</string>
+    <string name="sg_wait">Väntar på din andra box</string>
+    <string name="sg_wait_text">Välj %1$s på den andra boxen. Då visas en kod här: skriv den på den andra boxen.</string>
+    <string name="sg_pick">Välj din huvudbox</string>
+    <string name="sg_looking">Söker…</string>
+    <string name="sg_none">Syns den inte än? Kontrollera att båda boxarna är i samma hemnätverk och att Ghost Cable TV är öppet på huvudboxen.</string>
+    <string name="sg_code">Skriv koden</string>
+    <string name="sg_code_text">%1$s visar nu sex siffror på skärmen.</string>
+    <string name="sg_done">Klart</string>
+    <string name="sg_done_from">%1$s kopierar nu den här boxen. Ändra spellistor och inställningar här, så följer den andra med.</string>
+    <string name="sg_done_to">Den här boxen kopierar nu %1$s. Ändra spellistor och inställningar där: ändringar som görs här ersätts.</string>
+    <string name="sg_watched">Det du tittar på delas åt båda hållen.</string>
+    <string name="sg_back">Tillbaka</string>
+</resources>

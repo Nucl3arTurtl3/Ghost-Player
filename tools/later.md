@@ -24,3 +24,18 @@ A page for watching YouTube live streams, with a setting to turn it off; hidden 
 - First version without a key: paste a channel or stream link, keep a list, play it if it's live, else open the YouTube app (`Trailers.kt` does that).
 - Search and "live now" labels need a YouTube Data API key; each person adds their own, as with TheSportsDB (about 100 searches a day per key).
 - Check first: `www.youtube.com` allowed in the environment, and the player with a remote on a real Fire TV or Android TV box.
+
+## Mentioned along the way, not chosen yet (listed for the owner 2027-01-01)
+
+Night Mode (lifts quiet voices), the phone as a remote, casting to a Chromecast, automatic subtitle timing, a poster in the guide when it has none,
+Sync, Google Drive and shrinking recordings on Windows and Linux; number keys to jump in a movie, artwork when the TV is idle, double press and hold on
+remote shortcuts, a choice of app icons, more languages, a voice assistant with each person's own AI key.
+
+## Apple devices, with AetherEngine (the owner's choice, 2027-01-01)
+
+Mac, iPhone, iPad, Apple TV and Vision Pro play with AetherEngine; Android, Windows and Linux keep their engines. One number for all, released together.
+
+- One app of our own in Swift (`apple/`), the Mac first. AetherEngine is LGPL-3.0 with an app store exception; it wants Xcode 27 (GitHub's `xcode-27` machines), macOS 14.4, iOS and tvOS 17.4.
+- No code from IMD TV or the other GPL players in it: their licence doesn't go with the App Store. Lume (AGPL) is for ideas only.
+- The owner first: an Apple Developer Program membership (99 USD a year). iPhone, iPad, Apple TV and Vision Pro can only get it through TestFlight or the App Store.
+- A Mac version with VLC was begun and set aside on the same day, for this.

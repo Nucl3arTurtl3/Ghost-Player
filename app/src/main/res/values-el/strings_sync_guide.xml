@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Δείξε μου πώς</string>
+    <string name="sg_row_expl">Ρυθμίστε τον συγχρονισμό βήμα βήμα</string>
+    <string name="sg_way">Είναι αυτή η κύρια συσκευή σας;</string>
+    <string name="sg_way_text">Ο συγχρονισμός κρατά ίδιες τις συσκευές στο σπίτι: λίστες, στοιχεία σύνδεσης, ρυθμίσεις και αγαπημένα. Επιλέξτε προς τα πού θα γίνει η αντιγραφή.</string>
+    <string name="sg_from">Αντιγραφή από αυτή τη συσκευή</string>
+    <string name="sg_to">Αντιγραφή σε αυτή τη συσκευή</string>
+    <string name="sg_forget">Αυτή η συσκευή είναι ήδη συζευγμένη. Αν αλλάξετε κατεύθυνση, η σύζευξη χάνεται και την κάνετε ξανά.</string>
+    <string name="sg_other">Πηγαίνετε τώρα στην άλλη συσκευή</string>
+    <string name="sg_first">Πρώτα πηγαίνετε στην κύρια συσκευή</string>
+    <string name="sg_go_text">Ανοίξτε τη, στο ίδιο οικιακό δίκτυο με αυτήν. Ανοίξτε εκεί το Ghost Cable TV, πηγαίνετε στο %1$s και επιλέξτε %2$s.</string>
+    <string name="sg_replace">Οι λίστες και οι ρυθμίσεις αυτής της συσκευής αντικαθίστανται τότε από εκείνες της κύριας.</string>
+    <string name="sg_wait">Αναμονή για την άλλη συσκευή</string>
+    <string name="sg_wait_text">Στην άλλη συσκευή επιλέξτε %1$s. Τότε εμφανίζεται εδώ ένας κωδικός: πληκτρολογήστε τον στην άλλη συσκευή.</string>
+    <string name="sg_pick">Επιλέξτε την κύρια συσκευή</string>
+    <string name="sg_looking">Γίνεται αναζήτηση…</string>
+    <string name="sg_none">Δεν εμφανίστηκε; Ελέγξτε ότι και οι δύο συσκευές είναι στο ίδιο οικιακό δίκτυο και ότι το Ghost Cable TV είναι ανοιχτό στην κύρια.</string>
+    <string name="sg_code">Πληκτρολογήστε τον κωδικό</string>
+    <string name="sg_code_text">Στην οθόνη του %1$s εμφανίζονται τώρα έξι ψηφία.</string>
+    <string name="sg_done">Έτοιμο</string>
+    <string name="sg_done_from">Η συσκευή %1$s αντιγράφει πλέον αυτήν. Αλλάζετε λίστες και ρυθμίσεις εδώ και η άλλη ακολουθεί.</string>
+    <string name="sg_done_to">Αυτή η συσκευή αντιγράφει πλέον το %1$s. Αλλάζετε λίστες και ρυθμίσεις εκεί: οι αλλαγές εδώ αντικαθίστανται.</string>
+    <string name="sg_watched">Όσα βλέπετε μοιράζονται και προς τις δύο κατευθύνσεις.</string>
+    <string name="sg_back">Πίσω</string>
+</resources>

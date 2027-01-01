@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Montrez-moi comment</string>
+    <string name="sg_row_expl">Configurer la synchro étape par étape</string>
+    <string name="sg_way">Est-ce votre boîtier principal ?</string>
+    <string name="sg_way_text">La synchro garde identiques les boîtiers de la maison : listes, identifiants, réglages et favoris. Choisissez le sens de la copie.</string>
+    <string name="sg_from">Copier depuis ce boîtier</string>
+    <string name="sg_to">Copier vers ce boîtier</string>
+    <string name="sg_forget">Ce boîtier est déjà associé. Dans l’autre sens, cela est oublié et il faut l’associer de nouveau.</string>
+    <string name="sg_other">Passez maintenant à l’autre boîtier</string>
+    <string name="sg_first">Allez d’abord au boîtier principal</string>
+    <string name="sg_go_text">Allumez-le, sur le même réseau domestique que celui-ci. Ouvrez-y Ghost Cable TV, allez dans %1$s et choisissez %2$s.</string>
+    <string name="sg_replace">Les listes et réglages de ce boîtier sont alors remplacés par ceux du boîtier principal.</string>
+    <string name="sg_wait">En attente de l’autre boîtier</string>
+    <string name="sg_wait_text">Sur l’autre boîtier, choisissez %1$s. Un code s’affiche alors ici : saisissez-le sur l’autre boîtier.</string>
+    <string name="sg_pick">Choisissez votre boîtier principal</string>
+    <string name="sg_looking">Recherche en cours…</string>
+    <string name="sg_none">Toujours rien ? Vérifiez que les deux boîtiers sont sur le même réseau domestique et que Ghost Cable TV est ouvert sur le principal.</string>
+    <string name="sg_code">Saisissez le code</string>
+    <string name="sg_code_text">%1$s affiche maintenant six chiffres à l’écran.</string>
+    <string name="sg_done">C’est prêt</string>
+    <string name="sg_done_from">%1$s copie maintenant ce boîtier. Modifiez vos listes et réglages ici, l’autre suivra.</string>
+    <string name="sg_done_to">Ce boîtier copie maintenant %1$s. Modifiez vos listes et réglages là-bas : les changements faits ici sont remplacés.</string>
+    <string name="sg_watched">Ce que vous regardez est partagé dans les deux sens.</string>
+    <string name="sg_back">Retour</string>
+</resources>

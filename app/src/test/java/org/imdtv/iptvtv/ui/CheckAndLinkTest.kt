@@ -224,6 +224,19 @@ class CheckAndLinkTest {
     @Test fun theTourOnATv() { launch(DeviceMode.TV); tour(phone = false) }
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun theTourOnAPhone() { launch(DeviceMode.PHONE); tour(phone = true) }
 
+    /** The Sync steps open by themselves the first time only; Show Me How brings them back. */
+    private fun syncSteps(mode: DeviceMode) {
+        launch(mode); val title = str(R.string.sg_way)
+        s.onActivity { vm.openSettings(org.imdtv.iptvtv.ui.settings.SettingsGroup.BACKUP) }; if (mode == DeviceMode.PHONE) { val line = str(R.string.set_b_sync_expl); see(line); rule.onAllNodes(hasText(line, substring = true)).onLast().performScrollTo(); pass(50); click(line); see(str(R.string.set_b_group_backup)) }; click(str(R.string.set_b_sync_expl)); see(title)
+        click(str(R.string.sg_to)); see(str(R.string.sg_first)); see(str(R.string.sg_replace)); click(str(R.string.sg_back)); see(title)
+        click(str(R.string.set_b_cancel)); wait("closed") { !shown(title) }
+        assertEquals("nothing is turned on by looking", org.imdtv.iptvtv.data.sync.SyncRole.OFF, app.container.sync.state.value.role)
+        back(); click(str(R.string.set_b_sync_expl)); see(str(R.string.sg_row)); pass(1_000); assertFalse("once", shown(title))
+        click(str(R.string.sg_row)); see(title)
+    }
+    @Test fun syncStepsOnATv() = syncSteps(DeviceMode.TV)
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun syncStepsOnAPhone() = syncSteps(DeviceMode.PHONE)
+
     /** After an update: five main points, and all of it when asked. */
     @Test fun whatsNewIsShortFirst() {
         launch(DeviceMode.TV); val up = app.container.updater

@@ -93,36 +93,46 @@ internal fun TourHost(tour: Tour, stack: List<Screen>, s: AppSettings, phone: Bo
 private fun TourCard(steps: List<TourStep>, phone: Boolean, onClose: () -> Unit) {
     var at by remember { mutableIntStateOf(0) }
     val step = steps[at.coerceAtMost(steps.lastIndex)]
-    val c = LocalTheme.current.colors
     val next = remember { FocusRequester() }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Column(Modifier.padding(20.dp).widthIn(max = 620.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF101A1D)).border(1.5.dp, c.accent, RoundedCornerShape(24.dp)).padding(24.dp)) {
-            Text(stringResource(R.string.tour_title), fontSize = 14.sp, color = c.muted)
-            val words = @Composable { m: Modifier ->
-                Column(m) {
-                    Text(stringResource(step.title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text(stringResource(step.text), fontSize = 16.sp, lineHeight = 23.sp, color = Color(0xFFD5DEE0), modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-            if (phone) Column(Modifier.padding(vertical = 18.dp).heightIn(min = 190.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                if (step.key == TourKey.GEAR) { Picture(step.key); Spacer(Modifier.size(14.dp)) }
-                words(Modifier)
-            } else Row(Modifier.padding(vertical = 18.dp).heightIn(min = 150.dp), verticalAlignment = Alignment.CenterVertically) {
-                Picture(step.key); Spacer(Modifier.size(26.dp)); words(Modifier.weight(1f))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(stringResource(if (at < steps.lastIndex) R.string.tour_next else R.string.tour_done), Modifier.focusRequester(next), main = true) { if (at < steps.lastIndex) at++ else onClose() }
-                if (at < steps.lastIndex) Pill(stringResource(R.string.tour_skip), Modifier, main = false, onClose)
-                Spacer(Modifier.weight(1f))
-                steps.indices.forEach { Box(Modifier.size(8.dp).clip(CircleShape).background(if (it == at) c.accent else Color(0x40FFFFFF))) }
+    GuideCard(stringResource(R.string.tour_title), at to steps.size, onClose, buttons = {
+        GuidePill(stringResource(if (at < steps.lastIndex) R.string.tour_next else R.string.tour_done), Modifier.focusRequester(next)) { if (at < steps.lastIndex) at++ else onClose() }
+        if (at < steps.lastIndex) GuidePill(stringResource(R.string.tour_skip), Modifier, main = false, onClose)
+    }) {
+        val words = @Composable { m: Modifier ->
+            Column(m) {
+                Text(stringResource(step.title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(stringResource(step.text), fontSize = 16.sp, lineHeight = 23.sp, color = Color(0xFFD5DEE0), modifier = Modifier.padding(top = 8.dp))
             }
         }
-        LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; runCatching { next.requestFocus() } }
+        if (phone) Column(Modifier.padding(vertical = 18.dp).heightIn(min = 190.dp).verticalScroll(rememberScrollState())) {
+            if (step.key == TourKey.GEAR) { Picture(step.key); Spacer(Modifier.size(14.dp)) }
+            words(Modifier)
+        } else Row(Modifier.padding(vertical = 18.dp).heightIn(min = 150.dp), verticalAlignment = Alignment.CenterVertically) {
+            Picture(step.key); Spacer(Modifier.size(26.dp)); words(Modifier.weight(1f))
+        }
+    }
+    LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; runCatching { next.requestFocus() } }
+}
+
+/** The window of the tour and of the Sync steps: a line on top, the step, then the buttons with a dot for each step. */
+@Composable
+internal fun GuideCard(title: String, /** Which step, of how many. */ at: Pair<Int, Int>, onBack: () -> Unit, buttons: @Composable () -> Unit, content: @Composable () -> Unit) {
+    val c = LocalTheme.current.colors
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Column(Modifier.padding(20.dp).widthIn(max = 620.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF101A1D)).border(1.5.dp, c.accent, RoundedCornerShape(24.dp)).padding(24.dp)) {
+            Text(title, fontSize = 14.sp, color = c.muted)
+            Box(Modifier.weight(1f, fill = false)) { content() }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                buttons()
+                Spacer(Modifier.weight(1f))
+                repeat(at.second) { Box(Modifier.size(8.dp).clip(CircleShape).background(if (it == at.first) c.accent else Color(0x40FFFFFF))) }
+            }
+        }
     }
 }
 
 @Composable
-private fun Pill(label: String, modifier: Modifier, main: Boolean, onClick: () -> Unit) = FocusBox(onClick, modifier) { f ->
+internal fun GuidePill(label: String, modifier: Modifier, main: Boolean = true, onClick: () -> Unit) = FocusBox(onClick, modifier) { f ->
     Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (f) Color.Black else Color.White, maxLines = 1,
         modifier = Modifier.clip(CircleShape).background(if (f) Color.White else if (main) Color(0x40FFFFFF) else Color(0x1AFFFFFF)).padding(horizontal = 20.dp, vertical = 10.dp))
 }

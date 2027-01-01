@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Show Me How</string>
+    <string name="sg_row_expl">Set up Sync one step at a time</string>
+    <string name="sg_way">Is this your main box?</string>
+    <string name="sg_way_text">Sync keeps the boxes in your home the same: playlists, logins, settings and favorites. Choose which way to copy.</string>
+    <string name="sg_from">Copy From This Box</string>
+    <string name="sg_to">Copy To This Box</string>
+    <string name="sg_forget">This box is already paired. Going the other way forgets that, and you pair again.</string>
+    <string name="sg_other">Now go to your other box</string>
+    <string name="sg_first">First, go to your main box</string>
+    <string name="sg_go_text">Turn it on, on the same home network as this one. Open Ghost Cable TV there, go to %1$s and choose %2$s.</string>
+    <string name="sg_replace">The playlists and settings on this box are then replaced by the ones from your main box.</string>
+    <string name="sg_wait">Waiting for your other box</string>
+    <string name="sg_wait_text">On the other box, pick %1$s. A code then shows here: type it on the other box.</string>
+    <string name="sg_pick">Pick your main box</string>
+    <string name="sg_looking">Looking for it…</string>
+    <string name="sg_none">Not there yet? Check that both boxes are on the same home network, and that Ghost Cable TV is open on the main box.</string>
+    <string name="sg_code">Type the code</string>
+    <string name="sg_code_text">%1$s now shows six digits on its screen.</string>
+    <string name="sg_done">All set</string>
+    <string name="sg_done_from">%1$s now copies this box. Change your playlists and settings here, and the other box follows.</string>
+    <string name="sg_done_to">This box now copies %1$s. Change your playlists and settings there: changes made here are replaced.</string>
+    <string name="sg_watched">What you watch is shared both ways.</string>
+    <string name="sg_back">Back</string>
+</resources>

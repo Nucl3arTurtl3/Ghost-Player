@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.43.0
+
+- **Sync, step by step:** the app now walks you through keeping the boxes in your home the same. It opens by itself the first time you open Sync, and **Show Me How** brings it back. On phones, Sync has its own line in Settings
+
 ## 1.42.0
 
 - **Hold Up for the menu:** holding Up goes straight to the top menu, from anywhere on the page. Rather have Up just scroll? Turn it off under Settings › Remote Control

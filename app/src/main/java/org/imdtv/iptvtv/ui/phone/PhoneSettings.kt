@@ -166,6 +166,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             Spacer(Modifier.height(16.dp))
             SupportCard(Modifier.padding(horizontal = EDGE))
             Block(stringResource(R.string.set_h_app)) {
+                Line(stringResource(R.string.set_b_sync), stringResource(R.string.set_b_sync_expl), R.drawable.ic_ph_right) { onAll(SettingsGroup.BACKUP) }
                 Line(stringResource(R.string.phone_all_settings), stringResource(R.string.phone_all_settings_expl), R.drawable.ic_tab_settings) { onAll(SettingsGroup.PLAYLISTS) }
                 val u = update
                 Line(stringResource(R.string.set_b_version), checked ?: if (u != null) stringResource(R.string.phone_update_ready, u.version) else stringResource(R.string.phone_update_check), value = BuildConfig.VERSION_NAME) {

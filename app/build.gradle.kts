@@ -32,8 +32,8 @@ android {
         targetSdk = 35
         // The app's own languages only: the libraries bring some 70 more, for texts the app never shows.
         resourceConfigurations += listOf("en", "de", "el", "es", "fr", "it", "ja", "nl", "pl", "pt", "ro", "sq", "sv", "tr")
-        versionCode = 48
-        versionName = "1.42.0"
+        versionCode = 49
+        versionName = "1.43.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")

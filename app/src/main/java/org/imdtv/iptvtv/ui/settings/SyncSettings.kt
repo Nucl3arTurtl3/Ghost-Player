@@ -80,6 +80,7 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
     var syncCode by remember { mutableStateOf<String?>(null) } // just made, shown once
     val account = driveAccount()
     val masterRow = remember { FocusRequester() }
+    var guide by remember { mutableStateOf(SyncGuide.due(ctx, sync.state.value.role)) }
     // Rows below come and go; focus parks on a row that is always there first, or it falls to the group list.
     fun parkFirst() = runCatching { first.requestFocus() }
     fun parkMaster() = runCatching { masterRow.requestFocus() }
@@ -88,12 +89,12 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
 
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.set_b_sync_title), fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+        SettingRow(stringResource(R.string.sg_row), stringResource(R.string.sg_row_expl), null, Modifier.focusRequester(first)) { guide = true }
         ChoiceRow(stringResource(R.string.set_b_role), stringResource(when (state.role) {
                 SyncRole.OFF -> R.string.set_b_role_off_expl
                 SyncRole.MASTER -> R.string.set_b_role_master_expl
                 SyncRole.FOLLOWER -> R.string.set_b_role_follower_expl
-            }), SyncRole.entries, state.role, { syncRoleLabel(it) },
-            Modifier.focusRequester(first)) { r ->
+            }), SyncRole.entries, state.role, { syncRoleLabel(it) }) { r ->
             if (r == SyncRole.OFF) { listing = false; chosen = null; scope.launch { sync.setRole(r) } } else limits = r
         }
         // Still there after signing out of Google Drive, to go back to the home network.
@@ -157,6 +158,7 @@ fun SyncPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, o
             MenuItem(stringResource(R.string.set_b_ok), Modifier.focusRequester(f)) { syncCode = null }
         }
     }
+    if (guide) SyncGuideCard(sync) { guide = false; SyncGuide.seen(ctx); parkFirst() }
     limits?.let { r ->
         MenuFrame(stringResource(R.string.set_b_before_sync), onDismiss = { limits = null }) { f ->
             val limitsText = stringResource(R.string.set_b_sync_limits)

@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Nasıl Yapılacağını Göster</string>
+    <string name="sg_row_expl">Eşitlemeyi adım adım kur</string>
+    <string name="sg_way">Bu senin ana kutun mu?</string>
+    <string name="sg_way_text">Eşitleme evdeki kutuları aynı tutar: listeler, girişler, ayarlar ve favoriler. Hangi yöne kopyalanacağını seç.</string>
+    <string name="sg_from">Bu Kutudan Kopyala</string>
+    <string name="sg_to">Bu Kutuya Kopyala</string>
+    <string name="sg_forget">Bu kutu zaten eşleştirilmiş. Yönü değiştirirsen bu unutulur ve yeniden eşleştirirsin.</string>
+    <string name="sg_other">Şimdi diğer kutuya git</string>
+    <string name="sg_first">Önce ana kutuna git</string>
+    <string name="sg_go_text">Bununla aynı ev ağında aç. Orada Ghost Cable TV’yi aç, %1$s bölümüne git ve %2$s seçeneğini seç.</string>
+    <string name="sg_replace">Sonra bu kutudaki listeler ve ayarlar ana kutundakilerle değiştirilir.</string>
+    <string name="sg_wait">Diğer kutu bekleniyor</string>
+    <string name="sg_wait_text">Diğer kutuda %1$s adını seç. Burada bir kod görünür: onu diğer kutuya yaz.</string>
+    <string name="sg_pick">Ana kutunu seç</string>
+    <string name="sg_looking">Aranıyor…</string>
+    <string name="sg_none">Hâlâ görünmüyor mu? İki kutunun da aynı ev ağında olduğunu ve ana kutuda Ghost Cable TV’nin açık olduğunu kontrol et.</string>
+    <string name="sg_code">Kodu yaz</string>
+    <string name="sg_code_text">%1$s şimdi ekranında altı hane gösteriyor.</string>
+    <string name="sg_done">Hazır</string>
+    <string name="sg_done_from">%1$s artık bu kutuyu kopyalıyor. Listeleri ve ayarları burada değiştir, diğeri de uyar.</string>
+    <string name="sg_done_to">Bu kutu artık %1$s kutusunu kopyalıyor. Listeleri ve ayarları orada değiştir: burada yapılanlar değiştirilir.</string>
+    <string name="sg_watched">İzlediklerin iki yönde de paylaşılır.</string>
+    <string name="sg_back">Geri</string>
+</resources>

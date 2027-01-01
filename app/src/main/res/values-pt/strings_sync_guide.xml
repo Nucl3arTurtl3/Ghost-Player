@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">Mostrar como</string>
+    <string name="sg_row_expl">Configurar a sincronização passo a passo</string>
+    <string name="sg_way">Este é o seu equipamento principal?</string>
+    <string name="sg_way_text">A sincronização mantém iguais os equipamentos lá de casa: listas, acessos, definições e favoritos. Escolha em que sentido copiar.</string>
+    <string name="sg_from">Copiar deste equipamento</string>
+    <string name="sg_to">Copiar para este equipamento</string>
+    <string name="sg_forget">Este equipamento já está emparelhado. Ao mudar o sentido, isso é esquecido e é preciso emparelhar de novo.</string>
+    <string name="sg_other">Agora vá ao outro equipamento</string>
+    <string name="sg_first">Primeiro, vá ao equipamento principal</string>
+    <string name="sg_go_text">Ligue-o, na mesma rede doméstica que este. Abra lá o Ghost Cable TV, vá a %1$s e escolha %2$s.</string>
+    <string name="sg_replace">As listas e definições deste equipamento são então substituídas pelas do equipamento principal.</string>
+    <string name="sg_wait">À espera do outro equipamento</string>
+    <string name="sg_wait_text">No outro equipamento, escolha %1$s. Aparece aqui um código: escreva-o no outro equipamento.</string>
+    <string name="sg_pick">Escolha o equipamento principal</string>
+    <string name="sg_looking">A procurar…</string>
+    <string name="sg_none">Ainda não aparece? Verifique se os dois equipamentos estão na mesma rede doméstica e se o Ghost Cable TV está aberto no principal.</string>
+    <string name="sg_code">Escreva o código</string>
+    <string name="sg_code_text">%1$s mostra agora seis dígitos no ecrã.</string>
+    <string name="sg_done">Tudo pronto</string>
+    <string name="sg_done_from">%1$s copia agora este equipamento. Altere listas e definições aqui e o outro acompanha.</string>
+    <string name="sg_done_to">Este equipamento copia agora %1$s. Altere listas e definições lá: as alterações feitas aqui são substituídas.</string>
+    <string name="sg_watched">O que vê é partilhado nos dois sentidos.</string>
+    <string name="sg_back">Voltar</string>
+</resources>

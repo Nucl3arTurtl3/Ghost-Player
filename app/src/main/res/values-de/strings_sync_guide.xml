@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">So geht’s</string>
+    <string name="sg_row_expl">Sync Schritt für Schritt einrichten</string>
+    <string name="sg_way">Ist das deine Hauptbox?</string>
+    <string name="sg_way_text">Sync hält die Boxen bei dir zu Hause gleich: Playlists, Zugangsdaten, Einstellungen und Favoriten. Wähle, in welche Richtung kopiert wird.</string>
+    <string name="sg_from">Von dieser Box kopieren</string>
+    <string name="sg_to">Auf diese Box kopieren</string>
+    <string name="sg_forget">Diese Box ist schon gekoppelt. In der anderen Richtung wird das vergessen, und du koppelst neu.</string>
+    <string name="sg_other">Geh jetzt zur anderen Box</string>
+    <string name="sg_first">Geh zuerst zu deiner Hauptbox</string>
+    <string name="sg_go_text">Schalte sie ein, im selben Heimnetz wie diese. Öffne dort Ghost Cable TV, geh zu %1$s und wähle %2$s.</string>
+    <string name="sg_replace">Die Playlists und Einstellungen dieser Box werden dann durch die deiner Hauptbox ersetzt.</string>
+    <string name="sg_wait">Warten auf die andere Box</string>
+    <string name="sg_wait_text">Wähle auf der anderen Box %1$s. Dann erscheint hier ein Code: Gib ihn auf der anderen Box ein.</string>
+    <string name="sg_pick">Wähle deine Hauptbox</string>
+    <string name="sg_looking">Wird gesucht…</string>
+    <string name="sg_none">Noch nicht da? Prüfe, ob beide Boxen im selben Heimnetz sind und Ghost Cable TV auf der Hauptbox geöffnet ist.</string>
+    <string name="sg_code">Gib den Code ein</string>
+    <string name="sg_code_text">%1$s zeigt jetzt sechs Ziffern auf dem Bildschirm.</string>
+    <string name="sg_done">Fertig</string>
+    <string name="sg_done_from">%1$s kopiert jetzt diese Box. Ändere Playlists und Einstellungen hier, die andere Box zieht nach.</string>
+    <string name="sg_done_to">Diese Box kopiert jetzt %1$s. Ändere Playlists und Einstellungen dort: Änderungen hier werden ersetzt.</string>
+    <string name="sg_watched">Was du ansiehst, wird in beide Richtungen geteilt.</string>
+    <string name="sg_back">Zurück</string>
+</resources>

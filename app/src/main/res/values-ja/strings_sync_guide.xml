@@ -1,0 +1,25 @@
+<resources>
+    <string name="sg_row">設定方法を見る</string>
+    <string name="sg_row_expl">同期を1ステップずつ設定します</string>
+    <string name="sg_way">これがメインのボックスですか？</string>
+    <string name="sg_way_text">同期を使うと、家にあるボックスのプレイリスト、ログイン情報、設定、お気に入りが同じになります。コピーの向きを選んでください。</string>
+    <string name="sg_from">このボックスからコピー</string>
+    <string name="sg_to">このボックスへコピー</string>
+    <string name="sg_forget">このボックスはペアリング済みです。向きを変えると解除され、もう一度ペアリングが必要です。</string>
+    <string name="sg_other">もう一方のボックスへ</string>
+    <string name="sg_first">まずメインのボックスへ</string>
+    <string name="sg_go_text">このボックスと同じ家庭内ネットワークで電源を入れます。Ghost Cable TVを開き、%1$sで「%2$s」を選びます。</string>
+    <string name="sg_replace">その後、このボックスのプレイリストと設定は、メインのボックスの内容に置き換わります。</string>
+    <string name="sg_wait">もう一方のボックスを待っています</string>
+    <string name="sg_wait_text">もう一方のボックスで「%1$s」を選びます。ここに表示されるコードを、もう一方のボックスに入力してください。</string>
+    <string name="sg_pick">メインのボックスを選ぶ</string>
+    <string name="sg_looking">検索中…</string>
+    <string name="sg_none">表示されませんか？両方のボックスが同じ家庭内ネットワークにあり、メインのボックスでGhost Cable TVが開いているか確認してください。</string>
+    <string name="sg_code">コードを入力</string>
+    <string name="sg_code_text">%1$sの画面に6桁の数字が表示されています。</string>
+    <string name="sg_done">完了</string>
+    <string name="sg_done_from">%1$sがこのボックスをコピーするようになりました。プレイリストと設定をここで変えると、もう一方にも反映されます。</string>
+    <string name="sg_done_to">このボックスは%1$sをコピーするようになりました。プレイリストと設定は%1$sで変えてください。ここでの変更は置き換えられます。</string>
+    <string name="sg_watched">視聴した内容は双方向で共有されます。</string>
+    <string name="sg_back">戻る</string>
+</resources>
