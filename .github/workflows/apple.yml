@@ -39,6 +39,7 @@ jobs:
         if: always()
         with: { name: "mac-${{ env.VERSION }}", path: "out\nwalk\napple/build.txt" }
   others:
+    needs: mac # one machine at a time: GitHub has few of these
     strategy:
       fail-fast: false
       matrix:
