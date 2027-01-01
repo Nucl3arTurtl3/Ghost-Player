@@ -79,6 +79,7 @@ type ovpnServer struct {
 	t       *testing.T
 	pki     pki
 	port, n int
+	starts  int
 	proto   string
 	extra   string
 	cmd     *exec.Cmd
@@ -134,10 +135,11 @@ func (s *ovpnServer) ip() string { return fmt.Sprintf("10.99.%d.1", s.n) }
 func (s *ovpnServer) start() {
 	s.t.Helper()
 	dir := s.t.TempDir()
+	s.starts++ // a name of its own: the last one may not be gone yet
 	verify := filepath.Join(dir, "verify.sh")
 	_ = os.WriteFile(verify, []byte("#!/bin/sh\n[ \"$(head -1 \"$1\")\" = viewer ] && [ \"$(tail -1 \"$1\")\" = 'p@ss wörd' ]\n"), 0o755)
 	s.log = filepath.Join(dir, "log")
-	conf := fmt.Sprintf(`dev gtest%d
+	conf := fmt.Sprintf(`dev gt%d_%d
 dev-type tun
 topology subnet
 server 10.99.%d.0 255.255.255.0
@@ -161,7 +163,7 @@ push "dhcp-option DNS %s"
 <tls-crypt>
 %s</tls-crypt>
 %s
-`, s.n, s.n, s.proto, s.port, s.log, verify, dir, s.ip(), s.pki.ca, s.pki.cert, s.pki.key, s.pki.tlsCrypt, s.extra)
+`, s.n, s.starts, s.n, s.proto, s.port, s.log, verify, dir, s.ip(), s.pki.ca, s.pki.cert, s.pki.key, s.pki.tlsCrypt, s.extra)
 	file := filepath.Join(dir, "server.conf")
 	_ = os.WriteFile(file, []byte(conf), 0o600)
 	s.cmd = exec.Command("openvpn", "--config", file)
