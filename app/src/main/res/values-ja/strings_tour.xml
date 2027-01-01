@@ -8,8 +8,8 @@
     <string name="tour_skip">スキップ</string>
     <string name="tour_up">上を長押しでメニュー</string>
     <string name="tour_up_text">ページのどこにいても、上部のメニューへすぐに移動します。</string>
-    <string name="tour_left">左を長押しでカテゴリー</string>
-    <string name="tour_left_text">番組表でチャンネルのカテゴリー一覧を開きます。映画や番組でも、左の長押しで移動できます。</string>
+    <string name="tour_left">左でカテゴリー</string>
+    <string name="tour_left_text">番組表で左を押すと、チャンネルのカテゴリーが開きます。映画や番組では左を長押しします。見逃し配信のあるチャンネルでは、左の長押しで前の番組に戻ります。</string>
     <string name="tour_ok">OKで視聴</string>
     <string name="tour_ok_text">番組表でOKを押すとチャンネルを再生します。もう一度押すと全画面になります。チャンネル上でOKを長押しすると、お気に入りや録画などを選べます。</string>
     <string name="tour_zap">上と下でチャンネル切り替え</string>

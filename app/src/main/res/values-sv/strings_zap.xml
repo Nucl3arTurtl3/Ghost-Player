@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Snabb</string>
     <string name="zap_ready">Förbered nästa kanal</string>
-    <string name="zap_ready_expl">I helskärm öppnas nästa kanal i bakgrunden och startar nästan direkt. Kräver ett konto som tillåter två strömmar och använder ungefär dubbelt så mycket internet i tio minuter efter varje byte. Fungerar med TS-strömmar</string>
+    <string name="zap_ready_expl">I helskärm öppnas nästa kanal i bakgrunden och startar mycket snabbare. Kräver ett konto som tillåter två strömmar och använder ungefär dubbelt så mycket internet i tio minuter efter varje byte. Fungerar med TS-strömmar</string>
     <string name="zap_timer">Ta tid på kanalbyten</string>
     <string name="zap_timer_expl">Visar efter varje byte hur lång tid det tog och vad väntan berodde på</string>
     <string name="zap_took">%1$s s</string>

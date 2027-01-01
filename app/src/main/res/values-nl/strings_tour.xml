@@ -8,8 +8,8 @@
     <string name="tour_skip">Overslaan</string>
     <string name="tour_up">Houd Omhoog vast voor het menu</string>
     <string name="tour_up_text">Brengt je vanaf elke plek op de pagina direct naar het menu bovenaan.</string>
-    <string name="tour_left">Houd Links vast voor de categorieën</string>
-    <string name="tour_left_text">Opent in de gids de lijst met zendercategorieën. Ook bij films en series kom je daar door Links vast te houden.</string>
+    <string name="tour_left">Links voor de categorieën</string>
+    <string name="tour_left_text">In de gids opent Links je zendercategorieën. Bij films en series houd je Links vast. Op een zender met terugkijken ga je met Links vasthouden naar eerdere programma’s.</string>
     <string name="tour_ok">OK om te kijken</string>
     <string name="tour_ok_text">In de gids speelt OK een zender af. Druk nog eens voor volledig scherm. Houd OK vast op een zender voor favorieten, opnemen en meer.</string>
     <string name="tour_zap">Omhoog en Omlaag wisselen van zender</string>

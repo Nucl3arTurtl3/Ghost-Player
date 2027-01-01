@@ -8,8 +8,8 @@
     <string name="tour_skip">Kapërce</string>
     <string name="tour_up">Mbaj Lart për menynë</string>
     <string name="tour_up_text">Të çon drejt te menyja sipër, nga çdo vend i faqes.</string>
-    <string name="tour_left">Mbaj Majtas për kategoritë</string>
-    <string name="tour_left_text">Në guidë, hap listën e kategorive të kanaleve. Te filmat dhe serialet, mbajtja e Majtas të çon po atje.</string>
+    <string name="tour_left">Majtas për kategoritë</string>
+    <string name="tour_left_text">Në guidë, Majtas hap kategoritë e kanaleve. Te filmat dhe serialet, mbaj Majtas. Te një kanal me catch-up, mbajtja e Majtas kthehet te programet e mëparshme.</string>
     <string name="tour_ok">OK për të parë</string>
     <string name="tour_ok_text">Në guidë, OK luan një kanal. Shtype përsëri për ekran të plotë. Mbaj OK te një kanal për të preferuarat, regjistrimin dhe më shumë.</string>
     <string name="tour_zap">Lart dhe Poshtë ndërrojnë kanalin</string>

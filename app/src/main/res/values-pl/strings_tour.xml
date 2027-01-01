@@ -8,8 +8,8 @@
     <string name="tour_skip">Pomiń</string>
     <string name="tour_up">Przytrzymaj Górę, by wejść do menu</string>
     <string name="tour_up_text">Przenosi prosto do menu u góry z dowolnego miejsca strony.</string>
-    <string name="tour_left">Przytrzymaj Lewo, by otworzyć kategorie</string>
-    <string name="tour_left_text">W przewodniku TV otwiera listę kategorii kanałów. W filmach i serialach przytrzymanie Lewo też tam prowadzi.</string>
+    <string name="tour_left">Lewo otwiera kategorie</string>
+    <string name="tour_left_text">W przewodniku TV Lewo otwiera kategorie kanałów. W filmach i serialach przytrzymaj Lewo. Na kanale z archiwum przytrzymanie Lewo cofa do wcześniejszych programów.</string>
     <string name="tour_ok">OK, by oglądać</string>
     <string name="tour_ok_text">W przewodniku TV OK odtwarza kanał. Naciśnij ponownie, by włączyć pełny ekran. Przytrzymaj OK na kanale: ulubione, nagrywanie i więcej.</string>
     <string name="tour_zap">Góra i Dół zmieniają kanał</string>

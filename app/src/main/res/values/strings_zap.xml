@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Fast</string>
     <string name="zap_ready">Get the Next Channel Ready</string>
-    <string name="zap_ready_expl">In full screen, the next channel is opened in the background, so it starts almost at once. Needs a login that allows two streams, and uses about twice the internet for ten minutes after each change. Works with TS streams</string>
+    <string name="zap_ready_expl">In full screen, the next channel is opened in the background, so it starts much sooner. Needs a login that allows two streams, and uses about twice the internet for ten minutes after each change. Works with TS streams</string>
     <string name="zap_timer">Time Channel Changes</string>
     <string name="zap_timer_expl">After each change, shows how long it took and what the wait was for</string>
     <string name="zap_took">%1$s s</string>

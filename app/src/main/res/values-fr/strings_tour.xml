@@ -8,8 +8,8 @@
     <string name="tour_skip">Passer</string>
     <string name="tour_up">Maintenez Haut pour le menu</string>
     <string name="tour_up_text">Vous amène directement au menu du haut, où que vous soyez sur la page.</string>
-    <string name="tour_left">Maintenez Gauche pour les catégories</string>
-    <string name="tour_left_text">Dans le guide, ouvre la liste de vos catégories de chaînes. Dans les films et séries, maintenir Gauche vous y amène aussi.</string>
+    <string name="tour_left">Gauche pour les catégories</string>
+    <string name="tour_left_text">Dans le guide, Gauche ouvre vos catégories de chaînes. Dans les films et séries, maintenez Gauche. Sur une chaîne avec replay, la maintenir revient aux programmes précédents.</string>
     <string name="tour_ok">OK pour regarder</string>
     <string name="tour_ok_text">Dans le guide, OK lance une chaîne. Appuyez encore pour le plein écran. Maintenez OK sur une chaîne pour les favoris, l’enregistrement et plus.</string>
     <string name="tour_zap">Haut et Bas changent de chaîne</string>

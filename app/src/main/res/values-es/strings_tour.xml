@@ -8,8 +8,8 @@
     <string name="tour_skip">Omitir</string>
     <string name="tour_up">Mantén Arriba para el menú</string>
     <string name="tour_up_text">Te lleva directo al menú de arriba desde cualquier parte de la página.</string>
-    <string name="tour_left">Mantén Izquierda para las categorías</string>
-    <string name="tour_left_text">En la guía, abre la lista de categorías de canales. En películas y series, mantener Izquierda también te lleva allí.</string>
+    <string name="tour_left">Izquierda para las categorías</string>
+    <string name="tour_left_text">En la guía, Izquierda abre tus categorías de canales. En películas y series, mantén Izquierda. En un canal con catch-up, mantenerla vuelve a programas anteriores.</string>
     <string name="tour_ok">OK para ver</string>
     <string name="tour_ok_text">En la guía, OK reproduce un canal. Púlsalo otra vez para pantalla completa. Mantén OK sobre un canal para favoritos, grabar y más.</string>
     <string name="tour_zap">Arriba y Abajo cambian de canal</string>

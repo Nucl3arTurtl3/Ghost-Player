@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Rapid</string>
     <string name="zap_ready">Pregătește canalul următor</string>
-    <string name="zap_ready_expl">Pe ecran complet, canalul următor se deschide în fundal și pornește aproape imediat. Necesită un cont care permite două fluxuri și consumă cam de două ori mai mult internet timp de zece minute după fiecare schimbare. Funcționează cu fluxuri TS</string>
+    <string name="zap_ready_expl">Pe ecran complet, canalul următor se deschide în fundal și pornește mult mai repede. Necesită un cont care permite două fluxuri și consumă cam de două ori mai mult internet timp de zece minute după fiecare schimbare. Funcționează cu fluxuri TS</string>
     <string name="zap_timer">Cronometrează schimbarea canalelor</string>
     <string name="zap_timer_expl">După fiecare schimbare arată cât a durat și din ce cauză s-a așteptat</string>
     <string name="zap_took">%1$s s</string>

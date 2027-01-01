@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Rapide</string>
     <string name="zap_ready">Préparer la chaîne suivante</string>
-    <string name="zap_ready_expl">En plein écran, la chaîne suivante s\'ouvre en arrière-plan et démarre presque aussitôt. Il faut un compte qui autorise deux flux, et cela consomme environ deux fois plus d\'internet pendant dix minutes après chaque changement. Fonctionne avec les flux TS</string>
+    <string name="zap_ready_expl">En plein écran, la chaîne suivante s\'ouvre en arrière-plan et démarre bien plus vite. Il faut un compte qui autorise deux flux, et cela consomme environ deux fois plus d\'internet pendant dix minutes après chaque changement. Fonctionne avec les flux TS</string>
     <string name="zap_timer">Chronométrer les changements de chaîne</string>
     <string name="zap_timer_expl">Après chaque changement, indique sa durée et la cause de l\'attente</string>
     <string name="zap_took">%1$s s</string>

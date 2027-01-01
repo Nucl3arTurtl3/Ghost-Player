@@ -8,8 +8,8 @@
     <string name="tour_skip">Überspringen</string>
     <string name="tour_up">Oben halten: zum Menü</string>
     <string name="tour_up_text">Bringt dich von überall auf der Seite direkt zum Menü oben.</string>
-    <string name="tour_left">Links halten: zu den Kategorien</string>
-    <string name="tour_left_text">Öffnet im TV-Guide die Liste deiner Senderkategorien. Bei Filmen und Serien kommst du mit Links halten auch dorthin.</string>
+    <string name="tour_left">Links für die Kategorien</string>
+    <string name="tour_left_text">Im TV-Guide öffnet Links deine Senderkategorien. Bei Filmen und Serien hältst du Links gedrückt. Auf einem Sender mit Catch-up geht Links halten zu früheren Sendungen zurück.</string>
     <string name="tour_ok">OK: ansehen</string>
     <string name="tour_ok_text">Im TV-Guide spielt OK einen Sender ab. Noch einmal drücken für Vollbild. OK auf einem Sender halten für Favoriten, Aufnahme und mehr.</string>
     <string name="tour_zap">Oben und Unten wechseln den Sender</string>

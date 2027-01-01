@@ -8,8 +8,8 @@
     <string name="tour_skip">Salta</string>
     <string name="tour_up">Tieni premuto Su per il menu</string>
     <string name="tour_up_text">Ti porta subito al menu in alto, da qualsiasi punto della pagina.</string>
-    <string name="tour_left">Tieni premuto Sinistra per le categorie</string>
-    <string name="tour_left_text">Nella guida apre l’elenco delle categorie di canali. Anche in film e serie ci arrivi tenendo premuto Sinistra.</string>
+    <string name="tour_left">Sinistra per le categorie</string>
+    <string name="tour_left_text">Nella guida, Sinistra apre le categorie dei canali. In film e serie, tieni premuto Sinistra. Su un canale con catch-up, tenendolo premuto torni ai programmi precedenti.</string>
     <string name="tour_ok">OK per guardare</string>
     <string name="tour_ok_text">Nella guida, OK avvia un canale. Premilo di nuovo per lo schermo intero. Tieni premuto OK su un canale per preferiti, registrazione e altro.</string>
     <string name="tour_zap">Su e Giù cambiano canale</string>

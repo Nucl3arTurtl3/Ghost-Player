@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Schnell</string>
     <string name="zap_ready">Nächsten Sender bereithalten</string>
-    <string name="zap_ready_expl">Im Vollbild wird der nächste Sender im Hintergrund geöffnet und startet so fast sofort. Braucht einen Zugang, der zwei Streams erlaubt, und verbraucht nach jedem Wechsel zehn Minuten lang etwa doppelt so viel Internet. Funktioniert mit TS-Streams</string>
+    <string name="zap_ready_expl">Im Vollbild wird der nächste Sender im Hintergrund geöffnet und startet so deutlich schneller. Braucht einen Zugang, der zwei Streams erlaubt, und verbraucht nach jedem Wechsel zehn Minuten lang etwa doppelt so viel Internet. Funktioniert mit TS-Streams</string>
     <string name="zap_timer">Senderwechsel messen</string>
     <string name="zap_timer_expl">Zeigt nach jedem Wechsel, wie lange er gedauert hat und worauf gewartet wurde</string>
     <string name="zap_took">%1$s s</string>

@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Veloce</string>
     <string name="zap_ready">Prepara il canale successivo</string>
-    <string name="zap_ready_expl">A schermo intero, il canale successivo si apre in background e parte quasi subito. Serve un account che permetta due stream e usa circa il doppio di internet per dieci minuti dopo ogni cambio. Funziona con gli stream TS</string>
+    <string name="zap_ready_expl">A schermo intero, il canale successivo si apre in background e parte molto prima. Serve un account che permetta due stream e usa circa il doppio di internet per dieci minuti dopo ogni cambio. Funziona con gli stream TS</string>
     <string name="zap_timer">Cronometra i cambi di canale</string>
     <string name="zap_timer_expl">Dopo ogni cambio mostra quanto è durato e a cosa era dovuta l\'attesa</string>
     <string name="zap_took">%1$s s</string>

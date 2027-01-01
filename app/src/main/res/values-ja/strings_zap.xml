@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">速い</string>
     <string name="zap_ready">次のチャンネルを準備</string>
-    <string name="zap_ready_expl">全画面表示中に次のチャンネルをバックグラウンドで開いておき、ほぼすぐに再生します。同時に2つのストリームを使えるアカウントが必要で、切り替えのたびに10分間は通信量が約2倍になります。TSストリームで使えます</string>
+    <string name="zap_ready_expl">全画面表示中に次のチャンネルをバックグラウンドで開いておき、より早く再生します。同時に2つのストリームを使えるアカウントが必要で、切り替えのたびに10分間は通信量が約2倍になります。TSストリームで使えます</string>
     <string name="zap_timer">チャンネル切り替え時間を表示</string>
     <string name="zap_timer_expl">切り替えるたびに、かかった時間と待ち時間の原因を表示します</string>
     <string name="zap_took">%1$s 秒</string>

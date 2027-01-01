@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Hızlı</string>
     <string name="zap_ready">Sonraki kanalı hazırla</string>
-    <string name="zap_ready_expl">Tam ekranda sonraki kanal arka planda açılır ve neredeyse anında başlar. İki yayına izin veren bir hesap gerekir ve her değişiklikten sonra on dakika boyunca yaklaşık iki kat internet kullanır. TS yayınlarıyla çalışır</string>
+    <string name="zap_ready_expl">Tam ekranda sonraki kanal arka planda açılır ve çok daha çabuk başlar. İki yayına izin veren bir hesap gerekir ve her değişiklikten sonra on dakika boyunca yaklaşık iki kat internet kullanır. TS yayınlarıyla çalışır</string>
     <string name="zap_timer">Kanal değişim süresini göster</string>
     <string name="zap_timer_expl">Her değişiklikten sonra ne kadar sürdüğünü ve neyin beklendiğini gösterir</string>
     <string name="zap_took">%1$s sn</string>

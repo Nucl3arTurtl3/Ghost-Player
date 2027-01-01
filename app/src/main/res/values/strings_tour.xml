@@ -8,8 +8,8 @@
     <string name="tour_skip">Skip</string>
     <string name="tour_up">Hold Up for the menu</string>
     <string name="tour_up_text">Takes you straight to the menu at the top, from anywhere on the page.</string>
-    <string name="tour_left">Hold Left for the categories</string>
-    <string name="tour_left_text">In the guide, opens your list of channel categories. In movies and shows, holding Left gets you there too.</string>
+    <string name="tour_left">Left for the categories</string>
+    <string name="tour_left_text">In the guide, Left opens your channel categories. In movies and shows, hold Left. On a channel with catch-up, holding Left goes back to earlier programs.</string>
     <string name="tour_ok">OK to watch</string>
     <string name="tour_ok_text">In the guide, OK plays a channel. Press it again for full screen. Hold OK on a channel for favorites, recording and more.</string>
     <string name="tour_zap">Up and Down change the channel</string>

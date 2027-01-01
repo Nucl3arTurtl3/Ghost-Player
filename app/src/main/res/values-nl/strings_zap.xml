@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Snel</string>
     <string name="zap_ready">Volgende zender klaarzetten</string>
-    <string name="zap_ready_expl">In volledig scherm wordt de volgende zender op de achtergrond geopend, zodat die bijna meteen start. Vereist een account dat twee streams toestaat en verbruikt na elke wissel tien minuten lang ongeveer twee keer zoveel internet. Werkt met TS-streams</string>
+    <string name="zap_ready_expl">In volledig scherm wordt de volgende zender op de achtergrond geopend, zodat die veel sneller start. Vereist een account dat twee streams toestaat en verbruikt na elke wissel tien minuten lang ongeveer twee keer zoveel internet. Werkt met TS-streams</string>
     <string name="zap_timer">Zenderwissels timen</string>
     <string name="zap_timer_expl">Toont na elke wissel hoelang die duurde en waarop werd gewacht</string>
     <string name="zap_took">%1$s s</string>

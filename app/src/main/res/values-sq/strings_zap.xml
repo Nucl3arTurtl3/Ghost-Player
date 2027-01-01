@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Shpejt</string>
     <string name="zap_ready">Përgatit kanalin tjetër</string>
-    <string name="zap_ready_expl">Në ekran të plotë, kanali tjetër hapet në sfond dhe nis pothuajse menjëherë. Kërkon një llogari që lejon dy transmetime dhe harxhon rreth dyfishin e internetit për dhjetë minuta pas çdo ndërrimi. Punon me transmetime TS</string>
+    <string name="zap_ready_expl">Në ekran të plotë, kanali tjetër hapet në sfond dhe nis shumë më shpejt. Kërkon një llogari që lejon dy transmetime dhe harxhon rreth dyfishin e internetit për dhjetë minuta pas çdo ndërrimi. Punon me transmetime TS</string>
     <string name="zap_timer">Mat ndërrimin e kanaleve</string>
     <string name="zap_timer_expl">Pas çdo ndërrimi tregon sa zgjati dhe pse u prit</string>
     <string name="zap_took">%1$s s</string>

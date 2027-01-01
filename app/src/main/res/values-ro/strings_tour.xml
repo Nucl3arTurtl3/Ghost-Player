@@ -8,8 +8,8 @@
     <string name="tour_skip">Omite</string>
     <string name="tour_up">Ține apăsat Sus pentru meniu</string>
     <string name="tour_up_text">Te duce direct la meniul de sus, din orice loc al paginii.</string>
-    <string name="tour_left">Ține apăsat Stânga pentru categorii</string>
-    <string name="tour_left_text">În ghid, deschide lista categoriilor de canale. La filme și seriale ajungi acolo tot ținând apăsat Stânga.</string>
+    <string name="tour_left">Stânga pentru categorii</string>
+    <string name="tour_left_text">În ghid, Stânga deschide categoriile de canale. La filme și seriale, ține apăsat Stânga. Pe un canal cu catch-up, dacă ții apăsat mergi la programele anterioare.</string>
     <string name="tour_ok">OK pentru vizionare</string>
     <string name="tour_ok_text">În ghid, OK redă un canal. Apasă din nou pentru ecran complet. Ține apăsat OK pe un canal pentru favorite, înregistrare și altele.</string>
     <string name="tour_zap">Sus și Jos schimbă canalul</string>

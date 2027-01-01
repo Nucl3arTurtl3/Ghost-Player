@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Rápido</string>
     <string name="zap_ready">Preparar el canal siguiente</string>
-    <string name="zap_ready_expl">En pantalla completa, el canal siguiente se abre en segundo plano y empieza casi al instante. Necesita una cuenta que permita dos transmisiones y gasta cerca del doble de internet durante diez minutos tras cada cambio. Funciona con transmisiones TS</string>
+    <string name="zap_ready_expl">En pantalla completa, el canal siguiente se abre en segundo plano y empieza mucho antes. Necesita una cuenta que permita dos transmisiones y gasta cerca del doble de internet durante diez minutos tras cada cambio. Funciona con transmisiones TS</string>
     <string name="zap_timer">Medir los cambios de canal</string>
     <string name="zap_timer_expl">Tras cada cambio, muestra cuánto tardó y a qué se debió la espera</string>
     <string name="zap_took">%1$s s</string>

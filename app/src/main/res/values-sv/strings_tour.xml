@@ -8,8 +8,8 @@
     <string name="tour_skip">Hoppa över</string>
     <string name="tour_up">Håll Upp för menyn</string>
     <string name="tour_up_text">Tar dig direkt till menyn högst upp, var du än är på sidan.</string>
-    <string name="tour_left">Håll Vänster för kategorierna</string>
-    <string name="tour_left_text">I guiden öppnas listan med dina kanalkategorier. I filmer och serier kommer du också dit genom att hålla Vänster.</string>
+    <string name="tour_left">Vänster för kategorierna</string>
+    <string name="tour_left_text">I guiden öppnar Vänster dina kanalkategorier. I filmer och serier håller du Vänster. På en kanal med catch-up går du till tidigare program genom att hålla Vänster.</string>
     <string name="tour_ok">OK för att titta</string>
     <string name="tour_ok_text">I guiden spelar OK upp en kanal. Tryck igen för helskärm. Håll OK på en kanal för favoriter, inspelning och mer.</string>
     <string name="tour_zap">Upp och Ner byter kanal</string>

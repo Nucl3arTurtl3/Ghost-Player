@@ -8,8 +8,8 @@
     <string name="tour_skip">Pular</string>
     <string name="tour_up">Segure Para cima para o menu</string>
     <string name="tour_up_text">Leva você direto ao menu no topo, de qualquer parte da página.</string>
-    <string name="tour_left">Segure Esquerda para as categorias</string>
-    <string name="tour_left_text">No guia, abre a lista de categorias de canais. Em filmes e séries, segurar Esquerda também leva até elas.</string>
+    <string name="tour_left">Esquerda para as categorias</string>
+    <string name="tour_left_text">No guia, Esquerda abre suas categorias de canais. Em filmes e séries, segure Esquerda. Em um canal com catch-up, segurar volta aos programas anteriores.</string>
     <string name="tour_ok">OK para assistir</string>
     <string name="tour_ok_text">No guia, OK reproduz um canal. Aperte de novo para tela cheia. Segure OK em um canal para favoritos, gravação e mais.</string>
     <string name="tour_zap">Para cima e Para baixo trocam de canal</string>

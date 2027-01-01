@@ -1,7 +1,7 @@
 <resources>
     <string name="zap_fast">Szybko</string>
     <string name="zap_ready">Przygotuj następny kanał</string>
-    <string name="zap_ready_expl">Na pełnym ekranie następny kanał otwiera się w tle, więc startuje prawie od razu. Wymaga konta z dwoma strumieniami i przez dziesięć minut po każdej zmianie zużywa około dwa razy więcej internetu. Działa ze strumieniami TS</string>
+    <string name="zap_ready_expl">Na pełnym ekranie następny kanał otwiera się w tle, więc startuje dużo szybciej. Wymaga konta z dwoma strumieniami i przez dziesięć minut po każdej zmianie zużywa około dwa razy więcej internetu. Działa ze strumieniami TS</string>
     <string name="zap_timer">Mierz czas zmiany kanału</string>
     <string name="zap_timer_expl">Po każdej zmianie pokazuje, ile trwała i na co trzeba było czekać</string>
     <string name="zap_took">%1$s s</string>

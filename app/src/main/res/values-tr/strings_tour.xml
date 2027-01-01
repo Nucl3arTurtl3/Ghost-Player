@@ -8,8 +8,8 @@
     <string name="tour_skip">Atla</string>
     <string name="tour_up">Menü için Yukarı’yı basılı tut</string>
     <string name="tour_up_text">Sayfanın neresinde olursan ol seni doğrudan üstteki menüye götürür.</string>
-    <string name="tour_left">Kategoriler için Sol’u basılı tut</string>
-    <string name="tour_left_text">Rehberde kanal kategorilerinin listesini açar. Filmlerde ve dizilerde de Sol’u basılı tutmak seni oraya götürür.</string>
+    <string name="tour_left">Kategoriler için Sol</string>
+    <string name="tour_left_text">Rehberde Sol, kanal kategorilerini açar. Filmlerde ve dizilerde Sol’u basılı tut. Geriye dönük izlenebilen bir kanalda basılı tutmak önceki programlara götürür.</string>
     <string name="tour_ok">İzlemek için OK</string>
     <string name="tour_ok_text">Rehberde OK kanalı oynatır. Tam ekran için tekrar bas. Favoriler, kayıt ve daha fazlası için bir kanalın üzerinde OK’i basılı tut.</string>
     <string name="tour_zap">Yukarı ve Aşağı kanalı değiştirir</string>
