@@ -51,7 +51,8 @@ class TimeZonePageTest {
         pick("Tokyo", "Toronto"); waitFor("at 07:00")
         app.sendBroadcast(android.content.Intent(android.content.Intent.ACTION_TIMEZONE_CHANGED)); rule.waitForIdle()
         assertEquals("America/Toronto", TimeZone.getDefault().id)
-        pick("Toronto", "Automatic"); rule.waitUntil(10_000) { appZone == "" }
+        pick("Toronto", "Automatic"); waitFor("at " + clockTime(noonUtc, own.toZoneId())) // by what is on screen: looking there also lets the saving go on
+        assertEquals("", appZone)
         assertEquals("", runBlocking { app.container.settings.settings.first().timeZone })
     }
 

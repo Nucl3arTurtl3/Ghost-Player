@@ -110,7 +110,7 @@ class RedrawTest {
         // Right: only its own row. The first presses here stay within the shown hours.
         val right = count("$theme guide right", 1) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
         assertTrue("$right", right.of("live.GuideRow (") in 1..2)
-        assertEquals(emptyMap<String, Int>(), count("$theme guide at rest", 1) { repeat(20) { pass(100) } })
+        assertEquals(emptyMap<String, Int>(), count("$theme guide at rest", 1) { repeat(20) { pass(100) } }.filterKeys { !it.startsWith("NavClock") }) // the clock redraws itself when a minute passes
     }
     @Test fun glassGuide() = guide(ThemeId.CELESTIAL_GLASS)
     @Test fun liquidGuide() = guide(ThemeId.LIQUID_GLASS)
@@ -118,11 +118,11 @@ class RedrawTest {
         launch(ThemeId.CELESTIAL_GLASS); s.onActivity { vm.selectTab(Tab.MOVIES) }; see("Film 1")
         press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         count("films", 10) { repeat(5) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }; repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) } }
-        assertEquals(emptyMap<String, Int>(), count("films at rest", 1) { repeat(20) { pass(100) } })
+        assertEquals(emptyMap<String, Int>(), count("films at rest", 1) { repeat(20) { pass(100) } }.filterKeys { !it.startsWith("NavClock") }) // the clock redraws itself when a minute passes
     }
     @Test fun home() {
         launch(ThemeId.CELESTIAL_GLASS); pass(3000)
         count("home", 8) { repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }; repeat(4) { press(KeyEvent.KEYCODE_DPAD_RIGHT) } }
-        assertEquals(emptyMap<String, Int>(), count("home at rest", 1) { repeat(20) { pass(100) } })
+        assertEquals(emptyMap<String, Int>(), count("home at rest", 1) { repeat(20) { pass(100) } }.filterKeys { !it.startsWith("NavClock") }) // the clock redraws itself when a minute passes
     }
 }
