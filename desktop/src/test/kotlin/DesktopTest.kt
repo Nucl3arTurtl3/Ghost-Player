@@ -45,12 +45,12 @@ class DesktopTest {
         } finally { org.imdtv.iptvtv.data.settings.AppZone.apply(""); java.util.TimeZone.setDefault(own) }
     }
 
-    @Test fun onlyWindowsReleasesCountAsUpdates() = runBlocking {
+    @Test fun oneReleaseForAllCountsAsAnUpdate() = runBlocking {
         val s = MockWebServer(); s.start()
         fun rel(tag: String, draft: Boolean = false) = """{"tag_name":"$tag","draft":$draft,"html_url":"https://github.com/x/$tag"}"""
-        s.enqueue(MockResponse().setBody("[${rel("v9.0.0")},${rel("windows-v0.10.0")},${rel("windows-v0.9.0")},${rel("windows-v7.0.0", true)}]"))
+        s.enqueue(MockResponse().setBody("[${rel("windows-v9.0.0")},${rel("v0.10.0")},${rel("v0.9.0")},${rel("v7.0.0", true)}]"))
         assertEquals("0.10.0", newerVersion("0.9.0", s.url("/").toString())?.version)
-        s.enqueue(MockResponse().setBody("[${rel("v9.0.0")},${rel("windows-v0.1.0")}]")); assertNull(newerVersion("0.1.0", s.url("/").toString())); s.shutdown()
+        s.enqueue(MockResponse().setBody("[${rel("windows-v9.0.0")},${rel("v0.1.0")}]")); assertNull(newerVersion("0.1.0", s.url("/").toString())); s.shutdown()
     }
 
     @Test fun loginsAreNotPlainAndSettingsSurviveDamage() {

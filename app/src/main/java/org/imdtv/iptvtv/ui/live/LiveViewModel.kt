@@ -288,6 +288,14 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             else if (ch.mergeHead && backup == null && org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource)) { tune(ch, ask = false, again = true, radio = player.onRadio); true }
             else tryBackup(ch)
         }
+        player.freezing = {
+            val ch = previewed.value
+            if (ch != null && player.currentUrl == previewedUrl.value && settings.value.backupChannel && online()) {
+                if (ch.mergeHead && backup == null && org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource)) {
+                    say(R.string.backup_freezing); tune(ch, ask = false, again = true, radio = player.onRadio)
+                } else tryBackup(ch, plays = true)
+            }
+        }
     }
 
     // --- Automatic Backup Channel: a copy that isn't merged with the one that won't play ---
@@ -298,7 +306,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     private var triedAt = 0L
 
     /** False: nothing to try, so the error shows. True: looking for a copy; if there is none after all, [PlayerManager.nothingElse] shows it. */
-    private fun tryBackup(ch: ChannelEntity): Boolean {
+    private fun tryBackup(ch: ChannelEntity, /** It does play, badly: without a copy it stays on. */ plays: Boolean = false): Boolean {
         val s = settings.value
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - triedAt > 10 * 60_000L) triedCopies.clear() // the last one played for a while: they get another chance
@@ -311,13 +319,14 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             val p = next?.let { c.db.providerDao().get(it.providerId) }
             if (previewed.value?.id != ch.id || player.currentUrl != url) return@launch
             if (next == null || p == null) {
+                if (plays) return@launch
                 // None of them played: back to the channel itself, whose own error then shows.
                 if (backup != null) tune(ch, ask = false, again = true, radio = player.onRadio) else player.nothingElse()
                 return@launch
             }
             triedCopies += next.id; triedAt = android.os.SystemClock.elapsedRealtime(); backup = next
-            android.util.Log.i("Live", "channel ${ch.id} won't play, trying its copy ${next.id} of playlist ${p.id}")
-            android.widget.Toast.makeText(getApplication(), R.string.backup_trying, android.widget.Toast.LENGTH_LONG).show()
+            android.util.Log.i("Live", "channel ${ch.id} ${if (plays) "keeps freezing" else "won't play"}, trying its copy ${next.id} of playlist ${p.id}")
+            say(if (plays) R.string.backup_freezing else R.string.backup_trying)
             if (player.onRadio) player.station.value = next.streamUrl
             previewedUrl.value = next.streamUrl; playingSource = next.id
             player.play(next.streamUrl, p.userAgent, p.login(), vpn = p.vpnId, drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
@@ -325,6 +334,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         }
         return true
     }
+    private fun say(text: Int) = android.widget.Toast.makeText(getApplication(), text, android.widget.Toast.LENGTH_LONG).show()
     private fun online() = getApplication<android.app.Application>().getSystemService(android.net.ConnectivityManager::class.java)?.activeNetworkInfo?.isConnected != false
 
     // --- This Game ---

@@ -39,9 +39,9 @@ Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/downloa
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
 
-A release goes out on all three systems at once, by itself: on `main`, `apk.yml` waits for `windows.yml` on the same commit, then publishes both. If one fails,
-nothing is published. The computer files go into `windows-v<version>` (installed computer apps look there; always a pre-release) and, without a version in their names,
-into the Android release, where the website's buttons find them. `latest.yml` puts "latest" back on Android whatever is ticked. The owner has nothing to tap.
+One release holds the files of every system (the owner's wish, from 1.43.0): on `main`, `apk.yml` waits for `windows.yml` on the same commit, takes its files and
+publishes `v<version>` with everything. If one fails, nothing is published. Installed computer apps up to 1.42.0 look for `windows-v<version>`, later ones for
+`v<version>`. The owner has nothing to tap.
 
 ## Website
 
@@ -50,5 +50,5 @@ is made from the change log. `docs/style.css` and `docs/site.js` are written by 
 
 ## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
-- Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, then makes one release for both, `windows-v<version>`: a draft, which `apk.yml` publishes (installed copies look for that name), with `desktop/NOTES.md` as its text: write what's new there. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC. Never mark a computer release as latest: the Android app updates from GitHub's latest release.
+- Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, and keeps the files with the run for `apk.yml` to publish. What's new there goes in `desktop/NOTES.md` and, when it matters to people, in `CHANGELOG.md`, the text of the release. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC.
 - Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).

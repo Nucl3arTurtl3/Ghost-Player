@@ -1,5 +1,5 @@
-# Builds the computer app for Windows and Linux, installs both, walks through them against a pretend provider, and puts the files in one
-# DRAFT release. apk.yml publishes it together with the Android app. Always a pre-release, never "latest": the Android app updates from that.
+# Builds the computer app for Windows and Linux, installs both, walks through them against a pretend provider, and keeps the files
+# with the run. On main, apk.yml takes them from there and publishes them with the Android app, in one release.
 name: Windows and Linux
 on:
   push:
@@ -8,7 +8,7 @@ on:
     paths: ["app/**", "desktop/**", "gradle/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # a release waits for the run of its own commit
@@ -76,20 +76,3 @@ jobs:
           path: |
             out
             walk-*
-  release:
-    needs: [windows, linux]
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: files }
-      - name: Draft release
-        run: |
-          VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts); T="windows-v$VERSION"; ls -la files/*/out
-          gh release view "$T" --json isDraft --jq .isDraft > draft.txt 2>/dev/null || true
-          if grep -q false draft.txt; then echo "::notice::$T is published. Raise the version to release again."; exit 0; fi
-          if grep -q true draft.txt; then gh release upload "$T" files/*/out/* --clobber; gh release edit "$T" --draft --notes-file desktop/NOTES.md
-          else gh release create "$T" files/*/out/* --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Ghost Cable TV for Windows and Linux $VERSION (test)" --notes-file desktop/NOTES.md; fi

@@ -37,7 +37,8 @@
     <string name="newep_title">Hinweis auf neue Folgen</string>
     <string name="newep_expl">Meldet, wenn eine Serie auf deiner Merkliste oder in den Favoriten eine neue Folge bekommt</string>
     <string name="backup_title">Automatischer Ersatzsender</string>
-    <string name="backup_expl">Läuft ein Sender nicht, wird eine andere Kopie davon versucht, aus dieser oder deinen anderen Playlists</string>
+    <string name="backup_expl">Läuft ein Sender nicht oder bleibt er immer wieder hängen, wird eine andere Kopie davon versucht, aus dieser oder deinen anderen Playlists</string>
+    <string name="backup_freezing">Dieser Sender bleibt immer wieder hängen. Eine Ersatzkopie wird versucht…</string>
     <string name="backup_trying">Dieser Sender läuft nicht. Eine Ersatzkopie wird versucht…</string>
     <string name="game_title">Dieses Spiel</string>
     <string name="game_looking">Sender werden gesucht…</string>

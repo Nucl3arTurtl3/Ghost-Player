@@ -398,4 +398,11 @@ class PlayerManagerTest {
         assertFalse(c.update(1, 4_000, started = true))
         assertTrue(c.update(1, 5_000, started = true))
     }
+
+    @Test fun freezesCountOnlyWhenCloseTogether() {
+        val f = FreezeCount()
+        assertEquals(listOf(false, false, false, true), listOf(0L, 20_000L, 50_000L, 110_000L).map(f::add))
+        assertEquals("four more", listOf(false, false, false, true), (1..4).map { f.add(110_000L + it * 5_000) })
+        f.reset(); assertEquals("far apart", List(6) { false }, (0 until 6).map { f.add(it * 50_000L) })
+    }
 }

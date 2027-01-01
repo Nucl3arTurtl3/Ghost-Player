@@ -1,6 +1,6 @@
-# "Latest" must always be the Android release: the Android app, its downloads and the Downloader code follow it. Whoever publishes a
-# computer release ("windows-v…"), and whatever they tick, this makes it a pre-release again and the newest Android release the latest.
-name: Keep Android the latest
+# "Latest" must always be the newest "v…" release: the apps, the website's downloads and the Downloader code follow it. Until 1.42.0 the
+# computer apps had releases of their own ("windows-v…"): if one of those is published or edited, it goes back to being a pre-release.
+name: Keep the newest release the latest
 on:
   release: { types: [published, released, edited] }
   push:
@@ -27,9 +27,3 @@ jobs:
           now=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name || true)
           echo "latest was $now, should be $new"
           if [ -n "$new" ] && [ "$now" != "$new" ]; then gh release edit "$new" --latest; fi
-      # The website's Windows and Linux buttons go to the latest release. One made without those files (1.40.0) gets them from the computer release.
-      - run: |
-          V=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name); V=${V#v}
-          gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx ghost-cable-tv-windows.exe && exit 0
-          gh release download "windows-v$V" --dir pc || exit 0
-          for f in pc/*; do mv "$f" "$(echo "$f" | sed "s/-$V//")"; done; gh release upload "v$V" pc/*

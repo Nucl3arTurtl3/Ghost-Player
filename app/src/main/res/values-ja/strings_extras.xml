@@ -37,7 +37,8 @@
     <string name="newep_title">新エピソードのお知らせ</string>
     <string name="newep_expl">「あとで見る」またはお気に入りのシリーズに新しいエピソードが追加されたらお知らせします</string>
     <string name="backup_title">予備チャンネルの自動切替</string>
-    <string name="backup_expl">チャンネルが再生できないとき、このプレイリストや他のプレイリストにある同じチャンネルを試します</string>
+    <string name="backup_expl">チャンネルが再生できないときや何度も止まるとき、このプレイリストや他のプレイリストにある同じチャンネルを試します</string>
+    <string name="backup_freezing">このチャンネルは何度も止まります。予備を試しています…</string>
     <string name="backup_trying">このチャンネルは再生できません。予備を試しています…</string>
     <string name="game_title">この試合</string>
     <string name="game_looking">チャンネルを探しています…</string>

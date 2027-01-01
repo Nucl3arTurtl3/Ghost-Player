@@ -5,6 +5,9 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
+**New in 1.43.0**
+- One download page for every system: Android, Windows and Linux are in the same release, and the app looks for new versions there
+
 **New in 1.42.0**
 - The same number as the Android app. Nothing new here: the next versions bring over Skip Intro, Help Me Choose and profiles
 

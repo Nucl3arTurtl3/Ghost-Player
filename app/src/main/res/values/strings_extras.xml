@@ -37,7 +37,8 @@
     <string name="newep_title">New Episode Alerts</string>
     <string name="newep_expl">Tells you when a TV show in your Watchlist or Favourites gets a new episode</string>
     <string name="backup_title">Automatic Backup Channel</string>
-    <string name="backup_expl">When a channel won\'t play, tries another copy of it, from this playlist or your others</string>
+    <string name="backup_expl">When a channel won\'t play or keeps freezing, tries another copy of it, from this playlist or your others</string>
+    <string name="backup_freezing">This channel keeps freezing. Trying a backup copy…</string>
     <string name="backup_trying">This channel isn\'t playing. Trying a backup copy…</string>
     <string name="game_title">This Game</string>
     <string name="game_looking">Looking for channels…</string>

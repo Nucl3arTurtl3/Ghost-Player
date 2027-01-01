@@ -184,6 +184,23 @@ class ExtrasTest {
         assertEquals("http://h/a", vm.player.playingUrl.value); scope.cancel()
     }
 
+    /** Playing badly is still playing: it is only left for a copy. */
+    @Test fun aFreezingChannelIsLeftOnlyForACopy() {
+        launch(DeviceMode.TV)
+        val p = provider()
+        fun ch(n: String, url: String) = ChannelEntity(providerId = p, categoryId = runBlocking { app.container.db.categoryDao().byRemoteIds(p, Kind.LIVE).first().id }, remoteId = n, name = n, logo = null, number = null, tvgId = null, streamUrl = url)
+        runBlocking { app.container.db.channelDao().upsert(listOf(ch("UK: Ghost One HD", "http://h/a"), ch("Ghost One SD", "http://h/b"), ch("Ghost Two HD", "http://h/c"))) }
+        val all = runBlocking { app.container.db.channelDao().shownForGuide(p) }.associateBy { it.name }
+        fun freeze() { s.onActivity { vm.player.freezing!!.invoke() }; pass(300) }
+        fun plays(url: String) = wait(url) { vm.player.playingUrl.value == url }
+        s.onActivity { live.startOn(all["Ghost Two HD"]!!); vm.playFullScreen("x", live = true) }; plays("http://h/c")
+        freeze(); assertEquals("no copy: it stays", "http://h/c", vm.player.playingUrl.value)
+        s.onActivity { live.preview(all["UK: Ghost One HD"]!!) }; plays("http://h/a"); freeze(); plays("http://h/b")
+        freeze(); assertEquals("no more copies: it stays", "http://h/b", vm.player.playingUrl.value)
+        runBlocking { app.container.settings.update { it.copy(backupChannel = false) } }; wait("off") { !live.settings.value.backupChannel }
+        s.onActivity { live.preview(all["UK: Ghost One HD"]!!) }; plays("http://h/a"); freeze(); assertEquals("switched off", "http://h/a", vm.player.playingUrl.value)
+    }
+
     /** The same match on channels 3 and 4, worded differently; nothing of the kind on 2. */
     private fun games() = runBlocking {
         val db = app.container.db; val now = System.currentTimeMillis()

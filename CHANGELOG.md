@@ -5,6 +5,7 @@ The section for a version becomes its release notes, which the app shows after u
 ## 1.43.0
 
 - **Sync, step by step:** the app now walks you through keeping the boxes in your home the same. It opens by itself the first time you open Sync, and **Show Me How** brings it back. On phones, Sync has its own line in Settings
+- **Leaves a channel that keeps freezing:** after four stops in two minutes it moves to another copy of the channel, if you have one. If not, it stays where it is. Turn it off with Automatic Backup Channel
 
 ## 1.42.0
 

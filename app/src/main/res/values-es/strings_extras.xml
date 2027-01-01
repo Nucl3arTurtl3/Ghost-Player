@@ -37,7 +37,8 @@
     <string name="newep_title">Avisos de episodios nuevos</string>
     <string name="newep_expl">Te avisa cuando una serie de Ver más tarde o Favoritos tiene un episodio nuevo</string>
     <string name="backup_title">Canal de respaldo automático</string>
-    <string name="backup_expl">Si un canal no funciona, prueba otra copia, de esta lista o de las demás</string>
+    <string name="backup_expl">Si un canal no funciona o se congela a menudo, prueba otra copia, de esta lista o de las demás</string>
+    <string name="backup_freezing">Este canal se congela a menudo. Probando una copia de respaldo…</string>
     <string name="backup_trying">Este canal no funciona. Probando una copia de respaldo…</string>
     <string name="game_title">Este partido</string>
     <string name="game_looking">Buscando canales…</string>

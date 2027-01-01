@@ -139,7 +139,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
     fun forget() { dir.listFiles()?.filter { it.name.startsWith(playlist.id + ".") }?.forEach { it.delete() } }
 }
 
-/** A newer release of the computer app, or null. Its releases are "windows-v…", for Linux too; the plain "v…" ones are the Android app's. */
+/** A newer release, or null: one for all systems, "v…", since 1.43.0. */
 data class NewVersion(val version: String, val page: String)
 suspend fun newerVersion(current: String = VERSION, api: String = "https://api.github.com/repos/Nucl3arTurtl3/Ghost-Player/releases?per_page=30"): NewVersion? = withContext(Dispatchers.IO) {
     val body = http.newCall(Request.Builder().url(api).header("Accept", "application/vnd.github+json").build()).execute().use { r -> if (!r.isSuccessful) throw IOException("HTTP ${r.code}"); r.body!!.string() }
@@ -148,6 +148,6 @@ suspend fun newerVersion(current: String = VERSION, api: String = "https://api.g
     kotlinx.serialization.json.Json.parseToJsonElement(body).let { it as kotlinx.serialization.json.JsonArray }.mapNotNull { r ->
         val o = r as kotlinx.serialization.json.JsonObject
         fun s(k: String) = (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        s("tag_name")?.takeIf { it.startsWith("windows-v") && s("draft") != "true" }?.let { NewVersion(it.removePrefix("windows-v"), s("html_url").orEmpty()) }
+        s("tag_name")?.takeIf { it.matches(Regex("v[0-9.]+")) && s("draft") != "true" }?.let { NewVersion(it.removePrefix("v"), s("html_url").orEmpty()) }
     }.filter { it.page.startsWith("https://github.com/") }.maxWithOrNull { a, b -> order.compare(a.version, b.version) }?.takeIf { order.compare(it.version, current) > 0 }
 }

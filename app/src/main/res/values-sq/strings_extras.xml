@@ -37,7 +37,8 @@
     <string name="newep_title">Njoftime për episode të reja</string>
     <string name="newep_expl">Të njofton kur një serial te Për më vonë ose te Të preferuarat ka një episod të ri</string>
     <string name="backup_title">Kanal rezervë automatik</string>
-    <string name="backup_expl">Kur një kanal nuk punon, provon një kopje tjetër të tij, nga kjo listë ose nga të tjerat</string>
+    <string name="backup_expl">Kur një kanal nuk punon ose ngec vazhdimisht, provon një kopje tjetër të tij, nga kjo listë ose nga të tjerat</string>
+    <string name="backup_freezing">Ky kanal ngec vazhdimisht. Po provohet një kopje rezervë…</string>
     <string name="backup_trying">Ky kanal nuk punon. Po provohet një kopje rezervë…</string>
     <string name="game_title">Kjo ndeshje</string>
     <string name="game_looking">Po kërkohen kanale…</string>

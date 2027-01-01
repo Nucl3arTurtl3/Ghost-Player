@@ -37,7 +37,8 @@
     <string name="newep_title">Yeni bölüm bildirimleri</string>
     <string name="newep_expl">İzleme listendeki veya Favorilerindeki bir diziye yeni bölüm geldiğinde haber verir</string>
     <string name="backup_title">Otomatik yedek kanal</string>
-    <string name="backup_expl">Bir kanal oynatılamadığında bu listeden veya diğer listelerinden başka bir kopyasını dener</string>
+    <string name="backup_expl">Bir kanal oynatılamadığında veya sürekli donduğunda bu listeden veya diğer listelerinden başka bir kopyasını dener</string>
+    <string name="backup_freezing">Bu kanal sürekli donuyor. Yedek kopya deneniyor…</string>
     <string name="backup_trying">Bu kanal oynatılamıyor. Yedek kopya deneniyor…</string>
     <string name="game_title">Bu maç</string>
     <string name="game_looking">Kanallar aranıyor…</string>

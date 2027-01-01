@@ -378,6 +378,7 @@ class PlayerManager(private val context: Context) {
                     if (!vod && startedAt > 0 && android.os.SystemClock.elapsedRealtime() - startedAt < QUICK_MS) quickHost = host(url)
                     startedAt = 0
                 }
+                countFreeze(state)
                 _buffering.value = state == Player.STATE_BUFFERING
                 holdGuide(state == Player.STATE_BUFFERING || state == Player.STATE_READY)
                 if (state == Player.STATE_ENDED && vod) url?.let { _ended.tryEmit(it) }
@@ -452,6 +453,18 @@ class PlayerManager(private val context: Context) {
 
     /** Asked when the retries are used up; true = handled (another source plays), so no error is shown. */
     var giveUp: (() -> Boolean)? = null
+    /** A live channel plays, but keeps stopping: it goes on as it is unless there is something better. */
+    var freezing: (() -> Unit)? = null
+    private val freezes = FreezeCount()
+    private var waitingSince = 0L
+    /** Only what stops by itself: not a start, a pause, or a move through the kept part. */
+    private fun countFreeze(state: Int) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (state == Player.STATE_BUFFERING && !vod && startedAt == 0L && player.playWhenReady && shift == null) { if (waitingSince == 0L) waitingSince = now; return }
+        val since = waitingSince; waitingSince = 0
+        if (state == Player.STATE_READY && since > 0 && player.playWhenReady && now - since >= FreezeCount.LONG_MS) froze(now)
+    }
+    private fun froze(now: Long) { if (freezes.add(now)) { Log.w(TAG, "keeps freezing: ${tail(url)}"); handler.post { if (url != null && !vod) freezing?.invoke() } } }
     /** What [giveUp] is asked about. */
     var lastError: PlaybackException? = null
         private set
@@ -752,6 +765,7 @@ class PlayerManager(private val context: Context) {
         swapped = false
         serverRecording = null
         handler.removeCallbacks(retry)
+        freezes.reset(); waitingSince = 0
         retries = 0; waiting = false; lastStall = 0; noSlowTries(); tooSlow.value = null
         strain.reset(); handler.removeCallbacks(loadTick); handler.postDelayed(loadTick, LOAD_FIRST_MS)
         shiftBroken = false
@@ -818,7 +832,7 @@ class PlayerManager(private val context: Context) {
             mpv?.let { m ->
                 if (!stall.update(m.currentPosition, android.os.SystemClock.elapsedRealtime(), loaded)) return
                 Log.w(TAG, "stalled in libmpv, reloading ${tail(url)}: at ${m.currentPosition} ms, ${m.totalBufferedDuration} ms loaded")
-                stall.reset()
+                stall.reset(); if (startedAt == 0L) froze(android.os.SystemClock.elapsedRealtime())
                 return start()
             }
             if (stall.update(player.currentPosition, android.os.SystemClock.elapsedRealtime(), loaded)) {
@@ -837,6 +851,7 @@ class PlayerManager(private val context: Context) {
                 val noStart = startedAt > 0 && host(url) != quickHost
                 if (!badDecoder && (noStart || again) && giveUp?.invoke() == true) { lastStall = 0; return }
                 markStale()
+                if (startedAt == 0L && !badDecoder) froze(android.os.SystemClock.elapsedRealtime())
                 if (startedAt > 0) quickHost = null // not so quick after all, until it starts a channel quickly again
                 stall.reset() // the reconnect gets the start limit, or a slow provider would be reloaded in a loop
                 start()
@@ -1490,6 +1505,17 @@ class StallClock(private val startMs: Long, private val playingMs: Long) {
         since = nowMs
         return true
     }
+}
+
+/** Says when a channel has stopped so often that it is no use staying: [TIMES] within [WITHIN_MS]. */
+class FreezeCount {
+    private val at = ArrayDeque<Long>()
+    fun reset() = at.clear()
+    fun add(nowMs: Long): Boolean {
+        at.addLast(nowMs); while (nowMs - at.first() > WITHIN_MS) at.removeFirst()
+        return (at.size >= TIMES).also { if (it) at.clear() } // asked again only after as many more
+    }
+    companion object { const val TIMES = 4; const val WITHIN_MS = 2 * 60_000L; /** A shorter stop is hardly seen. */ const val LONG_MS = 700L }
 }
 
 /** A start failure with a message meant for the user (bad DRM data, a portal link that couldn't be fetched). */

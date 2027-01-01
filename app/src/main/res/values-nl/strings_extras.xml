@@ -37,7 +37,8 @@
     <string name="newep_title">Meldingen nieuwe afleveringen</string>
     <string name="newep_expl">Laat het weten als een serie op je kijklijst of in je favorieten een nieuwe aflevering krijgt</string>
     <string name="backup_title">Automatische reservezender</string>
-    <string name="backup_expl">Als een zender niet speelt, wordt een andere kopie geprobeerd, uit deze of je andere afspeellijsten</string>
+    <string name="backup_expl">Als een zender niet speelt of steeds hapert, wordt een andere kopie geprobeerd, uit deze of je andere afspeellijsten</string>
+    <string name="backup_freezing">Deze zender hapert steeds. Een reservekopie wordt geprobeerd…</string>
     <string name="backup_trying">Deze zender speelt niet. Een reservekopie wordt geprobeerd…</string>
     <string name="game_title">Deze wedstrijd</string>
     <string name="game_looking">Zenders zoeken…</string>

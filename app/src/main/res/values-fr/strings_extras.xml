@@ -37,7 +37,8 @@
     <string name="newep_title">Alertes nouveaux épisodes</string>
     <string name="newep_expl">Vous prévient quand une série de À voir ou des Favoris a un nouvel épisode</string>
     <string name="backup_title">Chaîne de secours automatique</string>
-    <string name="backup_expl">Si une chaîne ne marche pas, en essaie une autre copie, de cette playlist ou des autres</string>
+    <string name="backup_expl">Si une chaîne ne marche pas ou se fige sans cesse, en essaie une autre copie, de cette playlist ou des autres</string>
+    <string name="backup_freezing">Cette chaîne se fige sans cesse. Essai d’une copie de secours…</string>
     <string name="backup_trying">Cette chaîne ne marche pas. Essai d’une copie de secours…</string>
     <string name="game_title">Ce match</string>
     <string name="game_looking">Recherche de chaînes…</string>

@@ -37,7 +37,8 @@
     <string name="newep_title">Avvisi nuovi episodi</string>
     <string name="newep_expl">Ti avvisa quando una serie in Da vedere o nei Preferiti ha un nuovo episodio</string>
     <string name="backup_title">Canale di riserva automatico</string>
-    <string name="backup_expl">Se un canale non funziona, prova un’altra copia, da questa playlist o dalle altre</string>
+    <string name="backup_expl">Se un canale non funziona o si blocca spesso, prova un’altra copia, da questa playlist o dalle altre</string>
+    <string name="backup_freezing">Questo canale si blocca spesso. Provo una copia di riserva…</string>
     <string name="backup_trying">Questo canale non funziona. Provo una copia di riserva…</string>
     <string name="game_title">Questa partita</string>
     <string name="game_looking">Ricerca dei canali…</string>

@@ -37,7 +37,8 @@
     <string name="newep_title">Aviseringar om nya avsnitt</string>
     <string name="newep_expl">Säger till när en serie i Se senare eller Favoriter får ett nytt avsnitt</string>
     <string name="backup_title">Automatisk reservkanal</string>
-    <string name="backup_expl">När en kanal inte går att spela provas en annan kopia, från den här eller dina andra spellistor</string>
+    <string name="backup_expl">När en kanal inte går att spela eller fryser gång på gång provas en annan kopia, från den här eller dina andra spellistor</string>
+    <string name="backup_freezing">Kanalen fryser gång på gång. Provar en reservkopia…</string>
     <string name="backup_trying">Kanalen går inte att spela. Provar en reservkopia…</string>
     <string name="game_title">Den här matchen</string>
     <string name="game_looking">Söker kanaler…</string>

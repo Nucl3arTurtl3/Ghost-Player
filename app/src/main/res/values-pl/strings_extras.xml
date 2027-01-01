@@ -37,7 +37,8 @@
     <string name="newep_title">Powiadomienia o nowych odcinkach</string>
     <string name="newep_expl">Informuje, gdy serial z listy Do obejrzenia lub Ulubionych ma nowy odcinek</string>
     <string name="backup_title">Automatyczny kanał zapasowy</string>
-    <string name="backup_expl">Gdy kanał nie działa, próbuje innej jego kopii, z tej lub pozostałych playlist</string>
+    <string name="backup_expl">Gdy kanał nie działa lub ciągle się zacina, próbuje innej jego kopii, z tej lub pozostałych playlist</string>
+    <string name="backup_freezing">Ten kanał ciągle się zacina. Próba kopii zapasowej…</string>
     <string name="backup_trying">Ten kanał nie działa. Próba kopii zapasowej…</string>
     <string name="game_title">Ten mecz</string>
     <string name="game_looking">Szukanie kanałów…</string>

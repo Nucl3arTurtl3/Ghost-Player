@@ -37,7 +37,8 @@
     <string name="newep_title">Ειδοποιήσεις νέων επεισοδίων</string>
     <string name="newep_expl">Σας ενημερώνει όταν μια σειρά στη λίστα «Για αργότερα» ή στα Αγαπημένα έχει νέο επεισόδιο</string>
     <string name="backup_title">Αυτόματο εφεδρικό κανάλι</string>
-    <string name="backup_expl">Όταν ένα κανάλι δεν παίζει, δοκιμάζει άλλο αντίγραφό του, από αυτήν ή τις άλλες λίστες σας</string>
+    <string name="backup_expl">Όταν ένα κανάλι δεν παίζει ή κολλάει συνεχώς, δοκιμάζει άλλο αντίγραφό του, από αυτήν ή τις άλλες λίστες σας</string>
+    <string name="backup_freezing">Το κανάλι κολλάει συνεχώς. Δοκιμή εφεδρικού αντιγράφου…</string>
     <string name="backup_trying">Το κανάλι δεν παίζει. Δοκιμή εφεδρικού αντιγράφου…</string>
     <string name="game_title">Αυτός ο αγώνας</string>
     <string name="game_looking">Αναζήτηση καναλιών…</string>

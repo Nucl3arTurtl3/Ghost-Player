@@ -1,5 +1,5 @@
 # Every push builds the APK (download it from the run's Artifacts). A push to main with a new versionName also publishes it
-# as a release, together with the Windows and Linux apps of the same commit (windows.yml): all three go out, or none.
+# as a release, together with the Windows and Linux apps of the same commit (windows.yml): one release with all the files, or none.
 # Releases need your signing key, as repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 # Without them the build uses a throwaway debug key, which can't update an installed app, so nothing is published.
 name: APK
@@ -77,20 +77,26 @@ jobs:
         if: env.PUBLISH == '1'
         run: |
           for i in $(seq 120); do
-            S=$(gh run list --workflow windows.yml --commit "$GITHUB_SHA" --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || true)
+            S=$(gh run list --workflow windows.yml --commit "$GITHUB_SHA" --branch main --limit 1 --json status,conclusion,databaseId --jq '.[0] | "\(.status) \(.conclusion) \(.databaseId)"' || true)
             case "$S" in
-              "completed success") break;;
+              "completed success"*) break;;
               completed*) echo "::error::Windows and Linux: $S. Nothing is published."; exit 1;;
             esac
             sleep 30
           done
-          [ "$S" = "completed success" ] || { echo "::error::Windows and Linux never finished. Nothing is published."; exit 1; }
-          gh release download "windows-v$VERSION" --dir pc; cd pc
-          for f in "windows-$VERSION.exe" "linux-$VERSION.deb" "linux-$VERSION.tar.gz"; do mv "ghost-cable-tv-$f" "$(echo "ghost-cable-tv-$f" | sed "s/-$VERSION//")"; done; ls -la
-      - name: Publish all three
+          case "$S" in "completed success"*) ;; *) echo "::error::Windows and Linux never finished. Nothing is published."; exit 1;; esac
+          gh run download "${S##* }" --dir made; mkdir pc
+          for f in windows.exe linux.deb linux.tar.gz; do n="ghost-cable-tv-${f%%.*}"; cp "$(find made -name "$n-$VERSION.${f#*.}" | head -1)" "pc/$n.${f#*.}"; done; ls -la pc
+      - name: Publish everything in one release
         if: env.PUBLISH == '1'
         run: |
           awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          cat >> notes.md <<'N'
+
+          ### Which file?
+          - **Android TV, Fire TV, phones:** `ghost-cable-tv.apk`
+          - **Windows 10 and 11:** `ghost-cable-tv-windows.exe`
+          - **Ubuntu, Mint, Debian:** `ghost-cable-tv-linux.deb`. Any other Linux: `ghost-cable-tv-linux.tar.gz`, with VLC installed
+          N
           gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk ghost-cable-tv-arm64.apk ghost-cable-tv-arm32.apk pc/* \
             --target "$GITHUB_SHA" --title "Ghost Cable TV $VERSION" --notes-file notes.md --latest
-          gh release edit "windows-v$VERSION" --draft=false --prerelease --latest=false --target "$GITHUB_SHA"
