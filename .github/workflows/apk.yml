@@ -100,3 +100,18 @@ jobs:
           N
           gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk ghost-cable-tv-arm64.apk ghost-cable-tv-arm32.apk pc/* \
             --target "$GITHUB_SHA" --title "Ghost Cable TV $VERSION" --notes-file notes.md --latest
+      # Computer apps up to 1.42.0 look for "windows-v…" only: this once, a page there leads them to the release for everything (the owner agreed). Never again.
+      - name: Tell the older Windows and Linux apps
+        if: env.PUBLISH == '1' && env.VERSION == '1.43.0'
+        run: |
+          cat > moved.md <<'N'
+          **Windows and Linux now come with everything else, in one release.** Get the newest version here:
+
+          - [Windows 10 and 11](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest/download/ghost-cable-tv-windows.exe)
+          - [Ubuntu, Mint, Debian](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest/download/ghost-cable-tv-linux.deb)
+          - [Any other Linux](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest/download/ghost-cable-tv-linux.tar.gz), with VLC installed
+          - [What's new, and every file](https://github.com/Nucl3arTurtl3/Ghost-Player/releases/latest)
+
+          Install it over the one you have: your playlists stay. From then on the app finds new versions by itself.
+          N
+          gh release create "windows-v$VERSION" --target "$GITHUB_SHA" --title "Windows and Linux: get $VERSION here" --notes-file moved.md --prerelease --latest=false
