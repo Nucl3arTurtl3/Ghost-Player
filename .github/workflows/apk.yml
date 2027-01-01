@@ -64,7 +64,18 @@ jobs:
               echo "PUBLISH=1" >> "$GITHUB_ENV"
             else echo "::notice::v$V is already published. Raise the version to publish again."; fi
           fi
-      - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PsplitApks -PupdateRepo="$GITHUB_REPOSITORY"
+      # Twice on 2027-01-01 a test stood still here for good. After 20 minutes (they take 5 to 10) the log gets what every thread was doing, and all tests
+      # run once more. A test that fails is never tried again.
+      - name: Tests
+        run: |
+          tests() {
+            rm -f frozen
+            ( sleep 1200 > /dev/null 2>&1; for p in $(pgrep -f 'Gradle Test Executor'); do touch frozen; echo "::warning::The tests stand still"; jstack -l "$p" || true; kill -9 "$p"; done ) & W=$!
+            C=0; ./gradlew testDebugUnitTest --no-daemon -PsplitApks -PupdateRepo="$GITHUB_REPOSITORY" || C=$?
+            kill $W 2>/dev/null || true; return $C
+          }
+          tests || { [ -e frozen ] && tests; }
+      - run: ./gradlew assembleRelease --no-daemon -PsplitApks -PupdateRepo="$GITHUB_REPOSITORY"
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
       - run: |
@@ -90,7 +101,8 @@ jobs:
       - name: Publish everything in one release
         if: env.PUBLISH == '1'
         run: |
-          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          # This version's news, and that of any before it that never went out (1.42.0).
+          awk -v v="$VERSION" 'NR == FNR { out[$0]; next } /^## / { n = substr($0, 4); if (n == v) on = 1; else if (("v" n) in out) on = 0; next } on' tags.txt CHANGELOG.md | cat -s > notes.md
           cat >> notes.md <<'N'
 
           ### Which file?
