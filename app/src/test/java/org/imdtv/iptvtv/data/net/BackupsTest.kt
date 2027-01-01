@@ -1,6 +1,9 @@
 package org.imdtv.iptvtv.data.net
 
 import java.io.IOException
+import java.net.BindException
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -37,6 +40,11 @@ class BackupsTest {
                 else -> if ("player_api" in request.path!!) """{"user_info":{"auth":1}}""" else name })
         } }
         val url = server.url("/").toString().trimEnd('/')
+        private val held = Socket()
+        /** Nothing answers here any more. The port is kept, without listening: another test running now could be given it, and would answer. */
+        fun gone() { val at = InetSocketAddress(server.hostName, server.port); server.shutdown(); held.reuseAddress = true
+            try { held.bind(at) } catch (e: BindException) { } } // a connection to it is still closing, which keeps the port as well
+        fun close() { runCatching { server.shutdown() }; held.close() }
     }
     private val main = Panel("main"); private val spare = Panel("spare")
     private var clock = 1_000_000L
@@ -46,13 +54,13 @@ class BackupsTest {
         ProviderEntity(id, "p", type, url, "u", "p", null, StreamFormat.TS, emptyList(), null, backupUrl = backup)
     private fun get(url: String) = http.newCall(Request.Builder().url(url).build()).execute().use { "${it.code} ${it.body!!.string()}" }
 
-    @After fun stop() { runCatching { main.server.shutdown() }; runCatching { spare.server.shutdown() } }
+    @After fun stop() { main.close(); spare.close() }
 
     @Test fun theBackupIsAskedWhenTheMainAddressIsGoneAndFirstForAWhile() {
         backups.set(listOf(playlist()))
         assertEquals("200 main", get("${main.url}/live/u/p/1.ts")); assertEquals(0, spare.server.requestCount)
         assertEquals("${main.url}/a", backups.now("${main.url}/a"))
-        val mainUrl = main.url; main.server.shutdown()
+        val mainUrl = main.url; main.gone()
         assertEquals("200 spare", get("$mainUrl/live/u/p/1.ts"))
         assertEquals("/live/u/p/1.ts", spare.server.takeRequest().path)
         assertEquals("${spare.url}/a?b=c", backups.now("$mainUrl/a?b=c"))
@@ -87,21 +95,21 @@ class BackupsTest {
     @Test fun mainAgainWhenTheBackupGoesToo() {
         backups.set(listOf(playlist())); main.code = 521
         assertEquals("200 spare", get("${main.url}/x"))
-        main.code = 200; spare.server.shutdown()
+        main.code = 200; spare.gone()
         assertEquals("200 main", get("${main.url}/x"))
         assertEquals("${main.url}/a", backups.now("${main.url}/a"))
         assertEquals("a link that names the backup", "200 main", get("${spare.url}/x"))
     }
 
     @Test fun whatWasSentIsOnlySentAgainWhenItNeverArrived() {
-        backups.set(listOf(playlist())); main.server.shutdown()
+        backups.set(listOf(playlist())); main.gone()
         val post = Request.Builder().url("${main.url}/x").post("hello".toRequestBody()).build()
         assertEquals("spare", http.newCall(post).execute().use { it.body!!.string() })
         assertEquals("hello", spare.server.takeRequest().body.readUtf8())
     }
 
     @Test fun aLoginLoadsFromItsBackup() = runBlocking {
-        backups.note(playlist()); main.server.shutdown()
+        backups.note(playlist()); main.gone()
         assertEquals("spare", XtreamSource(main.url, "u", "p", StreamFormat.TS, http, xtreamJson(), null).liveCategories().single().name)
     }
 
@@ -109,7 +117,7 @@ class BackupsTest {
         backups.set(listOf(playlist()))
         assertEquals("${main.url}/a", backups.knock("${main.url}/a", http))
         assertEquals("http://elsewhere.test/a", backups.knock("http://elsewhere.test/a", http))
-        main.server.shutdown()
+        main.gone()
         assertEquals("${spare.url}/a", backups.knock("${main.url}/a", http))
         assertEquals("${spare.url}/a", backups.now("${main.url}/a"))
     }
