@@ -39,6 +39,10 @@ import java.time.LocalDate
 
 /** Google answered with an error; [reason] is its own word for it. */
 class DriveException(val code: Int, val reason: String) : IOException("Google Drive: $reason ($code)") {
+    /** Google doesn't know the client typed in, or it is of another type. */
+    val badClient get() = reason in setOf("invalid_client", "unauthorized_client", "deleted_client")
+    /** The Drive API isn't switched on in the user's Google project. */
+    val apiOff get() = code == 403 && ("has not been used" in reason || "disabled" in reason)
     /** The account has no room left. */
     val full get() = code == 403 && "quota" in reason && "storage" in reason
 }
@@ -46,15 +50,29 @@ class DriveException(val code: Int, val reason: String) : IOException("Google Dr
 /**
  * Backups in the user's own Google Drive, in a folder called Ghost Cable TV Backups. The sign-in (a code entered on a phone) only
  * gives access to files Ghost Cable TV made, on this TV or another one. It stays on this TV: never in a backup or a sync.
+ * It is made through a Google client of the user's own ("TVs and Limited Input devices"), typed in the app and kept here too: the app has none.
  */
 class GoogleDrive(
-    private val http: OkHttpClient, private val prefs: SharedPreferences, private val clientId: String, private val clientSecret: String,
+    private val http: OkHttpClient, private val prefs: SharedPreferences,
     private val auth: HttpUrl = "https://oauth2.googleapis.com/".toHttpUrl(), private val api: HttpUrl = "https://www.googleapis.com/".toHttpUrl(),
     private val now: () -> Long = System::currentTimeMillis, private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : org.imdtv.iptvtv.data.sync.SyncStore {
     /** The Google account's address; null = not connected. */
     val account: StateFlow<String?> get() = _account
     private val _account = MutableStateFlow(prefs.getString("user", null))
+    /** The user's own Google client was typed in. */
+    val ready: StateFlow<Boolean> get() = _ready
+    private val _ready = MutableStateFlow(clientId.isNotEmpty() && clientSecret.isNotEmpty())
+    private val clientId get() = Secrets.decrypt(prefs.getString("client", null)).orEmpty()
+    private val clientSecret get() = Secrets.decrypt(prefs.getString("client_secret", null)).orEmpty()
+    /** A sign-in belongs to the client it was made with, so another client starts signed out. Both empty = forget them. */
+    suspend fun client(id: String, secret: String) {
+        val (i, s) = id.trim() to secret.trim()
+        if (i == clientId && s == clientSecret) return
+        if (_account.value != null) disconnect()
+        prefs.edit().putString("client", Secrets.encrypt(i).takeIf { i.isNotEmpty() }).putString("client_secret", Secrets.encrypt(s).takeIf { s.isNotEmpty() }).commit()
+        _ready.value = i.isNotEmpty() && s.isNotEmpty()
+    }
     private val lock = Mutex()
     private var access: String? = null // lasts an hour, so it isn't kept
     private var until = 0L
@@ -208,7 +226,7 @@ class GoogleDrive(
     }
 
     private fun keep(t: JsonObject): String { until = now() + ((t.long("expires_in") ?: 3600) - 60) * 1000; return t.text("access_token")!!.also { access = it } }
-    private fun forget() { access = null; prefs.edit().clear().commit(); _account.value = null }
+    private fun forget() { access = null; prefs.edit().remove("refresh").remove("user").commit(); _account.value = null }
     private fun signedOut() = BackupException("Signed out of Google Drive", R.string.drive_expired)
 
     private suspend fun form(path: String, vararg fields: Pair<String, String>): JsonObject =

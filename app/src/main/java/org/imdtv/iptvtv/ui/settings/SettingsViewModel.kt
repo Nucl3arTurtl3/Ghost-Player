@@ -575,7 +575,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                 val json = kotlinx.coroutines.withContext(Dispatchers.Default) { encodeBackup(c.backup.create(withLogins)) }
                 // Save Backups To, or the usual place (the share or else this box) without Google Drive; one failing doesn't stop the other.
                 val to = settings.value.backupTo
-                val d = c.drive?.takeIf { it.account.value != null }
+                val d = c.drive.takeIf { it.account.value != null }
                 val usual = if (d != null && !to.folder) null
                     else tried { backupSmb()?.let { org.imdtv.iptvtv.data.backup.writeBackupToShare(getApplication(), json, it) } ?: writeBackup(getApplication(), json, settings.value.backupFolder) }
                 val drive = d?.takeIf { to.drive }?.let { tried { str(R.string.set_b_saved_to, it.save(json), org.imdtv.iptvtv.data.backup.GoogleDrive.NAME) } }
@@ -595,7 +595,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) { backupStatus.value = str(R.string.vod_rec_test_failed, restoreMessage(e)) }
         backupSmb()?.let { add { org.imdtv.iptvtv.data.backup.listShareBackups(it) } }
-        c.drive?.takeIf { it.account.value != null }?.let { add { it.list() } }
+        c.drive.takeIf { it.account.value != null }?.let { add { it.list() } }
     } }
     fun setBackupFolder(path: String?) = update { it.copy(backupFolder = path) }
 
@@ -605,7 +605,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val text = if (f.uri.scheme == "smb") kotlinx.coroutines.withContext(Dispatchers.IO) {
                     org.imdtv.iptvtv.data.backup.backupShare(c.smbSettings(settings.value)).readText(android.net.Uri.decode(f.uri.toString())) }
-                else if (f.uri.scheme == org.imdtv.iptvtv.data.backup.GoogleDrive.SCHEME) c.drive!!.read(f.uri)
+                else if (f.uri.scheme == org.imdtv.iptvtv.data.backup.GoogleDrive.SCHEME) c.drive.read(f.uri)
                 else readBackup(getApplication(), f.uri)
                 val backup = kotlinx.coroutines.withContext(Dispatchers.Default) { decodeBackup(text) }
                 restoreLogins.clear()

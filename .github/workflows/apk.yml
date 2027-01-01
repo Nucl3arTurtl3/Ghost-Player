@@ -67,8 +67,6 @@ jobs:
       - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PsplitApks -PupdateRepo="$GITHUB_REPOSITORY"
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       - run: |
           cd app/build/outputs/apk/release
           cp app-universal-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv.apk"; cp app-universal-release.apk "$GITHUB_WORKSPACE/ghost-cable-tv-$VERSION.apk"

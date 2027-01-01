@@ -38,17 +38,17 @@ internal fun safeText(text: String) = text.replace(Regex("""\S*/\S*"""), "<link>
 internal fun looksLikeTs(b: ByteArray, n: Int) = n > 0 && b[0] == 0x47.toByte() || (0 until minOf(188, n - 188)).any { b[it] == 0x47.toByte() && b[it + 188] == 0x47.toByte() }
 
 /** The clock (PCR, 90 kHz) of the TS packet at [i]; null = it carries none. */
-private fun pcr(b: ByteArray, i: Int): Long? =
+internal fun pcr(b: ByteArray, i: Int): Long? =
     if (b[i + 3].toInt() and 0x20 == 0 || b[i + 4].toInt() and 0xFF < 7 || b[i + 5].toInt() and 0x10 == 0) null
     else (0..3).fold(0L) { t, k -> t shl 8 or (b[i + 6 + k].toLong() and 0xFF) } shl 1 or (b[i + 10].toLong() shr 7 and 1)
 
-private fun pid(b: ByteArray, i: Int) = b[i + 1].toInt() and 0x1F shl 8 or (b[i + 2].toInt() and 0xFF)
+internal fun pid(b: ByteArray, i: Int) = b[i + 1].toInt() and 0x1F shl 8 or (b[i + 2].toInt() and 0xFF)
 
 /** Where the first whole TS packet in [from], [to) starts; -1 = none to be sure of. */
-private fun firstPacket(b: ByteArray, from: Int, to: Int) =
+internal fun firstPacket(b: ByteArray, from: Int, to: Int) =
     (from until minOf(from + 188, to - 376)).firstOrNull { b[it] == SYNC && b[it + 188] == SYNC && b[it + 376] == SYNC } ?: -1
 
-private const val SYNC = 0x47.toByte()
+internal const val SYNC = 0x47.toByte()
 
 class LiveTsDataSource(private val upstream: DataSource, private val retries: Int = 4, private val log: (String) -> Unit = { Log.i(TAG, it) }) : DataSource {
     private var spec: DataSpec? = null

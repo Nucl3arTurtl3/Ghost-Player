@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,9 @@ import org.imdtv.iptvtv.ui.theme.LocalGlassBackdrop
 import org.imdtv.iptvtv.ui.theme.LocalTheme
 import org.imdtv.iptvtv.ui.theme.glass
 
+/** See-through, and dark enough that the names read over a white picture too. */
+private val PILL = Color(0xB30A171C)
+
 /**
  * Celestial Glass and Liquid Glass's top bar (1.3): the app's logo on the left, the tabs in a centred pill, the clock on its own
  * on the right with the playlist and ping under it, over a top-down dim. [onHighlightOpen] opens a tab the user rests on.
@@ -57,7 +61,7 @@ fun GlassTopBar(
     showClock: Boolean, showDate: Boolean, pingMs: Int?, tabs: List<Tab>, names: Map<String, String>,
     style: TopMenuStyle, dim: TopMenuDim, openOnHighlight: Boolean, playlist: String?, onHighlightOpen: (Tab) -> Unit = onSelect,
 ) {
-    val shade = if (dim == TopMenuDim.STRONG) .6f else .35f
+    val shade = if (dim == TopMenuDim.STRONG) .75f else .5f
     Box(
         modifier.fillMaxWidth().drawWithCache {
             // Up over the slot's 22dp top padding and past both sides, so it reads as a soft wash, not a band.
@@ -80,7 +84,7 @@ fun GlassTopBar(
         }
         Row(
             Modifier.align(Alignment.Center).onFocusChanged { if (!it.hasFocus) focusedTab = null }.focusProperties { enter = { selectedFocus ?: FocusRequester.Default } }.focusGroup()
-                .then(if (liquid) Modifier.glass(RoundedCornerShape(22.dp)) else Modifier.background(Color(0x1AFFFFFF), RoundedCornerShape(22.dp)))
+                .then(if (liquid) Modifier.glass(RoundedCornerShape(22.dp)) else Modifier.background(PILL, RoundedCornerShape(22.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(22.dp)))
                 .padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(if (tabs.size > 7) 1.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -88,12 +92,12 @@ fun GlassTopBar(
             tabs.forEach { t ->
                 FocusBox(onClick = { onSelect(t) }, onFocused = { focusedTab = t },
                     modifier = (if (t == selected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier)) { f ->
-                    val fg = when { f -> Color.Black; t == selected -> Color.White; else -> LocalTheme.current.colors.muted }
+                    val fg = when { f -> Color.Black; t == selected -> Color.White; else -> Color(0xFFD5E2E6) }
                     val name = names[t.name] ?: stringResource(t.labelRes)
                     val iconOnly = style == TopMenuStyle.ICON || (style == TopMenuStyle.ICON_NAME && (t == Tab.SEARCH || t == Tab.SETTINGS))
                     Row(
                         Modifier.clip(RoundedCornerShape(15.dp))
-                            .background(when { f -> Color.White; t == selected -> Color(0x1FFFFFFF); else -> Color.Transparent })
+                            .background(when { f -> Color.White; t == selected -> Color(0x40FFFFFF); else -> Color.Transparent })
                             .padding(horizontal = if (iconOnly) 9.dp else if (tabs.size > 7) 9.dp else 13.dp /* all of them on: clear of the logo and the clock */, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -105,10 +109,10 @@ fun GlassTopBar(
             }
         }
 
-        Column(Modifier.align(Alignment.CenterEnd), horizontalAlignment = Alignment.End) {
+        Column(Modifier.align(Alignment.CenterEnd).then(if (!showClock && !showDate || liquid) Modifier else Modifier.background(Color(0x730A171C), RoundedCornerShape(14.dp)).padding(end = 12.dp, top = 4.dp, bottom = 4.dp)), horizontalAlignment = Alignment.End) {
             if (showClock || showDate) NavClock(showClock, showDate, narrow = true)
             val sub = listOfNotNull(playlist, pingMs?.let { pingLabel(it) }).joinToString(" · ")
-            if (sub.isNotEmpty()) Text(sub, fontSize = 10.sp, color = LocalTheme.current.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (sub.isNotEmpty()) Text(sub, fontSize = 10.sp, color = Color(0xFFD5E2E6), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 220.dp))
         }
     }

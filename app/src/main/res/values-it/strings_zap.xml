@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Veloce</string>
+    <string name="zap_ready">Prepara il canale successivo</string>
+    <string name="zap_ready_expl">A schermo intero, il canale successivo si apre in background e parte quasi subito. Serve un account che permetta due stream e usa circa il doppio di internet per dieci minuti dopo ogni cambio. Funziona con gli stream TS</string>
+    <string name="zap_timer">Cronometra i cambi di canale</string>
+    <string name="zap_timer_expl">Dopo ogni cambio mostra quanto è durato e a cosa era dovuta l\'attesa</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · era pronto</string>
+    <string name="zap_took_parts">%1$s s · fornitore %2$s · stream %3$s · questo dispositivo %4$s</string>
+    <string name="hold_up">Tieni premuto Su per il menu</string>
+    <string name="hold_up_expl">Tenendo premuto Su vai dritto al menu in alto da qualsiasi punto della pagina</string>
+    <string name="drive_client_expl">Google Drive funziona con i tuoi dati Google gratuiti. Restano cifrati su questo dispositivo e non ci vengono mai inviati. Come ottenerli, passo per passo: %1$s</string>
+    <string name="drive_client_id">ID client</string>
+    <string name="drive_client_id_expl">Finisce con apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Client secret</string>
+    <string name="drive_client_secret_expl">Si trova accanto all\'ID client</string>
+    <string name="drive_client_phone">Copiali entrambi lì e inviali a questo dispositivo</string>
+    <string name="drive_client_forget">Dimentica i miei dati Google</string>
+    <string name="drive_client_forget_expl">Toglie ID client e client secret da questo dispositivo e scollega Google Drive. I tuoi file restano in Google Drive</string>
+    <string name="drive_client_wrong">Google non accetta questi dati. Controllali entrambi e che il tipo scelto sia TVs and Limited Input devices</string>
+    <string name="drive_api_off">L\'API Google Drive è disattivata nel tuo progetto Google. Attivala lì, aspetta qualche minuto e riprova</string>
+</resources>

@@ -10,6 +10,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Check Channels:** tests your channels and puts a small mark on each: 4K, FHD, HD, SD, not working or black screen
 - **Check Movies:** does the same for the movies of a category, on their posters
 - **Play a Link:** play one address without adding a playlist, and keep your own list of links
+- **Fast channel changes:** the next channel can be opened ahead, if your login allows two streams
 - **A VPN for each playlist:** your own WireGuard or OpenVPN file, built in; if the VPN stops, the playlist stops too
 - **When a provider's address is down:** give a login a backup address and the app switches to it by itself. If your internet can't find a provider's server, the app looks it up with Cloudflare or Google
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
@@ -43,7 +44,7 @@ The first time it opens, it asks how you will use it: **TV**, for a remote contr
 - **Subtitle Timing**, in the player's Subtitles menu
 - **Your sound and subtitle choices are remembered**
 - **One Poster per Film**, however many qualities your playlist has
-- **Saved files look after themselves:** a month after saving, recordings, movies and TV shows can be made smaller or deleted, and they can move to your own Google Drive
+- **Saved files look after themselves:** a month after saving, recordings, movies and TV shows can be made smaller or deleted, and they can move to your own Google Drive, with your own Google details kept on your device
 - **Better recordings:** sound is kept on channels that send it separately, and long recordings carry on past the 4 GB limit of many USB drives
 - **ExoPlayer plays everything by default**, and libmpv steps in for what it can't play
 - **More games in SportsHub:** North American evening games show on the right day, more leagues show without following them, and **Missing a game?** adds others

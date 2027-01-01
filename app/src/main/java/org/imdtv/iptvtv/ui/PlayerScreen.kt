@@ -326,6 +326,10 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         LaunchedEffect(lastKey, overlay) { recent = true; delay(5_000); recent = false }
         if (shifting && !overlay) ShiftBadge(player, recent, Modifier.align(Alignment.TopStart).padding(top = 27.dp, start = 48.dp))
         if (player.showStats.collectAsState().value && !overlay) StatsPanel(player, Modifier.align(Alignment.TopStart).padding(top = 64.dp, start = 48.dp))
+        if (liveVm != null) {
+            NextReady(liveVm, focused?.id)
+            if (!overlay) ZapTimer(liveVm, Modifier.align(Alignment.TopCenter).padding(top = 27.dp))
+        }
         // The info overlay has its own clock in the same place.
         if (showClock && !overlay) PlayerClock(Modifier.align(Alignment.TopEnd).padding(top = 27.dp, end = 48.dp))
         // #117: a zap (also Previous, or a pick in the overlay) shows the channel and what's on for as long as the info bar stays; keys keep zapping.

@@ -63,8 +63,8 @@ class DriveUploadTest {
             }
         }
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("drive-test", Context.MODE_PRIVATE)
-        prefs.edit().putString("refresh", Secrets.encrypt("r1")).putString("user", "sam@example.com").commit()
-        drive = GoogleDrive(OkHttpClient(), prefs, "id", "secret", server.url("/"), server.url("/"), pause = {})
+        prefs.edit().putString("client", "id").putString("client_secret", "secret").putString("refresh", Secrets.encrypt("r1")).putString("user", "sam@example.com").commit()
+        drive = GoogleDrive(OkHttpClient(), prefs, server.url("/"), server.url("/"), pause = {})
     }
     @After fun stop() = server.shutdown()
 

@@ -636,7 +636,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     private fun tune(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null, again: Boolean = false,
                      /** Picked as radio: it plays on over the other pages. On a phone every station is; a TV may only have scrolled past it. */ radio: Boolean = ch.radio && org.imdtv.iptvtv.ui.AppViewModel.phone) {
         backup = null
-        if (!again) triedCopies.clear()
+        if (!again) { triedCopies.clear(); player.askedAt = android.os.SystemClock.elapsedRealtime() }
         previewed.value = ch
         previewedKey = key
         previewJob?.cancel() // a latency check for the channel scrolled past stops here
@@ -952,6 +952,39 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     /** Home: the card opened last, so Back lands on it (as Celestial Q's [qHomeKey]). */
     var homeKey: String? = null
 
+    private var lastStep = 1
+    /** Channel in the direction last gone, opened beside the one playing for as long as this runs (Get the Next Channel Ready). Started again for each channel. */
+    suspend fun keepNextReady() {
+        player.nextWanted = true
+        try {
+            player.playingUrl.first { it != null }
+            player.buffering.first { !it } // the channel asked for comes first
+            delay(READY_AFTER_MS) // not for one zapped past, and the last connection is counted for a moment after it closed
+            val playing = focused.value ?: return
+            val ch = nextOf(lastStep)
+            val p = ch?.let { c.db.providerDao().get(it.providerId) }
+            player.nextWhy = when {
+                ch == null || p == null -> "no other channel"
+                // Which copy of a merged channel plays is found out when it's asked for; a portal's link is good for one connection.
+                ch.mergeHead || ch.radio || ch.drm() != null || org.imdtv.iptvtv.data.source.isStalkerLink(ch.streamUrl) -> "not for this kind of channel"
+                lockedNow(ch, if (c.settings.settings.first().parentalOn) onNow(ch) else null) -> "locked"
+                !c.streamFree(p, playing.providerId == p.id) -> "the login has no second stream free"
+                else -> null
+            }
+            if (player.nextWhy != null) return
+            player.readyNext(ch!!.streamUrl, p!!.userAgent, p.login(), p.vpnId)
+            delay(READY_FOR_MS) // it costs as much internet as the channel being watched
+            player.dropNext(); player.nextWhy = "let go after ${READY_FOR_MS / 60_000} min"
+        } finally { player.nextWanted = false }
+    }
+
+    private fun nextOf(delta: Int): ChannelEntity? {
+        if (listing.value.first != entry.value?.key) return null
+        val list = channels.value
+        val id = zap(list.map { it.id }, focused.value?.id ?: return null, delta) ?: return null
+        return list.first { it.id == id }.takeIf { it.id != focused.value?.id }
+    }
+
     /** Full screen Up/Down (spec §4.2): the next/previous channel of the selected category, wrapping. */
     fun zapBy(delta: Int) {
         if (listing.value.first != entry.value?.key) return // a just-switched category's list hasn't loaded: don't zap in the old one
@@ -959,6 +992,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         val id = zap(list.map { it.id }, focused.value?.id ?: return, delta) ?: return
         val ch = list.first { it.id == id }
         if (ch.id == focused.value?.id) return // a category of one zaps to itself
+        if (delta != 0) lastStep = delta
         zapTo(ch)
     }
 
@@ -1394,6 +1428,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** Backup copies tried for one channel before its error shows. */
         private const val MAX_COPIES_TRIED = 4
+        private const val READY_AFTER_MS = 2_500L
+        private const val READY_FOR_MS = 10 * 60_000L
         const val HALF_HOUR = 30 * 60_000L
         const val WINDOW = 5 * HALF_HOUR // the widest guide (Glass, Liquid: 2½ hours)
         const val MAX_SHIFT = 15 * 48 // half-hours: past the 14 days a guide can keep

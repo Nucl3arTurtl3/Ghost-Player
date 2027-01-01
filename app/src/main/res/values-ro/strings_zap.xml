@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Rapid</string>
+    <string name="zap_ready">Pregătește canalul următor</string>
+    <string name="zap_ready_expl">Pe ecran complet, canalul următor se deschide în fundal și pornește aproape imediat. Necesită un cont care permite două fluxuri și consumă cam de două ori mai mult internet timp de zece minute după fiecare schimbare. Funcționează cu fluxuri TS</string>
+    <string name="zap_timer">Cronometrează schimbarea canalelor</string>
+    <string name="zap_timer_expl">După fiecare schimbare arată cât a durat și din ce cauză s-a așteptat</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · era pregătit</string>
+    <string name="zap_took_parts">%1$s s · furnizor %2$s · flux %3$s · acest dispozitiv %4$s</string>
+    <string name="hold_up">Ține apăsat Sus pentru meniu</string>
+    <string name="hold_up_expl">Ținând apăsat Sus ajungi direct la meniul de sus, din orice loc al paginii</string>
+    <string name="drive_client_expl">Google Drive funcționează cu propriile tale date Google gratuite. Rămân criptate pe acest dispozitiv și nu ne sunt trimise niciodată. Cum le obții, pas cu pas: %1$s</string>
+    <string name="drive_client_id">ID client</string>
+    <string name="drive_client_id_expl">Se termină cu apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Secret client</string>
+    <string name="drive_client_secret_expl">Apare lângă ID-ul client</string>
+    <string name="drive_client_phone">Copiază-le pe amândouă acolo și trimite-le către acest dispozitiv</string>
+    <string name="drive_client_forget">Uită datele mele Google</string>
+    <string name="drive_client_forget_expl">Șterge ID-ul și secretul client de pe acest dispozitiv și deconectează Google Drive. Fișierele tale rămân în Google Drive</string>
+    <string name="drive_client_wrong">Google nu acceptă aceste date. Verifică-le pe amândouă și că tipul ales este TVs and Limited Input devices</string>
+    <string name="drive_api_off">Google Drive API este oprit în proiectul tău Google. Pornește-l acolo, așteaptă câteva minute și încearcă din nou</string>
+</resources>

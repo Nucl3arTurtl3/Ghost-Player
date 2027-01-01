@@ -62,7 +62,8 @@ class GoogleDriveTest {
     @After fun stop() = server.shutdown()
 
     private val prefs get() = RuntimeEnvironment.getApplication().getSharedPreferences("drive", 0)
-    private fun drive() = GoogleDrive(OkHttpClient(), prefs, "id", "secret", server.url("/"), server.url("/"), now = { now }, pause = { })
+    private fun drive(): GoogleDrive { prefs.edit().putString("client", "id").putString("client_secret", "secret").commit(); return bare() }
+    private fun bare() = GoogleDrive(OkHttpClient(), prefs, server.url("/"), server.url("/"), now = { now }, pause = { })
 
     @Test fun aSyncFileIsMadeReplacedAndRemoved() = runTest {
         val d = drive(); d.connect { }
@@ -128,11 +129,30 @@ class GoogleDriveTest {
         assertEquals("sam@example.com", d.account.value)
     }
 
+    @Test fun theUsersOwnGoogleClientIsAskedForOnceAndCanBeForgotten() = runTest {
+        prefs.edit().clear().commit()
+        val d = bare()
+        assertFalse(d.ready.value)
+        d.client(" id ", "secret\n"); assertTrue(d.ready.value)
+        d.connect { }
+        assertTrue(asked.first { it.first == "/token" }.second.contains("client_id=id&client_secret=secret"))
+        assertTrue(bare().ready.value)
+        d.client("id", "secret"); assertEquals("sam@example.com", d.account.value) // the same one: still signed in
+        d.client("other", "secret"); assertNull(d.account.value) // another: its sign-in isn't this one's
+        d.client("", ""); assertFalse(d.ready.value); assertTrue(prefs.all.isEmpty())
+    }
+
+    @Test fun whatGoogleSaysIsWrongIsToldApart() {
+        assertTrue(DriveException(401, "invalid_client").badClient)
+        assertTrue(DriveException(403, "Google Drive API has not been used in project 1 before or it is disabled.").apiOff)
+        assertFalse(DriveException(403, "The user's Drive storage quota has been exceeded.").apiOff)
+    }
+
     @Test fun disconnectingSignsOutHereAndAtGoogle() = runTest {
         val d = drive().also { it.connect { } }
         d.disconnect()
         assertNull(d.account.value)
-        assertTrue(prefs.all.isEmpty())
+        assertEquals(setOf("client", "client_secret"), prefs.all.keys) // signing in again doesn't ask for them
         assertEquals("token=r1", asked.last { it.first == "/revoke" }.second)
     }
 }

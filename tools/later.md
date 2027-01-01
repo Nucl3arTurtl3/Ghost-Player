@@ -7,12 +7,12 @@ Ideas the owner wants kept, not built. Don't start one without being asked.
 Sign in on a new TV or phone and playlists, favourites, settings, logins and VPN files come back.
 The idea is NuvioPlusIPTV's Setup Sync; theirs needs a server of its own, ours would not.
 
-- Already here: `GoogleDrive.kt` and `SyncManager.kt` (one main device, paired with a code), and since 1.30.0 the build reads the Google client from GitHub's secrets.
+- Already here: `GoogleDrive.kt` and `SyncManager.kt` (one main device, paired with a code), and since 1.42.0 each person types their own Google client in the app (the owner wants no Google details on GitHub).
 - To build: sign in and type a sync password instead of pairing; lock logins and VPN files with that password; take changes from any device.
 - The owner first: a Google Cloud project with the Drive API on, consent screen External and published, scope `drive.file`, a client of the
-  type "TVs and Limited Input devices", and its id and secret saved as those two GitHub secrets (never in the chat or the code).
+  type "TVs and Limited Input devices", and its id and secret typed in the app (never in the chat, the code or GitHub).
 
-## YouTube Live page (saved 2026-12-31, the owner thinks of 1.40.0)
+## YouTube Live page (saved 2026-12-31, approved 2026-12-31: after the Windows and Linux catch-up)
 
 A page for watching YouTube live streams, with a setting to turn it off; hidden on kids profiles.
 

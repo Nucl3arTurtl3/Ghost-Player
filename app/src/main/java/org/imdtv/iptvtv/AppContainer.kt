@@ -79,11 +79,8 @@ class AppContainer(context: Context) {
             films = { providerRepository.activeProviderId.first()?.let { db.movieDao().titles(providerRepository.inUse(it, org.imdtv.iptvtv.data.model.Kind.MOVIE)) } ?: emptyList() },
             rows = { db.progressDao().everything() }, save = { db.progressDao().upsertAll(it) }, title = ::traktPlay)
     }
-    /** null = this build has no Google key ([BuildConfig.GOOGLE_CLIENT_ID]). */
-    val drive by lazy {
-        if (BuildConfig.GOOGLE_CLIENT_ID.isEmpty()) null
-        else org.imdtv.iptvtv.data.backup.GoogleDrive(http, appContext.getSharedPreferences("drive", Context.MODE_PRIVATE), BuildConfig.GOOGLE_CLIENT_ID, BuildConfig.GOOGLE_CLIENT_SECRET)
-    }
+    /** Signs in with the user's own Google client, typed in the app: the app comes with none. */
+    val drive by lazy { org.imdtv.iptvtv.data.backup.GoogleDrive(http, appContext.getSharedPreferences("drive", Context.MODE_PRIVATE)) }
     /** What [row] is of, for Trakt: an episode's numbers come from its series' page, asked for again if it wasn't opened. */
     private suspend fun traktPlay(row: org.imdtv.iptvtv.data.db.ProgressEntity): org.imdtv.iptvtv.data.addons.TraktPlay? {
         if (row.kind == org.imdtv.iptvtv.data.model.Kind.MOVIE) return db.movieDao().byIds(listOf(row.itemId)).firstOrNull()?.let { org.imdtv.iptvtv.data.addons.TraktPlay(false, it.name, it.year, null, null, row.updatedAt) }
@@ -197,7 +194,7 @@ class AppContainer(context: Context) {
             // New playlists get matched by the guide import; the rest only when the matcher's inputs changed.
             if (r.added.isNotEmpty()) org.imdtv.iptvtv.work.EpgRefreshWorker.runNow(appContext)
             else if (r.guideChanged) db.providerDao().ids().forEach { epgMatcher.rematch(it) }
-        }, background, mainInUse = { profiles.mainInUse() }, drive = { drive?.takeIf { it.account.value != null } })
+        }, background, mainInUse = { profiles.mainInUse() }, drive = { drive.takeIf { it.account.value != null } })
     }
 
     val updater: org.imdtv.iptvtv.data.update.Updater by lazy { org.imdtv.iptvtv.data.update.Updater(appContext, http, json, prefs) {
@@ -351,6 +348,21 @@ class AppContainer(context: Context) {
             },
             programmes = { ch, from, to -> guide.programmes(listOf(ch), from, to)[ch.id].orEmpty() },
             nameOf = { ch -> ch.displayName(strip(ch.providerId)) })
+    }
+
+    private class Streams(val at: Long, val limit: Int?, val busy: Int?)
+    private val streams = java.util.concurrent.ConcurrentHashMap<Long, Streams>()
+    /** Whether [p]'s login can take one stream more than what this device has open. [watching]: the channel playing is its own. A limit that isn't known (M3U) doesn't say no. */
+    suspend fun streamFree(p: ProviderEntity, watching: Boolean): Boolean {
+        if (tilesPlaying > 0) return false
+        val here = recordings.running.value.values.count { it.providerId == p.id } + (if (db.downloadDao().next() != null) 1 else 0) + if (watching) 1 else 0
+        val now = android.os.SystemClock.elapsedRealtime()
+        val known = streams[p.id]?.takeIf { now - it.at < 10 * 60_000L } ?: run {
+            val a = runCatching { (sourceFor(p) as? XtreamSource)?.account() }.getOrNull()
+            Streams(now, a?.maxConnections?.takeIf { it > 0 } ?: p.maxConnections, a?.activeConnections).also { streams[p.id] = it }
+        }
+        val limit = known.limit ?: return true
+        return limit >= maxOf(here, known.busy ?: 0) + 1
     }
 
     /** Xtream: asks the provider for the login's stream limit and keeps it; falls back to the last known one. */

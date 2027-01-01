@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Snel</string>
+    <string name="zap_ready">Volgende zender klaarzetten</string>
+    <string name="zap_ready_expl">In volledig scherm wordt de volgende zender op de achtergrond geopend, zodat die bijna meteen start. Vereist een account dat twee streams toestaat en verbruikt na elke wissel tien minuten lang ongeveer twee keer zoveel internet. Werkt met TS-streams</string>
+    <string name="zap_timer">Zenderwissels timen</string>
+    <string name="zap_timer_expl">Toont na elke wissel hoelang die duurde en waarop werd gewacht</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · stond klaar</string>
+    <string name="zap_took_parts">%1$s s · aanbieder %2$s · stream %3$s · dit apparaat %4$s</string>
+    <string name="hold_up">Omhoog ingedrukt houden voor het menu</string>
+    <string name="hold_up_expl">Houd Omhoog ingedrukt om vanaf elke plek op de pagina direct naar het menu bovenaan te gaan</string>
+    <string name="drive_client_expl">Google Drive werkt met je eigen gratis Google-gegevens. Ze blijven versleuteld op dit apparaat en worden nooit naar ons gestuurd. Zo krijg je ze, stap voor stap: %1$s</string>
+    <string name="drive_client_id">Client-ID</string>
+    <string name="drive_client_id_expl">Eindigt op apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Clientgeheim</string>
+    <string name="drive_client_secret_expl">Staat naast de client-ID</string>
+    <string name="drive_client_phone">Kopieer ze daar allebei en stuur ze naar dit apparaat</string>
+    <string name="drive_client_forget">Mijn Google-gegevens vergeten</string>
+    <string name="drive_client_forget_expl">Haalt de client-ID en het clientgeheim van dit apparaat en ontkoppelt Google Drive. Je bestanden blijven in Google Drive</string>
+    <string name="drive_client_wrong">Google accepteert deze gegevens niet. Controleer ze allebei, en of je als type TVs and Limited Input devices hebt gekozen</string>
+    <string name="drive_api_off">De Google Drive API staat uit in je Google-project. Zet die daar aan, wacht een paar minuten en probeer het opnieuw</string>
+</resources>

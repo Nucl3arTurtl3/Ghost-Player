@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Γρήγορη</string>
+    <string name="zap_ready">Ετοιμασία επόμενου καναλιού</string>
+    <string name="zap_ready_expl">Σε πλήρη οθόνη, το επόμενο κανάλι ανοίγει στο παρασκήνιο και ξεκινά σχεδόν αμέσως. Χρειάζεται λογαριασμό που επιτρέπει δύο ροές και καταναλώνει περίπου διπλάσιο ίντερνετ για δέκα λεπτά μετά από κάθε αλλαγή. Λειτουργεί με ροές TS</string>
+    <string name="zap_timer">Χρονομέτρηση αλλαγής καναλιού</string>
+    <string name="zap_timer_expl">Μετά από κάθε αλλαγή δείχνει πόση ώρα πήρε και πού οφειλόταν η αναμονή</string>
+    <string name="zap_took">%1$s δ</string>
+    <string name="zap_took_ready">%1$s δ · ήταν έτοιμο</string>
+    <string name="zap_took_parts">%1$s δ · πάροχος %2$s · ροή %3$s · αυτή η συσκευή %4$s</string>
+    <string name="hold_up">Κρατήστε το Πάνω για το μενού</string>
+    <string name="hold_up_expl">Κρατώντας πατημένο το Πάνω πηγαίνετε κατευθείαν στο επάνω μενού από οπουδήποτε στη σελίδα</string>
+    <string name="drive_client_expl">Το Google Drive λειτουργεί με τα δικά σας δωρεάν στοιχεία Google. Μένουν κλειδωμένα σε αυτή τη συσκευή και δεν στέλνονται ποτέ σε εμάς. Πώς θα τα βρείτε, βήμα βήμα: %1$s</string>
+    <string name="drive_client_id">Αναγνωριστικό πελάτη (Client ID)</string>
+    <string name="drive_client_id_expl">Τελειώνει σε apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Μυστικό πελάτη (Client secret)</string>
+    <string name="drive_client_secret_expl">Εμφανίζεται δίπλα στο Client ID</string>
+    <string name="drive_client_phone">Αντιγράψτε και τα δύο εκεί και στείλτε τα σε αυτή τη συσκευή</string>
+    <string name="drive_client_forget">Διαγραφή των στοιχείων Google</string>
+    <string name="drive_client_forget_expl">Αφαιρεί το Client ID και το Client secret από τη συσκευή και αποσυνδέει το Google Drive. Τα αρχεία σας μένουν στο Google Drive</string>
+    <string name="drive_client_wrong">Η Google δεν δέχεται αυτά τα στοιχεία. Ελέγξτε και τα δύο, και ότι ο τύπος που επιλέξατε είναι TVs and Limited Input devices</string>
+    <string name="drive_api_off">Το Google Drive API είναι ανενεργό στο έργο σας Google. Ενεργοποιήστε το εκεί, περιμένετε λίγα λεπτά και δοκιμάστε ξανά</string>
+</resources>

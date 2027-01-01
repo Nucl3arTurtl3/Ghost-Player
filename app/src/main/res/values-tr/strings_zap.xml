@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Hızlı</string>
+    <string name="zap_ready">Sonraki kanalı hazırla</string>
+    <string name="zap_ready_expl">Tam ekranda sonraki kanal arka planda açılır ve neredeyse anında başlar. İki yayına izin veren bir hesap gerekir ve her değişiklikten sonra on dakika boyunca yaklaşık iki kat internet kullanır. TS yayınlarıyla çalışır</string>
+    <string name="zap_timer">Kanal değişim süresini göster</string>
+    <string name="zap_timer_expl">Her değişiklikten sonra ne kadar sürdüğünü ve neyin beklendiğini gösterir</string>
+    <string name="zap_took">%1$s sn</string>
+    <string name="zap_took_ready">%1$s sn · hazırdı</string>
+    <string name="zap_took_parts">%1$s sn · sağlayıcı %2$s · yayın %3$s · bu cihaz %4$s</string>
+    <string name="hold_up">Menü için Yukarı tuşunu basılı tut</string>
+    <string name="hold_up_expl">Yukarı tuşunu basılı tutmak, sayfanın neresinde olursan ol doğrudan üstteki menüye götürür</string>
+    <string name="drive_client_expl">Google Drive, kendi ücretsiz Google bilgilerinle çalışır. Bilgiler bu cihazda şifreli kalır ve bize asla gönderilmez. Adım adım nasıl alınır: %1$s</string>
+    <string name="drive_client_id">İstemci kimliği (Client ID)</string>
+    <string name="drive_client_id_expl">apps.googleusercontent.com ile biter</string>
+    <string name="drive_client_secret">İstemci gizli anahtarı (Client secret)</string>
+    <string name="drive_client_secret_expl">İstemci kimliğinin yanında görünür</string>
+    <string name="drive_client_phone">İkisini de oraya kopyalayıp bu cihaza gönder</string>
+    <string name="drive_client_forget">Google bilgilerimi unut</string>
+    <string name="drive_client_forget_expl">İstemci kimliğini ve gizli anahtarı bu cihazdan kaldırır ve Google Drive bağlantısını keser. Dosyaların Google Drive’da kalır</string>
+    <string name="drive_client_wrong">Google bu bilgileri kabul etmiyor. İkisini de ve seçtiğin türün TVs and Limited Input devices olduğunu kontrol et</string>
+    <string name="drive_api_off">Google projende Google Drive API kapalı. Oradan aç, birkaç dakika bekle ve yeniden dene</string>
+</resources>

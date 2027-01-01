@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.42.0
+
+- **Faster channel changing:** turn on **Get the Next Channel Ready** under Settings › Picture & Sound. In full screen the next channel opens in the background, so it starts almost at once. It's off until you choose it: your login must allow two streams, and it uses about twice the internet for ten minutes after each change. It follows the way you're going, up or down, and steps aside while you record or download
+- **Start sooner:** **Buffer Before Playing** has a new choice, **Fast**. If channels stall with it, go back to Default
+- **Where does the time go?** **Time Channel Changes** shows how long each change took, and whether the wait was for your provider, the stream or your device
+- **A top menu you can read:** still see-through, now also over a white picture
+- **Hold Up for the menu:** holding Up goes straight to the top menu, from anywhere on the page. Rather have Up just scroll? Turn it off under Settings › Remote Control
+- **Google Drive with your own details:** the app has no Google details built in any more. You add your own free ones once, with your phone, and they stay locked on your device. The Setup page on the website shows how. Then recordings, movies, TV shows and backups can go to your own Drive
+
 ## 1.41.0
 
 - **OpenVPN files:** the VPN page now takes OpenVPN files (.ovpn) as well as WireGuard ones (.conf), so you can use the kind your VPN gives you. Choose the file, and the app sees which kind it is. WireGuard is usually faster

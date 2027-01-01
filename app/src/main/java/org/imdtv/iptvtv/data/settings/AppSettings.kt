@@ -469,6 +469,12 @@ data class AppSettings(
     val matchFrameRate: Boolean = false,
     /** Changing channels: the last picture stays until the next channel's first, instead of black. */
     val keepLastPicture: Boolean = true,
+    /** Get the Next Channel Ready: its connection is opened beside the one playing. Takes a second stream of the login and as much internet again. */
+    val readyNext: Boolean = false,
+    /** Each channel change says how long it took, and where. */
+    val zapTimer: Boolean = false,
+    /** Holding Up goes to the top menu from wherever one is on the page. */
+    val holdUpMenu: Boolean = true,
     val dnsChoice: DnsChoice = DnsChoice.AUTO,
     /** Playback › OK opens full screen (#97): one OK on a channel goes full screen, no preview first. */
     val okFullScreen: Boolean = false,

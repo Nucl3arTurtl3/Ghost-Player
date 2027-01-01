@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Rapide</string>
+    <string name="zap_ready">Préparer la chaîne suivante</string>
+    <string name="zap_ready_expl">En plein écran, la chaîne suivante s\'ouvre en arrière-plan et démarre presque aussitôt. Il faut un compte qui autorise deux flux, et cela consomme environ deux fois plus d\'internet pendant dix minutes après chaque changement. Fonctionne avec les flux TS</string>
+    <string name="zap_timer">Chronométrer les changements de chaîne</string>
+    <string name="zap_timer_expl">Après chaque changement, indique sa durée et la cause de l\'attente</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · était prête</string>
+    <string name="zap_took_parts">%1$s s · fournisseur %2$s · flux %3$s · cet appareil %4$s</string>
+    <string name="hold_up">Maintenir Haut pour le menu</string>
+    <string name="hold_up_expl">Maintenir Haut mène directement au menu du haut, d\'où que vous soyez sur la page</string>
+    <string name="drive_client_expl">Google Drive fonctionne avec vos propres identifiants Google gratuits. Ils restent chiffrés sur cet appareil et ne nous sont jamais envoyés. Comment les obtenir, étape par étape : %1$s</string>
+    <string name="drive_client_id">ID client</string>
+    <string name="drive_client_id_expl">Se termine par apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Code secret du client</string>
+    <string name="drive_client_secret_expl">Affiché à côté de l\'ID client</string>
+    <string name="drive_client_phone">Copiez-y les deux et envoyez-les à cet appareil</string>
+    <string name="drive_client_forget">Oublier mes identifiants Google</string>
+    <string name="drive_client_forget_expl">Retire l\'ID client et le code secret de cet appareil et déconnecte Google Drive. Vos fichiers restent dans Google Drive</string>
+    <string name="drive_client_wrong">Google refuse ces identifiants. Vérifiez les deux, et que le type choisi est TVs and Limited Input devices</string>
+    <string name="drive_api_off">L\'API Google Drive est désactivée dans votre projet Google. Activez-la, attendez quelques minutes et réessayez</string>
+</resources>

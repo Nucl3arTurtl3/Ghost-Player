@@ -32,17 +32,11 @@ android {
         targetSdk = 35
         // The app's own languages only: the libraries bring some 70 more, for texts the app never shows.
         resourceConfigurations += listOf("en", "de", "el", "es", "fr", "it", "ja", "nl", "pl", "pt", "ro", "sq", "sv", "tr")
-        versionCode = 47
-        versionName = "1.41.0"
+        versionCode = 48
+        versionName = "1.42.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
-        // Google Drive (recordings, backup, sync): a "TVs and Limited Input devices" client from Google, from the GOOGLE_CLIENT_ID and
-        // GOOGLE_CLIENT_SECRET secrets on GitHub, or its file kept outside the repo in ~/.config/ghost-cable-tv/google-client.json. Without it the app builds as before and leaves Google Drive out.
-        val google = File(System.getProperty("user.home"), ".config/ghost-cable-tv/google-client.json").takeIf { it.isFile }
-            ?.let { (groovy.json.JsonSlurper().parse(it) as Map<*, *>)["installed"] as Map<*, *> }
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${(google?.get("client_id")?.toString() ?: providers.environmentVariable("GOOGLE_CLIENT_ID").getOrElse("")).filter { it.isLetterOrDigit() || it in "._-" }}\"")
-        buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"${(google?.get("client_secret")?.toString() ?: providers.environmentVariable("GOOGLE_CLIENT_SECRET").getOrElse("")).filter { it.isLetterOrDigit() || it in "._-" }}\"")
         // Trakt: the id of this app's own registration there (trakt.tv/oauth/applications). Empty: Trakt is left out.
         buildConfigField("String", "TRAKT_CLIENT_ID", "\"${providers.environmentVariable("TRAKT_CLIENT_ID").getOrElse("").filter { it.isLetterOrDigit() || it in "_-" }}\"")
     }

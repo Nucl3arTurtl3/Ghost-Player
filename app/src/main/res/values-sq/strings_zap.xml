@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Shpejt</string>
+    <string name="zap_ready">Përgatit kanalin tjetër</string>
+    <string name="zap_ready_expl">Në ekran të plotë, kanali tjetër hapet në sfond dhe nis pothuajse menjëherë. Kërkon një llogari që lejon dy transmetime dhe harxhon rreth dyfishin e internetit për dhjetë minuta pas çdo ndërrimi. Punon me transmetime TS</string>
+    <string name="zap_timer">Mat ndërrimin e kanaleve</string>
+    <string name="zap_timer_expl">Pas çdo ndërrimi tregon sa zgjati dhe pse u prit</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · ishte gati</string>
+    <string name="zap_took_parts">%1$s s · ofruesi %2$s · transmetimi %3$s · kjo pajisje %4$s</string>
+    <string name="hold_up">Mbaj shtypur Lart për menynë</string>
+    <string name="hold_up_expl">Duke mbajtur shtypur Lart shkon drejt te menyja sipër nga kudo në faqe</string>
+    <string name="drive_client_expl">Google Drive punon me të dhënat e tua falas të Google. Ato mbeten të kyçura në këtë pajisje dhe nuk na dërgohen kurrë. Si t\'i marrësh, hap pas hapi: %1$s</string>
+    <string name="drive_client_id">ID e klientit (Client ID)</string>
+    <string name="drive_client_id_expl">Mbaron me apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Sekreti i klientit (Client secret)</string>
+    <string name="drive_client_secret_expl">Shfaqet pranë ID-së së klientit</string>
+    <string name="drive_client_phone">Kopjoji të dyja atje dhe dërgoji te kjo pajisje</string>
+    <string name="drive_client_forget">Harro të dhënat e mia të Google</string>
+    <string name="drive_client_forget_expl">Heq ID-në dhe sekretin e klientit nga kjo pajisje dhe shkëput Google Drive. Skedarët e tu mbeten në Google Drive</string>
+    <string name="drive_client_wrong">Google nuk i pranon këto të dhëna. Kontrolloji të dyja dhe që lloji i zgjedhur është TVs and Limited Input devices</string>
+    <string name="drive_api_off">Google Drive API është i fikur në projektin tënd Google. Ndize atje, prit pak minuta dhe provo sërish</string>
+</resources>

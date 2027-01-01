@@ -107,12 +107,12 @@ fun BackupRows(vm: SettingsViewModel, first: Modifier) {
 @Composable
 private fun DriveRow(first: Modifier) {
     val c = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container
-    val drive = c.drive ?: return
+    val drive = c.drive
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val account by drive.account.collectAsState()
     var code by remember { mutableStateOf<org.imdtv.iptvtv.data.addons.DeviceCode?>(null) }
     var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<Int?>(null) }
     var sure by remember { mutableStateOf(false) }
     val a = account
     val shown = code
@@ -121,17 +121,19 @@ private fun DriveRow(first: Modifier) {
         when {
             a != null -> if (sure) stringResource(R.string.trakt_disconnect_sure) else stringResource(R.string.drive_connected, a)
             shown != null -> stringResource(R.string.trakt_code_expl, shown.url.removePrefix("https://"))
-            else -> stringResource(if (failed) R.string.drive_failed else R.string.drive_expl)
+            else -> stringResource(failed ?: R.string.drive_expl)
         },
         if (a == null && shown != null) stringResource(R.string.live_cancel) else null, first, busy = job != null && shown == null,
     ) {
         when {
             a != null -> if (!sure) sure = true else { sure = false; c.background.launch { drive.disconnect() } }
             job != null -> job?.cancel()
-            else -> { failed = false; sure = false; job = scope.launch {
-                try { failed = !drive.connect { code = it } }
+            else -> { failed = null; sure = false; job = scope.launch {
+                try { if (!drive.connect { code = it }) failed = R.string.drive_failed }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (e: Exception) { android.util.Log.w("GoogleDrive", "sign-in failed", e); failed = true }
+                catch (e: Exception) { android.util.Log.w("GoogleDrive", "sign-in failed", e)
+                    val d = e as? org.imdtv.iptvtv.data.backup.DriveException
+                    failed = if (d?.badClient == true) R.string.drive_client_wrong else if (d?.apiOff == true) R.string.drive_api_off else R.string.drive_failed }
                 finally { code = null; job = null }
             } }
         }
@@ -139,9 +141,29 @@ private fun DriveRow(first: Modifier) {
     if (a == null && shown != null) SignInQr(shown.url)
 }
 
-/** The Google account signed in here; null = none, or a build without a Google key. */
+/** The user's own Google client: the app and its source have none. Typed here, or sent from a phone. */
 @Composable
-internal fun driveAccount(): String? = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container.drive?.account?.collectAsState()?.value
+private fun DriveClientRows(first: Modifier?) {
+    val c = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container
+    val ready by c.drive.ready.collectAsState()
+    var id by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf(false) }
+    fun keep() { if (id.isNotBlank() && secret.isNotBlank()) { val (i, s) = id to secret; id = ""; secret = ""; phone = false; c.background.launch { c.drive.client(i, s) } } }
+    if (ready) return SettingRow(stringResource(R.string.drive_client_forget), stringResource(R.string.drive_client_forget_expl), null) { c.background.launch { c.drive.client("", "") } }
+    val idLabel = stringResource(R.string.drive_client_id); val secretLabel = stringResource(R.string.drive_client_secret)
+    Text(stringResource(R.string.drive_client_expl, "nucl3arturtl3.github.io/Ghost-Player/docs/guide.html#drive"), fontSize = 14.sp, color = Color.White.copy(alpha = .75f), modifier = Modifier.padding(bottom = 6.dp))
+    SettingRow(stringResource(R.string.set_b_use_phone), stringResource(R.string.drive_client_phone), null, first ?: Modifier) { phone = !phone }
+    if (phone) PhoneFormQr("google", org.imdtv.iptvtv.data.backup.GoogleDrive.NAME, emptyList(), "",
+        listOf(org.imdtv.iptvtv.data.support.PhoneField("id", idLabel), org.imdtv.iptvtv.data.support.PhoneField("secret", secretLabel, secret = true)),
+        onSubmit = { f -> id = f["id"].orEmpty(); secret = f["secret"].orEmpty(); keep() }, Modifier.padding(top = 6.dp))
+    EditRow(idLabel, stringResource(R.string.drive_client_id_expl), if (id.isEmpty()) stringResource(R.string.set_b_not_set) else id, id) { id = it.trim(); keep() }
+    EditRow(secretLabel, stringResource(R.string.drive_client_secret_expl), if (secret.isEmpty()) stringResource(R.string.set_b_not_set) else "••••••", secret, secret = true) { secret = it.trim(); keep() }
+}
+
+/** The Google account signed in here; null = none. */
+@Composable
+internal fun driveAccount(): String? = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container.drive.account.collectAsState().value
 
 /** Settings › Backup & sync › Google Drive: sign in, then what it's used for. The switches are Save Backups To and Sync Through, on or off. */
 @Composable
@@ -153,7 +175,11 @@ fun DrivePage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(org.imdtv.iptvtv.data.backup.GoogleDrive.NAME, fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
-        DriveRow(Modifier.focusRequester(first))
+        val ready by (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container.drive.ready.collectAsState()
+        // The page's rows change under the focus when the client arrives.
+        LaunchedEffect(ready) { withFrameNanos { }; runCatching { first.requestFocus() } }
+        if (ready) DriveRow(Modifier.focusRequester(first))
+        DriveClientRows(Modifier.focusRequester(first))
         if (driveAccount() != null) {
             SwitchRow(stringResource(R.string.drive_backups), stringResource(R.string.drive_backups_expl), settings.backupTo.drive) { on ->
                 vm.update { it.copy(backupTo = if (on) BackupTo.BOTH else BackupTo.FOLDER) } }

@@ -405,6 +405,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         SwitchRow(stringResource(R.string.set_b_match_fps), stringResource(R.string.set_b_match_fps_expl),
                             s.matchFrameRate, first) { on -> vm.update { it.copy(matchFrameRate = on) } }
                         SwitchRow(stringResource(R.string.set_a_keep_picture), stringResource(R.string.set_a_keep_picture_expl), s.keepLastPicture) { on -> vm.update { it.copy(keepLastPicture = on) } }
+                        SwitchRow(stringResource(R.string.zap_ready), stringResource(R.string.zap_ready_expl), s.readyNext) { on -> vm.update { it.copy(readyNext = on) } }
+                        SwitchRow(stringResource(R.string.zap_timer), stringResource(R.string.zap_timer_expl), s.zapTimer) { on -> vm.update { it.copy(zapTimer = on) } }
                         SettingsHeading(R.string.set_h_sound)
                         ChoiceRow(stringResource(R.string.set_b_audio_decoder), stringResource(R.string.set_b_audio_decoder_expl),
                             listOf(AudioDecoder.SOFTWARE, AudioDecoder.HARDWARE), s.audioDecoder,
@@ -418,8 +420,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         SettingsHeading(R.string.set_h_playback)
                         if (org.imdtv.iptvtv.player.LibMpv.available) ChoiceRow(stringResource(R.string.engine), stringResource(R.string.engine_expl), org.imdtv.iptvtv.data.settings.PlayerEngine.entries, s.playerEngine,
                             { stringResource(it.labelRes) }, default = AppSettings().playerEngine) { v -> vm.update { it.copy(playerEngine = v) } }
-                        ChoiceRow(stringResource(R.string.set_b_buffer), stringResource(R.string.set_b_buffer_expl), listOf(0, 5, 10, 15, 30), s.bufferSeconds,
-                            { if (it == 0) stringResource(R.string.set_b_buffer_default) else stringResource(R.string.set_b_buffer_s, it) },
+                        ChoiceRow(stringResource(R.string.set_b_buffer), stringResource(R.string.set_b_buffer_expl), listOf(org.imdtv.iptvtv.player.BUFFER_FAST, 0, 5, 10, 15, 30), s.bufferSeconds,
+                            { if (it < 0) stringResource(R.string.zap_fast) else if (it == 0) stringResource(R.string.set_b_buffer_default) else stringResource(R.string.set_b_buffer_s, it) },
                             ) { v -> vm.update { it.copy(bufferSeconds = v) } } // no "(Default)" tag: the option is already called Default
                         ChoiceRow(stringResource(R.string.set_b_skip_forward), stringResource(R.string.set_b_skip_forward_expl), listOf(0, 10, 15, 30, 60), s.skipForwardS,
                             { if (it == 0) stringResource(R.string.set_b_buffer_default) else stringResource(R.string.set_b_buffer_s, it) }) { v -> vm.update { it.copy(skipForwardS = v) } }
@@ -442,6 +444,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                             { stringResource(when (it) { 2 -> R.string.set_b_go_fullscreen; 1 -> R.string.set_b_go_categories; else -> R.string.set_b_go_menu }) }, default = 0) { v ->
                             vm.update { it.copy(backToFullScreen = v == 2, backToCategories = v == 1) } }
                         SwitchRow(stringResource(R.string.set_b_hold_back), stringResource(R.string.set_b_hold_back_expl), s.holdBackOther) { on -> vm.update { it.copy(holdBackOther = on) } }
+                        SwitchRow(stringResource(R.string.hold_up), stringResource(R.string.hold_up_expl), s.holdUpMenu) { on -> vm.update { it.copy(holdUpMenu = on) } }
                         SwitchRow(stringResource(R.string.set_b_up_preview), stringResource(R.string.set_b_up_preview_expl), s.upToPreview) { on -> vm.update { it.copy(upToPreview = on) } }
                         SwitchRow(stringResource(R.string.set_b_hold_back_playing), stringResource(R.string.set_b_hold_back_playing_expl), s.holdBackToPlaying) { on -> vm.update { it.copy(holdBackToPlaying = on) } }
                         SwitchRow(stringResource(R.string.set_a_rail_open_on_focus), stringResource(R.string.set_a_rail_open_on_focus_expl), s.railOpenOnFocus) { on -> vm.update { it.copy(railOpenOnFocus = on) } }
@@ -495,8 +498,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                     SettingsGroup.BACKUP -> {
                         SettingRow(stringResource(R.string.set_b_backup_restore), stringResource(R.string.set_b_backup_restore_expl), "›",
                             first.focusRequester(backupOpener)) { park(); backupOpen = true }
-                        if ((androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container.drive != null)
-                            SettingRow(org.imdtv.iptvtv.data.backup.GoogleDrive.NAME, stringResource(R.string.drive_root_expl),
+                        SettingRow(org.imdtv.iptvtv.data.backup.GoogleDrive.NAME, stringResource(R.string.drive_root_expl),
                                 stringResource(if (driveAccount() != null) R.string.addons_tmdb_works else R.string.set_b_off) + " ›", Modifier.focusRequester(driveOpener)) { park(); driveOpen = true }
                         SettingRow(stringResource(R.string.set_b_sync), stringResource(R.string.set_b_sync_expl),
                             syncRoleLabel(syncNow.role) + " ›", Modifier.focusRequester(syncOpener)) { park(); syncOpen = true }

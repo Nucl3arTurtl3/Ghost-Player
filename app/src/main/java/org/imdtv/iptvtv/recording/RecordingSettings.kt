@@ -198,12 +198,12 @@ internal fun SavedFilesRows(vm: SettingsViewModel, old: Boolean = true) {
         else -> null
     }
     fun with(text: String) = if (state == null) text else "$text\n$state"
-    if (c.drive != null) {
+    run {
         if (org.imdtv.iptvtv.ui.settings.driveAccount() == null) SettingRow(stringResource(R.string.tidy_drive), stringResource(R.string.tidy_drive_first), null) {}
         else ChoiceRow(stringResource(R.string.tidy_drive), with(stringResource(R.string.tidy_drive_expl)), DriveSave.entries, s.driveSave, { stringResource(it.labelRes) }, default = DriveSave.OFF) { v -> c.setTidy { it.copy(driveSave = v) } }
     }
     val cant = stringResource(R.string.tidy_cant)
-    if (old) ChoiceRow(stringResource(R.string.tidy_old), if (c.drive == null) with(stringResource(R.string.tidy_old_expl)) else stringResource(R.string.tidy_old_expl), WhenOld.entries, s.whenOld, { stringResource(it.labelRes) }, default = WhenOld.KEEP) { v ->
+    if (old) ChoiceRow(stringResource(R.string.tidy_old), stringResource(R.string.tidy_old_expl), WhenOld.entries, s.whenOld, { stringResource(it.labelRes) }, default = WhenOld.KEEP) { v ->
         if (v == WhenOld.SHRINK && !org.imdtv.iptvtv.data.saved.Shrinker.can) vm.notice(cant) else c.setTidy { it.copy(whenOld = v) }
     }
 }

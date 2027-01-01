@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Szybko</string>
+    <string name="zap_ready">Przygotuj następny kanał</string>
+    <string name="zap_ready_expl">Na pełnym ekranie następny kanał otwiera się w tle, więc startuje prawie od razu. Wymaga konta z dwoma strumieniami i przez dziesięć minut po każdej zmianie zużywa około dwa razy więcej internetu. Działa ze strumieniami TS</string>
+    <string name="zap_timer">Mierz czas zmiany kanału</string>
+    <string name="zap_timer_expl">Po każdej zmianie pokazuje, ile trwała i na co trzeba było czekać</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · był gotowy</string>
+    <string name="zap_took_parts">%1$s s · dostawca %2$s · strumień %3$s · to urządzenie %4$s</string>
+    <string name="hold_up">Przytrzymaj W górę, aby przejść do menu</string>
+    <string name="hold_up_expl">Przytrzymanie przycisku W górę przenosi prosto do menu na górze z każdego miejsca strony</string>
+    <string name="drive_client_expl">Dysk Google działa z Twoimi własnymi, darmowymi danymi Google. Pozostają zaszyfrowane na tym urządzeniu i nigdy nie są do nas wysyłane. Jak je zdobyć, krok po kroku: %1$s</string>
+    <string name="drive_client_id">Identyfikator klienta (Client ID)</string>
+    <string name="drive_client_id_expl">Kończy się na apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Tajny klucz klienta (Client secret)</string>
+    <string name="drive_client_secret_expl">Widoczny obok identyfikatora klienta</string>
+    <string name="drive_client_phone">Skopiuj tam oba i wyślij je na to urządzenie</string>
+    <string name="drive_client_forget">Zapomnij moje dane Google</string>
+    <string name="drive_client_forget_expl">Usuwa identyfikator i tajny klucz klienta z tego urządzenia i odłącza Dysk Google. Twoje pliki zostają na Dysku Google</string>
+    <string name="drive_client_wrong">Google nie przyjmuje tych danych. Sprawdź oba oraz czy wybrany typ to TVs and Limited Input devices</string>
+    <string name="drive_api_off">Google Drive API jest wyłączone w Twoim projekcie Google. Włącz je tam, odczekaj kilka minut i spróbuj ponownie</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Rápido</string>
+    <string name="zap_ready">Preparar el canal siguiente</string>
+    <string name="zap_ready_expl">En pantalla completa, el canal siguiente se abre en segundo plano y empieza casi al instante. Necesita una cuenta que permita dos transmisiones y gasta cerca del doble de internet durante diez minutos tras cada cambio. Funciona con transmisiones TS</string>
+    <string name="zap_timer">Medir los cambios de canal</string>
+    <string name="zap_timer_expl">Tras cada cambio, muestra cuánto tardó y a qué se debió la espera</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · estaba listo</string>
+    <string name="zap_took_parts">%1$s s · proveedor %2$s · transmisión %3$s · este dispositivo %4$s</string>
+    <string name="hold_up">Mantener Arriba para ir al menú</string>
+    <string name="hold_up_expl">Al mantener pulsado Arriba vas directo al menú superior desde cualquier parte de la página</string>
+    <string name="drive_client_expl">Google Drive funciona con tus propios datos gratuitos de Google. Se quedan cifrados en este dispositivo y nunca se nos envían. Cómo conseguirlos, paso a paso: %1$s</string>
+    <string name="drive_client_id">ID de cliente</string>
+    <string name="drive_client_id_expl">Termina en apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Secreto del cliente</string>
+    <string name="drive_client_secret_expl">Aparece junto al ID de cliente</string>
+    <string name="drive_client_phone">Copia los dos allí y envíalos a este dispositivo</string>
+    <string name="drive_client_forget">Olvidar mis datos de Google</string>
+    <string name="drive_client_forget_expl">Quita el ID y el secreto del cliente de este dispositivo y desconecta Google Drive. Tus archivos siguen en Google Drive</string>
+    <string name="drive_client_wrong">Google no acepta estos datos. Revisa los dos y que el tipo elegido sea TVs and Limited Input devices</string>
+    <string name="drive_api_off">La API de Google Drive está desactivada en tu proyecto de Google. Actívala allí, espera unos minutos y vuelve a intentarlo</string>
+</resources>

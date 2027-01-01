@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">速い</string>
+    <string name="zap_ready">次のチャンネルを準備</string>
+    <string name="zap_ready_expl">全画面表示中に次のチャンネルをバックグラウンドで開いておき、ほぼすぐに再生します。同時に2つのストリームを使えるアカウントが必要で、切り替えのたびに10分間は通信量が約2倍になります。TSストリームで使えます</string>
+    <string name="zap_timer">チャンネル切り替え時間を表示</string>
+    <string name="zap_timer_expl">切り替えるたびに、かかった時間と待ち時間の原因を表示します</string>
+    <string name="zap_took">%1$s 秒</string>
+    <string name="zap_took_ready">%1$s 秒 · 準備済み</string>
+    <string name="zap_took_parts">%1$s 秒 · プロバイダー %2$s · ストリーム %3$s · この機器 %4$s</string>
+    <string name="hold_up">上ボタン長押しでメニューへ</string>
+    <string name="hold_up_expl">上ボタンを長押しすると、ページのどこからでも上部のメニューに直接移動します</string>
+    <string name="drive_client_expl">Googleドライブは、ご自身の無料のGoogle情報で動作します。情報は暗号化されてこの機器にだけ保存され、こちらに送信されることはありません。取得の手順: %1$s</string>
+    <string name="drive_client_id">クライアントID</string>
+    <string name="drive_client_id_expl">末尾は apps.googleusercontent.com</string>
+    <string name="drive_client_secret">クライアント シークレット</string>
+    <string name="drive_client_secret_expl">クライアントIDの隣に表示されます</string>
+    <string name="drive_client_phone">両方をコピーして、この機器に送信します</string>
+    <string name="drive_client_forget">Google情報を削除</string>
+    <string name="drive_client_forget_expl">クライアントIDとシークレットをこの機器から削除し、Googleドライブの接続を解除します。ファイルはGoogleドライブに残ります</string>
+    <string name="drive_client_wrong">Googleがこの情報を受け付けませんでした。両方の内容と、種類に「TVs and Limited Input devices」を選んだことを確認してください</string>
+    <string name="drive_api_off">GoogleプロジェクトでGoogle Drive APIがオフになっています。オンにして数分待ってから、もう一度お試しください</string>
+</resources>

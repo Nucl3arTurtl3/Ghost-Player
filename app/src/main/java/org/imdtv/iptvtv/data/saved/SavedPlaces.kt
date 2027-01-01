@@ -60,7 +60,7 @@ class SavedPlaces(private val c: AppContainer, private val context: Context) : T
     override suspend fun toDrive(s: Saved, session: String?, keep: (String?) -> Unit, progress: (Int) -> Unit): String = up(s.location, nameOf(s), s.recording, session, keep, progress)
 
     private suspend fun up(from: String, name: String, recording: Boolean, session: String?, keep: (String?) -> Unit, progress: (Int) -> Unit): String = withContext(Dispatchers.IO) {
-        val drive = c.drive ?: throw IOException("No Google Drive in this build")
+        val drive = c.drive
         val factory = source(from); val uri = savedUri(from)
         var open: DataSource? = null; var at = 0L
         fun goTo(place: Long): Long { runCatching { open?.close() }; val d = factory.createDataSource(); open = d; at = place; return d.open(DataSpec(uri, place, C.LENGTH_UNSET.toLong())) }
@@ -120,7 +120,7 @@ class SavedPlaces(private val c: AppContainer, private val context: Context) : T
     override suspend fun delete(s: Saved) { val id = s.key.drop(1).toLong(); if (s.recording) c.recordings.delete(id, c::deleteRecordingFile) else c.downloads.delete(id) }
 
     override val canShrink get() = Shrinker.can
-    override val signedIn get() = c.drive?.account?.value != null
+    override val signedIn get() = c.drive.account.value != null
     override fun busy() = c.recordings.running.value.isNotEmpty() || c.isPlaying()
     override fun playing() = c.playingNow()
 

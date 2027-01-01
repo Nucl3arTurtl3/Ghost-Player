@@ -65,6 +65,9 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val sportsAlerts = booleanPreferencesKey("sports_alerts")
     private val matchFrameRate = booleanPreferencesKey("match_frame_rate")
     private val keepLastPicture = booleanPreferencesKey("keep_last_picture")
+    private val readyNext = booleanPreferencesKey("ready_next")
+    private val zapTimer = booleanPreferencesKey("zap_timer")
+    private val holdUpMenu = booleanPreferencesKey("hold_up_menu")
     private val dnsChoice = stringPreferencesKey("dns_choice")
     private val homeLive = booleanPreferencesKey("home_live")
     private val homeVod = booleanPreferencesKey("home_vod")
@@ -405,6 +408,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             globalGroups = this[globalGroups] ?: d.globalGroups,
             groupsAbovePlaylists = this[groupsAbovePlaylists] ?: d.groupsAbovePlaylists,
             subtitleBackground = this[subtitleBackground] ?: d.subtitleBackground, keepLastPicture = this[keepLastPicture] ?: d.keepLastPicture,
+            readyNext = this[readyNext] ?: d.readyNext, zapTimer = this[zapTimer] ?: d.zapTimer, holdUpMenu = this[holdUpMenu] ?: d.holdUpMenu,
             dnsChoice = this[dnsChoice]?.let { n -> DnsChoice.entries.find { it.name == n } } ?: d.dnsChoice,
             favouritesPerPlaylist = this[favouritesPerPlaylist] ?: d.favouritesPerPlaylist,
             customColours = this[customColours] ?: d.customColours,
@@ -585,7 +589,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[onlineSubs] = s.onlineSubs
         this[globalGroups] = s.globalGroups
         this[groupsAbovePlaylists] = s.groupsAbovePlaylists
-        this[subtitleBackground] = s.subtitleBackground; this[keepLastPicture] = s.keepLastPicture; this[dnsChoice] = s.dnsChoice.name
+        this[subtitleBackground] = s.subtitleBackground; this[keepLastPicture] = s.keepLastPicture; this[readyNext] = s.readyNext; this[zapTimer] = s.zapTimer; this[holdUpMenu] = s.holdUpMenu; this[dnsChoice] = s.dnsChoice.name
         this[favouritesPerPlaylist] = s.favouritesPerPlaylist
         this[customColours] = s.customColours
         this[railOtherPlaylists] = s.railOtherPlaylists

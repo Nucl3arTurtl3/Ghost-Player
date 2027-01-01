@@ -1,0 +1,22 @@
+<resources>
+    <string name="zap_fast">Snabb</string>
+    <string name="zap_ready">Förbered nästa kanal</string>
+    <string name="zap_ready_expl">I helskärm öppnas nästa kanal i bakgrunden och startar nästan direkt. Kräver ett konto som tillåter två strömmar och använder ungefär dubbelt så mycket internet i tio minuter efter varje byte. Fungerar med TS-strömmar</string>
+    <string name="zap_timer">Ta tid på kanalbyten</string>
+    <string name="zap_timer_expl">Visar efter varje byte hur lång tid det tog och vad väntan berodde på</string>
+    <string name="zap_took">%1$s s</string>
+    <string name="zap_took_ready">%1$s s · var redo</string>
+    <string name="zap_took_parts">%1$s s · leverantör %2$s · ström %3$s · den här enheten %4$s</string>
+    <string name="hold_up">Håll in Upp för menyn</string>
+    <string name="hold_up_expl">Håll in Upp för att gå direkt till menyn högst upp, var du än är på sidan</string>
+    <string name="drive_client_expl">Google Drive fungerar med dina egna kostnadsfria Google-uppgifter. De stannar krypterade på den här enheten och skickas aldrig till oss. Så får du dem, steg för steg: %1$s</string>
+    <string name="drive_client_id">Klient-ID</string>
+    <string name="drive_client_id_expl">Slutar på apps.googleusercontent.com</string>
+    <string name="drive_client_secret">Klienthemlighet</string>
+    <string name="drive_client_secret_expl">Visas bredvid klient-ID:t</string>
+    <string name="drive_client_phone">Kopiera båda där och skicka dem till den här enheten</string>
+    <string name="drive_client_forget">Glöm mina Google-uppgifter</string>
+    <string name="drive_client_forget_expl">Tar bort klient-ID och klienthemlighet från enheten och kopplar från Google Drive. Dina filer finns kvar i Google Drive</string>
+    <string name="drive_client_wrong">Google godtar inte uppgifterna. Kontrollera båda, och att typen du valde är TVs and Limited Input devices</string>
+    <string name="drive_api_off">Google Drive API är avstängt i ditt Google-projekt. Slå på det där, vänta några minuter och försök igen</string>
+</resources>

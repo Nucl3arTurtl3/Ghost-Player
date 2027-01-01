@@ -338,6 +338,12 @@ class MainActivity : ComponentActivity() {
                     Unit
                 }
                 val glassBar = settings.theme.isCelestialGlass || settings.theme == ThemeId.LIQUID_GLASS
+                val barHere = settings.holdUpMenu && !friendSide && !qSide && (top == Screen.Home || top == Screen.Live || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top == Screen.Sports || top == Screen.Radio) &&
+                    settings.theme !in org.imdtv.iptvtv.ui.NO_TOP_MENU
+                androidx.compose.runtime.DisposableEffect(barHere) {
+                    toMenu = if (barHere) { { !menuFocused && runCatching { menuFocus.requestFocus() }.isSuccess } } else null
+                    onDispose { toMenu = null }
+                }
                 val playlistNames by live.playlistNames.collectAsState()
                 val nav = @androidx.compose.runtime.Composable {
                     if (glassBar) org.imdtv.iptvtv.ui.GlassTopBar(tab.menu, onSelect = selectTab,
@@ -757,6 +763,10 @@ class MainActivity : ComponentActivity() {
         inPip = on
     }
 
+    private val holdUp = org.imdtv.iptvtv.ui.HoldUp()
+    /** Hold Up: gives the top menu the focus; false = not here, or it has it already. */
+    private var toMenu: (() -> Boolean)? = null
+
     private var opening = org.imdtv.iptvtv.ui.Opening(play = false)
     /** The key that skipped the opening logo: its release mustn't reach the screen under it. */
     private var skipKey = 0
@@ -779,6 +789,7 @@ class MainActivity : ComponentActivity() {
             if (radioKey(event)) return true
         }
         if (remoteButton(event)) return true
+        if (!crashScreen && holdUp.key(event) { toMenu?.invoke() == true }) return true
         if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && down && event.repeatCount == 0 && !crashScreen) {
             val twice = app.settings.value.doubleBackExit && org.imdtv.iptvtv.ui.isDoubleBack(lastBack, event.eventTime)
             lastBack = event.eventTime

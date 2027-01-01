@@ -189,6 +189,10 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
                 Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 14.dp, bottom = if (controls) 118.dp else 14.dp), ::playNext)
         } else if (part != null && s.skipIntro == SkipMode.BUTTON) Text(stringResource(when (part.kind) { SkipKind.INTRO -> R.string.vod_skip_intro; SkipKind.RECAP -> R.string.skip_recap; SkipKind.CREDITS -> R.string.skip_credits }),
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black, modifier = corner.clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { player.seekTo(part.end); read() }.padding(horizontal = 20.dp, vertical = 12.dp))
+        if (screen.live) {
+            org.imdtv.iptvtv.ui.NextReady(live, ch?.id)
+            if (!controls) org.imdtv.iptvtv.ui.ZapTimer(live, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 12.dp))
+        }
         ScreenOff(pm, stringResource(R.string.off_hint_phone)) // over everything else
     }
 
