@@ -1,0 +1,29 @@
+# "Latest" must always be the Android release: the Android app, its downloads and the Downloader code follow it. Whoever publishes a
+# computer release ("windows-v…"), and whatever they tick, this makes it a pre-release again and the newest Android release the latest.
+name: Keep Android the latest
+on:
+  release: { types: [published, released, edited] }
+  push:
+    branches: [main]
+    paths: [".github/workflows/latest.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: latest
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh release list --limit 100 --json tagName,isDraft,isPrerelease > all.json
+          for t in $(jq -r '.[] | select((.tagName | startswith("windows-v")) and (.isDraft or .isPrerelease | not)) | .tagName' all.json); do
+            gh release edit "$t" --prerelease --latest=false; done
+          new=$(jq -r '.[] | select((.tagName | test("^v[0-9]")) and (.isDraft or .isPrerelease | not)) | .tagName' all.json | sort -V | tail -1)
+          now=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name || true)
+          echo "latest was $now, should be $new"
+          if [ -n "$new" ] && [ "$now" != "$new" ]; then gh release edit "$new" --latest; fi
