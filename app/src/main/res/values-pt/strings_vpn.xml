@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Enviar esta lista por uma VPN</string>
-    <string name="vpn_page_expl">Precisas de uma conta de VPN que te dê um ficheiro WireGuard (o nome termina em .conf). Só esta lista usa a VPN. Se a VPN parar, a lista também para: nunca a contorna.</string>
+    <string name="vpn_page_expl">Precisas de uma conta VPN que te dê um ficheiro WireGuard (.conf) ou um ficheiro OpenVPN (.ovpn). Os dois funcionam aqui; o WireGuard costuma ser mais rápido. Só esta lista usa a VPN. Se a VPN parar, a lista também para: nunca a contorna.</string>
     <string name="vpn_using">Em uso</string>
-    <string name="vpn_add_file">Adicionar um ficheiro WireGuard</string>
+    <string name="vpn_add_file">Adicionar um ficheiro VPN</string>
     <string name="vpn_add_expl">Escolhe o ficheiro neste dispositivo ou numa pen USB</string>
     <string name="vpn_paste">Colar o texto do ficheiro</string>
-    <string name="vpn_field">Ficheiro WireGuard</string>
+    <string name="vpn_field">Ficheiro VPN (.conf ou .ovpn)</string>
     <string name="vpn_test">Testar a VPN</string>
     <string name="vpn_testing">A ligar…</string>
     <string name="vpn_ok">Ligada. Os sites veem o endereço %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">A VPN funciona, mas este servidor não responde através dela. Alguns fornecedores bloqueiam VPN.</string>
     <string name="vpn_not_here">As VPN não funcionam neste tipo de dispositivo.</string>
     <string name="vpn_only_web">Este tipo de ligação não pode passar pela VPN, por isso não foi reproduzido.</string>
-    <string name="vpn_bad_file">Este não é um ficheiro WireGuard completo.</string>
+    <string name="vpn_bad_file">Este não é um ficheiro WireGuard ou OpenVPN completo.</string>
     <string name="vpn_bad_key">Uma chave neste ficheiro não está completa. Copia outra vez o ficheiro inteiro.</string>
     <string name="vpn_bad_amnezia">Este ficheiro é para AmneziaWG, que não funciona aqui. Pede à tua VPN um ficheiro WireGuard normal.</string>
     <string name="vpn_no_picker">Não há aqui uma app para escolher um ficheiro. Envia-o do telemóvel com o código.</string>
     <string name="vpn_shop">Ainda não tens VPN?</string>
     <string name="vpn_shop_expl">Encomenda a Veil VPN na nossa loja, %1$s. Inclui o ficheiro WireGuard para adicionar aqui.</string>
+    <string name="vpn_ovpn_files">Este ficheiro OpenVPN precisa de outros ficheiros: %1$s. Pede à tua VPN um único ficheiro .ovpn com tudo incluído.</string>
+    <string name="vpn_ovpn_option">Este ficheiro OpenVPN usa “%1$s”, que não funciona aqui. Pede à tua VPN outro ficheiro OpenVPN ou um WireGuard.</string>
+    <string name="vpn_ovpn_locked">A chave deste ficheiro está bloqueada com uma palavra-passe própria, o que não funciona aqui. Pede à tua VPN um ficheiro sem palavra-passe.</string>
+    <string name="vpn_need_login">Esta VPN precisa de nome de utilizador e palavra-passe. Preenche-os por baixo do nome dela.</string>
+    <string name="vpn_bad_login">A VPN não aceita este nome de utilizador e palavra-passe, ou há demasiados dispositivos a usá-la agora.</string>
+    <string name="vpn_refused">O servidor da VPN e este ficheiro não combinam. Obtém um ficheiro novo da tua VPN.</string>
+    <string name="vpn_login_expl">Da tua VPN. Muitas vezes não são os mesmos do site.</string>
+    <string name="vpn_form_user">Nome de utilizador (só se a tua VPN te deu um)</string>
+    <string name="vpn_form_pass">Palavra-passe (só se a tua VPN te deu uma)</string>
 </resources>

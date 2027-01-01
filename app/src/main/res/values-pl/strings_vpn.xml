@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Puść tę playlistę przez VPN</string>
-    <string name="vpn_page_expl">Potrzebujesz konta VPN, które daje plik WireGuard (jego nazwa kończy się na .conf). Tylko ta playlista używa VPN. Gdy VPN przestanie działać, playlista też: nigdy go nie omija.</string>
+    <string name="vpn_page_expl">Potrzebujesz konta VPN, które daje plik WireGuard (.conf) lub plik OpenVPN (.ovpn). Działają oba; WireGuard jest zwykle szybszy. Z VPN korzysta tylko ta playlista. Gdy VPN przestanie działać, playlista też się zatrzyma: nigdy go nie omija.</string>
     <string name="vpn_using">W użyciu</string>
-    <string name="vpn_add_file">Dodaj plik WireGuard</string>
+    <string name="vpn_add_file">Dodaj plik VPN</string>
     <string name="vpn_add_expl">Wybierz plik na tym urządzeniu lub pendrivie</string>
     <string name="vpn_paste">Wklej treść pliku</string>
-    <string name="vpn_field">Plik WireGuard</string>
+    <string name="vpn_field">Plik VPN (.conf lub .ovpn)</string>
     <string name="vpn_test">Sprawdź VPN</string>
     <string name="vpn_testing">Łączenie…</string>
     <string name="vpn_ok">Połączono. Strony widzą adres %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPN działa, ale ten serwer nie odpowiada przez niego. Niektórzy dostawcy blokują VPN.</string>
     <string name="vpn_not_here">VPN nie działa na tego typu urządzeniu.</string>
     <string name="vpn_only_web">Ten rodzaj linku nie może iść przez VPN, więc go nie odtworzono.</string>
-    <string name="vpn_bad_file">To nie jest pełny plik WireGuard.</string>
+    <string name="vpn_bad_file">To nie jest kompletny plik WireGuard ani OpenVPN.</string>
     <string name="vpn_bad_key">Klucz w tym pliku jest niepełny. Skopiuj jeszcze raz cały plik.</string>
     <string name="vpn_bad_amnezia">Ten plik jest dla AmneziaWG, które tu nie działa. Poproś swój VPN o zwykły plik WireGuard.</string>
     <string name="vpn_no_picker">Nie ma tu aplikacji do wybrania pliku. Wyślij go z telefonu za pomocą kodu.</string>
     <string name="vpn_shop">Nie masz jeszcze VPN?</string>
     <string name="vpn_shop_expl">Zamów Veil VPN w naszym sklepie, %1$s. Dostaniesz plik WireGuard, który dodasz tutaj.</string>
+    <string name="vpn_ovpn_files">Ten plik OpenVPN wymaga innych plików: %1$s. Poproś swój VPN o jeden plik .ovpn, w którym jest wszystko.</string>
+    <string name="vpn_ovpn_option">Ten plik OpenVPN używa „%1$s”, co tutaj nie działa. Poproś swój VPN o inny plik OpenVPN albo plik WireGuard.</string>
+    <string name="vpn_ovpn_locked">Klucz w tym pliku jest zablokowany własnym hasłem, co tutaj nie działa. Poproś swój VPN o plik bez hasła.</string>
+    <string name="vpn_need_login">Ten VPN wymaga nazwy użytkownika i hasła. Wpisz je pod jego nazwą.</string>
+    <string name="vpn_bad_login">VPN nie przyjmuje tej nazwy użytkownika i hasła albo korzysta z niego teraz zbyt wiele urządzeń.</string>
+    <string name="vpn_refused">Serwer VPN i ten plik do siebie nie pasują. Pobierz nowy plik ze swojego VPN.</string>
+    <string name="vpn_login_expl">Od twojego VPN. Często inne niż do jego strony.</string>
+    <string name="vpn_form_user">Nazwa użytkownika (tylko jeśli VPN ją podał)</string>
+    <string name="vpn_form_pass">Hasło (tylko jeśli VPN je podał)</string>
 </resources>

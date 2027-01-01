@@ -20,6 +20,10 @@ A playlist's own VPN is adapted from VesperTV too: the WireGuard engine (wiregua
 files (data/vpn/WireGuardConfig.kt), changed in December 2026. The engine is built with wireguard-go (https://git.zx2c4.com/wireguard-go, MIT
 License), gVisor's network stack (https://gvisor.dev, Apache License 2.0) and the Go libraries (BSD License); their licences are in
 app/src/main/assets/licenses/wireguard.txt, which is part of the app. "WireGuard" is a registered trademark of Jason A. Donenfeld.
+OpenVPN files go through OpenVPN's own client core, openvpn3 (https://github.com/OpenVPN/openvpn3, used under the Mozilla Public License 2.0),
+with OpenSSL (Apache License 2.0), Asio (Boost Software License 1.0), LZ4 and xxHash (BSD License). openvpn/build.sh fetches their exact versions;
+openvpn/main.cpp and wireguard/ovpn.go are ours. Their licences are in app/src/main/assets/licenses/openvpn.txt, which is part of the app.
+"OpenVPN" is a registered trademark of OpenVPN Inc., which did not make or endorse this app.
 
 A backup address for a login, and asking Cloudflare or Google for a provider's server the device can't find, follow the ideas of NuvioPlusIPTV
 (https://github.com/homelessbrian/NuvioPlusIPTV, GNU General Public License, version 3); no code was copied.

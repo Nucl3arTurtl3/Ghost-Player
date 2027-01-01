@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Skicka den här spellistan genom ett VPN</string>
-    <string name="vpn_page_expl">Du behöver ett VPN-konto som ger dig en WireGuard-fil (namnet slutar på .conf). Bara den här spellistan använder VPN:et. Slutar VPN:et fungera slutar spellistan också: den går aldrig förbi det.</string>
+    <string name="vpn_page_expl">Du behöver ett VPN-konto som ger dig en WireGuard-fil (.conf) eller en OpenVPN-fil (.ovpn). Båda fungerar här; WireGuard är oftast snabbare. Bara den här spellistan använder VPN:et. Om VPN:et stannar gör spellistan det också: den går aldrig runt det.</string>
     <string name="vpn_using">Används</string>
-    <string name="vpn_add_file">Lägg till en WireGuard-fil</string>
+    <string name="vpn_add_file">Lägg till en VPN-fil</string>
     <string name="vpn_add_expl">Välj filen på den här enheten eller ett USB-minne</string>
     <string name="vpn_paste">Klistra in filens text</string>
-    <string name="vpn_field">WireGuard-fil</string>
+    <string name="vpn_field">VPN-fil (.conf eller .ovpn)</string>
     <string name="vpn_test">Testa VPN:et</string>
     <string name="vpn_testing">Ansluter…</string>
     <string name="vpn_ok">Ansluten. Webbplatser ser adressen %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPN:et fungerar, men den här servern svarar inte genom det. Vissa leverantörer blockerar VPN.</string>
     <string name="vpn_not_here">VPN fungerar inte på den här typen av enhet.</string>
     <string name="vpn_only_web">Den här typen av länk kan inte gå genom VPN:et, så den spelades inte.</string>
-    <string name="vpn_bad_file">Det här är inte en fullständig WireGuard-fil.</string>
+    <string name="vpn_bad_file">Det här är ingen fullständig WireGuard- eller OpenVPN-fil.</string>
     <string name="vpn_bad_key">En nyckel i filen är inte fullständig. Kopiera hela filen igen.</string>
     <string name="vpn_bad_amnezia">Den här filen är för AmneziaWG, som inte fungerar här. Be ditt VPN om en vanlig WireGuard-fil.</string>
     <string name="vpn_no_picker">Det finns ingen app här att välja en fil med. Skicka den från mobilen med koden.</string>
     <string name="vpn_shop">Har du ingen VPN än?</string>
     <string name="vpn_shop_expl">Beställ Veil VPN i vår butik, %1$s. WireGuard-filen som du lägger till här ingår.</string>
+    <string name="vpn_ovpn_files">Den här OpenVPN-filen behöver andra filer: %1$s. Be ditt VPN om en enda .ovpn-fil med allt i.</string>
+    <string name="vpn_ovpn_option">Den här OpenVPN-filen använder ”%1$s”, som inte fungerar här. Be ditt VPN om en annan OpenVPN-fil eller en WireGuard-fil.</string>
+    <string name="vpn_ovpn_locked">Nyckeln i filen är låst med ett eget lösenord, och det fungerar inte här. Be ditt VPN om en fil utan.</string>
+    <string name="vpn_need_login">Det här VPN:et behöver användarnamn och lösenord. Fyll i dem under dess namn.</string>
+    <string name="vpn_bad_login">VPN:et godtar inte användarnamnet och lösenordet, eller så använder för många enheter det just nu.</string>
+    <string name="vpn_refused">VPN-servern och den här filen passar inte ihop. Hämta en ny fil från ditt VPN.</string>
+    <string name="vpn_login_expl">Från ditt VPN. Ofta inte samma som till dess webbplats.</string>
+    <string name="vpn_form_user">Användarnamn (bara om ditt VPN gav dig ett)</string>
+    <string name="vpn_form_pass">Lösenord (bara om ditt VPN gav dig ett)</string>
 </resources>

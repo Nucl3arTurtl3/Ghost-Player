@@ -72,6 +72,22 @@ class VpnPageTest {
         rule.waitUntil(5000) { vpns.list.value.isEmpty() }
     }
 
+    @Test @Config(qualifiers = "w360dp-h780dp-xhdpi") fun anOpenVpnFileAsksForItsLogin() {
+        show(phone = true)
+        rule.onNodeWithText("Paste the file's text").performScrollTo().performClick()
+        rule.onNode(hasSetTextAction()).performScrollTo().performTextInput(org.imdtv.iptvtv.data.vpn.OpenVpnConfigTest.SAMPLE); rule.onNodeWithText("Save").performScrollTo().performClick()
+        rule.waitUntil(5000) { rule.onAllNodes(hasText("Username")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("OpenVPN · nl.example.com").assertExists()
+        fun fill(row: String, text: String) {
+            rule.onNodeWithText(row).performScrollTo().performClick()
+            rule.onNode(hasSetTextAction()).performScrollTo().performTextInput(text); rule.onNodeWithText("Save").performScrollTo().performClick(); rule.waitForIdle()
+        }
+        fill("Username", "viewer"); rule.waitUntil(5000) { vpns.user(picked) == "viewer" }
+        rule.onNodeWithText("Username").performScrollTo(); picture("vpn-phone-openvpn")
+        fill("Password", "secret")
+        rule.waitUntil(5000) { vpns.login(picked) }
+    }
+
     @Test fun aTvSaysWhereToGetOne() { show(phone = false); picture("vpn-shop-tv"); rule.onNodeWithText("Order Veil VPN in our store, GhostCable.vip/p/veil-vpn.", substring = true).assertIsDisplayed() }
 
     @Test @Config(qualifiers = "w360dp-h780dp-xhdpi") fun aPhoneOpensTheShop() {
@@ -91,7 +107,7 @@ class VpnPageTest {
         show(phone = true); picture("vpn-phone")
         rule.onNodeWithText("Paste the file's text").performScrollTo().performClick()
         rule.onNode(hasSetTextAction()).performScrollTo().performTextInput("hello"); rule.onNodeWithText("Save").performScrollTo().performClick()
-        rule.waitUntil(5000) { rule.onAllNodes(hasText("This isn't a complete WireGuard file.")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5000) { rule.onAllNodes(hasText("This isn't a complete WireGuard or OpenVPN file.")).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(picked.isEmpty())
         rule.onNodeWithText("Paste the file's text").performScrollTo().performClick()
         rule.onNode(hasSetTextAction()).performScrollTo().performTextInput(VpnsTest.SAMPLE); rule.onNodeWithText("Save").performScrollTo().performClick()

@@ -10,7 +10,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Check Channels:** tests your channels and puts a small mark on each: 4K, FHD, HD, SD, not working or black screen
 - **Check Movies:** does the same for the movies of a category, on their posters
 - **Play a Link:** play one address without adding a playlist, and keep your own list of links
-- **A VPN for each playlist:** your own WireGuard file, built in; if the VPN stops, the playlist stops too
+- **A VPN for each playlist:** your own WireGuard or OpenVPN file, built in; if the VPN stops, the playlist stops too
 - **When a provider's address is down:** give a login a backup address and the app switches to it by itself. If your internet can't find a provider's server, the app looks it up with Cloudflare or Google
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml`, `.xml.gz` or `.xml.xz`, matched to channels automatically. **Free Guides by Country** and **Fix Missing Guides** fill the gaps
 - **Watching:** live TV, videos on demand (movies and TV shows), catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, help choosing what to watch, search that finds a name however you type it (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
@@ -160,7 +160,7 @@ share it, even for money, but anyone you give the APK to must be able to get its
 
 Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
 
-The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it, and so is the WireGuard VPN for a playlist.
+The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0. Fix Missing Guides, Free Guides by Country and early guide updates are adapted from it, and so is the WireGuard VPN for a playlist. OpenVPN files go through [OpenVPN's own core](https://github.com/OpenVPN/openvpn3).
 
 The plain error messages with Retry now, the warning when a video is too much for the device, and keeping favorites safe from a provider's bad list are adapted from or follow [Nyx Player](https://github.com/kunai974/nyx-player) by kunai974, GPL-3.0-or-later.
 

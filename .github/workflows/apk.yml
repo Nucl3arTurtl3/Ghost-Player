@@ -29,6 +29,14 @@ jobs:
         with: { go-version-file: wireguard/go.mod, cache-dependency-path: wireguard/go.sum }
       - run: go vet ./... && go test ./...
         working-directory: wireguard
+      # OpenVPN's client (openvpn/): its libraries are built once and kept. Tried here against a real OpenVPN server, which needs root.
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/ghost-ovpn, key: "ghost-ovpn-${{ hashFiles('openvpn/build.sh') }}" }
+      - name: OpenVPN against a real server
+        run: |
+          openvpn/build.sh host "$RUNNER_TEMP/libghost_ovpn.so"
+          sudo apt-get update -q && sudo apt-get install -yq openvpn
+          cd wireguard && go test -c -o "$RUNNER_TEMP/vpn.test" . && sudo GHOST_OVPN="$RUNNER_TEMP/libghost_ovpn.so" "$RUNNER_TEMP/vpn.test" -test.run OpenVPN -test.v
       # The tests' Android jars come from Maven at run time: one dropped download failed the 1.6.0 release.
       - uses: actions/cache@v4
         with: { path: ~/.m2/repository/org/robolectric, key: "robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}", restore-keys: robolectric- }

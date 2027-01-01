@@ -96,7 +96,7 @@ class PhoneFormServer(
         "button{width:100%;margin-top:20px;padding:13px;font:inherit;font-size:17px;font-weight:600;border:0;border-radius:16px;background:#EEF3FF;color:#0A1753}" +
         "button:active{background:#fff}p{color:rgba(255,255,255,.8)}</style><main><h1>${esc(title)}</h1>$content</main>"
 
-    private companion object { const val MAX_BODY = 16 * 1024; const val PORT = 8080 }
+    private companion object { const val MAX_BODY = 256 * 1024 /* an OpenVPN file with its certificates */; const val PORT = 8080 }
 }
 
 /** "GET" or "POST" for exactly `/<path>` (a trailing slash is fine; no query string), else null. */

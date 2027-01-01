@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Trimite această listă printr-un VPN</string>
-    <string name="vpn_page_expl">Ai nevoie de un cont VPN care îți dă un fișier WireGuard (numele se termină în .conf). Doar această listă folosește VPN-ul. Dacă VPN-ul se oprește, se oprește și lista: nu îl ocolește niciodată.</string>
+    <string name="vpn_page_expl">Ai nevoie de un cont VPN care îți dă un fișier WireGuard (.conf) sau un fișier OpenVPN (.ovpn). Ambele merg aici; WireGuard este de obicei mai rapid. Doar acest playlist folosește VPN-ul. Dacă VPN-ul se oprește, se oprește și playlistul: nu îl ocolește niciodată.</string>
     <string name="vpn_using">În uz</string>
-    <string name="vpn_add_file">Adaugă un fișier WireGuard</string>
+    <string name="vpn_add_file">Adaugă un fișier VPN</string>
     <string name="vpn_add_expl">Alege fișierul de pe acest dispozitiv sau de pe un stick USB</string>
     <string name="vpn_paste">Lipește textul fișierului</string>
-    <string name="vpn_field">Fișier WireGuard</string>
+    <string name="vpn_field">Fișier VPN (.conf sau .ovpn)</string>
     <string name="vpn_test">Testează VPN-ul</string>
     <string name="vpn_testing">Se conectează…</string>
     <string name="vpn_ok">Conectat. Site-urile văd adresa %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPN-ul merge, dar acest server nu răspunde prin el. Unii furnizori blochează VPN-urile.</string>
     <string name="vpn_not_here">VPN-urile nu merg pe acest tip de dispozitiv.</string>
     <string name="vpn_only_web">Acest tip de link nu poate trece prin VPN, așa că nu a fost redat.</string>
-    <string name="vpn_bad_file">Acesta nu este un fișier WireGuard complet.</string>
+    <string name="vpn_bad_file">Acesta nu este un fișier WireGuard sau OpenVPN complet.</string>
     <string name="vpn_bad_key">O cheie din acest fișier nu este completă. Copiază din nou tot fișierul.</string>
     <string name="vpn_bad_amnezia">Acest fișier este pentru AmneziaWG, care nu merge aici. Cere VPN-ului tău un fișier WireGuard simplu.</string>
     <string name="vpn_no_picker">Nu există aici o aplicație pentru alegerea unui fișier. Trimite-l de pe telefon cu codul.</string>
     <string name="vpn_shop">Nu ai încă un VPN?</string>
     <string name="vpn_shop_expl">Comandă Veil VPN din magazinul nostru, %1$s. Include fișierul WireGuard pe care îl adaugi aici.</string>
+    <string name="vpn_ovpn_files">Acest fișier OpenVPN are nevoie de alte fișiere: %1$s. Cere VPN-ului tău un singur fișier .ovpn care conține tot.</string>
+    <string name="vpn_ovpn_option">Acest fișier OpenVPN folosește „%1$s”, care nu merge aici. Cere VPN-ului tău alt fișier OpenVPN sau unul WireGuard.</string>
+    <string name="vpn_ovpn_locked">Cheia din acest fișier este blocată cu o parolă proprie, ceea ce nu merge aici. Cere VPN-ului tău un fișier fără parolă.</string>
+    <string name="vpn_need_login">Acest VPN are nevoie de nume de utilizator și parolă. Completează-le sub numele lui.</string>
+    <string name="vpn_bad_login">VPN-ul nu acceptă acest nume de utilizator și această parolă sau îl folosesc prea multe dispozitive acum.</string>
+    <string name="vpn_refused">Serverul VPN și acest fișier nu se potrivesc. Ia un fișier nou de la VPN-ul tău.</string>
+    <string name="vpn_login_expl">De la VPN-ul tău. Adesea nu sunt aceleași ca pentru site-ul lui.</string>
+    <string name="vpn_form_user">Nume de utilizator (doar dacă VPN-ul ți-a dat unul)</string>
+    <string name="vpn_form_pass">Parolă (doar dacă VPN-ul ți-a dat una)</string>
 </resources>

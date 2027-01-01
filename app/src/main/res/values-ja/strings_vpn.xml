@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">このプレイリストをVPN経由にします</string>
-    <string name="vpn_page_expl">WireGuardファイル(名前が.confで終わるもの)をもらえるVPNアカウントが必要です。VPNを使うのはこのプレイリストだけです。VPNが止まるとプレイリストも止まり、VPNを通さずに再生することはありません。</string>
+    <string name="vpn_page_expl">WireGuardファイル（.conf）またはOpenVPNファイル（.ovpn）をもらえるVPNの契約が必要です。どちらも使えますが、WireGuardのほうがたいてい高速です。VPNを使うのはこのプレイリストだけです。VPNが止まるとプレイリストも止まり、VPNを通さずに接続することはありません。</string>
     <string name="vpn_using">使用中</string>
-    <string name="vpn_add_file">WireGuardファイルを追加</string>
+    <string name="vpn_add_file">VPNファイルを追加</string>
     <string name="vpn_add_expl">この端末またはUSBメモリーのファイルを選びます</string>
     <string name="vpn_paste">ファイルの内容を貼り付け</string>
-    <string name="vpn_field">WireGuardファイル</string>
+    <string name="vpn_field">VPNファイル（.confまたは.ovpn）</string>
     <string name="vpn_test">VPNをテスト</string>
     <string name="vpn_testing">接続中…</string>
     <string name="vpn_ok">接続しました。サイトから見えるアドレスは%1$sです</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPNは動いていますが、このサーバーはVPN経由では応答しません。VPNを遮断する提供元もあります。</string>
     <string name="vpn_not_here">この種類の端末ではVPNは使えません。</string>
     <string name="vpn_only_web">この種類のリンクはVPNを通せないため、再生しませんでした。</string>
-    <string name="vpn_bad_file">完全なWireGuardファイルではありません。</string>
+    <string name="vpn_bad_file">これは完全なWireGuardファイルまたはOpenVPNファイルではありません。</string>
     <string name="vpn_bad_key">このファイルの鍵が途中で切れています。ファイル全体をもう一度コピーしてください。</string>
     <string name="vpn_bad_amnezia">これはAmneziaWG用のファイルで、ここでは使えません。通常のWireGuardファイルをVPN会社に求めてください。</string>
     <string name="vpn_no_picker">ここにはファイルを選ぶアプリがありません。コードを使ってスマホから送ってください。</string>
     <string name="vpn_shop">VPNをお持ちでない場合</string>
     <string name="vpn_shop_expl">当店(%1$s)でVeil VPNを注文できます。ここに追加するWireGuardファイルが付いています。</string>
+    <string name="vpn_ovpn_files">このOpenVPNファイルには別のファイルが必要です：%1$s。すべてが入った1つの.ovpnファイルをVPNに依頼してください。</string>
+    <string name="vpn_ovpn_option">このOpenVPNファイルは、ここでは使えない「%1$s」を使っています。別のOpenVPNファイルかWireGuardファイルをVPNに依頼してください。</string>
+    <string name="vpn_ovpn_locked">このファイルの鍵には専用のパスワードがかかっていて、ここでは使えません。パスワードのないファイルをVPNに依頼してください。</string>
+    <string name="vpn_need_login">このVPNにはユーザー名とパスワードが必要です。VPN名の下で入力してください。</string>
+    <string name="vpn_bad_login">VPNがこのユーザー名とパスワードを受け付けないか、現在使用中の端末が多すぎます。</string>
+    <string name="vpn_refused">VPNのサーバーとこのファイルが合いません。VPNから新しいファイルを入手してください。</string>
+    <string name="vpn_login_expl">VPNから渡されたものです。VPNのウェブサイト用とは違うことがよくあります。</string>
+    <string name="vpn_form_user">ユーザー名（VPNから渡された場合のみ）</string>
+    <string name="vpn_form_pass">パスワード（VPNから渡された場合のみ）</string>
 </resources>

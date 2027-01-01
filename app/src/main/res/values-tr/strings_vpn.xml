@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Bu listeyi VPN üzerinden gönder</string>
-    <string name="vpn_page_expl">Sana WireGuard dosyası (adı .conf ile biter) veren bir VPN hesabı gerekir. VPN\'i yalnızca bu liste kullanır. VPN durursa liste de durur: onu asla atlamaz.</string>
+    <string name="vpn_page_expl">Sana WireGuard dosyası (.conf) veya OpenVPN dosyası (.ovpn) veren bir VPN hesabı gerekir. İkisi de burada çalışır; WireGuard genellikle daha hızlıdır. VPN\'i yalnızca bu oynatma listesi kullanır. VPN durursa liste de durur: asla VPN\'in dışından bağlanmaz.</string>
     <string name="vpn_using">Kullanımda</string>
-    <string name="vpn_add_file">WireGuard dosyası ekle</string>
+    <string name="vpn_add_file">VPN dosyası ekle</string>
     <string name="vpn_add_expl">Dosyayı bu cihazda veya bir USB bellekte seç</string>
     <string name="vpn_paste">Dosyanın metnini yapıştır</string>
-    <string name="vpn_field">WireGuard dosyası</string>
+    <string name="vpn_field">VPN dosyası (.conf veya .ovpn)</string>
     <string name="vpn_test">VPN\'i test et</string>
     <string name="vpn_testing">Bağlanıyor…</string>
     <string name="vpn_ok">Bağlandı. Siteler %1$s adresini görüyor</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPN çalışıyor, ama bu sunucu onun üzerinden yanıt vermiyor. Bazı sağlayıcılar VPN\'leri engeller.</string>
     <string name="vpn_not_here">VPN\'ler bu tür cihazda çalışmaz.</string>
     <string name="vpn_only_web">Bu tür bağlantı VPN\'den geçemez, bu yüzden oynatılmadı.</string>
-    <string name="vpn_bad_file">Bu, eksiksiz bir WireGuard dosyası değil.</string>
+    <string name="vpn_bad_file">Bu, tam bir WireGuard veya OpenVPN dosyası değil.</string>
     <string name="vpn_bad_key">Bu dosyadaki bir anahtar eksik. Dosyanın tamamını yeniden kopyala.</string>
     <string name="vpn_bad_amnezia">Bu dosya AmneziaWG için, burada çalışmaz. VPN\'inden normal bir WireGuard dosyası iste.</string>
     <string name="vpn_no_picker">Burada dosya seçecek bir uygulama yok. Kodla telefonundan gönder.</string>
     <string name="vpn_shop">Henüz VPN\'in yok mu?</string>
     <string name="vpn_shop_expl">Mağazamız %1$s üzerinden Veil VPN sipariş et. Buraya ekleyeceğin WireGuard dosyası birlikte gelir.</string>
+    <string name="vpn_ovpn_files">Bu OpenVPN dosyası başka dosyalar istiyor: %1$s. VPN\'inden her şeyi içeren tek bir .ovpn dosyası iste.</string>
+    <string name="vpn_ovpn_option">Bu OpenVPN dosyası burada çalışmayan “%1$s” seçeneğini kullanıyor. VPN\'inden başka bir OpenVPN dosyası ya da WireGuard dosyası iste.</string>
+    <string name="vpn_ovpn_locked">Bu dosyadaki anahtar kendi parolasıyla kilitli ve bu burada çalışmıyor. VPN\'inden parolasız bir dosya iste.</string>
+    <string name="vpn_need_login">Bu VPN kullanıcı adı ve parola istiyor. Adının altına yaz.</string>
+    <string name="vpn_bad_login">VPN bu kullanıcı adını ve parolayı kabul etmiyor ya da şu anda çok fazla cihaz kullanıyor.</string>
+    <string name="vpn_refused">VPN sunucusu ile bu dosya uyuşmuyor. VPN\'inden yeni bir dosya al.</string>
+    <string name="vpn_login_expl">VPN\'inden gelir. Çoğu zaman web sitesindekilerle aynı değildir.</string>
+    <string name="vpn_form_user">Kullanıcı adı (yalnızca VPN\'in verdiyse)</string>
+    <string name="vpn_form_pass">Parola (yalnızca VPN\'in verdiyse)</string>
 </resources>

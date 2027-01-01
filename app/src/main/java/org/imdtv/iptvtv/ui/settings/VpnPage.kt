@@ -75,7 +75,7 @@ fun VpnRow(vpns: Vpns, selected: String, modifier: Modifier = Modifier, onPick: 
 fun VpnPage(vpns: Vpns, selected: String, phone: Boolean, onPick: (String) -> Unit, onClose: () -> Unit) =
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { VpnScreen(vpns, selected, phone, onPick, onClose) }
 
-/** Choose the VPN of one playlist ([selected], empty = none), add a WireGuard file, test or delete one. [phone]: pasted here, not sent from a phone. */
+/** Choose the VPN of one playlist ([selected], empty = none), add a WireGuard or OpenVPN file, test or delete one. [phone]: pasted here, not sent from a phone. */
 @Composable
 internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (String) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -86,6 +86,7 @@ internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (St
     var good by remember { mutableStateOf(false) }
     var test by remember { mutableStateOf<Job?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var added by remember { mutableStateOf(0) } // the same file again may bring a new login
     val first = remember { FocusRequester() }
     fun pick(id: String) { test?.cancel(); picked = id; deleting = false; note = null; onPick(id) }
     fun check(id: String) {
@@ -98,21 +99,21 @@ internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (St
             } catch (e: CancellationException) { throw e } catch (e: Exception) { note = e.uiText(context) ?: e.toString() }
         }
     }
-    fun add(file: String, name: String) {
+    fun add(file: String, name: String, user: String = "", pass: String = "") {
         scope.launch {
-            try { val v = withContext(Dispatchers.IO) { vpns.add(file, name) }; pick(v.id); check(v.id) } // chosen at once, and tried
+            try { val v = withContext(Dispatchers.IO) { vpns.add(file, name, user, pass) }; added++; pick(v.id); check(v.id) } // chosen at once, and tried
             catch (e: java.io.IOException) { test?.cancel(); good = false; note = e.uiText(context) }
         }
     }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val uri = r.data?.data?.takeIf { r.resultCode == Activity.RESULT_OK } ?: return@rememberLauncherForActivityResult
         scope.launch {
-            // A WireGuard file is a few hundred bytes: whatever else was picked isn't read whole.
+            // A WireGuard file is a few hundred bytes, an OpenVPN one a few thousand: whatever else was picked isn't read whole.
             val text = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)!!.use { s -> val b = ByteArray(MAX_FILE); var n = 0; while (n < b.size) { val k = s.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }.getOrDefault("") }
             add(text, withContext(Dispatchers.IO) { displayName(context, uri) }.orEmpty())
         }
     }
-    val addFile = { runCatching { choose.launch(pickFileIntent(if (phone) "*/*" else "application/octet-stream").apply { if (!phone) asked()?.putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "text/plain")) }) }
+    val addFile = { runCatching { choose.launch(pickFileIntent(if (phone) "*/*" else "application/octet-stream").apply { if (!phone) asked()?.putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "text/plain", "application/x-openvpn-profile")) }) }
         .onFailure { good = false; note = context.getString(R.string.vpn_no_picker) }; Unit }
 
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
@@ -123,8 +124,9 @@ internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (St
             Choice(stringResource(R.string.set_b_off), "", picked.isEmpty(), if (picked.isEmpty()) Modifier.focusRequester(first) else Modifier) { pick("") }
             val gone = picked.takeIf { it.isNotEmpty() && list.none { v -> v.id == it } }
             if (gone != null) Choice("⚠", stringResource(R.string.vpn_missing), true, Modifier.focusRequester(first)) { }
-            list.forEach { v: Vpn -> Choice(v.name, v.server, v.id == picked, if (v.id == picked) Modifier.focusRequester(first) else Modifier) { if (v.id != picked) pick(v.id); check(v.id) } }
+            list.forEach { v: Vpn -> Choice(v.name, if (v.openVpn) "OpenVPN · ${v.server}" else "WireGuard · ${v.server}", v.id == picked, if (v.id == picked) Modifier.focusRequester(first) else Modifier) { if (v.id != picked) pick(v.id); check(v.id) } }
             note?.let { Text(it, fontSize = 14.sp, lineHeight = 19.sp, color = if (good) Color(0xFF8CE99A) else if (test?.isActive == true) Color.White else Color(0xFFFF8A80), modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) }
+            list.firstOrNull { it.id == picked && it.login }?.let { v -> androidx.compose.runtime.key(v.id, added) { Login(vpns, v.id) { check(v.id) } } }
             SettingRow(stringResource(R.string.vpn_add_file), stringResource(R.string.vpn_add_expl), null) { addFile() }
             if (phone) Paste { add(it, "") }
             if (list.any { it.id == picked }) {
@@ -142,8 +144,9 @@ internal fun VpnScreen(vpns: Vpns, selected: String, phone: Boolean, onPick: (St
     else Row(page.padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         rows(Modifier.width(560.dp).verticalScroll(rememberScrollState()))
         PhoneFormQr("vpn", stringResource(R.string.vpn_add_file), emptyList(), "",
-            listOf(PhoneField("file", stringResource(R.string.vpn_field), file = true), PhoneField("name", stringResource(R.string.set_b_name_optional))),
-            onSubmit = { f -> add(f["file"].orEmpty(), f["name"].orEmpty()) }, Modifier.width(240.dp).padding(top = 56.dp))
+            listOf(PhoneField("file", stringResource(R.string.vpn_field), file = true), PhoneField("name", stringResource(R.string.set_b_name_optional)),
+                PhoneField("user", stringResource(R.string.vpn_form_user)), PhoneField("pass", stringResource(R.string.vpn_form_pass), secret = true)),
+            onSubmit = { f -> add(f["file"].orEmpty(), f["name"].orEmpty(), f["user"].orEmpty().trim(), f["pass"].orEmpty()) }, Modifier.width(240.dp).padding(top = 56.dp))
     }
 }
 
@@ -171,6 +174,16 @@ private fun Shop(phone: Boolean) {
     }
 }
 
+/** The user name and password an OpenVPN server asks for. Tried as soon as both are there. */
+@Composable
+private fun Login(vpns: Vpns, id: String, onSaved: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var user by remember { mutableStateOf(vpns.user(id)) }
+    var whole by remember { mutableStateOf(vpns.login(id)) }
+    EditRow(stringResource(R.string.set_b_username), stringResource(R.string.vpn_login_expl), user.ifEmpty { "–" }, user) { u -> user = u; scope.launch { if (withContext(Dispatchers.IO) { vpns.login(id, user = u) }) { whole = true; onSaved() } } }
+    EditRow(stringResource(R.string.set_b_password), "", if (whole) "••••" else "–", "", secret = true) { p -> scope.launch { if (withContext(Dispatchers.IO) { vpns.login(id, pass = p) }) { whole = true; onSaved() } } }
+}
+
 /** The file's text, for a phone where it came in an email or on a web page. */
 @Composable
 private fun Paste(onDone: (String) -> Unit) {
@@ -182,4 +195,4 @@ private fun Paste(onDone: (String) -> Unit) {
     PillButton(stringResource(R.string.set_a_save)) { if (t.isNotBlank()) { onDone(t); text = null } }
 }
 
-private const val MAX_FILE = 16 * 1024
+private const val MAX_FILE = 64 * 1024

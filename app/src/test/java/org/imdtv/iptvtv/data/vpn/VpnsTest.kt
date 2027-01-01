@@ -36,7 +36,7 @@ class VpnsTest {
     private val http = OkHttpClient.Builder().sslSocketFactory(LenientTls.socketFactory, LenientTls.trustManager).hostnameVerifier(LenientTls.hostnames)
         .retryOnConnectionFailure(true).build()
     private val direct = MockWebServer().apply { repeat(20) { enqueue(MockResponse().setBody("seen")) } }
-    private val vpns by lazy { Vpns(context, http, engine) }
+    private val vpns by lazy { Vpns(context, http, engine, openVpn) }
 
     @After fun stop() { vpns.list.value.forEach { vpns.remove(it.id) }; direct.shutdown() }
 
@@ -142,7 +142,53 @@ class VpnsTest {
         assertEquals(R.string.vpn_down, why { runBlocking { vpns.check(id) } })
     }
 
+    /** The client stands in for the real one here (that is tried in wireguard/ovpn_test.go): what it is told, and what its answers turn into. */
+    @Test fun anOpenVpnFileIsHandedOverWithItsLogin() {
+        assumeTrue("Go isn't installed", built)
+        val told = File(context.cacheDir, "told"); val says = File(context.cacheDir, "says")
+        val client = File(context.cacheDir, "client").apply { writeText("#!/bin/bash\nread a b c; head -c $((a+b+c)) > '${told.path}'; cat '${says.path}'; cat > /dev/null\n"); setExecutable(true) }
+        val v = Vpns(context, http, engine, client) { InetAddress.getByAddress(byteArrayOf(10, 1, 2, 3)) }
+        val url = direct.url("/").toString()
+        val vpn = v.add(OpenVpnConfigTest.SAMPLE, "Holland.ovpn")
+        assertEquals(Vpn(vpn.id, "Holland", "nl.example.com", openVpn = true, login = true), vpn)
+        says.writeText("FAIL AUTH_FAILED\n")
+        assertEquals(R.string.vpn_need_login, why { v.client(vpn.id).get(url) })
+        assertEquals(false, v.login(vpn.id, user = "viewer")); assertEquals(true, v.login(vpn.id, pass = "s3cret ü"))
+        assertEquals(R.string.vpn_bad_login, why { v.client(vpn.id).get(url) })
+        assertTrue(told.readText(), told.readText().endsWith("viewers3cret ü")); assertTrue("remote 10.1.2.3 1194" in told.readText())
+        says.writeText("FAIL CERT_VERIFY_FAIL\n"); v.login(vpn.id, user = "other")
+        assertEquals(R.string.vpn_refused, why { v.client(vpn.id).get(url) })
+        v.add(OpenVpnConfigTest.SAMPLE); assertEquals("the same file again keeps its login", "other", v.user(vpn.id))
+        v.remove(vpn.id); assertEquals(0, direct.requestCount)
+    }
+
+    /** Everything as on a TV, with a real OpenVPN server: needs root, openvpn and GHOST_OVPN (openvpn/build.sh host). */
+    @Test fun aPlaylistGoesThroughOpenVpn() {
+        assumeTrue(built && openVpn.canExecute() && File("/usr/sbin/openvpn").canExecute() && System.getProperty("user.name") == "root")
+        val own = File(dir, "peer-openvpn").apply { mkdirs() }
+        fun sh(s: String) = ProcessBuilder("bash", "-ec", s).directory(own).redirectErrorStream(true).start().let { p -> val t = p.inputStream.bufferedReader().readText(); check(p.waitFor() == 0) { t }; t }
+        sh("""openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ca.key -out ca.crt -subj /CN=ca -days 2
+            openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout s.key -out s.csr -subj /CN=server
+            printf 'keyUsage=digitalSignature\nextendedKeyUsage=serverAuth\n' > ext; openssl x509 -req -in s.csr -CA ca.crt -CAkey ca.key -CAcreateserial -extfile ext -days 2 -out s.crt
+            printf '#!/bin/sh\n[ "${'$'}(tail -1 "${'$'}1")" = "s3cret" ]\n' > ok.sh; chmod 755 ok.sh""")
+        val port = freePort()
+        peers += ProcessBuilder("openvpn", "--dev", "gapp0", "--dev-type", "tun", "--topology", "subnet", "--server", "10.98.1.0", "255.255.255.0", "--local", "127.0.0.1", "--port", "$port", "--dh", "none",
+            "--ca", "ca.crt", "--cert", "s.crt", "--key", "s.key", "--verify-client-cert", "none", "--script-security", "2", "--auth-user-pass-verify", "./ok.sh", "via-file", "--tmp-dir", own.path, "--log", "log").directory(own).start()
+        val log = File(own, "log"); val until = System.nanoTime() + 10_000_000_000
+        while (!(log.exists() && "Initialization Sequence Completed" in log.readText())) { check(System.nanoTime() < until) { log.readText() }; Thread.sleep(50) }
+        MockWebServer().use { inside ->
+            inside.start(InetAddress.getByName("10.98.1.1"), 0); inside.enqueue(MockResponse().setBody("inside")); inside.enqueue(MockResponse().setBody("again"))
+            val file = "client\ndev tun\nproto udp\nremote 127.0.0.1 $port\nremote-cert-tls server\nauth-user-pass\nup /etc/openvpn/update-resolv-conf\n<ca>\n${File(own, "ca.crt").readText()}</ca>\n"
+            val id = vpns.add(file, "", "viewer", "s3cret").id
+            val url = "http://10.98.1.1:${inside.port}/"
+            assertEquals("inside", vpns.client(id).get(url)); assertEquals("from the tunnel's address", "again", vpns.client(id).get(url))
+            assertEquals(VpnCheck(null, null), runBlocking { vpns.check(id) })
+            vpns.login(id, pass = "wrong"); assertEquals(R.string.vpn_bad_login, why { vpns.client(id).get(url) })
+        }
+    }
+
     companion object {
+        private val openVpn = File(System.getenv("GHOST_OVPN") ?: "/none")
         private val dir = File("build/vpn-test").absoluteFile
         private val engine = File(dir, "ghost_wg")
         private val peers = ArrayList<Process>()

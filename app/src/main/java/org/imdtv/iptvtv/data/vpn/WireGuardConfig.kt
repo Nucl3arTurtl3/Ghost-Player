@@ -13,15 +13,28 @@ import org.imdtv.iptvtv.data.source.UiMessage
 /** Why a playlist's VPN can't be used; [resId] is what the screen says. An IOException: a VPN that is down is a connection that failed. */
 class VpnException(message: String, @androidx.annotation.StringRes override val resId: Int, override val args: List<Any> = emptyList()) : java.io.IOException(message), UiMessage
 
+/** What a VPN provider hands out: a [WireGuardConfig] or an [OpenVpnConfig]. */
+interface VpnFile {
+    /** The same file is the same VPN on every device, so a backup's playlists find theirs. Says nothing about its keys. */
+    val id: String
+    val server: String
+    /** The server asks for a user name and password too. */
+    val login: Boolean get() = false
+
+    companion object {
+        /** Throws [VpnException] with the reason when [text] can't be used. Its name says nothing: what is in it does. */
+        fun parse(text: String): VpnFile = if (OpenVpnConfig.looksLikeIt(text)) OpenVpnConfig.parse(text) else WireGuardConfig.parse(text)
+    }
+}
+
 /** One `[Peer]` of a WireGuard file: a server and what goes to it. */
 data class WireGuardPeer(val publicKey: String, val presharedKey: String, val host: String, val port: Int, val allowedIps: List<String>, val keepalive: Int)
 
 /** A WireGuard file (`[Interface]` and `[Peer]`), as VPN providers hand them out. Adapted from VesperTV's playlist_wireguard.dart (see NOTICE). */
-data class WireGuardConfig(val privateKey: String, val addresses: List<String>, val dns: List<String>, val mtu: Int, val peers: List<WireGuardPeer>) {
-    val server: String get() = peers.first().host
+data class WireGuardConfig(val privateKey: String, val addresses: List<String>, val dns: List<String>, val mtu: Int, val peers: List<WireGuardPeer>) : VpnFile {
+    override val server: String get() = peers.first().host
 
-    /** The same file is the same VPN on every device, so a backup's playlists find theirs. Says nothing about the key. */
-    val id: String get() = java.security.MessageDigest.getInstance("SHA-256").digest("$privateKey ${peers.first().publicKey}".toByteArray())
+    override val id: String get() = java.security.MessageDigest.getInstance("SHA-256").digest("$privateKey ${peers.first().publicKey}".toByteArray())
         .take(8).joinToString("") { "%02x".format(it) }
 
     /** What the engine reads (wireguard/main.go). It finds no names by itself on Android: [resolve] gives each server's address. */

@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.41.0
+
+- **OpenVPN files:** the VPN page now takes OpenVPN files (.ovpn) as well as WireGuard ones (.conf), so you can use the kind your VPN gives you. Choose the file, and the app sees which kind it is. WireGuard is usually faster
+- **Username and password:** if an OpenVPN file needs them, the page asks. They're kept locked on your device
+- **Says what's wrong:** a refused login, a file that needs other files, or one that doesn't fit its server each get their own message
+
 ## 1.40.1
 
 - **Time Zone:** for a clock and guide that are hours off because the box keeps the wrong time zone. In Settings › Date and Time, pick a place that shows the right time. Only this app changes, not the box

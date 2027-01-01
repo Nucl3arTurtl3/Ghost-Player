@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Ghost Cable TV contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Command wireguard is Ghost Cable TV's WireGuard engine: one tunnel in user
-// space (wireguard-go and its gVisor network stack), so no VPN permission is
+// Command wireguard is Ghost Cable TV's VPN engine: one WireGuard tunnel in
+// user space (wireguard-go and its gVisor network stack), or one OpenVPN
+// tunnel with the same stack (ovpn.go), so no VPN permission is
 // asked and no other app's traffic goes through it. Adapted in December 2026
 // from VesperTV's engine (https://github.com/NoXqc/VesperTV): its relay ports
 // became one HTTP proxy with a password, names are only ever looked up inside
@@ -24,7 +25,9 @@
 //
 // A connection that can't be made is answered 502 with X-Reason: no_dns (a
 // name, and the tunnel has no DNS), no_vpn (its server doesn't answer) or
-// no_host (the VPN works, that server doesn't answer).
+// no_host (the VPN works, that server doesn't answer). OpenVPN also has
+// bad_login, bad_profile (an option this engine can't do) and refused (the
+// certificates: the file is too old, or for another server).
 package main
 
 import (
@@ -44,15 +47,17 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
+	"golang.zx2c4.com/wireguard/tun"
 	"golang.zx2c4.com/wireguard/tun/netstack"
 )
 
 // Protocol is what READY means; Vpns.kt checks it.
-const Protocol = 1
+const Protocol = 2
 
 type peerConfig struct {
 	PublicKey    string   `json:"public_key"`
@@ -72,6 +77,9 @@ type tunnelConfig struct {
 	DNS        []string     `json:"dns"`
 	MTU        int          `json:"mtu"`
 	Peers      []peerConfig `json:"peers"`
+
+	// Instead of all that, an OpenVPN file.
+	OpenVPN *ovpnConfig `json:"openvpn"`
 }
 
 func keyHex(b64 string) (string, error) {
@@ -198,22 +206,46 @@ type answer struct {
 }
 
 type engine struct {
-	dev    *device.Device
+	dev         *device.Device // WireGuard's; nil for OpenVPN
+	closeTunnel func()
+	token       string
+	rx, tx      atomic.Int64 // OpenVPN's
+
+	mu     sync.Mutex
 	tnet   *netstack.Net
 	hasDNS bool
-	token  string
+	names  map[string]answer
+	open   int
+	last   time.Time // when the last connection ended
+	conns  map[net.Conn]struct{}
 
-	mu    sync.Mutex
-	names map[string]answer
-	open  int
-	last  time.Time // when the last connection ended
+	// OpenVPN's server says later which network it is, and may change its mind.
+	// WireGuard's file says it all: up from the start.
+	up      bool
+	failed  string        // the X-Reason, when it gave up
+	changed chan struct{} // closed when one of these changes
+	tun     tun.Device
+	local   []netip.Addr
+	dns     []netip.Addr
+	mtu     int
 }
 
 func logf(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, format+"\n", args...)
 }
 
+func newEngine() (*engine, error) {
+	token := make([]byte, 16)
+	if _, err := rand.Read(token); err != nil {
+		return nil, err
+	}
+	return &engine{token: hex.EncodeToString(token), names: map[string]answer{}, last: time.Now(), conns: map[net.Conn]struct{}{}, changed: make(chan struct{})}, nil
+}
+
 func start(c tunnelConfig) (*engine, error) {
+	if c.OpenVPN != nil {
+		return startOvpn(*c.OpenVPN)
+	}
 	return startWith(c, conn.NewDefaultBind())
 }
 
@@ -250,36 +282,31 @@ func startWith(c tunnelConfig, bind conn.Bind) (*engine, error) {
 		dev.Close()
 		return nil, fmt.Errorf("config: %w", err)
 	}
-	token := make([]byte, 16)
-	if _, err := rand.Read(token); err != nil {
+	e, err := newEngine()
+	if err != nil {
 		dev.Close()
 		return nil, err
 	}
-	return &engine{
-		dev:    dev,
-		tnet:   tnet,
-		hasDNS: len(dns) > 0,
-		token:  hex.EncodeToString(token),
-		names:  map[string]answer{},
-		last:   time.Now(),
-	}, nil
+	e.dev, e.closeTunnel, e.tnet, e.hasDNS, e.up = dev, dev.Close, tnet, len(dns) > 0, true
+	return e, nil
 }
 
 // lookup finds host's addresses through the tunnel, kept 5 minutes.
-func (e *engine) lookup(ctx context.Context, host string) ([]string, error) {
+func (e *engine) lookup(ctx context.Context, tnet *netstack.Net, host string) ([]string, error) {
 	if _, err := netip.ParseAddr(host); err == nil {
 		return []string{host}, nil
 	}
-	if !e.hasDNS {
-		return nil, errNoDNS
-	}
 	e.mu.Lock()
 	a, ok := e.names[host]
+	hasDNS := e.hasDNS
 	e.mu.Unlock()
+	if !hasDNS {
+		return nil, errNoDNS
+	}
 	if ok && time.Now().Before(a.until) {
 		return a.addrs, nil
 	}
-	addrs, err := e.tnet.LookupContextHost(ctx, host)
+	addrs, err := tnet.LookupContextHost(ctx, host)
 	if err != nil {
 		return nil, err
 	}
@@ -292,13 +319,17 @@ func (e *engine) lookup(ctx context.Context, host string) ([]string, error) {
 var errNoDNS = errors.New("no_dns")
 
 func (e *engine) dial(ctx context.Context, host string, port int) (net.Conn, error) {
-	addrs, err := e.lookup(ctx, host)
+	tnet, err := e.network(ctx)
+	if err != nil {
+		return nil, err
+	}
+	addrs, err := e.lookup(ctx, tnet, host)
 	if err != nil {
 		return nil, err
 	}
 	var last error
 	for _, a := range addrs {
-		c, err := e.tnet.DialContext(ctx, "tcp", net.JoinHostPort(a, strconv.Itoa(port)))
+		c, err := tnet.DialContext(ctx, "tcp", net.JoinHostPort(a, strconv.Itoa(port)))
 		if err == nil {
 			return c, nil
 		}
@@ -340,6 +371,16 @@ func (e *engine) count(n int) {
 	e.open += n
 	e.last = time.Now()
 	e.mu.Unlock()
+}
+
+func (e *engine) keep(c net.Conn, open bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if open {
+		e.conns[c] = struct{}{}
+	} else {
+		delete(e.conns, c)
+	}
 }
 
 // idle: no connection for that long.
@@ -479,7 +520,8 @@ func (e *engine) handle(c net.Conn) {
 		reply(c, "502 Bad Gateway", "X-Reason: "+reason)
 		return
 	}
-	defer up.Close()
+	e.keep(up, true)
+	defer func() { e.keep(up, false); up.Close() }()
 	if method == "CONNECT" {
 		_, err = io.WriteString(c, "HTTP/1.1 200 Connection established\r\n\r\n")
 	} else {
@@ -502,6 +544,9 @@ func (e *engine) handle(c net.Conn) {
 func (e *engine) reason(err error) string {
 	if errors.Is(err, errNoDNS) {
 		return "no_dns"
+	}
+	if t := tunnelError(""); errors.As(err, &t) {
+		return string(t)
 	}
 	if h := e.status().Handshake; h == 0 || time.Since(time.Unix(h, 0)) > handshakeTooOld {
 		return "no_vpn"
@@ -538,6 +583,15 @@ type status struct {
 
 func (e *engine) status() status {
 	var s status
+	if e.dev == nil {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		s.RX, s.TX, s.Open = e.rx.Load(), e.tx.Load(), e.open
+		if e.up {
+			s.Handshake = time.Now().Unix() // it watches its server by itself, and says when that is gone
+		}
+		return s
+	}
 	text, err := e.dev.IpcGet()
 	if err == nil {
 		for _, line := range strings.Split(text, "\n") {
@@ -583,7 +637,7 @@ func (e *engine) watch(stop <-chan struct{}) {
 			logf("tunnel up after %.1f s", time.Since(t0).Seconds())
 		case s.Handshake == 0 && !warned && time.Since(t0) > 30*time.Second:
 			warned = true
-			logf("no handshake after 30 s: check the endpoint, the keys and the network")
+			logf("not connected after 30 s: check the server, the keys and the network")
 		}
 	}
 }
@@ -614,7 +668,7 @@ func main() {
 	stop := make(chan struct{})
 	go e.watch(stop)
 	fmt.Printf("READY %d %s %d\n", ln.Addr().(*net.TCPAddr).Port, e.token, Protocol)
-	logf("engine started (protocol %d, %d peer(s), DNS %v)", Protocol, len(c.Peers), e.hasDNS)
+	logf("engine started (protocol %d, OpenVPN %v, %d peer(s))", Protocol, c.OpenVPN != nil, len(c.Peers))
 	// The app holds stdin open for as long as it wants the tunnel.
 	closed := make(chan struct{})
 	go func() {
@@ -633,6 +687,6 @@ func main() {
 	}
 	close(stop)
 	_ = ln.Close()
-	e.dev.Close()
+	e.closeTunnel()
 	logf("engine stopped")
 }

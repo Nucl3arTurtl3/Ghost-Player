@@ -52,8 +52,8 @@ var bigBody = func() []byte {
 	return b
 }()
 
-// serveDNS answers *.wg.test with 10.13.13.1, anything else NXDOMAIN.
-func serveDNS(pc net.PacketConn) {
+// serveDNS answers *.wg.test with the address given, anything else NXDOMAIN.
+func serveDNS(pc net.PacketConn, at [4]byte) {
 	buf := make([]byte, 1500)
 	for {
 		n, from, err := pc.ReadFrom(buf)
@@ -81,7 +81,7 @@ func serveDNS(pc net.PacketConn) {
 		_ = b.StartAnswers()
 		if known && q.Type == dnsmessage.TypeA {
 			_ = b.AResource(dnsmessage.ResourceHeader{Name: q.Name, Class: dnsmessage.ClassINET, TTL: 60},
-				dnsmessage.AResource{A: [4]byte{10, 13, 13, 1}})
+				dnsmessage.AResource{A: at})
 		}
 		out, err := b.Finish()
 		if err == nil {
@@ -122,7 +122,7 @@ func serverPeer(t *testing.T, bind conn.Bind, priv, clientPub []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go serveDNS(pc)
+	go serveDNS(pc, [4]byte{10, 13, 13, 1})
 }
 
 func pair(t *testing.T, mutate func(*tunnelConfig)) *engine {

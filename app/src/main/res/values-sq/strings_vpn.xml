@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Dërgoje këtë listë përmes një VPN-je</string>
-    <string name="vpn_page_expl">Të duhet një llogari VPN që të jep një skedar WireGuard (emri mbaron me .conf). Vetëm kjo listë e përdor VPN-në. Nëse VPN-ja ndalet, ndalet edhe lista: nuk e anashkalon kurrë.</string>
+    <string name="vpn_page_expl">Të duhet një llogari VPN që të jep një skedar WireGuard (.conf) ose një skedar OpenVPN (.ovpn). Të dy funksionojnë këtu; WireGuard zakonisht është më i shpejtë. Vetëm kjo listë e përdor VPN-në. Nëse VPN-ja ndalet, ndalet edhe lista: nuk e anashkalon kurrë.</string>
     <string name="vpn_using">Në përdorim</string>
-    <string name="vpn_add_file">Shto një skedar WireGuard</string>
+    <string name="vpn_add_file">Shto një skedar VPN</string>
     <string name="vpn_add_expl">Zgjidh skedarin në këtë pajisje ose në një USB</string>
     <string name="vpn_paste">Ngjit tekstin e skedarit</string>
-    <string name="vpn_field">Skedar WireGuard</string>
+    <string name="vpn_field">Skedar VPN (.conf ose .ovpn)</string>
     <string name="vpn_test">Provo VPN-në</string>
     <string name="vpn_testing">Po lidhet…</string>
     <string name="vpn_ok">U lidh. Faqet shohin adresën %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">VPN-ja punon, por ky server nuk përgjigjet përmes saj. Disa ofrues i bllokojnë VPN-të.</string>
     <string name="vpn_not_here">VPN-të nuk punojnë në këtë lloj pajisjeje.</string>
     <string name="vpn_only_web">Ky lloj lidhjeje nuk mund të kalojë nga VPN-ja, ndaj nuk u luajt.</string>
-    <string name="vpn_bad_file">Ky nuk është një skedar i plotë WireGuard.</string>
+    <string name="vpn_bad_file">Ky nuk është një skedar i plotë WireGuard ose OpenVPN.</string>
     <string name="vpn_bad_key">Një çelës në këtë skedar nuk është i plotë. Kopjo përsëri gjithë skedarin.</string>
     <string name="vpn_bad_amnezia">Ky skedar është për AmneziaWG, që nuk punon këtu. Kërkoji VPN-së një skedar të thjeshtë WireGuard.</string>
     <string name="vpn_no_picker">Këtu nuk ka aplikacion për të zgjedhur skedar. Dërgoje nga telefoni me kodin.</string>
     <string name="vpn_shop">Nuk ke ende VPN?</string>
     <string name="vpn_shop_expl">Porosit Veil VPN në dyqanin tonë, %1$s. Përfshin skedarin WireGuard që shtohet këtu.</string>
+    <string name="vpn_ovpn_files">Ky skedar OpenVPN ka nevojë për skedarë të tjerë: %1$s. Kërkoji VPN-së tënde një skedar të vetëm .ovpn me gjithçka brenda.</string>
+    <string name="vpn_ovpn_option">Ky skedar OpenVPN përdor “%1$s”, që nuk funksionon këtu. Kërkoji VPN-së tënde një skedar tjetër OpenVPN ose një WireGuard.</string>
+    <string name="vpn_ovpn_locked">Çelësi në këtë skedar është i kyçur me një fjalëkalim të vetin, gjë që nuk funksionon këtu. Kërkoji VPN-së tënde një skedar pa fjalëkalim.</string>
+    <string name="vpn_need_login">Kjo VPN kërkon emër përdoruesi dhe fjalëkalim. Plotësoji poshtë emrit të saj.</string>
+    <string name="vpn_bad_login">VPN-ja nuk e pranon këtë emër përdoruesi dhe fjalëkalim, ose po e përdorin shumë pajisje tani.</string>
+    <string name="vpn_refused">Serveri i VPN-së dhe ky skedar nuk përputhen. Merr një skedar të ri nga VPN-ja jote.</string>
+    <string name="vpn_login_expl">Nga VPN-ja jote. Shpesh nuk janë të njëjtat si për faqen e saj.</string>
+    <string name="vpn_form_user">Emri i përdoruesit (vetëm nëse VPN-ja të ka dhënë një)</string>
+    <string name="vpn_form_pass">Fjalëkalimi (vetëm nëse VPN-ja të ka dhënë një)</string>
 </resources>

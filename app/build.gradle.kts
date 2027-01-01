@@ -32,8 +32,8 @@ android {
         targetSdk = 35
         // The app's own languages only: the libraries bring some 70 more, for texts the app never shows.
         resourceConfigurations += listOf("en", "de", "el", "es", "fr", "it", "ja", "nl", "pl", "pt", "ro", "sq", "sv", "tr")
-        versionCode = 46
-        versionName = "1.40.1"
+        versionCode = 47
+        versionName = "1.41.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
@@ -140,13 +140,40 @@ abstract class WireGuardEngine : DefaultTask() {
     }
 }
 
+/** The OpenVPN client (openvpn/, C++ with OpenVPN's own core) for each kind of processor. Its script fetches and keeps the libraries it is made of. */
+abstract class OpenVpnEngine : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    @get:Input abstract val abis: ListProperty<String>
+    @get:Internal abstract val script: RegularFileProperty
+    @get:Internal abstract val sdk: DirectoryProperty
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    @TaskAction fun build() {
+        val ndk = (sdk.get().dir("ndk").asFile.listFiles().orEmpty().sortedByDescending { it.name } + listOfNotNull(System.getenv("ANDROID_NDK_HOME")?.let(::File)))
+            .firstOrNull { File(it, "toolchains/llvm/prebuilt").exists() } ?: throw GradleException("The OpenVPN engine needs the Android NDK")
+        for (abi in abis.get()) {
+            val p = ProcessBuilder("bash", script.get().asFile.path, abi, out.get().file("$abi/libghost_ovpn.so").asFile.path, ndk.path).redirectErrorStream(true).start()
+            val text = p.inputStream.bufferedReader().readText()
+            if (p.waitFor() != 0) throw GradleException("The OpenVPN engine for $abi didn't build:\n${text.takeLast(8000)}")
+        }
+    }
+}
+
 androidComponents.onVariants { variant ->
+    val arm = listOf("arm64-v8a", "armeabi-v7a") + if (providers.gradleProperty("mpvEverywhere").isPresent) listOf("x86_64") else emptyList()
+    val openVpn = tasks.register<OpenVpnEngine>("openVpnEngine${variant.name.replaceFirstChar(Char::uppercase)}") {
+        script = rootProject.layout.projectDirectory.file("openvpn/build.sh")
+        sources.from(rootProject.fileTree("openvpn"))
+        sdk = androidComponents.sdkComponents.sdkDirectory
+        abis = arm
+    }
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(openVpn, OpenVpnEngine::out)
     val engine = tasks.register<WireGuardEngine>("wireGuardEngine${variant.name.replaceFirstChar(Char::uppercase)}") {
         root = rootProject.layout.projectDirectory.dir("wireguard")
         sources.from(rootProject.fileTree("wireguard") { include("*.go", "go.mod", "go.sum"); exclude("*_test.go") })
         sdk = androidComponents.sdkComponents.sdkDirectory
         // As libmpv: ARM only, unless it is for an emulator.
-        abis = listOf("arm64-v8a", "armeabi-v7a") + if (providers.gradleProperty("mpvEverywhere").isPresent) listOf("x86_64") else emptyList()
+        abis = arm
     }
     variant.sources.jniLibs?.addGeneratedSourceDirectory(engine, WireGuardEngine::out)
 }

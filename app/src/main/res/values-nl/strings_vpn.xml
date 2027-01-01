@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_row_expl">Stuur deze afspeellijst via een VPN</string>
-    <string name="vpn_page_expl">Je hebt een VPN-account nodig dat je een WireGuard-bestand geeft (de naam eindigt op .conf). Alleen deze afspeellijst gebruikt de VPN. Stopt de VPN, dan stopt de afspeellijst ook: die gaat er nooit omheen.</string>
+    <string name="vpn_page_expl">Je hebt een VPN-account nodig dat je een WireGuard-bestand (.conf) of een OpenVPN-bestand (.ovpn) geeft. Beide werken hier; WireGuard is meestal sneller. Alleen deze afspeellijst gebruikt de VPN. Stopt de VPN, dan stopt de afspeellijst ook: die gaat er nooit omheen.</string>
     <string name="vpn_using">In gebruik</string>
-    <string name="vpn_add_file">Een WireGuard-bestand toevoegen</string>
+    <string name="vpn_add_file">VPN-bestand toevoegen</string>
     <string name="vpn_add_expl">Kies het bestand op dit apparaat of een USB-stick</string>
     <string name="vpn_paste">Tekst van het bestand plakken</string>
-    <string name="vpn_field">WireGuard-bestand</string>
+    <string name="vpn_field">VPN-bestand (.conf of .ovpn)</string>
     <string name="vpn_test">VPN testen</string>
     <string name="vpn_testing">Verbinden…</string>
     <string name="vpn_ok">Verbonden. Websites zien het adres %1$s</string>
@@ -19,10 +19,19 @@
     <string name="vpn_no_host">De VPN werkt, maar deze server antwoordt er niet doorheen. Sommige aanbieders blokkeren VPN\'s.</string>
     <string name="vpn_not_here">VPN\'s werken niet op dit soort apparaat.</string>
     <string name="vpn_only_web">Dit soort link kan niet door de VPN, dus is niet afgespeeld.</string>
-    <string name="vpn_bad_file">Dit is geen volledig WireGuard-bestand.</string>
+    <string name="vpn_bad_file">Dit is geen volledig WireGuard- of OpenVPN-bestand.</string>
     <string name="vpn_bad_key">Een sleutel in dit bestand is niet volledig. Kopieer het hele bestand opnieuw.</string>
     <string name="vpn_bad_amnezia">Dit bestand is voor AmneziaWG, dat hier niet werkt. Vraag je VPN om een gewoon WireGuard-bestand.</string>
     <string name="vpn_no_picker">Er is hier geen app om een bestand mee te kiezen. Stuur het vanaf je telefoon met de code.</string>
     <string name="vpn_shop">Nog geen VPN?</string>
     <string name="vpn_shop_expl">Bestel Veil VPN in onze winkel, %1$s. Je krijgt er het WireGuard-bestand bij dat je hier toevoegt.</string>
+    <string name="vpn_ovpn_files">Dit OpenVPN-bestand heeft andere bestanden nodig: %1$s. Vraag je VPN om één .ovpn-bestand waar alles in zit.</string>
+    <string name="vpn_ovpn_option">Dit OpenVPN-bestand gebruikt ‘%1$s’, en dat werkt hier niet. Vraag je VPN om een ander OpenVPN-bestand, of een WireGuard-bestand.</string>
+    <string name="vpn_ovpn_locked">De sleutel in dit bestand zit op slot met een eigen wachtwoord, en dat werkt hier niet. Vraag je VPN om een bestand zonder.</string>
+    <string name="vpn_need_login">Deze VPN heeft een gebruikersnaam en wachtwoord nodig. Vul ze in onder de naam.</string>
+    <string name="vpn_bad_login">De VPN accepteert deze gebruikersnaam en dit wachtwoord niet, of er gebruiken nu te veel apparaten de VPN.</string>
+    <string name="vpn_refused">De server van de VPN en dit bestand passen niet bij elkaar. Haal een nieuw bestand bij je VPN.</string>
+    <string name="vpn_login_expl">Van je VPN. Vaak niet dezelfde als voor de website.</string>
+    <string name="vpn_form_user">Gebruikersnaam (alleen als je VPN er een gaf)</string>
+    <string name="vpn_form_pass">Wachtwoord (alleen als je VPN er een gaf)</string>
 </resources>
