@@ -37,7 +37,7 @@ class UpdaterTest {
         val md = "\n- **Time Zone:** pick a [place](https://x) for the clock. Only this app changes\n- **Labels:** each has its own: 4K or HD. More\nText\n- plain\n- **Long** " + "word ".repeat(60)
         val m = mainNotes(md)
         assertEquals(listOf("Time Zone", "Labels", "Long"), m.map { it.first })
-        assertEquals("pick a place for the clock", m[0].second); assertEquals("each has its own: 4K or HD", m[1].second)
+        assertEquals("Pick a place for the clock", m[0].second); assertEquals("Each has its own: 4K or HD", m[1].second)
         assertTrue(m[2].second.length <= 121 && m[2].second.endsWith("word…"))
         assertEquals(emptyList<Any>(), mainNotes("What's new\n- small fixes"))
     }

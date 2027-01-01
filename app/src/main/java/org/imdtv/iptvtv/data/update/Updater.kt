@@ -190,7 +190,7 @@ fun reopenMarker(context: Context) = File(context.noBackupFilesDir, "reopen-afte
 
 /** The release notes' main points, each its bold name and the first sentence after it; empty when they aren't written as such a list. */
 internal fun mainNotes(md: String): List<Pair<String, String>> = Regex("""(?m)^\s*[-*] \*\*(.+?)\*\*[ :]*(.*)$""").findAll(md).map { m ->
-    val first = plainNotes(m.groupValues[2], Int.MAX_VALUE).split(Regex("""(?<=[.!?:])\s+(?=[A-Z])"""), 2)[0].trimEnd('.', ':', ' ')
+    val first = plainNotes(m.groupValues[2], Int.MAX_VALUE).split(Regex("""(?<=[.!?:])\s+(?=[A-Z])"""), 2)[0].trimEnd('.', ':', ' ').replaceFirstChar(Char::uppercaseChar)
     m.groupValues[1].trim().trimEnd(':', '.') to if (first.length <= MAIN_LENGTH) first else first.take(MAIN_LENGTH).substringBeforeLast(' ').trimEnd(',', ';') + "…"
 }.toList()
 private const val MAIN_LENGTH = 120

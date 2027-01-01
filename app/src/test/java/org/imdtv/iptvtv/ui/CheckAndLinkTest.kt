@@ -228,7 +228,7 @@ class CheckAndLinkTest {
     @Test fun whatsNewIsShortFirst() {
         launch(DeviceMode.TV); val up = app.container.updater
         up.whatsNew.value = (1..6).joinToString("\n") { "- **Thing $it:** it does this. And details $it" }
-        see("Thing 5"); see("it does this"); assertFalse(shown("Thing 6")); assertFalse(shown("And details"))
+        see("Thing 5"); see("It does this"); assertFalse(shown("Thing 6")); assertFalse(shown("And details"))
         click(str(R.string.whats_all)); see("And details 6"); click(str(R.string.set_b_ok)); wait("closed") { up.whatsNew.value == null }
         up.whatsNew.value = "Only small fixes"; see("Only small fixes"); assertFalse(shown(str(R.string.whats_all)))
     }
