@@ -182,8 +182,11 @@ push "dhcp-option DNS %s"
 
 func (s *ovpnServer) stop() {
 	if s.cmd != nil {
-		_ = s.cmd.Process.Kill()
+		// Not killed: a server with its data in the kernel (OpenVPN 2.7) would leave its device, and its address, behind.
+		_ = s.cmd.Process.Signal(os.Interrupt)
+		late := time.AfterFunc(5*time.Second, func() { _ = s.cmd.Process.Kill() })
 		_ = s.cmd.Wait()
+		late.Stop()
 		s.cmd = nil
 	}
 }
@@ -315,7 +318,7 @@ func TestOpenVPNReconnects(t *testing.T) {
 	s.stop()
 	time.Sleep(time.Second)
 	s.start()
-	for range 40 {
+	for from := time.Now(); time.Since(from) < time.Minute; {
 		if resp, err := hc.Get("http://tv.wg.test/hello"); err == nil {
 			_ = resp.Body.Close()
 			if resp.StatusCode == 200 && e.status().Handshake != 0 {
