@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Die Kategorien der Playlist im Programmführer in alphabetischer Reihenfolge. Deine Kategorien, Favoriten und Zuletzt gesehen bleiben an ihrem Platz</string>
     <string name="set_a_clock_colon">Doppelpunkt bei Uhrzeiten</string>
     <string name="set_a_clock_colon_expl">An: 11:20pm. Aus: 11.20pm</string>
+    <string name="set_a_time_zone">Zeitzone</string>
+    <string name="set_a_time_zone_expl">Wenn Uhr und Programmzeiten um Stunden falsch sind. Wähle einen Ort mit der richtigen Zeit. Es ändert sich nur diese App, nicht das Gerät</string>
+    <string name="set_a_time_zone_auto">Automatisch (dieses Gerät)</string>
     <string name="set_a_date_format">Datumsformat</string>
     <string name="set_a_date_format_expl">So werden Daten neben der Uhr angezeigt. Jede Auswahl zeigt das heutige Datum als Beispiel</string>
     <string name="set_a_os_prompt">Der Open-Source-Guide jedes angezeigten Landes wird heruntergeladen, was langsam sein kann. Nur die nötigen auswählen?</string>

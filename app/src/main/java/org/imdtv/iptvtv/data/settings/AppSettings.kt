@@ -288,6 +288,8 @@ data class AppSettings(
     val railOtherPlaylists: Boolean = true,
     /** #116: how dates show beside the clock (was a month-first switch). */
     val dateFormat: DateFormat = DateFormat.DM,
+    /** The app's own time zone ([AppZone]); "" = the device's. */
+    val timeZone: String = "",
     /** #116: 12-hour times as 11:20pm instead of 11.20pm. */
     val clock12Colon: Boolean = false,
     /** #136: the guide's playlist categories in A–Z order instead of the playlist's (or the hand-moved) order. */

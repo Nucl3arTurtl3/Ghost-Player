@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Las categorías de la lista en la guía, en orden alfabético. Tus categorías, Favoritos y Vistos recientemente se quedan donde están</string>
     <string name="set_a_clock_colon">Dos puntos en las horas</string>
     <string name="set_a_clock_colon_expl">Activado: 11:20pm. Desactivado: 11.20pm</string>
+    <string name="set_a_time_zone">Zona horaria</string>
+    <string name="set_a_time_zone_expl">Para un reloj y una guía con horas de diferencia. Elige un lugar que muestre la hora correcta. Solo cambia esta aplicación, no el dispositivo</string>
+    <string name="set_a_time_zone_auto">Automática (este dispositivo)</string>
     <string name="set_a_date_format">Formato de fecha</string>
     <string name="set_a_date_format_expl">Cómo se muestran las fechas junto al reloj. Cada opción muestra la fecha de hoy como ejemplo</string>
     <string name="set_a_os_prompt">La guía de código abierto de cada país mostrado se descarga, y puede tardar. ¿Elegir solo las que necesitas?</string>

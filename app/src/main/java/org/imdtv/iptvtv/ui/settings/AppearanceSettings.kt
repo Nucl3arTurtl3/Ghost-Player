@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import org.imdtv.iptvtv.data.settings.AppSettings
+import org.imdtv.iptvtv.data.settings.AppZone
 import org.imdtv.iptvtv.data.settings.DateFormat
 import org.imdtv.iptvtv.data.settings.guideRowChoices
 import org.imdtv.iptvtv.data.settings.HeaderSize
@@ -234,6 +235,14 @@ fun DateTimeRows(vm: SettingsViewModel, first: FocusRequester) {
     SwitchRow(stringResource(R.string.set_a_clock_24h), stringResource(R.string.set_a_clock_24h_expl), s.clock24h) { on -> vm.update { it.copy(clock24h = on) } }
     // #116: the 12-hour style only matters with the 24-hour clock off.
     if (!s.clock24h) SwitchRow(stringResource(R.string.set_a_clock_colon), stringResource(R.string.set_a_clock_colon_expl), s.clock12Colon) { on -> vm.update { it.copy(clock12Colon = on) } }
+    // Each with the time there now: picking the one that is right needs no knowledge of time zones.
+    val now = System.currentTimeMillis()
+    val city: (String) -> String = { id -> runCatching { android.icu.text.TimeZoneNames.getInstance(android.icu.util.ULocale.forLocale(org.imdtv.iptvtv.ui.namesLocale)).getExemplarLocationName(id) }.getOrNull() ?: AppZone.city(id) }
+    val zones = androidx.compose.runtime.remember(s.timeZone) { listOf("") + AppZone.sorted(now, s.timeZone, city) }
+    ChoiceRow(stringResource(R.string.set_a_time_zone), stringResource(R.string.set_a_time_zone_expl), zones, s.timeZone,
+        { z -> if (z.isEmpty()) stringResource(R.string.set_a_time_zone_auto) else city(z) + " · " + org.imdtv.iptvtv.ui.clockTime(now, java.time.ZoneId.of(z)) }) { z ->
+        vm.update { it.copy(timeZone = z) }
+    }
     // Each with today's date as the example: the codes alone mean little to most people.
     val today = java.time.LocalDate.now()
     SettingsHeading(R.string.set_h_date)

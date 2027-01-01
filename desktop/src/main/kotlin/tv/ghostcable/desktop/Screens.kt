@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 package tv.ghostcable.desktop
 
+import org.imdtv.iptvtv.data.settings.AppZone
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -551,6 +552,13 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     heading("Channel names")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((v, n) in listOf(.85f to "Small", 1f to "Medium", 1.2f to "Large", 1.4f to "Extra large")) Chip(n, app.config.nameSize == v) { app.set { it.copy(nameSize = v) } } }
     Spacer(Modifier.height(6.dp)); switch("Two lines", "Long channel names go on to a second line on Live TV instead of being cut off", app.config.twoLineNames) { on -> app.set { it.copy(twoLineNames = on) } }
+    heading("Time zone")
+    var zones by remember { mutableStateOf(false) }
+    val now = System.currentTimeMillis()
+    @Composable fun zone(id: String) = Chip(if (id.isEmpty()) "This computer's" else AppZone.city(id) + " · " + clock(now, java.time.ZoneId.of(id)), app.config.timeZone == id) { app.timeZone(id) }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { zone(""); if (app.config.timeZone.isNotEmpty()) zone(app.config.timeZone); Chip(if (zones) "Show fewer" else "Choose a place", false) { zones = !zones } }
+    if (zones) for (r in AppZone.sorted(now, app.config.timeZone).chunked(4)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (z in r) zone(z) }
+    T("For a clock and guide times that are hours off. Pick a place that shows the right time. Only this app changes.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
     heading("Delete old recordings")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((d, n) in listOf(0 to "Never", 7 to "After a week", 14 to "After 2 weeks", 30 to "After a month", 90 to "After 3 months")) Chip(n, app.config.deleteOldAfter == d) { app.deleteOld(d) } }
     val old = remember(app.config.deleteOldAfter, app.config.recordings) { app.config.deleteOldAfter.takeIf { it > 0 }?.let { app.recorder.old(it).size } ?: 0 }

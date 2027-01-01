@@ -1,5 +1,6 @@
 package tv.ghostcable.desktop
 
+import org.imdtv.iptvtv.data.settings.AppZone
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -98,6 +99,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     val sports = SportsHub(this, scope, File(dir, "sports"))
 
     init {
+        AppZone.apply(config.timeZone)
         Net.dns = dnsChoice(config); Net.playlists(config.playlists.map { it.opened() })
         recorder.recover()
         scope.launch { while (true) { delay(500); follow() } }
@@ -108,6 +110,8 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     }
 
     fun set(f: (Config) -> Config) { config = f(config); val c = config; scope.launch(Dispatchers.IO) { runCatching { file.write(c) }.onFailure { log("Settings not saved: $it") } } }
+
+    fun timeZone(id: String) { AppZone.apply(id); set { it.copy(timeZone = id) } }
 
     private fun dnsChoice(c: Config) = org.imdtv.iptvtv.data.settings.DnsChoice.entries.find { it.name == c.dns } ?: org.imdtv.iptvtv.data.settings.DnsChoice.AUTO
     fun lookup(d: org.imdtv.iptvtv.data.settings.DnsChoice) { set { it.copy(dns = d.name) }; Net.dns = d }

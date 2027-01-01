@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Οι κατηγορίες της λίστας στον οδηγό σε αλφαβητική σειρά. Οι δικές σας κατηγορίες, τα Αγαπημένα και οι Πρόσφατες προβολές μένουν στη θέση τους</string>
     <string name="set_a_clock_colon">Άνω τελεία στις ώρες</string>
     <string name="set_a_clock_colon_expl">Ενεργό: 11:20pm. Ανενεργό: 11.20pm</string>
+    <string name="set_a_time_zone">Ζώνη ώρας</string>
+    <string name="set_a_time_zone_expl">Όταν το ρολόι και οι ώρες του οδηγού είναι ώρες λάθος. Διάλεξε ένα μέρος που δείχνει τη σωστή ώρα. Αλλάζει μόνο αυτή η εφαρμογή, όχι η συσκευή</string>
+    <string name="set_a_time_zone_auto">Αυτόματα (αυτή η συσκευή)</string>
     <string name="set_a_date_format">Μορφή ημερομηνίας</string>
     <string name="set_a_date_format_expl">Πώς εμφανίζονται οι ημερομηνίες δίπλα στο ρολόι. Κάθε επιλογή δείχνει τη σημερινή ημερομηνία ως παράδειγμα</string>
     <string name="set_a_os_prompt">Ο οδηγός ανοιχτού κώδικα κάθε χώρας που εμφανίζεται κατεβαίνει, κάτι που μπορεί να αργήσει. Να επιλέξετε μόνο όσους χρειάζεστε;</string>

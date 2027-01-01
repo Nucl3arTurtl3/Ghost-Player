@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">De categorieën van de playlist in de tv-gids op alfabetische volgorde. Je eigen categorieën, Favorieten en Onlangs bekeken blijven staan waar ze staan</string>
     <string name="set_a_clock_colon">Dubbele punt in tijden</string>
     <string name="set_a_clock_colon_expl">Aan: 11:20pm. Uit: 11.20pm</string>
+    <string name="set_a_time_zone">Tijdzone</string>
+    <string name="set_a_time_zone_expl">Als de klok en de gids uren verschillen. Kies een plaats met de juiste tijd. Alleen deze app verandert, niet het apparaat</string>
+    <string name="set_a_time_zone_auto">Automatisch (dit apparaat)</string>
     <string name="set_a_date_format">Datumnotatie</string>
     <string name="set_a_date_format_expl">Hoe datums naast de klok worden getoond. Elke keuze toont de datum van vandaag als voorbeeld</string>
     <string name="set_a_os_prompt">De open-sourcegids van elk getoond land wordt gedownload, wat traag kan zijn. Alleen kiezen wat je nodig hebt?</string>

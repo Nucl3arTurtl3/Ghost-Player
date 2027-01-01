@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.40.1
+
+- **Time Zone:** for a clock and guide that are hours off because the box keeps the wrong time zone. In Settings › Date and Time, pick a place that shows the right time. Only this app changes, not the box
+- **Windows and Linux:** the same choice, in Settings
+
 ## 1.40.0
 
 - **Smaller updates:** the app now downloads only the part your device needs, about 23 MB instead of 40 MB. This starts with the update after this one. The full app is a little smaller too

@@ -20,7 +20,7 @@ val sharedFiles = listOf(
     "data/epg/XmltvParser.kt", "data/epg/NameNormaliser.kt", "data/epg/BuiltinRule.kt",
     "data/net/LenientTls.kt", "data/security/Secrets.kt", "ui/vod/VodVersions.kt",
     "data/source/CatchUp.kt", "data/source/M3uCatchUp.kt", "recording/StreamCapture.kt", "recording/HlsPlaylist.kt", "recording/RecordingNames.kt",
-    "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
+    "data/settings/AppZone.kt", "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 

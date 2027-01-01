@@ -348,6 +348,9 @@
     <string name="set_a_categories_az_expl">番組表のプレイリストのカテゴリを五十音・アルファベット順に並べます。独自カテゴリ、お気に入り、最近見たチャンネルは今の位置のままです</string>
     <string name="set_a_clock_colon">時刻のコロン</string>
     <string name="set_a_clock_colon_expl">オン: 11:20pm。オフ: 11.20pm</string>
+    <string name="set_a_time_zone">タイムゾーン</string>
+    <string name="set_a_time_zone_expl">時計や番組表の時刻が何時間もずれているときに使います。正しい時刻の場所を選んでください。変わるのはこのアプリだけで、端末は変わりません</string>
+    <string name="set_a_time_zone_auto">自動（この端末）</string>
     <string name="set_a_date_format">日付の形式</string>
     <string name="set_a_date_format_expl">時計の横の日付の表示形式です。各選択肢には今日の日付が例として表示されます</string>
     <string name="set_a_os_prompt">表示中のすべての国のオープンソース番組表がダウンロードされるため、時間がかかることがあります。必要なものだけを選択しますか?</string>

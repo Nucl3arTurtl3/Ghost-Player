@@ -193,6 +193,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val railOtherPlaylists = booleanPreferencesKey("rail_other_playlists")
     private val dateMonthFirst = booleanPreferencesKey("date_month_first") // before Date format: read once to carry month-first over
     private val dateFormat = stringPreferencesKey("date_format")
+    private val timeZone = stringPreferencesKey("time_zone")
     private val clock12Colon = booleanPreferencesKey("clock_12_colon")
     private val categoriesAz = booleanPreferencesKey("categories_az")
     private val wideGuideNames = booleanPreferencesKey("wide_guide_names") // before #223: on reads as X-Large
@@ -408,6 +409,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             favouritesPerPlaylist = this[favouritesPerPlaylist] ?: d.favouritesPerPlaylist,
             customColours = this[customColours] ?: d.customColours,
             railOtherPlaylists = this[railOtherPlaylists] ?: d.railOtherPlaylists,
+            timeZone = this[timeZone] ?: d.timeZone,
             dateFormat = this[dateFormat]?.let { n -> DateFormat.entries.find { it.name == n } } ?: if (this[dateMonthFirst] == true) DateFormat.MD else d.dateFormat,
             clock12Colon = this[clock12Colon] ?: d.clock12Colon,
             categoriesAz = this[categoriesAz] ?: d.categoriesAz,
@@ -588,6 +590,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[customColours] = s.customColours
         this[railOtherPlaylists] = s.railOtherPlaylists
         this[dateFormat] = s.dateFormat.name
+        this[timeZone] = s.timeZone
         this[clock12Colon] = s.clock12Colon
         this[categoriesAz] = s.categoriesAz
         this[nameSize] = s.nameSize.name; s.twoLineNames.let { if (it == null) remove(twoLineNames) else this[twoLineNames] = it }

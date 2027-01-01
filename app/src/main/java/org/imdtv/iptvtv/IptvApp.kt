@@ -4,7 +4,10 @@ import android.app.Application
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.imdtv.iptvtv.data.settings.AppZone
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.imdtv.iptvtv.data.db.login
 
@@ -22,6 +25,13 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
         org.imdtv.iptvtv.data.support.CrashReport.install(this)
         container = AppContainer(this)
         org.imdtv.iptvtv.data.net.LenientTls.forPlayer()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            container.settings.settings.map { it.timeZone }.distinctUntilChanged().collect { z -> AppZone.apply(z); org.imdtv.iptvtv.ui.appZone = z }
+        }
+        // The system puts its own zone back when that changes.
+        registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: android.content.Intent) = AppZone.apply(org.imdtv.iptvtv.ui.appZone, again = true)
+        }, android.content.IntentFilter(android.content.Intent.ACTION_TIMEZONE_CHANGED))
         // Once per old playlist: encrypt its login and take it out of saved links (no-op afterwards).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             org.imdtv.iptvtv.data.support.LogCollector.start(this@IptvApp)

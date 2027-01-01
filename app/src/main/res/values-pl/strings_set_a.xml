@@ -376,6 +376,9 @@
     <string name="set_a_categories_az_expl">Kategorie playlisty w przewodniku TV w kolejności alfabetycznej. Twoje kategorie, Ulubione i Ostatnio oglądane zostają na miejscu</string>
     <string name="set_a_clock_colon">Dwukropek w godzinach</string>
     <string name="set_a_clock_colon_expl">Wł.: 11:20pm. Wył.: 11.20pm</string>
+    <string name="set_a_time_zone">Strefa czasowa</string>
+    <string name="set_a_time_zone_expl">Gdy zegar i godziny w przewodniku są błędne o kilka godzin. Wybierz miejsce z właściwą godziną. Zmienia się tylko ta aplikacja, nie urządzenie</string>
+    <string name="set_a_time_zone_auto">Automatycznie (to urządzenie)</string>
     <string name="set_a_date_format">Format daty</string>
     <string name="set_a_date_format_expl">Jak daty są pokazywane obok zegara. Każda opcja pokazuje dzisiejszą datę jako przykład</string>
     <string name="set_a_os_prompt">Przewodnik open source każdego pokazanego kraju jest pobierany, co może trwać. Wybrać tylko potrzebne?</string>

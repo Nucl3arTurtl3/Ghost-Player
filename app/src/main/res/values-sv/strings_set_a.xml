@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Spellistans kategorier i tv-guiden i alfabetisk ordning. Dina kategorier, Favoriter och Nyligen sedda ligger kvar</string>
     <string name="set_a_clock_colon">Kolon i klockslag</string>
     <string name="set_a_clock_colon_expl">På: 11:20pm. Av: 11.20pm</string>
+    <string name="set_a_time_zone">Tidszon</string>
+    <string name="set_a_time_zone_expl">När klockan och guidens tider är timmar fel. Välj en plats som visar rätt tid. Bara den här appen ändras, inte enheten</string>
+    <string name="set_a_time_zone_auto">Automatisk (den här enheten)</string>
     <string name="set_a_date_format">Datumformat</string>
     <string name="set_a_date_format_expl">Hur datum visas bredvid klockan. Varje val visar dagens datum som exempel</string>
     <string name="set_a_os_prompt">Varje visat lands open source-guide laddas ner, vilket kan gå långsamt. Välja bara de du behöver?</string>

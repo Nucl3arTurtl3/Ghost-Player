@@ -365,6 +365,9 @@
     <string name="set_a_categories_az_expl">Categoriile playlistului în ghidul TV în ordine alfabetică. Categoriile tale, Favorite și Vizionate recent rămân la locul lor</string>
     <string name="set_a_clock_colon">Două puncte în ore</string>
     <string name="set_a_clock_colon_expl">Pornit: 11:20pm. Oprit: 11.20pm</string>
+    <string name="set_a_time_zone">Fus orar</string>
+    <string name="set_a_time_zone_expl">Când ceasul și orele din ghid sunt greșite cu ore întregi. Alege un loc care arată ora corectă. Se schimbă doar această aplicație, nu dispozitivul</string>
+    <string name="set_a_time_zone_auto">Automat (acest dispozitiv)</string>
     <string name="set_a_date_format">Format dată</string>
     <string name="set_a_date_format_expl">Cum apar datele lângă ceas. Fiecare opțiune arată data de azi ca exemplu</string>
     <string name="set_a_os_prompt">Ghidul open-source al fiecărei țări afișate este descărcat, ceea ce poate fi lent. Alegi doar ce ai nevoie?</string>

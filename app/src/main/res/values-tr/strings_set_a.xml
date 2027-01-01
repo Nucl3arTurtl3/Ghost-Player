@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Oynatma listesinin kategorileri rehberde alfabetik sırada. Kendi kategorileriniz, Favoriler ve Son izlenenler yerinde kalır</string>
     <string name="set_a_clock_colon">Saatlerde iki nokta</string>
     <string name="set_a_clock_colon_expl">Açık: 11:20pm. Kapalı: 11.20pm</string>
+    <string name="set_a_time_zone">Saat dilimi</string>
+    <string name="set_a_time_zone_expl">Saat ve rehber saatleri saatlerce yanlışsa kullanın. Doğru saati gösteren bir yer seçin. Yalnızca bu uygulama değişir, cihaz değişmez</string>
+    <string name="set_a_time_zone_auto">Otomatik (bu cihaz)</string>
     <string name="set_a_date_format">Tarih biçimi</string>
     <string name="set_a_date_format_expl">Tarihlerin saatin yanında nasıl gösterileceği. Her seçenek örnek olarak bugünün tarihini gösterir</string>
     <string name="set_a_os_prompt">Gösterilen her ülkenin açık kaynak rehberi indirilir, bu yavaş olabilir. Yalnızca ihtiyacınız olanlar seçilsin mi?</string>

@@ -90,7 +90,7 @@ fun Hint(title: String, text: String, busy: Boolean = false) = Column(Modifier.f
     T(title, size = 18.sp, weight = FontWeight.SemiBold); Spacer(Modifier.height(6.dp)); T(text, Modifier.widthIn(max = 460.dp), color = C.muted, lines = 5)
 }
 
-fun clock(ms: Long): String = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
+fun clock(ms: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(java.time.Instant.ofEpochMilli(ms).atZone(zone))
 fun span(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
 /** The small quality mark: 4K, FHD, HD, SD, OFF or BLACK. */

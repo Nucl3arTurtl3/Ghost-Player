@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">As categorias da lista no guia de TV por ordem alfabética. As suas categorias, Favoritos e Vistos recentemente ficam onde estão</string>
     <string name="set_a_clock_colon">Dois pontos nas horas</string>
     <string name="set_a_clock_colon_expl">Ligado: 11:20pm. Desligado: 11.20pm</string>
+    <string name="set_a_time_zone">Fuso horário</string>
+    <string name="set_a_time_zone_expl">Para um relógio e um guia com horas de diferença. Escolha um lugar que mostre a hora certa. Só muda esta aplicação, não o dispositivo</string>
+    <string name="set_a_time_zone_auto">Automático (este dispositivo)</string>
     <string name="set_a_date_format">Formato da data</string>
     <string name="set_a_date_format_expl">Como as datas aparecem junto ao relógio. Cada opção mostra a data de hoje como exemplo</string>
     <string name="set_a_os_prompt">O guia de código aberto de cada país mostrado é transferido, o que pode demorar. Escolher só os que precisa?</string>

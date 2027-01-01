@@ -355,6 +355,9 @@
     <string name="set_a_categories_az_expl">Kategoritë e listës në udhëzuesin TV sipas rendit alfabetik. Kategoritë e tua, Të preferuarat dhe Shikuar së fundmi mbeten ku janë</string>
     <string name="set_a_clock_colon">Dy pika te orët</string>
     <string name="set_a_clock_colon_expl">Aktiv: 11:20pm. Joaktiv: 11.20pm</string>
+    <string name="set_a_time_zone">Zona orare</string>
+    <string name="set_a_time_zone_expl">Kur ora dhe oraret e guidës janë gabim me orë të tëra. Zgjidh një vend që tregon orën e saktë. Ndryshon vetëm ky aplikacion, jo pajisja</string>
+    <string name="set_a_time_zone_auto">Automatike (kjo pajisje)</string>
     <string name="set_a_date_format">Formati i datës</string>
     <string name="set_a_date_format_expl">Si shfaqen datat pranë orës. Çdo zgjedhje tregon datën e sotme si shembull</string>
     <string name="set_a_os_prompt">Udhëzuesi me burim të hapur i çdo vendi të shfaqur shkarkohet, gjë që mund të jetë e ngadaltë. Zgjidh vetëm ato që të duhen?</string>

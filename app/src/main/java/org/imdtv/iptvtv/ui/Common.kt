@@ -187,6 +187,8 @@ internal fun NavClock(showClock: Boolean, showDate: Boolean, /** #267: beside th
 @Volatile var use24Hour = true
 /** #116: 11:20pm instead of 11.20pm, and 12/13 instead of 13/12 (same shortcut as [use24Hour]). */
 @Volatile var clockColon = false
+/** The app's own time zone, already in force: a state, so times on screen follow at once. "" = the device's. */
+var appZone by androidx.compose.runtime.mutableStateOf("")
 @Volatile var dateFormat = org.imdtv.iptvtv.data.settings.DateFormat.DM
 
 private val clockDot = DateTimeFormatter.ofPattern("h.mma", Locale.UK)
@@ -196,8 +198,8 @@ fun clock12Pattern() = if (clockColon) "h:mma" else "h.mma"
 /** The chosen date pattern ("d/M", "d MMM yyyy", ...). */
 fun shortDatePattern() = dateFormat.pattern
 private val clock24 = DateTimeFormatter.ofPattern("HH:mm", Locale.UK)
-fun clockTime(t: Long): String =
-    (if (use24Hour) clock24 else if (clockColon) clockColonF else clockDot).format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault())).lowercase()
+fun clockTime(t: Long, zone: ZoneId = appZone.let { ZoneId.systemDefault() }): String =
+    (if (use24Hour) clock24 else if (clockColon) clockColonF else clockDot).format(Instant.ofEpochMilli(t).atZone(zone)).lowercase()
 
 /** The weekday, then the date; a format with the whole weekday in it already has one. */
 fun dayDatePattern(f: org.imdtv.iptvtv.data.settings.DateFormat) = if (f.pattern.startsWith("EEEE")) f.pattern else "EEE " + f.pattern
@@ -214,7 +216,7 @@ private fun dayFormatter(): DateTimeFormatter {
 var namesLocale: Locale = Locale.UK
 /** "Fri 13/11", "Fri 13 Nov 2026", ... as Date format says. */
 /** [narrow]: the long format as "Fri 13 Nov". */
-fun dayDate(t: Long, narrow: Boolean = false): String = (if (narrow && dateFormat == org.imdtv.iptvtv.data.settings.DateFormat.FULL) dayNarrow.withLocale(namesLocale) else dayFormatter()).format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()))
+fun dayDate(t: Long, narrow: Boolean = false): String = (if (narrow && dateFormat == org.imdtv.iptvtv.data.settings.DateFormat.FULL) dayNarrow.withLocale(namesLocale) else dayFormatter()).format(Instant.ofEpochMilli(t).atZone(appZone.let { ZoneId.systemDefault() }))
 
 /** "12 ms", or "offline" when the last check failed (-1). */
 @Composable

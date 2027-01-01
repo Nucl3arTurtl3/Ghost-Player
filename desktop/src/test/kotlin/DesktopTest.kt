@@ -37,6 +37,14 @@ class DesktopTest {
         assertEquals(listOf("Chan"), c.channels.map { it.name }); assertEquals(listOf("Film"), c.movies.map { it.name }); assertEquals(listOf("Show"), c.series.map { it.name })
     }
 
+    @Test fun aChosenTimeZoneMovesTheClockAndSurvives() {
+        val own = java.util.TimeZone.getDefault(); val f = File(dir, "zone.json")
+        try {
+            org.imdtv.iptvtv.data.settings.AppZone.apply("Asia/Tokyo"); assertEquals(java.time.LocalDate.of(2027, 1, 16), dayOf(1_800_028_800_000L)) // 16:00 UTC on the 15th
+            ConfigFile(f).write(Config(timeZone = "Asia/Tokyo")); assertEquals("Asia/Tokyo", ConfigFile(f).read().timeZone)
+        } finally { org.imdtv.iptvtv.data.settings.AppZone.apply(""); java.util.TimeZone.setDefault(own) }
+    }
+
     @Test fun onlyWindowsReleasesCountAsUpdates() = runBlocking {
         val s = MockWebServer(); s.start()
         fun rel(tag: String, draft: Boolean = false) = """{"tag_name":"$tag","draft":$draft,"html_url":"https://github.com/x/$tag"}"""

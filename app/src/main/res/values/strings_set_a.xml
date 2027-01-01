@@ -358,6 +358,9 @@
     <string name="set_a_categories_az_expl">The playlist\'s categories in the TV guide in alphabetical order. Your categories, Favourites and Recently Watched stay where they are</string>
     <string name="set_a_clock_colon">Colon in Times</string>
     <string name="set_a_clock_colon_expl">On: 11:20pm. Off: 11.20pm</string>
+    <string name="set_a_time_zone">Time Zone</string>
+    <string name="set_a_time_zone_expl">For a clock and guide times that are hours off. Pick a place that shows the right time. Only this app changes, not the device</string>
+    <string name="set_a_time_zone_auto">Automatic (This Device)</string>
     <string name="set_a_date_format">Date Format</string>
     <string name="set_a_date_format_expl">How dates show next to the clock. Each choice shows today as an example</string>
     <string name="set_a_os_prompt">Every shown country\'s open-source guide is downloaded, which can be slow. Pick only the ones you need?</string>

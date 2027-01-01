@@ -90,6 +90,7 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     /** Quality seen, by "<playlist>/<kind>/<id>": 4K, FHD, HD, SD, OFF or BLACK. */ val marks: Map<String, String> = emptyMap(), val showMarks: Boolean = true,
     val tracks: Map<String, Tracks> = emptyMap(), val upNext: Boolean = true, val keepPicture: Boolean = true,
     /** Channel names on Live TV and in the guide: times their size, and on two lines. */ val nameSize: Float = 1f, val twoLineNames: Boolean = false,
+    /** The app's own time zone; "" = the computer's. */ val timeZone: String = "",
     /** Recordings this many days old are deleted; 0 = never. Begins a day after it was chosen ([deleteOldFrom]), so a slip loses nothing. */
     val deleteOldAfter: Int = 0, val deleteOldFrom: Long = 0,
 )

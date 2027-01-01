@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Les catégories de la playlist dans le guide TV par ordre alphabétique. Vos catégories, Favoris et Regardées récemment restent à leur place</string>
     <string name="set_a_clock_colon">Deux-points dans les heures</string>
     <string name="set_a_clock_colon_expl">Activé : 11:20pm. Désactivé : 11.20pm</string>
+    <string name="set_a_time_zone">Fuseau horaire</string>
+    <string name="set_a_time_zone_expl">Si l\'horloge et le guide ont des heures de décalage. Choisissez un lieu qui affiche la bonne heure. Seule cette application change, pas l\'appareil</string>
+    <string name="set_a_time_zone_auto">Automatique (cet appareil)</string>
     <string name="set_a_date_format">Format de date</string>
     <string name="set_a_date_format_expl">Comment les dates s’affichent à côté de l’horloge. Chaque choix montre la date du jour en exemple</string>
     <string name="set_a_os_prompt">Le guide open source de chaque pays affiché est téléchargé, ce qui peut être lent. Ne choisir que ceux dont vous avez besoin ?</string>

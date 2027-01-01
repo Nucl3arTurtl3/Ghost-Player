@@ -354,6 +354,9 @@
     <string name="set_a_categories_az_expl">Le categorie della playlist nella guida TV in ordine alfabetico. Le tue categorie, Preferiti e Visti di recente restano dove sono</string>
     <string name="set_a_clock_colon">Due punti negli orari</string>
     <string name="set_a_clock_colon_expl">Attivo: 11:20pm. Disattivo: 11.20pm</string>
+    <string name="set_a_time_zone">Fuso orario</string>
+    <string name="set_a_time_zone_expl">Se l\'orologio e la guida sono sbagliati di ore. Scegli un luogo che mostra l\'ora giusta. Cambia solo questa app, non il dispositivo</string>
+    <string name="set_a_time_zone_auto">Automatico (questo dispositivo)</string>
     <string name="set_a_date_format">Formato data</string>
     <string name="set_a_date_format_expl">Come vengono mostrate le date accanto all’orologio. Ogni scelta mostra la data di oggi come esempio</string>
     <string name="set_a_os_prompt">La guida open source di ogni paese mostrato viene scaricata, e può essere lento. Scegliere solo quelle che ti servono?</string>

@@ -5,6 +5,9 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
+**New in 1.40.1**
+- Time zone: when the clock and guide are hours off, pick a place that shows the right time (Settings)
+
 **New in 1.40.0**
 - A much smaller download, with nothing taken away
 
