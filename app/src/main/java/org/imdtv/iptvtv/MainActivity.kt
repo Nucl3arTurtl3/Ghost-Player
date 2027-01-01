@@ -654,6 +654,7 @@ class MainActivity : ComponentActivity() {
                     org.imdtv.iptvtv.ui.ParentalPrompt((application as IptvApp).container.parental, settings)
                     org.imdtv.iptvtv.data.update.UpdatePrompt((application as IptvApp).container.updater, (application as IptvApp).container.background)
                     org.imdtv.iptvtv.data.update.WhatsNewPrompt((application as IptvApp).container.updater)
+                    org.imdtv.iptvtv.ui.TourHost((application as IptvApp).container.tour, stack, settings, phone = false)
                     if (radioOn && app.player.screenOff.collectAsState().value) org.imdtv.iptvtv.ui.radio.RadioRest(live)
                     if (exitHint) org.imdtv.iptvtv.ui.InfoBar(
                         buildAnnotatedString {

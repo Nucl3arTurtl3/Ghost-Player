@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Vezi tot</string>
+    <string name="tour_row">Arată-mi aplicația</string>
+    <string name="tour_row_expl">Un tur scurt al butoanelor și al locului fiecărui lucru</string>
+    <string name="tour_title">O privire rapidă</string>
+    <string name="tour_next">Înainte</string>
+    <string name="tour_done">Începe să vizionezi</string>
+    <string name="tour_skip">Omite</string>
+    <string name="tour_up">Ține apăsat Sus pentru meniu</string>
+    <string name="tour_up_text">Te duce direct la meniul de sus, din orice loc al paginii.</string>
+    <string name="tour_left">Ține apăsat Stânga pentru categorii</string>
+    <string name="tour_left_text">În ghid, deschide lista categoriilor de canale. La filme și seriale ajungi acolo tot ținând apăsat Stânga.</string>
+    <string name="tour_ok">OK pentru vizionare</string>
+    <string name="tour_ok_text">În ghid, OK redă un canal. Apasă din nou pentru ecran complet. Ține apăsat OK pe un canal pentru favorite, înregistrare și altele.</string>
+    <string name="tour_zap">Sus și Jos schimbă canalul</string>
+    <string name="tour_zap_text">Pe ecran complet. OK arată ce se difuzează, iar Înapoi te duce la ghid.</string>
+    <string name="tour_gear">Setările sunt la rotița dințată</string>
+    <string name="tour_gear_text">La capătul din dreapta al meniului: playlisturile tale, aspectul aplicației și multe altele. Acolo poți revedea acest tur.</string>
+    <string name="tour_p_tabs">Paginile tale</string>
+    <string name="tour_p_tabs_text">Bara de jos te duce la Acasă, TV în direct, ghid și la filmele și serialele tale.</string>
+    <string name="tour_p_live">Atinge pentru a viziona</string>
+    <string name="tour_p_live_text">Atinge un canal pentru a-l reda în partea de sus a paginii. Atinge imaginea pentru ecran complet. Ține apăsat pe un canal pentru favorite, înregistrare și altele.</string>
+    <string name="tour_p_full">Pe ecran complet</string>
+    <string name="tour_p_full_text">Atinge pentru a vedea butoanele. Glisează în sus sau în jos în stânga pentru luminozitate, în dreapta pentru sunet.</string>
+    <string name="tour_p_gear">Setările sunt la rotița dințată</string>
+    <string name="tour_p_gear_text">În partea de sus a paginii Acasă: playlisturile tale, aspectul aplicației și multe altele. Acolo poți revedea acest tur.</string>
+</resources>

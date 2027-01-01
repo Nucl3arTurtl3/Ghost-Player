@@ -235,6 +235,7 @@ private fun BoxScope.Prompts(m: PhoneModels, top: Screen, s: org.imdtv.iptvtv.da
     ParentalPrompt(m.container.parental, s)
     org.imdtv.iptvtv.data.update.UpdatePrompt(m.container.updater, m.container.background)
     org.imdtv.iptvtv.data.update.WhatsNewPrompt(m.container.updater)
+    org.imdtv.iptvtv.ui.TourHost(m.container.tour, app.stack.collectAsState().value, s, phone = true)
 }
 
 @Composable

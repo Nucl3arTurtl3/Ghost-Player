@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Tümünü Gör</string>
+    <string name="tour_row">Bana Uygulamayı Göster</string>
+    <string name="tour_row_expl">Tuşlar ve her şeyin yeri için kısa bir tur</string>
+    <string name="tour_title">Kısa bir tur</string>
+    <string name="tour_next">İleri</string>
+    <string name="tour_done">İzlemeye Başla</string>
+    <string name="tour_skip">Atla</string>
+    <string name="tour_up">Menü için Yukarı’yı basılı tut</string>
+    <string name="tour_up_text">Sayfanın neresinde olursan ol seni doğrudan üstteki menüye götürür.</string>
+    <string name="tour_left">Kategoriler için Sol’u basılı tut</string>
+    <string name="tour_left_text">Rehberde kanal kategorilerinin listesini açar. Filmlerde ve dizilerde de Sol’u basılı tutmak seni oraya götürür.</string>
+    <string name="tour_ok">İzlemek için OK</string>
+    <string name="tour_ok_text">Rehberde OK kanalı oynatır. Tam ekran için tekrar bas. Favoriler, kayıt ve daha fazlası için bir kanalın üzerinde OK’i basılı tut.</string>
+    <string name="tour_zap">Yukarı ve Aşağı kanalı değiştirir</string>
+    <string name="tour_zap_text">Tam ekranda. OK yayındaki programı gösterir, Geri seni rehbere götürür.</string>
+    <string name="tour_gear">Ayarlar dişli simgesinde</string>
+    <string name="tour_gear_text">Menünün sağ ucunda: listelerin, uygulamanın görünümü ve çok daha fazlası. Bu turu orada yeniden görebilirsin.</string>
+    <string name="tour_p_tabs">Sayfaların</string>
+    <string name="tour_p_tabs_text">Alttaki çubuk seni Ana Sayfa’ya, canlı TV’ye, rehbere, filmlerine ve dizilerine götürür.</string>
+    <string name="tour_p_live">İzlemek için dokun</string>
+    <string name="tour_p_live_text">Bir kanala dokun, sayfanın üstünde oynasın. Tam ekran için görüntüye dokun. Favoriler, kayıt ve daha fazlası için bir kanala basılı tut.</string>
+    <string name="tour_p_full">Tam ekranda</string>
+    <string name="tour_p_full_text">Düğmeleri görmek için dokun. Parlaklık için solda, ses için sağda yukarı veya aşağı kaydır.</string>
+    <string name="tour_p_gear">Ayarlar dişli simgesinde</string>
+    <string name="tour_p_gear_text">Ana Sayfa’nın üstünde: listelerin, uygulamanın görünümü ve çok daha fazlası. Bu turu orada yeniden görebilirsin.</string>
+</resources>

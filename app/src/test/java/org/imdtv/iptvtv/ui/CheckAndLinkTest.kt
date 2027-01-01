@@ -209,6 +209,30 @@ class CheckAndLinkTest {
     @Test fun whatAPosterSays() = assertEquals(listOf(StreamMark.HD, StreamMark.UHD, StreamMark.DEAD, StreamMark.BLACK, null),
         listOf(720 to "4K | Show", null to "4K | Show", 0 to "4K | Show", -1 to "Show", null to "Show").map { (h, name) -> titleMark(h, name) })
 
+    /** The tour: once by itself after the first start, each step, and again from Settings; never for someone who updates. */
+    private fun tour(phone: Boolean) {
+        val tour = app.container.tour; pass(3_000)
+        assertFalse("not for someone who had a playlist", shown(str(R.string.tour_title)))
+        tour.firstStart(); s.onActivity { vm.selectTab(if (phone) Tab.LIVE else Tab.MOVIES) }; pass(2_000)
+        val steps = runBlocking { tourSteps(phone, app.container.settings.settings.first()) }
+        assertEquals(if (phone) 4 else 5, steps.size)
+        steps.forEachIndexed { i, it -> see(str(it.title)); see(str(it.text)); click(str(if (i < steps.lastIndex) R.string.tour_next else R.string.tour_done)) }
+        wait("closed") { !shown(str(R.string.tour_title)) }; tour.firstStart(); assertFalse("once", tour.due)
+        s.onActivity { vm.selectTab(Tab.LIVE); vm.selectTab(Tab.HOME) }; pass(3_000); assertFalse(shown(str(R.string.tour_title)))
+        tour.open.value = true; see(str(steps[0].title)); click(str(R.string.tour_skip)); wait("skipped") { !shown(str(R.string.tour_title)) }
+    }
+    @Test fun theTourOnATv() { launch(DeviceMode.TV); tour(phone = false) }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun theTourOnAPhone() { launch(DeviceMode.PHONE); tour(phone = true) }
+
+    /** After an update: five main points, and all of it when asked. */
+    @Test fun whatsNewIsShortFirst() {
+        launch(DeviceMode.TV); val up = app.container.updater
+        up.whatsNew.value = (1..6).joinToString("\n") { "- **Thing $it:** it does this. And details $it" }
+        see("Thing 5"); see("it does this"); assertFalse(shown("Thing 6")); assertFalse(shown("And details"))
+        click(str(R.string.whats_all)); see("And details 6"); click(str(R.string.set_b_ok)); wait("closed") { up.whatsNew.value == null }
+        up.whatsNew.value = "Only small fixes"; see("Only small fixes"); assertFalse(shown(str(R.string.whats_all)))
+    }
+
     /** Each episode played keeps its own mark in the episode list. */
     private fun episodeMarks() {
         app.getSharedPreferences("vod_heights", 0).edit().clear().commit()

@@ -16,7 +16,8 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    `tools/bump-version.sh` runs both checks again and gives no new version when IMD TV, OwnTV or VesperTV can't be checked.
 2. **Make the change** they asked for.
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
-   release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
+   release), and describe it for users in `CHANGELOG.md`:
+   the most useful changes first, each as `- **Name:** one short sentence. More.` After an update the app shows the names and first sentences (at most 120 letters) of the first five. Never build two different APKs with the same version.
 4. **Build all three together, every time** (the owner's rule): Android, Windows and Linux, with the same version number. A push that touches `app/` or
    `desktop/` builds all three on GitHub. Put a change into the computer app too where it makes sense, and in `desktop/NOTES.md`.
    **Test and build:** `./gradlew testDebugUnitTest assembleRelease -PsplitApks`, signed with the release key, never the debug key.

@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">See Everything</string>
+    <string name="tour_row">Show Me Around</string>
+    <string name="tour_row_expl">A short tour of the buttons and where things are</string>
+    <string name="tour_title">A quick look around</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_done">Start Watching</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_up">Hold Up for the menu</string>
+    <string name="tour_up_text">Takes you straight to the menu at the top, from anywhere on the page.</string>
+    <string name="tour_left">Hold Left for the categories</string>
+    <string name="tour_left_text">In the guide, opens your list of channel categories. In movies and shows, holding Left gets you there too.</string>
+    <string name="tour_ok">OK to watch</string>
+    <string name="tour_ok_text">In the guide, OK plays a channel. Press it again for full screen. Hold OK on a channel for favorites, recording and more.</string>
+    <string name="tour_zap">Up and Down change the channel</string>
+    <string name="tour_zap_text">In full screen. OK shows what’s on, and Back takes you to the guide.</string>
+    <string name="tour_gear">Settings are behind the gear</string>
+    <string name="tour_gear_text">At the right end of the menu: your playlists, how the app looks, and much more. You can see this tour again there.</string>
+    <string name="tour_p_tabs">Your pages</string>
+    <string name="tour_p_tabs_text">The row at the bottom takes you to Home, live TV, the guide, and your movies and shows.</string>
+    <string name="tour_p_live">Tap to watch</string>
+    <string name="tour_p_live_text">Tap a channel to play it at the top of the page. Tap the picture for full screen. Touch and hold a channel for favorites, recording and more.</string>
+    <string name="tour_p_full">In full screen</string>
+    <string name="tour_p_full_text">Tap to see the buttons. Swipe up or down on the left for brightness, on the right for sound.</string>
+    <string name="tour_p_gear">Settings are behind the gear</string>
+    <string name="tour_p_gear_text">At the top of Home: your playlists, how the app looks, and much more. You can see this tour again there.</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Ver tudo</string>
+    <string name="tour_row">Mostrar o app</string>
+    <string name="tour_row_expl">Um passeio rápido pelos botões e onde fica cada coisa</string>
+    <string name="tour_title">Uma olhada rápida</string>
+    <string name="tour_next">Próximo</string>
+    <string name="tour_done">Começar a assistir</string>
+    <string name="tour_skip">Pular</string>
+    <string name="tour_up">Segure Para cima para o menu</string>
+    <string name="tour_up_text">Leva você direto ao menu no topo, de qualquer parte da página.</string>
+    <string name="tour_left">Segure Esquerda para as categorias</string>
+    <string name="tour_left_text">No guia, abre a lista de categorias de canais. Em filmes e séries, segurar Esquerda também leva até elas.</string>
+    <string name="tour_ok">OK para assistir</string>
+    <string name="tour_ok_text">No guia, OK reproduz um canal. Aperte de novo para tela cheia. Segure OK em um canal para favoritos, gravação e mais.</string>
+    <string name="tour_zap">Para cima e Para baixo trocam de canal</string>
+    <string name="tour_zap_text">Em tela cheia. OK mostra o que está passando e Voltar leva você ao guia.</string>
+    <string name="tour_gear">As configurações ficam na engrenagem</string>
+    <string name="tour_gear_text">No fim do menu, à direita: suas listas, a aparência do app e muito mais. Lá você pode rever este passeio.</string>
+    <string name="tour_p_tabs">Suas páginas</string>
+    <string name="tour_p_tabs_text">A barra de baixo leva você ao Início, à TV ao vivo, ao guia e aos seus filmes e séries.</string>
+    <string name="tour_p_live">Toque para assistir</string>
+    <string name="tour_p_live_text">Toque em um canal para reproduzi-lo no topo da página. Toque na imagem para tela cheia. Toque e segure um canal para favoritos, gravação e mais.</string>
+    <string name="tour_p_full">Em tela cheia</string>
+    <string name="tour_p_full_text">Toque para ver os botões. Deslize para cima ou para baixo à esquerda para o brilho, à direita para o som.</string>
+    <string name="tour_p_gear">As configurações ficam na engrenagem</string>
+    <string name="tour_p_gear_text">No topo do Início: suas listas, a aparência do app e muito mais. Lá você pode rever este passeio.</string>
+</resources>

@@ -482,6 +482,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val merging: StateFlow<Boolean> = org.imdtv.iptvtv.data.repo.ChannelMerge.running.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     /** Every shown channel of the playlist in use; the page asks before it starts. */
     fun checkChannels() = viewModelScope.launch { c.providerRepository.activeProviderId.first()?.let { c.checkAll.send(it) } }
+    fun showTour() { c.tour.open.value = true }
     fun clearMarks() = viewModelScope.launch { c.db.channelCheckDao().clear() }
     fun setMergeChannels(on: Boolean) = remergeAfter { it.copy(mergeChannels = on) }
     fun setMergeAcross(on: Boolean) = remergeAfter { it.copy(mergeAcross = on) }

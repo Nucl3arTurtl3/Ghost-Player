@@ -4,13 +4,15 @@ The section for a version becomes its release notes, which the app shows after u
 
 ## 1.42.0
 
-- **Faster channel changing:** turn on **Get the Next Channel Ready** under Settings › Picture & Sound. In full screen the next channel opens in the background, so it starts much sooner. It's off until you choose it: your login must allow two streams, and it uses about twice the internet for ten minutes after each change. It follows the way you're going, up or down, and steps aside while you record or download
-- **Start sooner:** **Buffer Before Playing** has a new choice, **Fast**. If channels stall with it, go back to Default
-- **Where does the time go?** **Time Channel Changes** shows how long each change took, and whether the wait was for your provider, the stream or your device
-- **A top menu you can read:** still see-through, now also over a white picture
 - **Hold Up for the menu:** holding Up goes straight to the top menu, from anywhere on the page. Rather have Up just scroll? Turn it off under Settings › Remote Control
-- **Labels on episodes:** each episode you watch now keeps its own label, 4K, FHD, HD or SD, in the episode list. The list fills up as you watch. The show's poster still has the label of the last one
-- **Google Drive with your own details:** the app has no Google details built in any more. You add your own free ones once, with your phone, and they stay locked on your device. The Setup page on the website shows how. Then recordings, movies, TV shows and backups can go to your own Drive
+- **A top menu you can read:** still see-through, but now clear over a white picture too
+- **Faster channel changing:** Settings › Picture & Sound has a new switch, Get the Next Channel Ready. In full screen the next channel opens in the background, so it starts much sooner. It's off until you choose it: your login must allow two streams, and it uses about twice the internet for ten minutes after each change. It follows the way you're going, up or down, and steps aside while you record or download
+- **Labels on episodes:** each episode you watch keeps its own label: 4K, FHD, HD or SD. The episode list fills up as you watch. The show's poster still has the label of the last one
+- **Google Drive with your own details:** save recordings, movies and backups to your own Google Drive. The app has no Google details built in any more. You add your own free ones once, with your phone, and they stay locked on your device. The Setup page on the website shows how
+- **A short tour:** the first time the app opens, it shows which buttons do what and where things are. Seen it already, or want it again? Settings › Show Me Around
+- **A shorter What's New:** after an update you see just the main changes. Choose See Everything for the rest
+- **Start sooner:** Buffer Before Playing has a new choice, Fast. If channels stall with it, go back to Default
+- **Where does the time go?** Time Channel Changes shows how long each change took, and whether the wait was for your provider, the stream or your device
 
 ## 1.41.0
 

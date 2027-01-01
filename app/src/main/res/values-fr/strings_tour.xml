@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Tout voir</string>
+    <string name="tour_row">Faire le tour</string>
+    <string name="tour_row_expl">Une courte visite des touches et de l’emplacement de chaque chose</string>
+    <string name="tour_title">Petit tour rapide</string>
+    <string name="tour_next">Suivant</string>
+    <string name="tour_done">Commencer à regarder</string>
+    <string name="tour_skip">Passer</string>
+    <string name="tour_up">Maintenez Haut pour le menu</string>
+    <string name="tour_up_text">Vous amène directement au menu du haut, où que vous soyez sur la page.</string>
+    <string name="tour_left">Maintenez Gauche pour les catégories</string>
+    <string name="tour_left_text">Dans le guide, ouvre la liste de vos catégories de chaînes. Dans les films et séries, maintenir Gauche vous y amène aussi.</string>
+    <string name="tour_ok">OK pour regarder</string>
+    <string name="tour_ok_text">Dans le guide, OK lance une chaîne. Appuyez encore pour le plein écran. Maintenez OK sur une chaîne pour les favoris, l’enregistrement et plus.</string>
+    <string name="tour_zap">Haut et Bas changent de chaîne</string>
+    <string name="tour_zap_text">En plein écran. OK montre ce qui passe et Retour vous ramène au guide.</string>
+    <string name="tour_gear">Les réglages sont sous l’engrenage</string>
+    <string name="tour_gear_text">Au bout du menu, à droite : vos playlists, l’apparence de l’application et bien plus. Vous pouvez y revoir cette visite.</string>
+    <string name="tour_p_tabs">Vos pages</string>
+    <string name="tour_p_tabs_text">La barre du bas vous amène à l’accueil, à la TV en direct, au guide et à vos films et séries.</string>
+    <string name="tour_p_live">Touchez pour regarder</string>
+    <string name="tour_p_live_text">Touchez une chaîne pour la lire en haut de la page. Touchez l’image pour le plein écran. Appuyez longuement sur une chaîne pour les favoris, l’enregistrement et plus.</string>
+    <string name="tour_p_full">En plein écran</string>
+    <string name="tour_p_full_text">Touchez pour voir les boutons. Glissez vers le haut ou le bas à gauche pour la luminosité, à droite pour le son.</string>
+    <string name="tour_p_gear">Les réglages sont sous l’engrenage</string>
+    <string name="tour_p_gear_text">En haut de l’accueil : vos playlists, l’apparence de l’application et bien plus. Vous pouvez y revoir cette visite.</string>
+</resources>

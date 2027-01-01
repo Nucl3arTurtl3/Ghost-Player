@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Pokaż wszystko</string>
+    <string name="tour_row">Oprowadź mnie</string>
+    <string name="tour_row_expl">Krótki przewodnik po przyciskach i po tym, gdzie co jest</string>
+    <string name="tour_title">Szybki przewodnik</string>
+    <string name="tour_next">Dalej</string>
+    <string name="tour_done">Zacznij oglądać</string>
+    <string name="tour_skip">Pomiń</string>
+    <string name="tour_up">Przytrzymaj Górę, by wejść do menu</string>
+    <string name="tour_up_text">Przenosi prosto do menu u góry z dowolnego miejsca strony.</string>
+    <string name="tour_left">Przytrzymaj Lewo, by otworzyć kategorie</string>
+    <string name="tour_left_text">W przewodniku TV otwiera listę kategorii kanałów. W filmach i serialach przytrzymanie Lewo też tam prowadzi.</string>
+    <string name="tour_ok">OK, by oglądać</string>
+    <string name="tour_ok_text">W przewodniku TV OK odtwarza kanał. Naciśnij ponownie, by włączyć pełny ekran. Przytrzymaj OK na kanale: ulubione, nagrywanie i więcej.</string>
+    <string name="tour_zap">Góra i Dół zmieniają kanał</string>
+    <string name="tour_zap_text">Na pełnym ekranie. OK pokazuje, co jest nadawane, a Wstecz wraca do przewodnika.</string>
+    <string name="tour_gear">Ustawienia są pod kołem zębatym</string>
+    <string name="tour_gear_text">Na prawym końcu menu: playlisty, wygląd aplikacji i wiele więcej. Tam możesz obejrzeć ten przewodnik ponownie.</string>
+    <string name="tour_p_tabs">Twoje strony</string>
+    <string name="tour_p_tabs_text">Pasek na dole prowadzi do strony głównej, telewizji na żywo, przewodnika oraz filmów i seriali.</string>
+    <string name="tour_p_live">Dotknij, by oglądać</string>
+    <string name="tour_p_live_text">Dotknij kanału, by odtworzyć go u góry strony. Dotknij obrazu, by włączyć pełny ekran. Przytrzymaj kanał: ulubione, nagrywanie i więcej.</string>
+    <string name="tour_p_full">Na pełnym ekranie</string>
+    <string name="tour_p_full_text">Dotknij, by zobaczyć przyciski. Przesuń w górę lub w dół po lewej, by zmienić jasność, po prawej, by zmienić głośność.</string>
+    <string name="tour_p_gear">Ustawienia są pod kołem zębatym</string>
+    <string name="tour_p_gear_text">U góry strony głównej: playlisty, wygląd aplikacji i wiele więcej. Tam możesz obejrzeć ten przewodnik ponownie.</string>
+</resources>

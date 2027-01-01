@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Shiko gjithçka</string>
+    <string name="tour_row">Më trego aplikacionin</string>
+    <string name="tour_row_expl">Një shëtitje e shkurtër te butonat dhe ku ndodhet çdo gjë</string>
+    <string name="tour_title">Një vështrim i shpejtë</string>
+    <string name="tour_next">Tjetra</string>
+    <string name="tour_done">Fillo të shikosh</string>
+    <string name="tour_skip">Kapërce</string>
+    <string name="tour_up">Mbaj Lart për menynë</string>
+    <string name="tour_up_text">Të çon drejt te menyja sipër, nga çdo vend i faqes.</string>
+    <string name="tour_left">Mbaj Majtas për kategoritë</string>
+    <string name="tour_left_text">Në guidë, hap listën e kategorive të kanaleve. Te filmat dhe serialet, mbajtja e Majtas të çon po atje.</string>
+    <string name="tour_ok">OK për të parë</string>
+    <string name="tour_ok_text">Në guidë, OK luan një kanal. Shtype përsëri për ekran të plotë. Mbaj OK te një kanal për të preferuarat, regjistrimin dhe më shumë.</string>
+    <string name="tour_zap">Lart dhe Poshtë ndërrojnë kanalin</string>
+    <string name="tour_zap_text">Në ekran të plotë. OK tregon çfarë po jepet dhe Prapa të çon te guida.</string>
+    <string name="tour_gear">Cilësimet janë te ingranazhi</string>
+    <string name="tour_gear_text">Në skajin e djathtë të menysë: listat e tua, pamja e aplikacionit dhe shumë të tjera. Atje mund ta shohësh përsëri këtë shëtitje.</string>
+    <string name="tour_p_tabs">Faqet e tua</string>
+    <string name="tour_p_tabs_text">Shiriti poshtë të çon te Kreu, TV drejtpërdrejt, guida dhe filmat e serialet e tua.</string>
+    <string name="tour_p_live">Prek për të parë</string>
+    <string name="tour_p_live_text">Prek një kanal për ta luajtur në krye të faqes. Prek pamjen për ekran të plotë. Mbaj shtypur një kanal për të preferuarat, regjistrimin dhe më shumë.</string>
+    <string name="tour_p_full">Në ekran të plotë</string>
+    <string name="tour_p_full_text">Prek për të parë butonat. Rrëshqit lart ose poshtë majtas për ndriçimin, djathtas për zërin.</string>
+    <string name="tour_p_gear">Cilësimet janë te ingranazhi</string>
+    <string name="tour_p_gear_text">Në krye të Kreut: listat e tua, pamja e aplikacionit dhe shumë të tjera. Atje mund ta shohësh përsëri këtë shëtitje.</string>
+</resources>

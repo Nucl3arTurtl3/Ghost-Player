@@ -58,18 +58,31 @@ fun UpdatePrompt(updater: Updater, background: CoroutineScope) {
     }
 }
 
-/** "What's new": this version's release notes after an update. Up/Down scroll the notes; at the end, Down moves to OK. */
+/** "What's new" after an update: the main points first, all of the release notes when asked. Up/Down scroll those; at the end, Down moves to OK. */
 @Composable
 fun WhatsNewPrompt(updater: Updater) {
     val notes by updater.whatsNew.collectAsState()
     val scope = rememberCoroutineScope()
     val text = notes ?: return
     val close = { scope.launch { updater.closeWhatsNew() }; Unit }
-    MenuFrame(stringResource(R.string.set_b_whats_new, org.imdtv.iptvtv.BuildConfig.VERSION_NAME), onDismiss = close) { first ->
-        ScrollText(text, Modifier.focusRequester(first))
+    val main = remember(text) { mainNotes(text) }
+    var all by remember(text) { mutableStateOf(main.isEmpty()) }
+    val title = stringResource(R.string.set_b_whats_new, org.imdtv.iptvtv.BuildConfig.VERSION_NAME)
+    if (!all) return MenuFrame(title, onDismiss = close) { first ->
+        main.take(MAIN_POINTS).forEach { (name, line) ->
+            Text(name, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = org.imdtv.iptvtv.ui.theme.LocalTheme.current.colors.accent, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+            if (line.isNotEmpty()) Text(line, fontSize = 13.sp, lineHeight = 17.sp, color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 7.dp))
+        }
+        MenuItem(stringResource(R.string.set_b_ok), Modifier.padding(top = 4.dp).focusRequester(first)) { close() }
+        MenuItem(stringResource(R.string.whats_all), Modifier) { all = true }
+    }
+    MenuFrame(title, onDismiss = close) { first ->
+        ScrollText(remember(text) { plainNotes(text, max = Int.MAX_VALUE) }, Modifier.focusRequester(first))
         MenuItem(stringResource(R.string.set_b_ok), Modifier.padding(top = 8.dp)) { close() }
     }
 }
+
+private const val MAIN_POINTS = 5
 
 /** Pop-up text that Up/Down scroll while it's focused; at either end the key moves focus on (e.g. to OK). */
 @Composable

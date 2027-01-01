@@ -99,7 +99,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
             if (e.message != "HTTP 404") { Log.i("Updater", "Release notes check failed: $e"); return@withContext }
             "" // no release for this version (a dev build)
         }
-        if (body.isBlank()) prefs.edit { it[notesSeen] = v } else whatsNew.value = plainNotes(body, max = Int.MAX_VALUE)
+        if (body.isBlank()) prefs.edit { it[notesSeen] = v } else whatsNew.value = body
     }
 
     suspend fun closeWhatsNew() {
@@ -187,6 +187,13 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
 
 /** Exists while a one-click update is installing: BootReceiver reopens the app once it's replaced. */
 fun reopenMarker(context: Context) = File(context.noBackupFilesDir, "reopen-after-update")
+
+/** The release notes' main points, each its bold name and the first sentence after it; empty when they aren't written as such a list. */
+internal fun mainNotes(md: String): List<Pair<String, String>> = Regex("""(?m)^\s*[-*] \*\*(.+?)\*\*[ :]*(.*)$""").findAll(md).map { m ->
+    val first = plainNotes(m.groupValues[2], Int.MAX_VALUE).split(Regex("""(?<=[.!?:])\s+(?=\p{Lu})"""), 2)[0].trimEnd('.', ':', ' ')
+    m.groupValues[1].trim().trimEnd(':', '.') to if (first.length <= MAIN_LENGTH) first else first.take(MAIN_LENGTH).substringBeforeLast(' ').trimEnd(',', ';') + "…"
+}.toList()
+private const val MAIN_LENGTH = 120
 
 /** Release notes as plain text: no Markdown headings, bold or links' brackets, at most ~[max] characters. */
 internal fun plainNotes(md: String, max: Int = 600): String = md.lines()

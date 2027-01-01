@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Visa allt</string>
+    <string name="tour_row">Visa mig runt</string>
+    <string name="tour_row_expl">En kort rundtur bland knapparna och var allt finns</string>
+    <string name="tour_title">En snabb rundtur</string>
+    <string name="tour_next">Nästa</string>
+    <string name="tour_done">Börja titta</string>
+    <string name="tour_skip">Hoppa över</string>
+    <string name="tour_up">Håll Upp för menyn</string>
+    <string name="tour_up_text">Tar dig direkt till menyn högst upp, var du än är på sidan.</string>
+    <string name="tour_left">Håll Vänster för kategorierna</string>
+    <string name="tour_left_text">I guiden öppnas listan med dina kanalkategorier. I filmer och serier kommer du också dit genom att hålla Vänster.</string>
+    <string name="tour_ok">OK för att titta</string>
+    <string name="tour_ok_text">I guiden spelar OK upp en kanal. Tryck igen för helskärm. Håll OK på en kanal för favoriter, inspelning och mer.</string>
+    <string name="tour_zap">Upp och Ner byter kanal</string>
+    <string name="tour_zap_text">I helskärm. OK visar vad som sänds och Tillbaka tar dig till guiden.</string>
+    <string name="tour_gear">Inställningarna finns bakom kugghjulet</string>
+    <string name="tour_gear_text">Längst till höger i menyn: dina spellistor, hur appen ser ut och mycket mer. Där kan du se rundturen igen.</string>
+    <string name="tour_p_tabs">Dina sidor</string>
+    <string name="tour_p_tabs_text">Raden längst ner tar dig till Hem, live-tv, guiden och dina filmer och serier.</string>
+    <string name="tour_p_live">Tryck för att titta</string>
+    <string name="tour_p_live_text">Tryck på en kanal för att spela den högst upp på sidan. Tryck på bilden för helskärm. Håll på en kanal för favoriter, inspelning och mer.</string>
+    <string name="tour_p_full">I helskärm</string>
+    <string name="tour_p_full_text">Tryck för att se knapparna. Svep upp eller ner till vänster för ljusstyrka, till höger för ljud.</string>
+    <string name="tour_p_gear">Inställningarna finns bakom kugghjulet</string>
+    <string name="tour_p_gear_text">Högst upp på Hem: dina spellistor, hur appen ser ut och mycket mer. Där kan du se rundturen igen.</string>
+</resources>

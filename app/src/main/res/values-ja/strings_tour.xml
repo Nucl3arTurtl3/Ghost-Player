@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">すべて見る</string>
+    <string name="tour_row">使い方ツアー</string>
+    <string name="tour_row_expl">ボタンの使い方と各機能の場所を短く紹介します</string>
+    <string name="tour_title">かんたんガイド</string>
+    <string name="tour_next">次へ</string>
+    <string name="tour_done">見始める</string>
+    <string name="tour_skip">スキップ</string>
+    <string name="tour_up">上を長押しでメニュー</string>
+    <string name="tour_up_text">ページのどこにいても、上部のメニューへすぐに移動します。</string>
+    <string name="tour_left">左を長押しでカテゴリー</string>
+    <string name="tour_left_text">番組表でチャンネルのカテゴリー一覧を開きます。映画や番組でも、左の長押しで移動できます。</string>
+    <string name="tour_ok">OKで視聴</string>
+    <string name="tour_ok_text">番組表でOKを押すとチャンネルを再生します。もう一度押すと全画面になります。チャンネル上でOKを長押しすると、お気に入りや録画などを選べます。</string>
+    <string name="tour_zap">上と下でチャンネル切り替え</string>
+    <string name="tour_zap_text">全画面のときに使えます。OKで放送中の番組を表示し、戻るで番組表に戻ります。</string>
+    <string name="tour_gear">設定は歯車から</string>
+    <string name="tour_gear_text">メニューの右端にあります。プレイリストやアプリの見た目などを変更できます。このツアーもそこからもう一度見られます。</string>
+    <string name="tour_p_tabs">ページの切り替え</string>
+    <string name="tour_p_tabs_text">下のバーから、ホーム、ライブTV、番組表、映画や番組へ移動できます。</string>
+    <string name="tour_p_live">タップで視聴</string>
+    <string name="tour_p_live_text">チャンネルをタップするとページ上部で再生します。映像をタップすると全画面になります。チャンネルを長押しすると、お気に入りや録画などを選べます。</string>
+    <string name="tour_p_full">全画面のとき</string>
+    <string name="tour_p_full_text">タップするとボタンが表示されます。左側を上下にスワイプすると明るさ、右側では音量が変わります。</string>
+    <string name="tour_p_gear">設定は歯車から</string>
+    <string name="tour_p_gear_text">ホームの上部にあります。プレイリストやアプリの見た目などを変更できます。このツアーもそこからもう一度見られます。</string>
+</resources>

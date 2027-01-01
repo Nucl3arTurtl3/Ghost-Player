@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Εμφάνιση όλων</string>
+    <string name="tour_row">Δείξε μου τα βασικά</string>
+    <string name="tour_row_expl">Μια σύντομη ξενάγηση στα κουμπιά και στο πού βρίσκονται όλα</string>
+    <string name="tour_title">Μια γρήγορη ματιά</string>
+    <string name="tour_next">Επόμενο</string>
+    <string name="tour_done">Ας ξεκινήσουμε</string>
+    <string name="tour_skip">Παράλειψη</string>
+    <string name="tour_up">Κρατήστε το Πάνω για το μενού</string>
+    <string name="tour_up_text">Σας πηγαίνει κατευθείαν στο μενού στην κορυφή, από οπουδήποτε στη σελίδα.</string>
+    <string name="tour_left">Κρατήστε το Αριστερά για τις κατηγορίες</string>
+    <string name="tour_left_text">Στον οδηγό, ανοίγει τη λίστα με τις κατηγορίες καναλιών. Το ίδιο και στις ταινίες και τις σειρές.</string>
+    <string name="tour_ok">OK για να δείτε</string>
+    <string name="tour_ok_text">Στον οδηγό, το OK παίζει ένα κανάλι. Πατήστε το ξανά για πλήρη οθόνη. Κρατήστε το OK σε ένα κανάλι για αγαπημένα, εγγραφή και άλλα.</string>
+    <string name="tour_zap">Το Πάνω και το Κάτω αλλάζουν κανάλι</string>
+    <string name="tour_zap_text">Σε πλήρη οθόνη. Το OK δείχνει τι παίζει και το Πίσω σας πηγαίνει στον οδηγό.</string>
+    <string name="tour_gear">Οι ρυθμίσεις είναι στο γρανάζι</string>
+    <string name="tour_gear_text">Στη δεξιά άκρη του μενού: οι λίστες σας, η εμφάνιση της εφαρμογής και πολλά άλλα. Εκεί μπορείτε να ξαναδείτε αυτή την ξενάγηση.</string>
+    <string name="tour_p_tabs">Οι σελίδες σας</string>
+    <string name="tour_p_tabs_text">Η γραμμή στο κάτω μέρος σας πηγαίνει στην Αρχική, τη ζωντανή τηλεόραση, τον οδηγό, τις ταινίες και τις σειρές σας.</string>
+    <string name="tour_p_live">Πατήστε για να δείτε</string>
+    <string name="tour_p_live_text">Πατήστε ένα κανάλι για να παίξει στην κορυφή της σελίδας. Πατήστε την εικόνα για πλήρη οθόνη. Κρατήστε πατημένο ένα κανάλι για αγαπημένα, εγγραφή και άλλα.</string>
+    <string name="tour_p_full">Σε πλήρη οθόνη</string>
+    <string name="tour_p_full_text">Πατήστε για να δείτε τα κουμπιά. Σύρετε πάνω ή κάτω στα αριστερά για τη φωτεινότητα, στα δεξιά για τον ήχο.</string>
+    <string name="tour_p_gear">Οι ρυθμίσεις είναι στο γρανάζι</string>
+    <string name="tour_p_gear_text">Στην κορυφή της Αρχικής: οι λίστες σας, η εμφάνιση της εφαρμογής και πολλά άλλα. Εκεί μπορείτε να ξαναδείτε αυτή την ξενάγηση.</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Alles bekijken</string>
+    <string name="tour_row">Rondleiding</string>
+    <string name="tour_row_expl">Een korte rondleiding langs de knoppen en waar alles staat</string>
+    <string name="tour_title">Even rondkijken</string>
+    <string name="tour_next">Volgende</string>
+    <string name="tour_done">Beginnen met kijken</string>
+    <string name="tour_skip">Overslaan</string>
+    <string name="tour_up">Houd Omhoog vast voor het menu</string>
+    <string name="tour_up_text">Brengt je vanaf elke plek op de pagina direct naar het menu bovenaan.</string>
+    <string name="tour_left">Houd Links vast voor de categorieën</string>
+    <string name="tour_left_text">Opent in de gids de lijst met zendercategorieën. Ook bij films en series kom je daar door Links vast te houden.</string>
+    <string name="tour_ok">OK om te kijken</string>
+    <string name="tour_ok_text">In de gids speelt OK een zender af. Druk nog eens voor volledig scherm. Houd OK vast op een zender voor favorieten, opnemen en meer.</string>
+    <string name="tour_zap">Omhoog en Omlaag wisselen van zender</string>
+    <string name="tour_zap_text">In volledig scherm. OK laat zien wat er is en Terug brengt je naar de gids.</string>
+    <string name="tour_gear">Instellingen zitten achter het tandwiel</string>
+    <string name="tour_gear_text">Rechts aan het eind van het menu: je playlists, hoe de app eruitziet en veel meer. Daar kun je deze rondleiding opnieuw bekijken.</string>
+    <string name="tour_p_tabs">Je pagina’s</string>
+    <string name="tour_p_tabs_text">De balk onderaan brengt je naar Home, live-tv, de gids en je films en series.</string>
+    <string name="tour_p_live">Tik om te kijken</string>
+    <string name="tour_p_live_text">Tik op een zender om die bovenaan de pagina af te spelen. Tik op het beeld voor volledig scherm. Houd een zender ingedrukt voor favorieten, opnemen en meer.</string>
+    <string name="tour_p_full">In volledig scherm</string>
+    <string name="tour_p_full_text">Tik om de knoppen te zien. Veeg links omhoog of omlaag voor de helderheid, rechts voor het geluid.</string>
+    <string name="tour_p_gear">Instellingen zitten achter het tandwiel</string>
+    <string name="tour_p_gear_text">Bovenaan Home: je playlists, hoe de app eruitziet en veel meer. Daar kun je deze rondleiding opnieuw bekijken.</string>
+</resources>

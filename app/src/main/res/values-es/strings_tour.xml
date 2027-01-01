@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Ver todo</string>
+    <string name="tour_row">Enséñame la app</string>
+    <string name="tour_row_expl">Un recorrido corto por los botones y dónde está cada cosa</string>
+    <string name="tour_title">Un vistazo rápido</string>
+    <string name="tour_next">Siguiente</string>
+    <string name="tour_done">Empezar a ver</string>
+    <string name="tour_skip">Omitir</string>
+    <string name="tour_up">Mantén Arriba para el menú</string>
+    <string name="tour_up_text">Te lleva directo al menú de arriba desde cualquier parte de la página.</string>
+    <string name="tour_left">Mantén Izquierda para las categorías</string>
+    <string name="tour_left_text">En la guía, abre la lista de categorías de canales. En películas y series, mantener Izquierda también te lleva allí.</string>
+    <string name="tour_ok">OK para ver</string>
+    <string name="tour_ok_text">En la guía, OK reproduce un canal. Púlsalo otra vez para pantalla completa. Mantén OK sobre un canal para favoritos, grabar y más.</string>
+    <string name="tour_zap">Arriba y Abajo cambian de canal</string>
+    <string name="tour_zap_text">En pantalla completa. OK muestra qué están dando y Atrás te lleva a la guía.</string>
+    <string name="tour_gear">Los ajustes están en el engranaje</string>
+    <string name="tour_gear_text">Al final del menú, a la derecha: tus listas, el aspecto de la app y mucho más. Allí puedes volver a ver este recorrido.</string>
+    <string name="tour_p_tabs">Tus páginas</string>
+    <string name="tour_p_tabs_text">La barra de abajo te lleva a Inicio, TV en vivo, la guía y tus películas y series.</string>
+    <string name="tour_p_live">Toca para ver</string>
+    <string name="tour_p_live_text">Toca un canal para reproducirlo en la parte de arriba. Toca la imagen para pantalla completa. Mantén pulsado un canal para favoritos, grabar y más.</string>
+    <string name="tour_p_full">En pantalla completa</string>
+    <string name="tour_p_full_text">Toca para ver los botones. Desliza arriba o abajo a la izquierda para el brillo y a la derecha para el sonido.</string>
+    <string name="tour_p_gear">Los ajustes están en el engranaje</string>
+    <string name="tour_p_gear_text">En la parte de arriba de Inicio: tus listas, el aspecto de la app y mucho más. Allí puedes volver a ver este recorrido.</string>
+</resources>

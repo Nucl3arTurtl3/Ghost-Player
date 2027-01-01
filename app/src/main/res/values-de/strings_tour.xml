@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Alles anzeigen</string>
+    <string name="tour_row">Rundgang zeigen</string>
+    <string name="tour_row_expl">Ein kurzer Rundgang: die Tasten und wo alles ist</string>
+    <string name="tour_title">Ein kurzer Rundgang</string>
+    <string name="tour_next">Weiter</string>
+    <string name="tour_done">Los geht’s</string>
+    <string name="tour_skip">Überspringen</string>
+    <string name="tour_up">Oben halten: zum Menü</string>
+    <string name="tour_up_text">Bringt dich von überall auf der Seite direkt zum Menü oben.</string>
+    <string name="tour_left">Links halten: zu den Kategorien</string>
+    <string name="tour_left_text">Öffnet im TV-Guide die Liste deiner Senderkategorien. Bei Filmen und Serien kommst du mit Links halten auch dorthin.</string>
+    <string name="tour_ok">OK: ansehen</string>
+    <string name="tour_ok_text">Im TV-Guide spielt OK einen Sender ab. Noch einmal drücken für Vollbild. OK auf einem Sender halten für Favoriten, Aufnahme und mehr.</string>
+    <string name="tour_zap">Oben und Unten wechseln den Sender</string>
+    <string name="tour_zap_text">Im Vollbild. OK zeigt, was läuft, und Zurück bringt dich zum TV-Guide.</string>
+    <string name="tour_gear">Einstellungen: das Zahnrad</string>
+    <string name="tour_gear_text">Rechts am Ende des Menüs: deine Playlists, das Aussehen der App und vieles mehr. Dort kannst du diesen Rundgang noch einmal sehen.</string>
+    <string name="tour_p_tabs">Deine Seiten</string>
+    <string name="tour_p_tabs_text">Die Leiste unten bringt dich zu Start, Live-TV, TV-Guide und deinen Filmen und Serien.</string>
+    <string name="tour_p_live">Antippen zum Ansehen</string>
+    <string name="tour_p_live_text">Tippe einen Sender an, um ihn oben auf der Seite abzuspielen. Tippe auf das Bild für Vollbild. Halte einen Sender gedrückt für Favoriten, Aufnahme und mehr.</string>
+    <string name="tour_p_full">Im Vollbild</string>
+    <string name="tour_p_full_text">Tippe, um die Tasten zu sehen. Wische links nach oben oder unten für die Helligkeit, rechts für den Ton.</string>
+    <string name="tour_p_gear">Einstellungen: das Zahnrad</string>
+    <string name="tour_p_gear_text">Oben auf der Startseite: deine Playlists, das Aussehen der App und vieles mehr. Dort kannst du diesen Rundgang noch einmal sehen.</string>
+</resources>

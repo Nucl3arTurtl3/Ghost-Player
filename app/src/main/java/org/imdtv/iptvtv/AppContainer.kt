@@ -80,6 +80,7 @@ class AppContainer(context: Context) {
             rows = { db.progressDao().everything() }, save = { db.progressDao().upsertAll(it) }, title = ::traktPlay)
     }
     /** Signs in with the user's own Google client, typed in the app: the app comes with none. */
+    val tour by lazy { org.imdtv.iptvtv.ui.Tour(appContext) }
     val drive by lazy { org.imdtv.iptvtv.data.backup.GoogleDrive(http, appContext.getSharedPreferences("drive", Context.MODE_PRIVATE)) }
     /** What [row] is of, for Trakt: an episode's numbers come from its series' page, asked for again if it wasn't opened. */
     private suspend fun traktPlay(row: org.imdtv.iptvtv.data.db.ProgressEntity): org.imdtv.iptvtv.data.addons.TraktPlay? {

@@ -1,0 +1,27 @@
+<resources>
+    <string name="whats_all">Mostra tutto</string>
+    <string name="tour_row">Mostrami l’app</string>
+    <string name="tour_row_expl">Un breve giro tra i tasti e dove si trova ogni cosa</string>
+    <string name="tour_title">Uno sguardo veloce</string>
+    <string name="tour_next">Avanti</string>
+    <string name="tour_done">Inizia a guardare</string>
+    <string name="tour_skip">Salta</string>
+    <string name="tour_up">Tieni premuto Su per il menu</string>
+    <string name="tour_up_text">Ti porta subito al menu in alto, da qualsiasi punto della pagina.</string>
+    <string name="tour_left">Tieni premuto Sinistra per le categorie</string>
+    <string name="tour_left_text">Nella guida apre l’elenco delle categorie di canali. Anche in film e serie ci arrivi tenendo premuto Sinistra.</string>
+    <string name="tour_ok">OK per guardare</string>
+    <string name="tour_ok_text">Nella guida, OK avvia un canale. Premilo di nuovo per lo schermo intero. Tieni premuto OK su un canale per preferiti, registrazione e altro.</string>
+    <string name="tour_zap">Su e Giù cambiano canale</string>
+    <string name="tour_zap_text">A schermo intero. OK mostra cosa c’è in onda e Indietro ti riporta alla guida.</string>
+    <string name="tour_gear">Le impostazioni sono nell’ingranaggio</string>
+    <string name="tour_gear_text">In fondo al menu, a destra: le tue playlist, l’aspetto dell’app e molto altro. Lì puoi rivedere questo giro.</string>
+    <string name="tour_p_tabs">Le tue pagine</string>
+    <string name="tour_p_tabs_text">La barra in basso ti porta alla Home, alla TV in diretta, alla guida e ai tuoi film e serie.</string>
+    <string name="tour_p_live">Tocca per guardare</string>
+    <string name="tour_p_live_text">Tocca un canale per vederlo in cima alla pagina. Tocca l’immagine per lo schermo intero. Tieni premuto un canale per preferiti, registrazione e altro.</string>
+    <string name="tour_p_full">A schermo intero</string>
+    <string name="tour_p_full_text">Tocca per vedere i pulsanti. Scorri su o giù a sinistra per la luminosità, a destra per il volume.</string>
+    <string name="tour_p_gear">Le impostazioni sono nell’ingranaggio</string>
+    <string name="tour_p_gear_text">In cima alla Home: le tue playlist, l’aspetto dell’app e molto altro. Lì puoi rivedere questo giro.</string>
+</resources>
