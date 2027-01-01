@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d films, jusqu\'à environ %2$d min. Ils sont ouverts l\'un après l\'autre et rien d\'autre n\'est lu pendant ce temps. Vous pouvez arrêter à tout moment et garder les résultats.</string>
     <string name="check_films_skipped">Films verrouillés ignorés : %1$d</string>
     <string name="marks_vod_title">Marques sur les films et séries</string>
-    <string name="marks_vod_expl">Une petite marque sur les affiches : 4K, FHD, HD, SD ou hors service. Une série porte la marque du dernier épisode lu</string>
+    <string name="marks_vod_expl">Une petite marque sur les affiches : 4K, FHD, HD, SD ou hors service. Une série porte la marque du dernier épisode lu, et chaque épisode regardé reçoit la sienne</string>
 </resources>

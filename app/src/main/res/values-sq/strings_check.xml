@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d filma, deri në rreth %2$d min. Hapen një nga një dhe ndërkohë nuk luhet asgjë tjetër. Mund të ndalosh kur të duash dhe të mbash çfarë u gjet.</string>
     <string name="check_films_skipped">Filma të kyçur të lënë jashtë: %1$d</string>
     <string name="marks_vod_title">Shenjat te filmat dhe serialet</string>
-    <string name="marks_vod_expl">Një shenjë e vogël te posterat: 4K, FHD, HD, SD ose nuk punon. Një serial ka shenjën e episodit të luajtur së fundi</string>
+    <string name="marks_vod_expl">Një shenjë e vogël te posterat: 4K, FHD, HD, SD ose nuk punon. Një serial ka shenjën e episodit të luajtur së fundi, dhe çdo episod që shikon merr të vetën</string>
 </resources>

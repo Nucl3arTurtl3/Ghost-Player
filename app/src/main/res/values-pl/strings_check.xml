@@ -35,5 +35,5 @@
     <string name="check_films_ask">Filmy: %1$d, do około %2$d min. Są otwierane po kolei i w tym czasie nic innego nie gra. Możesz przerwać w każdej chwili i zachować wyniki.</string>
     <string name="check_films_skipped">Pominięte zablokowane filmy: %1$d</string>
     <string name="marks_vod_title">Znaczniki na filmach i serialach</string>
-    <string name="marks_vod_expl">Mały znacznik na plakatach: 4K, FHD, HD, SD lub nie działa. Serial ma znacznik ostatnio odtwarzanego odcinka</string>
+    <string name="marks_vod_expl">Mały znacznik na plakatach: 4K, FHD, HD, SD lub nie działa. Serial ma znacznik ostatnio odtwarzanego odcinka, a każdy obejrzany odcinek dostaje własny</string>
 </resources>

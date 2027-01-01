@@ -9,6 +9,7 @@ The section for a version becomes its release notes, which the app shows after u
 - **Where does the time go?** **Time Channel Changes** shows how long each change took, and whether the wait was for your provider, the stream or your device
 - **A top menu you can read:** still see-through, now also over a white picture
 - **Hold Up for the menu:** holding Up goes straight to the top menu, from anywhere on the page. Rather have Up just scroll? Turn it off under Settings › Remote Control
+- **Labels on episodes:** each episode you watch now keeps its own label, 4K, FHD, HD or SD, in the episode list. The list fills up as you watch. The show's poster still has the label of the last one
 - **Google Drive with your own details:** the app has no Google details built in any more. You add your own free ones once, with your phone, and they stay locked on your device. The Setup page on the website shows how. Then recordings, movies, TV shows and backups can go to your own Drive
 
 ## 1.41.0

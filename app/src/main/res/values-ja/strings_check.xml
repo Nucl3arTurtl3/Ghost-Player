@@ -35,5 +35,5 @@
     <string name="check_films_ask">映画 %1$d 本、最長で約 %2$d 分。1つずつ開くので、その間はほかの再生ができません。いつでも停止でき、結果は残ります。</string>
     <string name="check_films_skipped">ロック中のため省いた映画: %1$d</string>
     <string name="marks_vod_title">映画と番組の印</string>
-    <string name="marks_vod_expl">ポスターに小さな印を表示: 4K、FHD、HD、SD、再生不可。番組には最後に再生したエピソードの印が付きます</string>
+    <string name="marks_vod_expl">ポスターに小さな印を表示: 4K、FHD、HD、SD、再生不可。番組には最後に再生したエピソードの印が付き、見たエピソードにもそれぞれ印が付きます</string>
 </resources>

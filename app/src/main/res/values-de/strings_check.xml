@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d Filme, bis zu etwa %2$d Min. Sie werden nacheinander geöffnet, solange läuft nichts anderes. Du kannst jederzeit anhalten und behältst, was gefunden wurde.</string>
     <string name="check_films_skipped">Gesperrte Filme ausgelassen: %1$d</string>
     <string name="marks_vod_title">Marken auf Filmen &amp; Serien</string>
-    <string name="marks_vod_expl">Eine kleine Marke auf Postern: 4K, FHD, HD, SD oder geht nicht. Eine Serie hat die Marke der zuletzt gespielten Folge</string>
+    <string name="marks_vod_expl">Eine kleine Marke auf Postern: 4K, FHD, HD, SD oder geht nicht. Eine Serie hat die Marke der zuletzt gespielten Folge, und jede gesehene Folge bekommt ihre eigene</string>
 </resources>

@@ -256,6 +256,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                             AsyncImage(ep.thumb ?: d?.backdrop, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             Box(Modifier.size(32.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) { if (r?.completed == true) Text("✓", fontSize = 16.sp, color = c.accent) else Glyph(R.drawable.ic_ph_play, size = 20.dp) }
                             if (r != null && !r.completed && r.durationMs > 0) Progress(r.positionMs.toFloat() / r.durationMs, Modifier.align(Alignment.BottomCenter).padding(5.dp))
+                            org.imdtv.iptvtv.ui.episodeMark(item, ep.remoteId)?.let { org.imdtv.iptvtv.ui.MarkTag(it, Modifier.align(Alignment.TopStart).padding(5.dp), 9.sp) }
                         }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("${ep.number}. ${ep.title}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)

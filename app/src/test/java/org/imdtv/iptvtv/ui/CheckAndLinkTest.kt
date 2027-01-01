@@ -209,6 +209,21 @@ class CheckAndLinkTest {
     @Test fun whatAPosterSays() = assertEquals(listOf(StreamMark.HD, StreamMark.UHD, StreamMark.DEAD, StreamMark.BLACK, null),
         listOf(720 to "4K | Show", null to "4K | Show", 0 to "4K | Show", -1 to "Show", null to "Show").map { (h, name) -> titleMark(h, name) })
 
+    /** Each episode played keeps its own mark in the episode list. */
+    private fun episodeMarks() {
+        app.getSharedPreferences("vod_heights", 0).edit().clear().commit()
+        val p = runBlocking { app.container.providerRepository.activeProviderId.first()!! }
+        val show = org.imdtv.iptvtv.ui.vod.VodItem(1, Kind.SERIES, "s", "The Show", null, 2021, null, null, null, p)
+        fun ep(n: Int) = Episode("e$n", 1, n, "Part $n", null, null, null, "http://h/e$n.mkv")
+        s.onActivity { vod.details.value = mapOf(show.detailKey to VodDetail(null, null, null, null, null, null, listOf(ep(1), ep(2)))); vm.open(show) }
+        see("Part 1"); fun tag(m: String) = rule.onAllNodes(hasContentDescription(m)).fetchSemanticsNodes().size
+        assertEquals(0, tag("FHD"))
+        s.onActivity { vod.learnedHeights.value = mapOf("$p:EPISODE:e2" to 1080) }; wait("its mark") { tag("FHD") == 1 }
+        runBlocking { app.container.settings.update { it.copy(posterMarks = false) } }; wait("no marks") { tag("FHD") == 0 }
+    }
+    @Test fun episodesOnATv() { launch(DeviceMode.TV); episodeMarks() }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun episodesOnAPhone() { launch(DeviceMode.PHONE); episodeMarks() }
+
     /** An episode played in HD: the show's own poster says HD, whatever its name says. */
     @Test fun aShowHasTheMarkOfItsLastEpisode() {
         app.getSharedPreferences("vod_heights", 0).edit().clear().commit()

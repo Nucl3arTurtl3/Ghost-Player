@@ -23,7 +23,9 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
    OpenVPN is `openvpn/` (C++ with OpenVPN's core; `openvpn/build.sh` fetches and builds it, kept in `~/.cache/ghost-ovpn`). Try it against a real server, as root with `openvpn` installed:
    `openvpn/build.sh host /tmp/libghost_ovpn.so`, then `GHOST_OVPN=/tmp/libghost_ovpn.so go test ./... -run OpenVPN` in `wireguard/`. Now and then, look for a newer OpenSSL 3.5 and openvpn3.
-5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows and Linux builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
+5. **Keep it fast and sound** (the owner's rule): compare the start time and the memory in use with the version before, on the virtual TV with nothing playing, and run all tests.
+   Anything that costs speed, memory or internet, or changes how something already there works, is off by default or agreed first, and the owner is told plainly.
+6. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows and Linux builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
 
 ## Releases
 

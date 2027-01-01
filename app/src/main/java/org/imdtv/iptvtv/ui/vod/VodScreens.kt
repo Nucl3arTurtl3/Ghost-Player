@@ -823,7 +823,10 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                                         .size(210.dp, 118.dp).clip(RoundedCornerShape(6.dp)).background(LocalTheme.current.colors.vodCard),
                                 ) {
                                     (ep.thumb ?: t?.still ?: d?.backdrop)?.let { AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                                    Chip(stringResource(R.string.vod_episode_short, ep.number), Modifier.align(Alignment.BottomStart))
+                                    Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.CenterVertically) {
+                                        Chip(stringResource(R.string.vod_episode_short, ep.number), Modifier)
+                                        org.imdtv.iptvtv.ui.episodeMark(item, ep.remoteId)?.let { org.imdtv.iptvtv.ui.MarkTag(it, size = 9.sp) }
+                                    }
                                     ep.durationSecs?.takeIf { it > 0 }?.let { Chip(duration(it * 1000L), Modifier.align(Alignment.BottomEnd)) }
                                     if (r != null && !r.completed && r.durationMs > 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
                                         Box(Modifier.fillMaxHeight().fillMaxWidth((r.positionMs.toFloat() / r.durationMs).coerceIn(0f, 1f)).background(LocalTheme.current.colors.accent))

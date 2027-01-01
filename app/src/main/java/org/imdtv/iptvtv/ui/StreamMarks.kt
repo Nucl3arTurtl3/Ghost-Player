@@ -41,6 +41,9 @@ val LocalFilmHeights = compositionLocalOf<Map<String, Int>?> { null }
 
 internal fun heightKey(item: VodItem) = "${item.providerId}:${item.kind}:${item.remoteId}"
 
+/** An episode's own: each keeps what it was when it was played. */
+internal fun episodeHeightKey(show: VodItem, episode: String) = "${show.providerId}:EPISODE:$episode"
+
 /** What was measured (a show: its episode played last), else what the title's own name says ("4K | Film"); most say nothing. */
 internal fun titleMark(measured: Int?, name: String): StreamMark? =
     if (measured != null) StreamMark.ofTitle(measured) else org.imdtv.iptvtv.ui.vod.nameHeight(name)?.let(StreamMark::of)
@@ -51,6 +54,10 @@ internal fun posterMark(item: VodItem): StreamMark? {
     val measured = heights[heightKey(item)]
     return androidx.compose.runtime.remember(measured, item.name) { titleMark(measured, item.name) }
 }
+
+/** The mark of an [episode] played before; null = not played yet, or with the setting off. */
+@Composable
+internal fun episodeMark(show: VodItem, episode: String): StreamMark? = LocalFilmHeights.current?.get(episodeHeightKey(show, episode))?.let(StreamMark::ofTitle)
 
 @Composable
 fun MarkTag(mark: StreamMark, modifier: Modifier = Modifier, size: TextUnit = 7.5.sp) {

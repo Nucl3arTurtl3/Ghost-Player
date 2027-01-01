@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d film, en fazla yaklaşık %2$d dk. Filmler sırayla açılır ve bu sırada başka bir şey oynatılmaz. İstediğin zaman durdurabilir, bulunanları koruyabilirsin.</string>
     <string name="check_films_skipped">Atlanan kilitli filmler: %1$d</string>
     <string name="marks_vod_title">Film ve dizilerdeki işaretler</string>
-    <string name="marks_vod_expl">Afişlerde küçük bir işaret: 4K, FHD, HD, SD veya çalışmıyor. Bir dizi, en son oynatılan bölümün işaretini taşır</string>
+    <string name="marks_vod_expl">Afişlerde küçük bir işaret: 4K, FHD, HD, SD veya çalışmıyor. Bir dizi, en son oynatılan bölümün işaretini taşır ve izlediğin her bölüm kendi işaretini alır</string>
 </resources>

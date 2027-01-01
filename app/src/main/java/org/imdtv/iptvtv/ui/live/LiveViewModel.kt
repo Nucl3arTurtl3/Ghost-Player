@@ -971,10 +971,12 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
                 !c.streamFree(p, playing.providerId == p.id) -> "the login has no second stream free"
                 else -> null
             }
-            if (player.nextWhy != null) return
-            player.readyNext(ch!!.streamUrl, p!!.userAgent, p.login(), p.vpnId)
-            delay(READY_FOR_MS) // it costs as much internet as the channel being watched
-            player.dropNext(); player.nextWhy = "let go after ${READY_FOR_MS / 60_000} min"
+            if (player.nextWhy == null) {
+                player.readyNext(ch!!.streamUrl, p!!.userAgent, p.login(), p.vpnId)
+                delay(READY_FOR_MS) // it costs as much internet as the channel being watched
+                player.dropNext(); player.nextWhy = "let go after ${READY_FOR_MS / 60_000} min"
+            }
+            kotlinx.coroutines.awaitCancellation() // Stats goes on saying why
         } finally { player.nextWanted = false }
     }
 

@@ -1,6 +1,10 @@
 # Saved for later
 
-Ideas the owner wants kept, not built. Don't start one without being asked.
+Ideas the owner wants kept. Don't start one without being asked.
+
+**Asked for on 2027-01-01, in this order:** 1.43.0 a shorter Add Playlist page on TV, leaving a channel that keeps freezing, adding your own league to
+SportsHub, less memory for movies on boxes under 2 GB; 1.44.0 and 1.45.0 the Windows and Linux catch-up (skip intro, Help Me Choose, profiles;
+then Multi-Watch and VPN); 1.46.0 YouTube Live; 1.47.0 Setup Sync.
 
 ## Setup sync through each person's own Google Drive (saved 2026-12-31)
 

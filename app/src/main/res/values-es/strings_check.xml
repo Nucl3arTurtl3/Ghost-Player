@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d películas, hasta unos %2$d min. Se abren una tras otra y mientras tanto no se reproduce nada más. Puedes parar cuando quieras y conservar lo encontrado.</string>
     <string name="check_films_skipped">Películas bloqueadas omitidas: %1$d</string>
     <string name="marks_vod_title">Marcas en películas y series</string>
-    <string name="marks_vod_expl">Una pequeña marca en los pósteres: 4K, FHD, HD, SD o no funciona. Una serie lleva la marca del último episodio visto</string>
+    <string name="marks_vod_expl">Una pequeña marca en los pósteres: 4K, FHD, HD, SD o no funciona. Una serie lleva la marca del último episodio visto, y cada episodio que ves recibe la suya</string>
 </resources>

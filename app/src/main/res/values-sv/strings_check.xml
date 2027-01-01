@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d filmer, upp till cirka %2$d min. De öppnas en i taget och under tiden spelas inget annat. Du kan stoppa när du vill och behålla det som hittats.</string>
     <string name="check_films_skipped">Låsta filmer som hoppades över: %1$d</string>
     <string name="marks_vod_title">Märken på filmer och serier</string>
-    <string name="marks_vod_expl">Ett litet märke på affischer: 4K, FHD, HD, SD eller fungerar inte. En serie har märket från det senast spelade avsnittet</string>
+    <string name="marks_vod_expl">Ett litet märke på affischer: 4K, FHD, HD, SD eller fungerar inte. En serie har märket från det senast spelade avsnittet, och varje avsnitt du ser får sitt eget</string>
 </resources>

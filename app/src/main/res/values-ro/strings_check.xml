@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d filme, până la aproximativ %2$d min. Se deschid pe rând și între timp nu se redă altceva. Poți opri oricând și păstrezi ce s-a găsit.</string>
     <string name="check_films_skipped">Filme blocate omise: %1$d</string>
     <string name="marks_vod_title">Marcaje pe filme și seriale</string>
-    <string name="marks_vod_expl">Un mic marcaj pe postere: 4K, FHD, HD, SD sau nu merge. Un serial are marcajul ultimului episod redat</string>
+    <string name="marks_vod_expl">Un mic marcaj pe postere: 4K, FHD, HD, SD sau nu merge. Un serial are marcajul ultimului episod redat, iar fiecare episod vizionat îl primește pe al său</string>
 </resources>

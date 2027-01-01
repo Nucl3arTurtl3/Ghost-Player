@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d movies, up to about %2$d min. They are opened one after another, and nothing else plays meanwhile. You can stop at any time and keep what was found.</string>
     <string name="check_films_skipped">Locked movies left out: %1$d</string>
     <string name="marks_vod_title">Marks on Movies &amp; TV Shows</string>
-    <string name="marks_vod_expl">A small mark on posters: 4K, FHD, HD, SD or not working. A TV show has the mark of the episode played last</string>
+    <string name="marks_vod_expl">A small mark on posters: 4K, FHD, HD, SD or not working. A TV show has the mark of the episode played last, and each episode you watch gets its own</string>
 </resources>

@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d filmes, até cerca de %2$d min. São abertos um a um e entretanto nada mais é reproduzido. Pode parar quando quiser e manter o que foi encontrado.</string>
     <string name="check_films_skipped">Filmes bloqueados ignorados: %1$d</string>
     <string name="marks_vod_title">Marcas em filmes e séries</string>
-    <string name="marks_vod_expl">Uma pequena marca nos cartazes: 4K, FHD, HD, SD ou não funciona. Uma série tem a marca do último episódio reproduzido</string>
+    <string name="marks_vod_expl">Uma pequena marca nos cartazes: 4K, FHD, HD, SD ou não funciona. Uma série tem a marca do último episódio reproduzido, e cada episódio assistido ganha a sua</string>
 </resources>

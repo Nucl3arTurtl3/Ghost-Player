@@ -725,7 +725,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         c.checkFilms.send(org.imdtv.iptvtv.player.FilmCheck(cat.name, films.map { f ->
             org.imdtv.iptvtv.data.db.ChannelEntity(id = f.id, providerId = f.providerId, categoryId = f.categoryId, remoteId = f.remoteId, name = f.name, logo = null, number = null, tvgId = null, streamUrl = f.streamUrl!!) }, known) { id, h -> byId[id]?.let { learnHeight(it, h) } })
     } }
-    private fun learnHeight(item: VodItem, h: Int) { val key = org.imdtv.iptvtv.ui.heightKey(item)
+    private fun learnHeight(item: VodItem, h: Int) = learnHeight(org.imdtv.iptvtv.ui.heightKey(item), h)
+    private fun learnHeight(key: String, h: Int) {
         if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) } }
     private var learn: kotlinx.coroutines.Job? = null
     private var started: Triple<String, VodItem, String>? = null
@@ -893,6 +894,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             // Only while this stream is still the one playing: a live channel tuned after a failed start mustn't count.
             val h = player.formats.takeWhile { player.playingUrl.value == url }.firstOrNull { f -> f.height != null }?.height ?: return@launch
             learnHeight(item, h)
+            if (item.kind == Kind.SERIES && episode.isNotEmpty()) learnHeight(org.imdtv.iptvtv.ui.episodeHeightKey(item, episode), h)
         }
     }
 

@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d film, fino a circa %2$d min. Si aprono uno dopo l\'altro e intanto non viene riprodotto altro. Puoi fermarti quando vuoi e tenere ciò che è stato trovato.</string>
     <string name="check_films_skipped">Film bloccati saltati: %1$d</string>
     <string name="marks_vod_title">Segni su film e serie</string>
-    <string name="marks_vod_expl">Un piccolo segno sulle locandine: 4K, FHD, HD, SD o non funziona. Una serie ha il segno dell\'ultimo episodio riprodotto</string>
+    <string name="marks_vod_expl">Un piccolo segno sulle locandine: 4K, FHD, HD, SD o non funziona. Una serie ha il segno dell\'ultimo episodio riprodotto, e ogni episodio guardato ha il suo</string>
 </resources>

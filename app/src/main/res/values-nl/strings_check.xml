@@ -35,5 +35,5 @@
     <string name="check_films_ask">%1$d films, tot ongeveer %2$d min. Ze worden één voor één geopend en intussen speelt er niets anders. Je kunt altijd stoppen en houdt wat gevonden is.</string>
     <string name="check_films_skipped">Vergrendelde films overgeslagen: %1$d</string>
     <string name="marks_vod_title">Markeringen op films en series</string>
-    <string name="marks_vod_expl">Een kleine markering op posters: 4K, FHD, HD, SD of werkt niet. Een serie krijgt de markering van de laatst afgespeelde aflevering</string>
+    <string name="marks_vod_expl">Een kleine markering op posters: 4K, FHD, HD, SD of werkt niet. Een serie krijgt de markering van de laatst afgespeelde aflevering, en elke aflevering die je kijkt krijgt een eigen markering</string>
 </resources>
