@@ -143,4 +143,9 @@
     <string name="miss_no_match">Geen goede overeenkomst gevonden</string>
     <string name="miss_closest">Lijkt het meest: %1$s</string>
     <string name="miss_not_loaded">De programma\'s worden na je keuze gedownload</string>
+    <string name="league_add">Competitie toevoegen</string>
+    <string name="league_add_expl">Zoek hem op thesportsdb.com en typ het nummer of webadres. Zet hem uit om hem te verwijderen</string>
+    <string name="league_added">Toegevoegd: %1$s</string>
+    <string name="league_not_found">Geen competitie met dat nummer, of de sport zit niet in SportsHub</string>
+    <string name="league_no_answer">TheSportsDB gaf geen antwoord. Probeer het over een minuut opnieuw</string>
 </resources>

@@ -143,4 +143,9 @@
     <string name="miss_no_match">Nessuna corrispondenza vicina</string>
     <string name="miss_closest">Più simile: %1$s</string>
     <string name="miss_not_loaded">I programmi si scaricano dopo la scelta</string>
+    <string name="league_add">Aggiungi una lega</string>
+    <string name="league_add_expl">Cercala su thesportsdb.com, poi scrivi il numero o l’indirizzo web. Disattivala per rimuoverla</string>
+    <string name="league_added">Aggiunta: %1$s</string>
+    <string name="league_not_found">Nessuna lega con quel numero, o il suo sport non è in SportsHub</string>
+    <string name="league_no_answer">TheSportsDB non ha risposto. Riprova tra un minuto</string>
 </resources>

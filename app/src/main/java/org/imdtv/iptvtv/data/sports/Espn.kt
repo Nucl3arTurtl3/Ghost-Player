@@ -46,7 +46,9 @@ data class League(val sport: Sport, val slug: String, val name: String, val regi
                   /** Its ESPN team ids are another league's in the same sport (WNBA 20 = the Dream, NBA 20 = the 76ers): favourites keep them apart. */
                   val ownIds: Boolean = false,
                   /** Asked for only in its own sport or once followed: All sports would take minutes to fill with the shared TheSportsDB key, and a college day is long. */
-                  val extra: Boolean = false) {
+                  val extra: Boolean = false,
+                  /** Added by the viewer: switched off, it is gone. */
+                  val own: Boolean = false) {
     /** Followed only, or not in All sports until it is: a team of its starred follows it too. */
     val tucked get() = optIn || extra
     val sdb get() = sdbWords != null
@@ -79,7 +81,7 @@ private fun soccerDb(id: String, name: String, r: Region) = followed(Sport.FOOTB
 /** ESPN's college basketball day is only the top 25 teams' games (11 of 121 on 5 Dec 2026) unless asked for all of Division I. */
 private const val ALL_COLLEGES = "&groups=50&limit=300"
 
-val LEAGUES = listOf(
+private val BUILT_IN = listOf(
     soccer("eng.1", "Premier League", Region.ENGLAND), soccer("eng.2", "Championship", Region.ENGLAND),
     soccer("eng.fa", "FA Cup", Region.ENGLAND, cup = true), soccer("eng.league_cup", "League Cup", Region.ENGLAND, cup = true),
     soccer("eng.trophy", "EFL Trophy", Region.ENGLAND, cup = true), soccer("eng.charity", "Community Shield", Region.ENGLAND, cup = true),
@@ -307,6 +309,41 @@ val LEAGUES = listOf(
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
+
+/** Every league there is, the viewer's own ones from TheSportsDB at the end. */
+@Volatile var LEAGUES: List<League> = BUILT_IN
+    private set
+@Volatile private var ownSaved: Set<String> = emptySet()
+
+/** TheSportsDB's names for the sports this app shows, and what TV programmes are called. */
+private val SDB_SPORTS = mapOf("Soccer" to (Sport.FOOTBALL to "football,soccer"), "American Football" to (Sport.AMERICAN_FOOTBALL to "football"), "Basketball" to (Sport.BASKETBALL to "basketball"),
+    "Ice Hockey" to (Sport.HOCKEY to "hockey"), "Baseball" to (Sport.BASEBALL to "baseball"), "Rugby" to (Sport.RUGBY to "rugby"), "Australian Football" to (Sport.AUSSIE_RULES to "afl,football"),
+    "Motorsport" to (Sport.MOTORSPORT to "racing,motorsport"), "Fighting" to (Sport.BOXING to "boxing,fight"), "Darts" to (Sport.DARTS to "darts"), "Handball" to (Sport.HANDBALL to "handball"),
+    "Gaelic" to (Sport.GAELIC to "gaa"), "Lacrosse" to (Sport.LACROSSE to "lacrosse"), "Volleyball" to (Sport.VOLLEYBALL to "volleyball"), "Snooker" to (Sport.SNOOKER to "snooker"),
+    "Cycling" to (Sport.CYCLING to "cycling"), "Netball" to (Sport.NETBALL to "netball"), "Badminton" to (Sport.BADMINTON to "badminton"), "Athletics" to (Sport.ATHLETICS to "athletics"),
+    "Skating" to (Sport.SKATING to "skating"), "Field Hockey" to (Sport.FIELD_HOCKEY to "hockey"), "ESports" to (Sport.ESPORTS to "esports"))
+
+/** What the viewer typed: the number, or the league's page on thesportsdb.com ("…/league/5159-canadian-ohl"). Null = neither. */
+fun sdbLeagueId(typed: String): String? = Regex("""league/(\d+)|^\s*(\d+)\s*$""").find(typed)?.let { it.groupValues[1] + it.groupValues[2] }?.takeIf { it.length in 1..9 }
+
+/** An own league as settings keep it: its id and name, "hockey/5952|My League". */
+fun ownLeagueText(l: League) = l.id + "|" + l.name
+internal fun ownLeague(saved: String): League? {
+    val (id, name) = saved.split('|', limit = 2).takeIf { it.size == 2 } ?: return null
+    val (key, slug) = id.split('/').takeIf { it.size == 2 } ?: return null
+    val (sport, words) = SDB_SPORTS.values.find { it.first.key == key } ?: return null
+    return followed(sport, slug, name, Region.NONE, *(words.split(',') + name.lowercase()).toTypedArray()).copy(own = true).takeIf { sdbLeagueId(slug) == slug }
+}
+/** Called as settings are read, so every page and check knows them. */
+fun useOwnLeagues(saved: Set<String>) {
+    if (saved == ownSaved) return
+    val known = BUILT_IN.map { it.id }.toSet()
+    LEAGUES = BUILT_IN + saved.mapNotNull(::ownLeague).filter { it.id !in known }.sortedBy { it.name }; ownSaved = saved
+}
+internal fun parseSdbLeague(root: JsonElement, id: String): League? = root.a("leagues").firstOrNull { it.s("idLeague") == id }?.let { l ->
+    val sport = SDB_SPORTS[l.s("strSport")]?.first ?: return null
+    LEAGUES.find { it.sdb && it.slug == id } ?: ownLeague("${sport.key}/$id|${l.s("strLeague")?.replace("|", " ")?.trim()?.ifEmpty { null } ?: return null}")
+}
 
 /**
  * The leagues whose games a day of [sports] shows: followed-only ones when followed, [League.extra] ones also when theirs is the only sport shown.
@@ -1320,6 +1357,9 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         return if (own.isEmpty()) live.getOrThrow() else live.getOrNull().orEmpty().takeIf { it.size >= own.size / 2 } ?: own
     }
+
+    /** The league with TheSportsDB's number [id]; null = there is none, or of a sport SportsHub doesn't have. */
+    suspend fun league(id: String): League? = parseSdbLeague(get("$SDB/lookupleague.php?id=$id", maxAgeMs = 24 * 3_600_000L).value, id)
 
     /** F1 drivers' teams (Jolpica, the open Ergast successor), cached like the rest. */
     suspend fun driverTeams(): List<DriverTeam> = parseDriverTeams(get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json", maxAgeMs = 12 * 3_600_000L).value)

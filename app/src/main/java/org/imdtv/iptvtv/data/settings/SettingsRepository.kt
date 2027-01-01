@@ -78,6 +78,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val sportsKnown = androidx.datastore.preferences.core.stringSetPreferencesKey("sports_known")
     private val sportsSport = stringPreferencesKey("sports_sport")
     private val homeSportCats = androidx.datastore.preferences.core.stringSetPreferencesKey("home_sport_cats")
+    private val sportsOwnLeagues = androidx.datastore.preferences.core.stringSetPreferencesKey("sports_own_leagues")
     private val sportsLeagues = androidx.datastore.preferences.core.stringSetPreferencesKey("sports_leagues")
     private val sportsTeams = androidx.datastore.preferences.core.stringSetPreferencesKey("sports_teams")
     private val sportsPreviewFade = booleanPreferencesKey("sports_preview_fade")
@@ -306,6 +307,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             seenThemes = this[seenThemes].orEmpty(),
             sportsTab = this[sportsTab] ?: d.sportsTab, vodTabs = this[vodTabs] ?: d.vodTabs, vodAllOneList = this[vodAllOneList] ?: d.vodAllOneList, vodTidyTitles = this[vodTidyTitles] ?: d.vodTidyTitles, playlistOrder = this[playlistOrder] ?: d.playlistOrder, vodRecentlyAdded = this[vodRecentlyAdded] ?: d.vodRecentlyAdded, vodTrending = this[vodTrending] ?: d.vodTrending, vodAutoLibrary = this[vodAutoLibrary] ?: d.vodAutoLibrary, vodAutoLibraryAll = this[vodAutoLibraryAll] ?: d.vodAutoLibraryAll, spoilerFree = this[spoilerFree] ?: d.spoilerFree, sportsReminders = this[sportsReminders] ?: d.sportsReminders, sportsAlerts = this[sportsAlerts] ?: d.sportsAlerts, matchFrameRate = this[matchFrameRate] ?: d.matchFrameRate, homeLive = this[homeLive] ?: d.homeLive, homeVod = this[homeVod] ?: d.homeVod, nameGuideAuto = this[nameGuideAuto] ?: d.nameGuideAuto, nameGuideChannels = this[nameGuideChannels] ?: d.nameGuideChannels, sports = this[sports]?.let { it + (d.sports - (this[sportsKnown] ?: SPORTS_0_7)) } ?: d.sports, sportsSport = this[sportsSport] ?: d.sportsSport,
             homeSportCats = this[homeSportCats] ?: d.homeSportCats,
+            sportsOwnLeagues = this[sportsOwnLeagues].orEmpty().also { org.imdtv.iptvtv.data.sports.useOwnLeagues(it) },
             sportsLeagues = this[sportsLeagues]?.map { if (it == "soccer/irl.1") "soccer/4643" else it }?.toSet() ?: d.sportsLeagues, sportsTeams = this[sportsTeams] ?: d.sportsTeams,
             sportsPreviewFade = this[sportsPreviewFade] ?: d.sportsPreviewFade, sportsTeamResults = this[sportsTeamResults] ?: d.sportsTeamResults,
             sportsFocusPreview = this[sportsFocusPreview] ?: d.sportsFocusPreview,
@@ -493,7 +495,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[seenThemes] = s.seenThemes
         this[sportsTab] = s.sportsTab; this[vodTabs] = s.vodTabs; this[vodAllOneList] = s.vodAllOneList; this[vodTidyTitles] = s.vodTidyTitles; this[playlistOrder] = s.playlistOrder; this[vodRecentlyAdded] = s.vodRecentlyAdded; this[vodTrending] = s.vodTrending; this[vodAutoLibrary] = s.vodAutoLibrary; this[vodAutoLibraryAll] = s.vodAutoLibraryAll; this[spoilerFree] = s.spoilerFree; this[sportsReminders] = s.sportsReminders; this[sportsAlerts] = s.sportsAlerts; this[matchFrameRate] = s.matchFrameRate; this[homeLive] = s.homeLive; this[homeVod] = s.homeVod; this[nameGuideAuto] = s.nameGuideAuto; this[nameGuideChannels] = s.nameGuideChannels; this[sports] = s.sports; this[sportsKnown] = AppSettings().sports; this[sportsSport] = s.sportsSport
         this[homeSportCats] = s.homeSportCats
-        this[sportsLeagues] = s.sportsLeagues; this[sportsTeams] = s.sportsTeams; this[sportsPreviewFade] = s.sportsPreviewFade; this[sportsTeamResults] = s.sportsTeamResults; this[sportsFocusPreview] = s.sportsFocusPreview
+        this[sportsLeagues] = s.sportsLeagues; this[sportsOwnLeagues] = s.sportsOwnLeagues; this[sportsTeams] = s.sportsTeams; this[sportsPreviewFade] = s.sportsPreviewFade; this[sportsTeamResults] = s.sportsTeamResults; this[sportsFocusPreview] = s.sportsFocusPreview
         this[themeLooks] = s.themeLooks.entries.joinToString("|") { "${it.key}=${it.value}" }
         this[liveSubtitlesOn] = s.liveSubtitlesOn
         this[videoAspect] = s.videoAspect.name

@@ -143,4 +143,9 @@
     <string name="miss_no_match">Ingen nära träff hittades</string>
     <string name="miss_closest">Närmast: %1$s</string>
     <string name="miss_not_loaded">Programmen laddas ner när du har valt den</string>
+    <string name="league_add">Lägg till en liga</string>
+    <string name="league_add_expl">Hitta den på thesportsdb.com och skriv dess nummer eller webbadress. Stäng av den för att ta bort den</string>
+    <string name="league_added">Tillagd: %1$s</string>
+    <string name="league_not_found">Ingen liga med det numret, eller så finns sporten inte i SportsHub</string>
+    <string name="league_no_answer">TheSportsDB svarade inte. Försök igen om en minut</string>
 </resources>

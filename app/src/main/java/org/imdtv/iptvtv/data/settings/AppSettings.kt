@@ -506,6 +506,8 @@ data class AppSettings(
     val sportsSport: String = "soccer",
     /** Followed leagues ("soccer/eng.1") and favourite teams ("soccer:362:Aston Villa"). */
     val sportsLeagues: Set<String> = emptySet(),
+    /** Leagues the viewer added from TheSportsDB (data.sports.ownLeagueText). */
+    val sportsOwnLeagues: Set<String> = emptySet(),
     /** #263: names of the live categories Home's Sport On Now looks in; none of them in the playlist = those named like "Sport". */
     val homeSportCats: Set<String> = emptySet(),
     val sportsTeams: Set<String> = emptySet(),

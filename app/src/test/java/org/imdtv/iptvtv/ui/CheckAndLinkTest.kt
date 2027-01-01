@@ -237,6 +237,22 @@ class CheckAndLinkTest {
     @Test fun syncStepsOnATv() = syncSteps(DeviceMode.TV)
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun syncStepsOnAPhone() = syncSteps(DeviceMode.PHONE)
 
+    /** Only the login at first; the rest is one OK away. */
+    @Test fun addPlaylistOnATvIsShort() {
+        launch(DeviceMode.TV); pass(200)
+        s.onActivity { vm.addPlaylist() }; see(str(R.string.set_b_password)); see(str(R.string.set_b_save))
+        val extras = listOf(R.string.backup_address, R.string.set_b_user_agent, R.string.set_b_name_optional, R.string.vpn_title).map(::str)
+        extras.forEach { assertFalse(it, shown(it)) }
+        click(str(R.string.phone_more_options)); extras.forEach(::see); assertFalse(shown(str(R.string.phone_more_options)))
+    }
+
+    @Test fun ownLeaguesOnATv() {
+        launch(DeviceMode.TV); pass(200)
+        runBlocking { app.container.settings.update { it.copy(sportsOwnLeagues = setOf("lacrosse/5952|My League"), sportsLeagues = setOf("lacrosse/5952"), sportsSport = "lacrosse") } }
+        s.onActivity { a -> vm.selectTab(Tab.SPORTS); ViewModelProvider(a)[org.imdtv.iptvtv.ui.sports.SportsViewModel::class.java].page.value = org.imdtv.iptvtv.ui.sports.SportsPage.LEAGUES }
+        see(str(R.string.league_add)); click("My League"); wait("gone") { runBlocking { app.container.settings.settings.first() }.let { it.sportsOwnLeagues.isEmpty() && it.sportsLeagues.isEmpty() } }
+    }
+
     /** After an update: five main points, and all of it when asked. */
     @Test fun whatsNewIsShortFirst() {
         launch(DeviceMode.TV); val up = app.container.updater

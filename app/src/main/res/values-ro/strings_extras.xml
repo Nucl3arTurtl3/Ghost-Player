@@ -143,4 +143,9 @@
     <string name="miss_no_match">Nicio potrivire apropiată</string>
     <string name="miss_closest">Cel mai apropiat: %1$s</string>
     <string name="miss_not_loaded">Programele se descarcă după ce îl alegi</string>
+    <string name="league_add">Adaugă o ligă</string>
+    <string name="league_add_expl">Caut-o pe thesportsdb.com, apoi scrie numărul sau adresa ei. Oprește-o ca să o elimini</string>
+    <string name="league_added">Adăugată: %1$s</string>
+    <string name="league_not_found">Nicio ligă cu acest număr sau sportul ei nu este în SportsHub</string>
+    <string name="league_no_answer">TheSportsDB nu a răspuns. Încearcă din nou peste un minut</string>
 </resources>

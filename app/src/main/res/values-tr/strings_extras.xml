@@ -143,4 +143,9 @@
     <string name="miss_no_match">Yakın eşleşme bulunamadı</string>
     <string name="miss_closest">En yakın: %1$s</string>
     <string name="miss_not_loaded">Programları seçtikten sonra indirilir</string>
+    <string name="league_add">Lig ekle</string>
+    <string name="league_add_expl">thesportsdb.com adresinde bulun, numarasını veya web adresini yazın. Kaldırmak için kapatın</string>
+    <string name="league_added">Eklendi: %1$s</string>
+    <string name="league_not_found">Bu numarada lig yok veya sporu SportsHub’da yok</string>
+    <string name="league_no_answer">TheSportsDB yanıt vermedi. Bir dakika sonra yeniden deneyin</string>
 </resources>

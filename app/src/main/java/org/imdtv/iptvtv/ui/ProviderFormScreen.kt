@@ -91,6 +91,8 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     /** Chosen before the first request goes out. */
     var vpn by rememberSaveable { mutableStateOf(editing?.vpnId.orEmpty()) }
     var backup by rememberSaveable { mutableStateOf(editing?.backupUrl.orEmpty()) }
+    /** Adding shows what every playlist needs; the rest waits behind More options. Editing shows all of it, and so does a filled-in extra. */
+    var more by rememberSaveable { mutableStateOf(editing != null) }
     var sendLogs by remember { mutableStateOf(false) }
     val firstRun = editing == null && vm.stack.collectAsState().value.size == 1
     var page by rememberSaveable { mutableStateOf(if (firstRun) SetupPage.WELCOME else SetupPage.FORM) }
@@ -99,6 +101,10 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
     var toSave by remember { mutableStateOf(false) }
     val start = remember { FocusRequester() }
     val save = remember { FocusRequester() }
+    // More options is gone once pressed: on to the first of what it showed.
+    val first = remember { FocusRequester() }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(opened) { if (opened) { withFrameNanos { }; runCatching { first.requestFocus() }; opened = false } }
     // What was typed may never have been saved (a failed add is removed), so the scrubber is given it directly.
     if (sendLogs) org.imdtv.iptvtv.ui.settings.SendLogsPage(listOf(user, pass, deviceId, deviceId2)) { sendLogs = false; runCatching { save.requestFocus() } }
     val phoneForm: @Composable (Modifier) -> Unit = { mod ->
@@ -143,6 +149,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                         deviceId = secret("deviceId", deviceId); deviceId2 = secret("deviceId2", deviceId2); model = get("model") }
                 }
                 backup = get("backup"); agent = get("agent"); name = get("name")
+                if (listOf(backup, agent, name).any { it.isNotEmpty() } || type == ProviderType.STALKER && listOf(pass, deviceId, deviceId2, model).any { it.isNotEmpty() }) more = true
                 if (page == SetupPage.WELCOME) { toSave = true; page = SetupPage.FORM } else runCatching { save.requestFocus() } // one OK on Save from here
             }, mod)
     }
@@ -205,10 +212,12 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                     url, KeyboardType.Uri, modifier = if (editing != null) Modifier.focusRequester(start) else Modifier) { url = it }
                 if (type == ProviderType.STALKER) {
                     FormField(stringResource(R.string.set_b_mac_form), user, KeyboardType.Password) { user = it }
-                    FormField(stringResource(R.string.set_b_serial_optional), pass, KeyboardType.Password) { pass = it }
-                    FormField(stringResource(R.string.set_b_device_id), deviceId, KeyboardType.Password) { deviceId = it }
-                    FormField(stringResource(R.string.set_b_device_id2), deviceId2, KeyboardType.Password) { deviceId2 = it }
-                    FormField(stringResource(R.string.set_b_stb_model), model, KeyboardType.Password) { model = it }
+                    if (more) {
+                        FormField(stringResource(R.string.set_b_serial_optional), pass, KeyboardType.Password, modifier = Modifier.focusRequester(first)) { pass = it }
+                        FormField(stringResource(R.string.set_b_device_id), deviceId, KeyboardType.Password) { deviceId = it }
+                        FormField(stringResource(R.string.set_b_device_id2), deviceId2, KeyboardType.Password) { deviceId2 = it }
+                        FormField(stringResource(R.string.set_b_stb_model), model, KeyboardType.Password) { model = it }
+                    }
                 } else if (type == ProviderType.XTREAM) {
                     // The password keyboard has the number row many providers' usernames need.
                     FormField(stringResource(R.string.set_b_username), user, KeyboardType.Password) { user = it }
@@ -219,15 +228,18 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
                 } else if (editing == null) {
                     FormField(stringResource(R.string.set_b_epg_urls), epg, KeyboardType.Uri) { epg = it }
                 }
-                FormField(stringResource(R.string.backup_address), backup, KeyboardType.Uri) { backup = it }
-                Text(stringResource(R.string.backup_address_expl), color = LocalTheme.current.colors.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 170.dp))
-                FormField(stringResource(R.string.set_b_user_agent), agent) { agent = it }
-                org.imdtv.iptvtv.ui.settings.EditRow(stringResource(R.string.set_b_name_optional), stringResource(R.string.set_b_name_expl),
-                    // Down goes to Save: the nearest-below search picked "Refresh guide now".
-                    modifier = if (editing == null) Modifier else Modifier.focusProperties { down = save },
-                    value = name.ifBlank { stringResource(R.string.set_b_automatic) }, initial = name, saveLabel = stringResource(R.string.set_b_confirm)) { name = it } // "Save" here read as the form's Save (user, 2026-11-15)
-                if (editing == null) ContentRow(contentOff, save) { contentOff = it }
-                org.imdtv.iptvtv.ui.settings.VpnRow(settingsVm.vpns, vpn, Modifier.focusProperties { down = save }) { vpn = it }
+                if (!more) FormButton(stringResource(R.string.phone_more_options), Modifier.fillMaxWidth()) { more = true; opened = true }
+                if (more) {
+                    FormField(stringResource(R.string.backup_address), backup, KeyboardType.Uri, modifier = if (type == ProviderType.STALKER) Modifier else Modifier.focusRequester(first)) { backup = it }
+                    Text(stringResource(R.string.backup_address_expl), color = LocalTheme.current.colors.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 170.dp))
+                    FormField(stringResource(R.string.set_b_user_agent), agent) { agent = it }
+                    org.imdtv.iptvtv.ui.settings.EditRow(stringResource(R.string.set_b_name_optional), stringResource(R.string.set_b_name_expl),
+                        // Down goes to Save: the nearest-below search picked "Refresh guide now".
+                        modifier = if (editing == null) Modifier else Modifier.focusProperties { down = save },
+                        value = name.ifBlank { stringResource(R.string.set_b_automatic) }, initial = name, saveLabel = stringResource(R.string.set_b_confirm)) { name = it } // "Save" here read as the form's Save (user, 2026-11-15)
+                    if (editing == null) ContentRow(contentOff, save) { contentOff = it }
+                    org.imdtv.iptvtv.ui.settings.VpnRow(settingsVm.vpns, vpn, Modifier.focusProperties { down = save }) { vpn = it }
+                }
                 FormButton(stringResource(R.string.set_b_save), Modifier.fillMaxWidth().focusRequester(save)) {
                     val secret = if (type == ProviderType.STALKER) org.imdtv.iptvtv.data.source.StalkerLogin(user, pass, deviceId, deviceId2, model).packed().orEmpty() else pass
                     vm.save(type, url, user, secret, epg, agent, editing, name, contentOff, vpnId = vpn, backupUrl = backup)

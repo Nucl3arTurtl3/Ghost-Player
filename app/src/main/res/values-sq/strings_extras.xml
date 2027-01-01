@@ -143,4 +143,9 @@
     <string name="miss_no_match">Nuk u gjet përputhje e afërt</string>
     <string name="miss_closest">Më i afërti: %1$s</string>
     <string name="miss_not_loaded">Programet shkarkohen pasi ta zgjedhësh</string>
+    <string name="league_add">Shto një ligë</string>
+    <string name="league_add_expl">Gjeje në thesportsdb.com, pastaj shkruaj numrin ose adresën e saj. Çaktivizoje për ta hequr</string>
+    <string name="league_added">U shtua: %1$s</string>
+    <string name="league_not_found">Nuk ka ligë me atë numër, ose sporti i saj nuk është në SportsHub</string>
+    <string name="league_no_answer">TheSportsDB nuk u përgjigj. Provo përsëri pas një minute</string>
 </resources>

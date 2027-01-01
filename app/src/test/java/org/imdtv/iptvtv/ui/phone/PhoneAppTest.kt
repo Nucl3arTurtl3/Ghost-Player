@@ -172,6 +172,18 @@ class PhoneAppTest : PhoneAppBase(kotlinx.coroutines.test.UnconfinedTestDispatch
         assertEquals(Screen.Sports, vm.stack.value.last())
     }
 
+    @Test fun anOwnLeagueIsListedAndSwitchedOffItIsGone() {
+        seed(); launch(DeviceMode.PHONE); wait("home") { vm.stack.value == listOf(Screen.Home) }
+        tap(hasText(str(R.string.phone_tab_sports)) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
+        fun saved() = runBlocking { app.container.settings.settings.first() }
+        tap(hasContentDescription(str(R.string.sports_fav_teams)))
+        tap(str(R.string.league_add)); see(str(R.string.league_add_expl))
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; tap(hasContentDescription(str(R.string.sports_fav_teams)))
+        runBlocking { app.container.settings.update { it.copy(sportsOwnLeagues = setOf("lacrosse/5952|My League"), sportsLeagues = setOf("lacrosse/5952"), sportsSport = "lacrosse") } }
+        see("My League"); tap(hasContentDescription(bare(str(R.string.live_menu_fav_remove)) + " My League"))
+        wait("gone") { saved().let { it.sportsOwnLeagues.isEmpty() && it.sportsLeagues.isEmpty() } }
+    }
+
     @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi") fun playerSideways() {
         seed(); launch(DeviceMode.PHONE)
         wait("home") { vm.stack.value == listOf(Screen.Home) }

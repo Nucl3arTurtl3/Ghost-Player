@@ -1,6 +1,6 @@
 #!/bin/sh
 # Gives the app its next version: tools/bump-version.sh [patch|minor|major]. versionCode always goes up by one.
-# First shows what is new in IMD TV, OwnTV, VesperTV and the rest: no new version when those could not be checked.
+# First shows what is new in IMD TV, and every project in tools/others.txt: no new version when one could not be checked.
 set -e
 cd "$(dirname "$0")/.."
 F=app/build.gradle.kts

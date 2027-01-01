@@ -1,15 +1,17 @@
 # Other open-source players we compare with and take ideas from: address, and the last commit we have looked at.
-# "extra" = an update can go ahead when that one can't be reached; the others must always be checked.
+# All of them must be checked before an update (the owner's rule). "extra" after one = an update can go ahead without it: only for one that is gone for good.
 # tools/check-others.sh lists what is newer; tools/check-others.sh --seen moves these on once it has been looked through.
-https://github.com/ahXN00/OwnTV 173f6f599e7e2e00100d05ce20d4ee9984534c2b
+https://github.com/ahXN00/OwnTV ae12d583cb2cf33743e5eb24b8af44c6c3ea6029
 https://github.com/ahXN00/OwnTV_Core b1a96a0b3ffd66b1ce5368b787b34fb323461834
-https://github.com/ahXN00/OwnTV_Mobile 51a73593c3d7eeefc32eb64f95d9e177f6f6c27c
-https://github.com/Amitk2108/tiviate 620d64b89035e58b99d36d6124187a79c5a591f6 extra
+https://github.com/ahXN00/OwnTV_Mobile 129656d694caa54b28cdc3564ed0ddcfa79e24dc
+https://github.com/Amitk2108/tiviate 620d64b89035e58b99d36d6124187a79c5a591f6
 https://github.com/NoXqc/VesperTV 3330576dc46900aff8191b2fa1bc03c98eedb4d7
-https://github.com/4gray/iptvnator fc425e86c3547670d91346b28d4364e60111241b extra
-https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf extra
-https://github.com/opentvproject/opentv 4469a0d8fa65c12f290df3947acc72d990081264 extra
-https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b extra
-https://github.com/homelessbrian/NuvioPlusIPTV 326e6f4dee8625d4bb60a58096bd2628d2117819 extra
+https://github.com/4gray/iptvnator 615d3bd009a17e3b37134ffec5c6489527a2fe0b
+https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf
+https://github.com/opentvproject/opentv 4469a0d8fa65c12f290df3947acc72d990081264
+https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b
+https://github.com/homelessbrian/NuvioPlusIPTV 326e6f4dee8625d4bb60a58096bd2628d2117819
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
-https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c extra
+https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c
+# The player inside the app for Apple devices.
+https://github.com/superuser404notfound/AetherEngine ddfce11ee70606580a7e2987689367cb7fe36218

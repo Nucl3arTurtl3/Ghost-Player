@@ -404,4 +404,19 @@ class EspnTest {
 
     @Test fun onlySomeSportsKickOff() =
         assertEquals(listOf(Sport.FOOTBALL, Sport.AMERICAN_FOOTBALL, Sport.RUGBY, Sport.RUGBY_LEAGUE), Sport.entries.filter(::kicksOff))
+
+    @Test fun anOwnLeagueComesFromItsNumberOrPage() {
+        assertEquals(listOf("5952", "5159", null, null), listOf(" 5952 ", "https://www.thesportsdb.com/league/5159-canadian-ohl", "OHL", "12 34").map(::sdbLeagueId))
+        fun answer(id: String, sport: String) = kotlinx.serialization.json.Json.parseToJsonElement("""{"leagues":[{"idLeague":"$id","strSport":"$sport","strLeague":"A | B League"}]}""")
+        val l = parseSdbLeague(answer("5952", "Lacrosse"), "5952")!!
+        assertEquals("lacrosse/5952|A   B League", ownLeagueText(l)); assertEquals(l, ownLeague(ownLeagueText(l)))
+        assertEquals("already there", leagueById("hockey/5159"), parseSdbLeague(answer("5159", "Ice Hockey"), "5159"))
+        assertEquals("another sport", null, parseSdbLeague(answer("1", "Chess"), "1")); assertEquals("nothing", null, parseSdbLeague(kotlinx.serialization.json.JsonNull, "1"))
+        val before = LEAGUES.size
+        try {
+            useOwnLeagues(setOf(ownLeagueText(l), "hockey/5159|Twice", "broken", "chess/1|x")); assertEquals(before + 1, LEAGUES.size); assertEquals(l, leagueById(l.id))
+            assertEquals(listOf(false, true), listOf(emptySet(), setOf(l.id)).map { l in dayLeagues(Sport.entries, it, false) })
+        } finally { useOwnLeagues(emptySet()) }
+        assertEquals(before, LEAGUES.size)
+    }
 }

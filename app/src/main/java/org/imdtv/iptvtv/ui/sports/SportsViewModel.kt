@@ -24,6 +24,7 @@ import org.imdtv.iptvtv.data.sports.EspnClient
 import org.imdtv.iptvtv.data.sports.Fetched
 import org.imdtv.iptvtv.data.sports.Game
 import org.imdtv.iptvtv.data.sports.GameState
+import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.sports.LEAGUES
 import org.imdtv.iptvtv.data.sports.League
 import org.imdtv.iptvtv.data.sports.Match
@@ -97,7 +98,19 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
     /** Today's games from SportsHub's last saved fetch: no network, no channel lookups (Home's event check). */
     suspend fun savedToday(): List<Game> = espn.day(dayLeagues(gameSports()), LocalDate.now(), cacheOnly = true)?.value.orEmpty()
 
-    fun follow(l: League, on: Boolean) = update { it.copy(sportsLeagues = if (on) it.sportsLeagues + l.id else it.sportsLeagues - l.id) }
+    /** An own league that is switched off is gone. */
+    fun follow(l: League, on: Boolean) = update { it.copy(sportsLeagues = if (on) it.sportsLeagues + l.id else it.sportsLeagues - l.id,
+        sportsOwnLeagues = if (l.own && !on) it.sportsOwnLeagues - org.imdtv.iptvtv.data.sports.ownLeagueText(l) else it.sportsOwnLeagues) }
+    /** Adds the league of TheSportsDB the viewer typed, and shows its sport. */
+    fun addLeague(typed: String) { viewModelScope.launch {
+        val id = org.imdtv.iptvtv.data.sports.sdbLeagueId(typed)
+        val l = try { id?.let { espn.league(it) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Sports", "league $id: $e"); return@launch say(R.string.league_no_answer) }
+        if (l == null) return@launch say(R.string.league_not_found)
+        c.settings.update { it.copy(sportsOwnLeagues = if (l.own) it.sportsOwnLeagues + org.imdtv.iptvtv.data.sports.ownLeagueText(l) else it.sportsOwnLeagues,
+            sportsLeagues = it.sportsLeagues + l.id, sports = it.sports + l.sport.key, sportsSport = l.sport.key) }
+        say(R.string.league_added, l.name)
+    } }
+    private fun say(text: Int, vararg with: Any) = getApplication<Application>().let { android.widget.Toast.makeText(it, it.getString(text, *with), android.widget.Toast.LENGTH_LONG).show() }
     /** A followed-only competition has no games to show until it's followed: its team's star does both. */
     fun star(l: League, t: Side, on: Boolean) = update { st ->
         val key = org.imdtv.iptvtv.data.sports.teamKey(l, t.id)

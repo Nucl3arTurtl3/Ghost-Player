@@ -105,13 +105,25 @@ internal fun PhonePicks(vm: SportsViewModel, s: org.imdtv.iptvtv.data.settings.A
     var sport by rememberSaveable { mutableStateOf(start) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var pick by remember { mutableStateOf(false) }
-    val leagues = remember(sport) { vm.leagues(sport) }
+    val leagues = remember(sport, s.sportsOwnLeagues) { vm.leagues(sport) }
+    var adding by remember { mutableStateOf(false) }
+    val opened = remember { s.sportsSport }
+    LaunchedEffect(s.sportsSport) { if (s.sportsSport != opened) Sport.entries.find { it.key == s.sportsSport }?.let { sport = it } } // a league just added is another sport's
     val league = leagues.find { it.id == open }
     BackHandler { if (league != null) open = null else onBack() }
     Column(Modifier.fillMaxSize()) {
         PageBar(league?.name ?: bare(stringResource(R.string.live_rail_favourites)), { if (league != null) open = null else onBack() })
         if (league == null) {
-            Row(Modifier.padding(horizontal = EDGE, vertical = 6.dp)) { Chip(sportName(sport), icon = R.drawable.ic_ph_down) { pick = true } }
+            Row(Modifier.padding(horizontal = EDGE, vertical = 6.dp)) {
+                Chip(sportName(sport), icon = R.drawable.ic_ph_down) { pick = true }
+                Spacer(Modifier.width(8.dp)); Chip(stringResource(R.string.league_add)) { adding = true }
+            }
+            if (adding) Sheet(stringResource(R.string.league_add), { adding = false }, high = true) {
+                var typed by remember { mutableStateOf("") }
+                Quiet(stringResource(R.string.league_add_expl))
+                Entry("", typed, Modifier.padding(horizontal = EDGE), KeyboardType.Uri, last = true) { typed = it }
+                BigButton(stringResource(R.string.league_add), Modifier.padding(EDGE), enabled = typed.isNotBlank()) { adding = false; vm.addLeague(typed) }
+            }
             val byRegion = remember(leagues) { leagues.groupBy { it.region } }
             LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                 byRegion.forEach { (region, list) ->

@@ -143,4 +143,9 @@
     <string name="miss_no_match">近いものが見つかりません</string>
     <string name="miss_closest">最も近いもの: %1$s</string>
     <string name="miss_not_loaded">選ぶと番組がダウンロードされます</string>
+    <string name="league_add">リーグを追加</string>
+    <string name="league_add_expl">thesportsdb.com で探し、番号かアドレスを入力します。オフにすると削除されます</string>
+    <string name="league_added">追加しました：%1$s</string>
+    <string name="league_not_found">その番号のリーグがないか、SportsHub にない競技です</string>
+    <string name="league_no_answer">TheSportsDB が応答しません。1分後にもう一度お試しください</string>
 </resources>

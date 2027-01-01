@@ -35,4 +35,8 @@ class PlaybackTuningTest {
             org.imdtv.iptvtv.data.settings.channelDelayKey(7, "http://x.tv/live.ts?a=1;b=2") to -100)
         assertEquals(m, org.imdtv.iptvtv.data.settings.parseChannelDelays(m.encodeChannelDelays()))
     }
+
+    @Test fun onlySmallBoxesKeepLessVideo() {
+        assertEquals(listOf(64 shl 20, 64 shl 20, -1, -1), listOf(940L, 1_870L, 2_800L, 0L).map { bufferBytesFor(it shl 20) }) // 1, 2 and 3 GB boxes as they report it; unknown
+    }
 }

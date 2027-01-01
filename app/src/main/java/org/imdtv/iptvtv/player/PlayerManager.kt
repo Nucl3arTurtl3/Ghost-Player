@@ -80,6 +80,12 @@ private val LIVE_CAPTIONS = listOf(
  */
 internal fun readAheadFor(availRam: Long, maxHeap: Long): Long = minOf(availRam / 4, maxHeap - (256L shl 20)).coerceIn(16L shl 20, 256L shl 20)
 
+/**
+ * How much video Media3 keeps ready: its own ~137 MiB is a big part of a box with under 2 GB, where Android then closes the app or the picture stutters.
+ * 64 MiB is still 50 s of a good HD film and 20 s of 4K.
+ */
+internal fun bufferBytesFor(totalRam: Long): Int = if (totalRam in 1 until (2_000L shl 20)) 64 shl 20 else C.LENGTH_UNSET
+
 /** The app's player: ExoPlayer, or libmpv where [engine] says so or ExoPlayer can't play the stream. Create and use on the main thread. */
 @OptIn(UnstableApi::class)
 class PlayerManager(private val context: Context) {
@@ -202,7 +208,8 @@ class PlayerManager(private val context: Context) {
     ).apply {
         bufferMs(bufferS).let { (start, stall) ->
             setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(
-                maxOf(androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, start), maxOf(androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, start), start, stall).build())
+                maxOf(androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, start), maxOf(androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, start), start, stall)
+                .setTargetBufferBytes(bufferBytesFor(totalRam)).build())
         }
     }.build()
 
@@ -737,6 +744,7 @@ class PlayerManager(private val context: Context) {
     private var sideSubs: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList()
     private var clipMs = 0L
     private var parallel = false
+    private val totalRam: Long get() = android.app.ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(it) }.totalMem
     private val readAheadBytes: Long get() {
         val m = android.app.ActivityManager.MemoryInfo()
         (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(m)

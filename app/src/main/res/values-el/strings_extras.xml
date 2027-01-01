@@ -143,4 +143,9 @@
     <string name="miss_no_match">Δεν βρέθηκε κοντινή αντιστοιχία</string>
     <string name="miss_closest">Πιο κοντινό: %1$s</string>
     <string name="miss_not_loaded">Το πρόγραμμά του κατεβαίνει αφού το επιλέξεις</string>
+    <string name="league_add">Προσθήκη διοργάνωσης</string>
+    <string name="league_add_expl">Βρείτε τη στο thesportsdb.com και γράψτε τον αριθμό ή τη διεύθυνσή της. Απενεργοποιήστε τη για αφαίρεση</string>
+    <string name="league_added">Προστέθηκε: %1$s</string>
+    <string name="league_not_found">Δεν υπάρχει διοργάνωση με αυτόν τον αριθμό ή το άθλημά της δεν υπάρχει στο SportsHub</string>
+    <string name="league_no_answer">Το TheSportsDB δεν απάντησε. Δοκιμάστε ξανά σε ένα λεπτό</string>
 </resources>

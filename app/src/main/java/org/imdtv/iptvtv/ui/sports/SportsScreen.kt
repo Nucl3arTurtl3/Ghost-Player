@@ -719,12 +719,14 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
 @Composable
 private fun LeaguesPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
     val colors = LocalTheme.current.colors
-    val comps = LEAGUES.filter { it.sport == sport }
+    val comps = remember(sport, s.sportsOwnLeagues) { LEAGUES.filter { it.sport == sport } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // A plain scrolling column, not a lazy one: every row stays composed, so Up always finds the row above
     // (the lazy list's off-screen rows let Up jump out to the SportsHub pills).
     Column(Modifier.padding(start = 24.dp, top = 104.dp, end = 24.dp, bottom = 12.dp).fillMaxSize().panel().padding(12.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        org.imdtv.iptvtv.ui.settings.EditRow(stringResource(R.string.league_add), stringResource(R.string.league_add_expl), null, "", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri,
+            saveLabel = stringResource(R.string.league_add)) { vm.addLeague(it) }
         for ((region, list) in comps.groupBy { it.region }) androidx.compose.runtime.key(region) {
             // Focus on a region's first row brings its heading into view too.
             val block = remember { BringIntoViewRequester() }
@@ -734,7 +736,7 @@ private fun LeaguesPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { l ->
                             val on = l.id in s.sportsLeagues
-                            FocusBox({ vm.update { it.copy(sportsLeagues = if (on) it.sportsLeagues - l.id else it.sportsLeagues + l.id) } }, Modifier.weight(1f),
+                            FocusBox({ vm.follow(l, !on) }, Modifier.weight(1f),
                                 onFocused = { if (row == 0) scope.launch { block.bringIntoView() } }) { f ->
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
