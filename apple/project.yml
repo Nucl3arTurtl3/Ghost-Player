@@ -18,7 +18,7 @@ settings:
 targetTemplates:
   App:
     type: application
-    sources: [Sources]
+    sources: [Sources, { path: Icon/ghost.png, buildPhase: resources }]
     dependencies: [{ package: AetherEngine }]
     info:
       path: "build/${target_name}.plist"
@@ -35,7 +35,7 @@ targets:
   Mac:
     templates: [App]
     platform: macOS
-    sources: [Sources, { path: Icon/AppIcon.icns, buildPhase: resources }]
+    sources: [{ path: Icon/AppIcon.icns, buildPhase: resources }]
     info:
       path: build/Mac.plist
       properties: { CFBundleIconFile: AppIcon, NSHumanReadableCopyright: "" }

@@ -41,6 +41,17 @@ struct Root: View {
     }
 }
 
+extension View {
+    /// Our colours behind a form or a list, in place of the system's grey.
+    @ViewBuilder func ownBackground() -> some View {
+        #if os(tvOS)
+        background(Look.back.ignoresSafeArea())
+        #else
+        scrollContentBackground(.hidden).background(Look.back.ignoresSafeArea())
+        #endif
+    }
+}
+
 /// What is being watched, with the channels to step through.
 struct Watch: Identifiable { let id = UUID(); let name: String; let address: URL; let live: Bool; var list: [Title] = []; var at = 0 }
 
@@ -154,7 +165,7 @@ struct ShowPage: View {
                 }
             }
         }
-        .navigationTitle(show.name)
+        .navigationTitle(show.name).ownBackground()
         .task { do { episodes = try await store.provider?.episodes(of: show) ?? [] } catch { problem = error.localizedDescription } }
         .watching($watch)
     }
@@ -174,7 +185,7 @@ struct AddPlaylist: View {
     @State private var problem: String?
     var body: some View {
         Form {
-            if first { Section { Text("Add your own playlist to start. Ghost Cable TV comes with no channels.").foregroundStyle(.secondary) } }
+            if first { Section { VStack(spacing: 12) { Image("ghost").resizable().scaledToFit().frame(height: 190).accessibilityHidden(true); Text("Ghost Cable TV").font(.title.bold()); Text("Add your own playlist to start. Ghost Cable TV comes with no channels.").foregroundStyle(.secondary).multilineTextAlignment(.center) }.frame(maxWidth: .infinity).padding(.vertical, 8) } }
             Section {
                 Picker("Type", selection: $form) { Text("Xtream Codes").tag(Playlist.Form.xtream); Text("M3U link").tag(Playlist.Form.m3u) }
                 TextField("Name", text: $name)
@@ -188,7 +199,7 @@ struct AddPlaylist: View {
         #if !os(tvOS)
         .formStyle(.grouped)
         #endif
-        .navigationTitle("Add Playlist")
+        .navigationTitle("Add Playlist").ownBackground()
     }
     @ViewBuilder private func plain(_ f: some View) -> some View {
         #if os(macOS)
@@ -225,7 +236,7 @@ struct SettingsPage: View {
                 Text("Plays with AetherEngine by Vincent Herbst (LGPL-3.0, github.com/superuser404notfound/AetherEngine), FFmpeg (LGPL-2.1-or-later), dav1d (BSD) and libdovi by quietvoid (MIT).").font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle("Settings").ownBackground()
         .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: .init(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { p in Button("Remove", role: .destructive) { store.remove(p) } }
     }
 }
