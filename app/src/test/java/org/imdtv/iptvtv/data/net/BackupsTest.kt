@@ -1,7 +1,6 @@
 package org.imdtv.iptvtv.data.net
 
 import java.io.IOException
-import java.net.BindException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.TimeUnit
@@ -32,6 +31,17 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BackupsTest {
+    private companion object { val refused: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet() }
+    /** As the phone or TV says it of a server that is gone. */
+    private object Sockets : javax.net.SocketFactory() {
+        override fun createSocket() = object : Socket() {
+            override fun connect(to: java.net.SocketAddress, timeout: Int) { if ((to as InetSocketAddress).port in refused) throw java.net.ConnectException("Connection refused"); super.connect(to, timeout) }
+        }
+        override fun createSocket(host: String, port: Int) = throw UnsupportedOperationException()
+        override fun createSocket(host: String, port: Int, from: java.net.InetAddress, fromPort: Int) = throw UnsupportedOperationException()
+        override fun createSocket(host: java.net.InetAddress, port: Int) = throw UnsupportedOperationException()
+        override fun createSocket(host: java.net.InetAddress, port: Int, from: java.net.InetAddress, fromPort: Int) = throw UnsupportedOperationException()
+    }
     private class Panel(val name: String) {
         var code = 200
         val server = MockWebServer().apply { dispatcher = object : Dispatcher() {
@@ -40,21 +50,19 @@ class BackupsTest {
                 else -> if ("player_api" in request.path!!) """{"user_info":{"auth":1}}""" else name })
         } }
         val url = server.url("/").toString().trimEnd('/')
-        private val held = Socket()
-        /** Nothing answers here any more. The port is kept, without listening: another test running now could be given it, and would answer. */
-        fun gone() { val at = InetSocketAddress(server.hostName, server.port); server.shutdown(); held.reuseAddress = true
-            try { held.bind(at) } catch (e: BindException) { } } // a connection to it is still closing, which keeps the port as well
-        fun close() { runCatching { server.shutdown() }; held.close() }
+        /** Nothing answers here any more. Another test running now could be given the port and answer, so the client is refused before it gets there. */
+        fun gone() { refused += server.port; server.shutdown() }
+        fun close() { runCatching { server.shutdown() } }
     }
     private val main = Panel("main"); private val spare = Panel("spare")
     private var clock = 1_000_000L
     private val backups = Backups { clock }
-    private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).retryOnConnectionFailure(false).addInterceptor(backups).build()
+    private val http = OkHttpClient.Builder().socketFactory(Sockets).connectTimeout(15, TimeUnit.SECONDS).retryOnConnectionFailure(false).addInterceptor(backups).build()
     private fun playlist(url: String = main.url, backup: String = spare.url, id: Long = 1, type: ProviderType = ProviderType.XTREAM) =
         ProviderEntity(id, "p", type, url, "u", "p", null, StreamFormat.TS, emptyList(), null, backupUrl = backup)
     private fun get(url: String) = http.newCall(Request.Builder().url(url).build()).execute().use { "${it.code} ${it.body!!.string()}" }
 
-    @After fun stop() { main.close(); spare.close() }
+    @After fun stop() { main.close(); spare.close(); refused.clear() }
 
     @Test fun theBackupIsAskedWhenTheMainAddressIsGoneAndFirstForAWhile() {
         backups.set(listOf(playlist()))

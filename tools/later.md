@@ -2,7 +2,7 @@
 
 Ideas the owner wants kept. Don't start one without being asked.
 
-**Asked for on 2027-01-01, in this order:** 1.43.0 a shorter Add Playlist page on TV, leaving a channel that keeps freezing, adding your own league to
+**Asked for on 2027-01-01, in this order:** 1.43.0 a walkthrough for Sync on the home network (the steps one screen at a time, by itself the first time Sync is opened, "Show Me How" after that), a shorter Add Playlist page on TV, leaving a channel that keeps freezing, adding your own league to
 SportsHub, less memory for movies on boxes under 2 GB; 1.44.0 and 1.45.0 the Windows and Linux catch-up (skip intro, Help Me Choose, profiles;
 then Multi-Watch and VPN); 1.46.0 YouTube Live; 1.47.0 Setup Sync.
 
