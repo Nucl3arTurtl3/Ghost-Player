@@ -21,6 +21,9 @@ jobs:
           echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
           echo "CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
           sh apple/xcodegen.sh; xcodebuild -version
+      # The player's own parts take most of the time and seldom change.
+      - uses: actions/cache@v4
+        with: { path: apple/build/dd, key: "apple-mac-${{ hashFiles('apple/**') }}", restore-keys: apple-mac- }
       - name: Build
         run: |
           set -o pipefail; cd apple; xcodegen generate
@@ -33,13 +36,12 @@ jobs:
           lipo -archs "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV"; mkdir -p walk
           python3 desktop/ci/provider.py 8765 > /dev/null 2>&1 & P=$!
           (sleep 25; screencapture -x walk/screen.png || true) &
-          GHOST_SELF_TEST="$PWD/walk" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 perl -e 'alarm 240; exec @ARGV' "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV" > walk/app.txt 2>&1 || echo "exit $?"
-          kill $P; cat walk/result.txt; tail -30 walk/app.txt; grep -q "ALL OK" walk/result.txt
+          GHOST_SELF_TEST="$PWD/walk" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 perl -e 'alarm 240; exec {$ARGV[0]} @ARGV or die $!' "/Applications/Ghost Cable TV.app/Contents/MacOS/Ghost Cable TV" > walk/app.txt 2>&1 || echo "exit $?"
+          kill $P; cat walk/result.txt || true; echo; tail -30 walk/app.txt; grep -q "ALL OK" walk/result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "mac-${{ env.VERSION }}", path: "out\nwalk\napple/build.txt" }
   others:
-    needs: mac # one machine at a time: GitHub has few of these
     strategy:
       fail-fast: false
       matrix:
