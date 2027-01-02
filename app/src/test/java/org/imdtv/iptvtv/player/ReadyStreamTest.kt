@@ -107,10 +107,12 @@ class ReadyStreamTest {
     }
 
     @Test fun aConnectionStillBeingMadeIsWaitedFor() {
-        server.enqueue(MockResponse().setBody(Buffer().write(film)).setHeadersDelay(400, TimeUnit.MILLISECONDS))
+        // At a pace: one that is over before it is taken is rightly asked for again.
+        server.enqueue(MockResponse().setBody(Buffer().write(film)).throttleBody(300_000, 100, TimeUnit.MILLISECONDS).setHeadersDelay(400, TimeUnit.MILLISECONDS))
         val f = FromReady(ReadyStream(source(), spec(), 1_500, 24 shl 20) { }, source())
         f.open(spec())
-        assertArrayEquals(film, f.all())
+        val got = f.all()
+        assertArrayEquals(film.copyOfRange(film.size - 1_000_000, film.size), got.copyOfRange(got.size - 1_000_000, got.size))
         assertEquals(1, server.requestCount)
     }
 

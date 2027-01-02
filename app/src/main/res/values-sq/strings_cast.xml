@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Transmeto në TV</string>
+    <string name="cast_looking">Po kërkohet një Chromecast…</string>
+    <string name="cast_same">TV-ja dhe ky telefon duhet të jenë në të njëjtin Wi-Fi.</string>
+    <string name="cast_on">Po luhet në %1$s</string>
+    <string name="cast_connecting">Po lidhet me %1$s…</string>
+    <string name="cast_stop">Ndalo transmetimin</string>
+    <string name="cast_keep">Mbaje këtë telefon ndezur dhe në Wi-Fi. Transmetimi kalon përmes tij.</string>
+    <string name="cast_away">%1$s nuk përgjigjet. Kontrollo që të jetë ndezur dhe në të njëjtin Wi-Fi.</string>
+    <string name="cast_nothing">Transmetimi nuk nisi. Ofruesi yt mund të jetë i zënë.</string>
+    <string name="cast_kind">%1$s nuk mund ta luajë këtë lloj videoje. Provo një version tjetër.</string>
+    <string name="cast_protected">Ky kanal është i mbrojtur dhe nuk mund të transmetohet.</string>
+    <string name="cast_again">Provo përsëri</string>
+    <string name="cast_ended">Përfundoi në %1$s</string>
+    <string name="remote_title">Përdor telefonin si telekomandë</string>
+    <string name="remote_expl">Skano një kod me çdo telefon në Wi-Fi tënd. Nuk ka asgjë për të instaluar.</string>
+    <string name="remote_scan">Skanoje me kamerën e telefonit</string>
+    <string name="remote_same">Telefoni duhet të jetë në të njëjtin Wi-Fi me këtë TV. Punon ndërsa aplikacioni është i hapur.</string>
+    <string name="remote_new">Krijo një kod të ri</string>
+    <string name="remote_no_net">Lidhe më parë këtë TV me rrjetin e shtëpisë</string>
+    <string name="remote_show">Shfaq kodin</string>
+    <string name="remote_show_expl">Shto një telefon ose shih adresën për ta shkruar</string>
+    <string name="remote_menu">Menyja</string>
+    <string name="remote_channel">Kanali</string>
+    <string name="remote_volume">Volumi</string>
+    <string name="remote_mute">Pa zë</string>
+    <string name="remote_type">Shkruaj këtu</string>
+    <string name="remote_send">Dërgo</string>
+    <string name="remote_gone">TV-ja nuk përgjigjet. Hap Ghost Cable TV në të.</string>
+    <string name="night_title">Modaliteti i natës</string>
+    <string name="night_expl">I bën zërat e ulët më të dëgjueshëm dhe momentet e forta më të buta. Punon me motorin ExoPlayer.</string>
+</resources>

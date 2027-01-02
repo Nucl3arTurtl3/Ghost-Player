@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.vod
 
+import org.imdtv.iptvtv.ui.live.railLens
 import org.imdtv.iptvtv.ui.live.railPanel
 import org.imdtv.iptvtv.ui.settings.vodRailFits
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -158,7 +159,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
     // The categories always beside the posters, as beside the guide: [railOpen] then says the remote is in them.
     val friend = LocalTheme.current.id == org.imdtv.iptvtv.data.settings.ThemeId.TV_FRIEND
     val docked = vm.settings.collectAsState().value.let { it.vodRailDocked && it.vodRailFits() }
-    val pageStart = if (docked) 24.dp + 260.dp + 16.dp else 50.dp
+    val pageStart = if (docked) 24.dp + org.imdtv.iptvtv.ui.live.RAIL_W + 16.dp else 50.dp
     val columns = if (!docked) 7 else if (friend) 4 else 5
     /** The poster Left was pressed on (its row, or its place in the grid): leaving the categories without picking goes back to it. */
     var cameFrom by remember(kind, gridCat?.id) { mutableStateOf<Any?>(null) }
@@ -589,7 +590,7 @@ private fun VodRail(cats: List<RailCategory>, selectedId: Long?, focus: FocusReq
         if (!enterable && at >= 0 && at !in state.layoutInfo.visibleItemsInfo.map { it.index }.drop(1).dropLast(1)) state.scrollToItem((at - 3).coerceAtLeast(0))
     }
     Column(
-        Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else 260.dp).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut, mayEnter = mayEnter,
+        Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else org.imdtv.iptvtv.ui.live.RAIL_W).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut, mayEnter = mayEnter,
             // Scrolled away for a moment it can't be focused: opening the list then does it.
             onRightIn = onRightIn?.let { go -> { go().takeIf { state.layoutInfo.visibleItemsInfo.any { it.key == selectedKey } } ?: FocusRequester.Cancel } })
             .then(if (inColumn) Modifier else if (docked) Modifier.railPanel().padding(12.dp) else Modifier.shadow(30.dp).background(Color(0xF515171D)).padding(horizontal = 20.dp, vertical = 35.dp))
@@ -605,18 +606,18 @@ private fun VodRail(cats: List<RailCategory>, selectedId: Long?, focus: FocusReq
             FocusBox(onClick = { onPick(rc?.category) }, modifier = (if (key(rc) == selectedKey) Modifier.focusRequester(focus) else Modifier).then(railKeys.track(key(rc)))
                 .then(rc?.category?.takeIf { it.id >= 0 || it.ownListId() != null }?.let { c -> Modifier.onLongOk { onLongPress(c) } } ?: Modifier)
                 .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onPick(rc?.category); true } else false }) { f ->
-                Row(Modifier.fillMaxWidth().clip(org.imdtv.iptvtv.ui.live.railRowShape()).background(if (f) focusBg else if (docked && key(rc) == selectedKey) Color(0x1FFFFFFF) else Color.Transparent)
-                    .padding(start = if (nested) 28.dp else 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)) {
+                Row(Modifier.fillMaxWidth().railLens(f).clip(org.imdtv.iptvtv.ui.live.railRowShape()).background(if (f) focusBg else if (docked && key(rc) == selectedKey) Color(0x1FFFFFFF) else Color.Transparent)
+                    .padding(start = if (nested) 20.dp else org.imdtv.iptvtv.ui.live.RAIL_SIDE, end = org.imdtv.iptvtv.ui.live.RAIL_SIDE, top = org.imdtv.iptvtv.ui.live.RAIL_ROW, bottom = org.imdtv.iptvtv.ui.live.RAIL_ROW), verticalAlignment = Alignment.CenterVertically) {
                     val fg = if (f) focusFg else Color.White
-                    Text(rc?.category?.name?.ifEmpty { stringResource(R.string.vod_uncategorised) } ?: stringResource(R.string.vod_all), fontSize = 14.sp, color = fg, maxLines = 1,
+                    Text(rc?.category?.name?.ifEmpty { stringResource(R.string.vod_uncategorised) } ?: stringResource(R.string.vod_all), fontSize = org.imdtv.iptvtv.ui.live.RAIL_TEXT, color = fg, maxLines = 1,
                         fontWeight = if (docked && key(rc) == selectedKey) FontWeight.SemiBold else null,
                         overflow = if (f) TextOverflow.Clip else TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).then(if (f) Modifier.marquee(3) else Modifier)) // bounded, as the Live rail (#36)
-                    rc?.takeIf { org.imdtv.iptvtv.ui.LocalShowCategoryCounts.current }?.let { Text(it.count.toString(), fontSize = 11.sp, color = if (f) fg else LocalTheme.current.colors.muted) }
+                    rc?.takeIf { org.imdtv.iptvtv.ui.LocalShowCategoryCounts.current }?.let { Text(it.count.toString(), fontSize = org.imdtv.iptvtv.ui.live.RAIL_COUNT, color = if (f) fg else LocalTheme.current.colors.muted) }
                 }
             }
         }
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(state = state, contentPadding = org.imdtv.iptvtv.ui.live.RAIL_ENDS, verticalArrangement = Arrangement.spacedBy(org.imdtv.iptvtv.ui.live.RAIL_GAP)) {
             items(lead, key = ::key) { CatRow(it, nested = false) }
             if (activeTitle != null) item(key = "pa") {
                 Box(railKeys.track("pa")) { SectionRowBox(activeTitle, if (open) "⌃" else "⌄", true, false, { open = !open }, focusBg, focusFg) }

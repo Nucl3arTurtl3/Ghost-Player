@@ -56,7 +56,8 @@ internal class NameProxy(private val dns: Dns) {
             }
             val server = far
             // Either side leaving ends both at once: accounts allow few connections.
-            thread(name = "name-proxy", isDaemon = true) { pass(client.getInputStream(), server.getOutputStream()); close(client, server) }
+            val asked = client.getInputStream(); val asks = server.getOutputStream() // not in the thread: after a quick answer both are closed already
+            thread(name = "name-proxy", isDaemon = true) { pass(asked, asks); close(client, server) }
             pass(server.getInputStream(), out)
         } catch (e: Exception) { Log.i("NameProxy", "ended: $e") } finally { close(client, far) }
     }

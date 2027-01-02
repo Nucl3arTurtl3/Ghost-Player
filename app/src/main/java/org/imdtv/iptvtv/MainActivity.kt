@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -129,8 +130,8 @@ class MainActivity : ComponentActivity() {
                 .collect { app.player.setAudioDecoder(it) }
         }
         lifecycleScope.launch {
-            (application as IptvApp).container.settings.settings.map { it.audioDelayMs to it.bufferSeconds }.distinctUntilChanged()
-                .collect { (delay, buffer) -> app.player.audioDelayMs = delay; app.player.setBufferSeconds(buffer) }
+            (application as IptvApp).container.settings.settings.map { Triple(it.audioDelayMs, it.bufferSeconds, it.nightMode) }.distinctUntilChanged()
+                .collect { (delay, buffer, night) -> app.player.audioDelayMs = delay; app.player.nightMode = night; app.player.setBufferSeconds(buffer) }
         }
         lifecycleScope.launch {
             (application as IptvApp).container.settings.settings.collect { s ->
@@ -161,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 app.player.shiftPlace = place
             }
         }
-        if (phone) radioOnPhone()
+        if (phone) radioOnPhone() else remoteByPhone()
         // Another profile: every screen starts afresh with its favourites and history.
         lifecycleScope.launch { app.restart.collect { viewModelStore.clear(); recreate() } }
         // Cold start only: not on coming back, a language change or the crash screen.
@@ -786,6 +787,7 @@ class MainActivity : ComponentActivity() {
         }
         if (!crashScreen) {
             if (down) vod.someoneHere()
+            if (castKey(event)) return true
             if (wake.key(event, app.player)) return true
             if (radioKey(event)) return true
         }
@@ -801,6 +803,50 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /** A phone's volume buttons turn the Chromecast up and down while it plays. */
+    private fun castKey(event: android.view.KeyEvent): Boolean {
+        val by = when (event.keyCode) { android.view.KeyEvent.KEYCODE_VOLUME_UP -> .05f; android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> -.05f; else -> return false }
+        val c = (application as IptvApp).container
+        if (!phone || !c.isCasting()) return false
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) c.caster.now.value?.let { c.caster.volume(it.volume + by) }
+        return true
+    }
+
+    /** Any phone at home as the remote, while the app is on screen and the setting is on. */
+    private fun remoteByPhone() {
+        val c = (application as IptvApp).container
+        lifecycleScope.launch { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            c.settings.settings.map { it.phoneRemote }.distinctUntilChanged().collectLatest { on -> if (on) c.phoneRemote.serve(org.imdtv.iptvtv.remote.PhoneRemote.words(this@MainActivity), phonePresses()) }
+        } }
+    }
+    /** Made only when the setting is on: nothing of it slows the start. */
+    private fun phonePresses(): org.imdtv.iptvtv.remote.Remoted {
+        val keys = org.imdtv.iptvtv.remote.KeyPresser(this)
+        return object : org.imdtv.iptvtv.remote.Remoted {
+            override fun press(k: org.imdtv.iptvtv.remote.RemoteKey): Boolean {
+                val player = app.stack.value.last() is Screen.Player
+                when (k) {
+                    org.imdtv.iptvtv.remote.RemoteKey.UP -> keys.key(android.view.KeyEvent.KEYCODE_DPAD_UP); org.imdtv.iptvtv.remote.RemoteKey.DOWN -> keys.key(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+                    org.imdtv.iptvtv.remote.RemoteKey.LEFT -> keys.key(android.view.KeyEvent.KEYCODE_DPAD_LEFT); org.imdtv.iptvtv.remote.RemoteKey.RIGHT -> keys.key(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+                    org.imdtv.iptvtv.remote.RemoteKey.OK -> keys.key(android.view.KeyEvent.KEYCODE_DPAD_CENTER); org.imdtv.iptvtv.remote.RemoteKey.HOLD -> keys.hold(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+                    org.imdtv.iptvtv.remote.RemoteKey.BACK -> keys.key(android.view.KeyEvent.KEYCODE_BACK)
+                    // In the player its own menu, as OK held down; elsewhere the menu along the top.
+                    org.imdtv.iptvtv.remote.RemoteKey.MENU -> if (player) keys.hold(android.view.KeyEvent.KEYCODE_DPAD_CENTER) else runOnUiThread { if (toMenu?.invoke() != true) app.selectTab(Tab.HOME) }
+                    org.imdtv.iptvtv.remote.RemoteKey.PLAY -> keys.key(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    org.imdtv.iptvtv.remote.RemoteKey.REWIND -> keys.key(android.view.KeyEvent.KEYCODE_MEDIA_REWIND); org.imdtv.iptvtv.remote.RemoteKey.FORWARD -> keys.key(android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+                    org.imdtv.iptvtv.remote.RemoteKey.CHANNEL_UP -> keys.key(android.view.KeyEvent.KEYCODE_CHANNEL_UP); org.imdtv.iptvtv.remote.RemoteKey.CHANNEL_DOWN -> keys.key(android.view.KeyEvent.KEYCODE_CHANNEL_DOWN)
+                    org.imdtv.iptvtv.remote.RemoteKey.LOUDER -> keys.volume(android.media.AudioManager.ADJUST_RAISE); org.imdtv.iptvtv.remote.RemoteKey.SOFTER -> keys.volume(android.media.AudioManager.ADJUST_LOWER)
+                    org.imdtv.iptvtv.remote.RemoteKey.MUTE -> keys.volume(android.media.AudioManager.ADJUST_TOGGLE_MUTE)
+                    org.imdtv.iptvtv.remote.RemoteKey.ERASE -> keys.key(android.view.KeyEvent.KEYCODE_DEL)
+                    org.imdtv.iptvtv.remote.RemoteKey.FULL -> return false
+                }
+                return true
+            }
+            override fun type(text: String): Boolean { keys.type(text); return true }
+            override fun title(): String = (live.station.value ?: live.focused.value.takeIf { (app.stack.value.last() as? Screen.Player)?.live == true })?.displayName(live.strip.value) ?: (app.stack.value.last() as? Screen.Player)?.title.orEmpty()
+        }
     }
 
     /** The remote's play, pause, stop, next and previous work the radio from any page. */
@@ -884,7 +930,7 @@ class MainActivity : ComponentActivity() {
             c.watchProgress.saved?.join()
             delay(3_000) // the guide's sync and other saves started in onStop
             // A recording runs in this process (RecordingService): it keeps going.
-            if (alive == 0 && c.recordings.running.value.isEmpty()) android.os.Process.killProcess(android.os.Process.myPid())
+            if (alive == 0 && c.recordings.running.value.isEmpty() && !c.isCasting()) android.os.Process.killProcess(android.os.Process.myPid())
         }
     }
 

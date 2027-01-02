@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Trimite pe TV</string>
+    <string name="cast_looking">Se caută un Chromecast…</string>
+    <string name="cast_same">Televizorul și acest telefon trebuie să fie pe același Wi-Fi.</string>
+    <string name="cast_on">Se redă pe %1$s</string>
+    <string name="cast_connecting">Se conectează la %1$s…</string>
+    <string name="cast_stop">Oprește trimiterea</string>
+    <string name="cast_keep">Ține acest telefon pornit și pe Wi-Fi. Fluxul trece prin el.</string>
+    <string name="cast_away">%1$s nu răspunde. Verifică dacă este pornit și pe același Wi-Fi.</string>
+    <string name="cast_nothing">Fluxul nu a pornit. Furnizorul tău poate fi ocupat.</string>
+    <string name="cast_kind">%1$s nu poate reda acest tip de video. Încearcă altă versiune.</string>
+    <string name="cast_protected">Acest canal este protejat și nu poate fi trimis.</string>
+    <string name="cast_again">Încearcă din nou</string>
+    <string name="cast_ended">Terminat pe %1$s</string>
+    <string name="remote_title">Folosește telefonul ca telecomandă</string>
+    <string name="remote_expl">Scanează un cod cu orice telefon din rețeaua ta Wi-Fi. Nu trebuie instalat nimic.</string>
+    <string name="remote_scan">Scanează cu camera telefonului</string>
+    <string name="remote_same">Telefonul trebuie să fie pe același Wi-Fi cu acest televizor. Funcționează cât timp aplicația este deschisă.</string>
+    <string name="remote_new">Creează un cod nou</string>
+    <string name="remote_no_net">Conectează mai întâi televizorul la rețeaua de acasă</string>
+    <string name="remote_show">Arată codul</string>
+    <string name="remote_show_expl">Adaugă un telefon sau vezi adresa de tastat</string>
+    <string name="remote_menu">Meniu</string>
+    <string name="remote_channel">Canal</string>
+    <string name="remote_volume">Volum</string>
+    <string name="remote_mute">Fără sunet</string>
+    <string name="remote_type">Scrie aici</string>
+    <string name="remote_send">Trimite</string>
+    <string name="remote_gone">Televizorul nu răspunde. Deschide Ghost Cable TV pe el.</string>
+    <string name="night_title">Mod de noapte</string>
+    <string name="night_expl">Face vocile slabe mai ușor de auzit și momentele puternice mai domoale. Funcționează cu motorul ExoPlayer.</string>
+</resources>

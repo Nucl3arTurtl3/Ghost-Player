@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A pretend Xtream provider for testing the computer app: python3 provider.py [port]. Login test / pass. Its channels loop sample.ts,
-its films are sample.mp4 (both made by make_samples.sh)."""
+its films are sample.mp4 (both made by make_samples.sh). Under /google/ a pretend Google Drive; on the next port a pretend Chromecast (see pretend.py)."""
 import datetime, http.server, json, os, re, sys, time, urllib.parse
+import pretend
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 CATS = ["News", "Sports", "Films", "Kids", "Radio", "Trouble"]
@@ -25,11 +26,16 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         try:
-            if u.path == "/player_api.php": self.send(self.api(q))
+            if u.path.startswith("/google/"): DRIVE.handle(self, self.command, u, q)
+            elif u.path == "/drive-names": self.send([n for n, b in DRIVE.files.values() if b is not None])
+            elif u.path == "/player_api.php": self.send(self.api(q))
             elif u.path == "/xmltv.php": self.send(self.guide(), "application/xml")
             elif u.path == "/dns": self.send({"Status": 0, "Answer": [{"type": 1, "TTL": 60, "data": "127.0.0.1"}]} if q.get("type") == "1" else {"Status": 0})
             elif re.match(r"/live/test/pass/20\d", u.path): self.radio()
             elif re.match(r"/live/test/pass/300", u.path): self.send_error(404)
+            # Morning Desk is HLS, as some providers send it: another part of VLC opens it.
+            elif u.path.startswith("/live/test/pass/101"): self.hls()
+            elif u.path == "/hls/part.ts": self.send(open(os.path.join(HERE, "sample.ts"), "rb").read(), "video/mp2t")
             elif u.path.startswith("/live/test/pass/"): self.live("black.ts" if "/301" in u.path else "sample.ts")
             elif u.path.startswith("/timeshift/test/pass/"): self.past(u.path)
             elif u.path == "/intro/v4/media": self.send({"intro": [{"start_ms": 2000, "end_ms": 30000}], "credits": [{"start_ms": 75000, "end_ms": None}]} if q.get("tmdb_id") in ("77", "4242") else {})
@@ -40,6 +46,7 @@ class H(http.server.BaseHTTPRequestHandler):
             elif re.match(r"/(movie|series)/test/pass/", u.path): self.file("sample.mp4")
             else: self.send_error(404)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError): pass
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_GET
     def api(self, q):
         if q.get("username") != "test" or q.get("password") != "pass": return {"user_info": {"auth": 0}}
         a = q.get("action")
@@ -94,6 +101,9 @@ class H(http.server.BaseHTTPRequestHandler):
         while sent + step < len(data):
             if sent > (time.time() - start) * 6000: time.sleep(.05); continue
             self.wfile.write(data[sent:sent + step] + (song if icy else b"")); sent += step
+    def hls(self):
+        n = int(time.time() // 20); part = "#EXT-X-DISCONTINUITY\n#EXTINF:20.0,\n/hls/part.ts?"
+        self.send(f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:20\n#EXT-X-MEDIA-SEQUENCE:{n}\n{part}{n}\n{part}{n + 1}\n{part}{n + 2}\n{part}{n + 3}\n".encode(), "application/vnd.apple.mpegurl")
     def live(self, name):
         data = open(os.path.join(HERE, name), "rb").read(); self.send_response(200); self.send_header("Content-Type", "video/mp2t"); self.end_headers()
         end = time.time() + 120; rate = len(data) / 20.0; sent = 0; start = time.time() - 4  # 20 seconds long; 4 ahead
@@ -109,4 +119,5 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         with open(p, "rb") as f: f.seek(a); self.wfile.write(f.read(b - a + 1))
 
+DRIVE = pretend.Drive(); pretend.Chromecast(PORT + 1)
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

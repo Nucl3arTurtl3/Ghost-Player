@@ -14,4 +14,4 @@ https://github.com/homelessbrian/NuvioPlusIPTV 326e6f4dee8625d4bb60a58096bd2628d
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
 https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c
 # The player inside the app for Apple devices.
-https://github.com/superuser404notfound/AetherEngine c982a0d1599d35f2dda4db2cfaea3b9f3c73c7ec
+https://github.com/superuser404notfound/AetherEngine 7f156b9a2c9cf9426a3aa0108590590c73f93b68

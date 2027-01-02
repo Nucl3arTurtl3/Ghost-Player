@@ -44,6 +44,10 @@ The second playback engine is mpv (https://mpv.io, GPL version 2 or later, here 
 build libmpv-android 0.5.1 (https://github.com/jarnedemeulemeester/libmpv-android, MIT License). That project has the build scripts and names its sources.
 Having two engines follows the idea of OwnTV; no code was copied.
 
+The computer app draws its codes to scan with ZXing (https://github.com/zxing/zxing, Apache License 2.0). To make recordings smaller it fetches FFmpeg
+(https://ffmpeg.org, GPL version 3 in this build) with x265 (https://www.videolan.org/developers/x265.html, GPL version 2 or later), built by the JavaCPP
+Presets (https://github.com/bytedeco/javacpp-presets, Apache License 2.0), when the user turns that on; it is not part of the app.
+
 The app for Apple devices (apple/) is written anew, without code from the projects above. It plays with AetherEngine by Vincent Herbst
 (https://github.com/superuser404notfound/AetherEngine, LGPL-3.0 with an app store exception), FFmpeg (LGPL-2.1 or later), dav1d, zimg, libzvbi,
 libdovi and Anime4K; their licences are in apple/Licenses and inside the app.

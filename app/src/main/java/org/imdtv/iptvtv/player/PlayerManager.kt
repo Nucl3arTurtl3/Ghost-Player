@@ -102,6 +102,9 @@ class PlayerManager(private val context: Context) {
     @Volatile private var channelDelayMs: Int? = null
     private val effectiveDelayMs get() = channelDelayMs ?: audioDelayMs
 
+    /** Night Mode: read on the playback thread, so it changes at once. With the box's own sound decoder, Dolby sent straight to the TV is decoded here instead, from the next stream on. */
+    @Volatile var nightMode = false
+
     /** Subtitles later (- = earlier) by this many ms, for what is playing; kept with its track choices. Read on the playback thread. */
     @Volatile var subtitleDelayMs = 0
         private set
@@ -194,8 +197,13 @@ class PlayerManager(private val context: Context) {
             }
             // One delay per stream (taken at flush, i.e. start or seek): changed mid-stream, the renderer won't let the clock go back.
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean) =
-                super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { sink ->
+                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(NightSound { nightMode })).build().let { sink ->
                     object : SoundHold(sink, { holdUntil }) {
+                        // Sound still packed as Dolby or DTS can't be made even.
+                        private fun packed(f: androidx.media3.common.Format) = nightMode && f.sampleMimeType != androidx.media3.common.MimeTypes.AUDIO_RAW
+                        override fun supportsFormat(format: androidx.media3.common.Format) = !packed(format) && super.supportsFormat(format)
+                        override fun getFormatSupport(format: androidx.media3.common.Format) = if (packed(format)) androidx.media3.exoplayer.audio.AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
                         private var delay = effectiveDelayMs
                         override fun flush() { delay = effectiveDelayMs; super.flush() }
                         override fun getCurrentPositionUs(sourceEnded: Boolean) = delayedPositionUs(super.getCurrentPositionUs(sourceEnded), delay)
@@ -1273,6 +1281,27 @@ class PlayerManager(private val context: Context) {
         if (server != null) playRecording(u, positionMs ?: 0, server.second, vpn)
         else if (org.imdtv.iptvtv.recording.isRecordingLocation(u) && trackKey == null) playRecording(u, positionMs ?: 0)
         else play(u, userAgent, login, vod, drm, startMs = positionMs ?: 0, parallel = parallel, lengthMs = lengthMs, subtitles = sideSubs, channelAudioDelayMs = channelDelayMs, trackKey = trackKey, vpn = vpn)
+    }
+
+    /** What plays now, for a Chromecast; null = nothing, or protected (a Chromecast gets no key from here). Ask before [stop]. */
+    suspend fun castSource(): org.imdtv.iptvtv.cast.CastSource? {
+        val u = url ?: return null
+        if (drm != null) return null
+        if (org.imdtv.iptvtv.recording.isRecordingLocation(u)) return org.imdtv.iptvtv.cast.CastSource.Saved(savedFile(u))
+        serverRecording?.takeIf { it.first == u }?.let { return org.imdtv.iptvtv.cast.CastSource.Web(org.imdtv.iptvtv.data.source.StreamRequest(u, it.second, vpnId = vpn), live = false) }
+        val (agent, who, through, film) = listOf(userAgent, login, vpn, vod) // another may start while the portal answers
+        val real = if (isStalkerLink(u)) resolveLink(u) else u
+        return org.imdtv.iptvtv.cast.CastSource.Web(org.imdtv.iptvtv.data.source.streamRequest(real, agent as String?, who as Login?, through as String), live = !(film as Boolean))
+    }
+    private fun savedFile(at: String): org.imdtv.iptvtv.cast.CastFile {
+        if (at.startsWith("/")) return org.imdtv.iptvtv.cast.castFile(java.io.File(at))
+        val uri = android.net.Uri.parse(at)
+        fun source(): androidx.media3.datasource.DataSource = if (at.startsWith("gdrive://")) org.imdtv.iptvtv.data.saved.DriveDataSource(drive()) else if (at.startsWith("smb://")) org.imdtv.iptvtv.recording.SmbDataSource(smbSettings) else DefaultDataSource(context, false)
+        return object : org.imdtv.iptvtv.cast.CastFile {
+            override val name = org.imdtv.iptvtv.data.saved.DriveFile.of(at)?.name ?: uri.lastPathSegment.orEmpty()
+            override val size by lazy { source().let { s -> try { s.open(androidx.media3.datasource.DataSpec(uri)) } finally { runCatching { s.close() } } } }
+            override fun open(from: Long): java.io.InputStream = androidx.media3.datasource.DataSourceInputStream(source(), androidx.media3.datasource.DataSpec(uri, from, C.LENGTH_UNSET.toLong()))
+        }
     }
 
     /** Moves the player to [view] without re-preparing, so playback continues uninterrupted. */

@@ -32,17 +32,20 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 
+@Composable
+fun PictureOf(p: Player) = Canvas(Modifier.fillMaxSize()) {
+    p.frame // draws again with each picture
+    val w: Float; val h: Float
+    if (size.width / size.height > p.aspect) { h = size.height; w = h * p.aspect } else { w = size.width; h = w / p.aspect }
+    val to = Rect.makeXYWH((size.width - w) / 2, (size.height - h) / 2, w, h)
+    drawIntoCanvas { c -> p.withImage { i -> c.nativeCanvas.drawImageRect(i, Rect.makeWH(i.width.toFloat(), i.height.toFloat()), to, SamplingMode.LINEAR, null as Paint?, true) } }
+}
+
 /** The picture, whole and in the middle, with what the player is doing over it. */
 @Composable
 fun Screen(app: App) = Box(Modifier.fillMaxSize(), Alignment.Center) {
     val p = app.player
-    Canvas(Modifier.fillMaxSize()) {
-        p.frame // draws again with each picture
-        val w: Float; val h: Float
-        if (size.width / size.height > p.aspect) { h = size.height; w = h * p.aspect } else { w = size.width; h = w / p.aspect }
-        val to = Rect.makeXYWH((size.width - w) / 2, (size.height - h) / 2, w, h)
-        drawIntoCanvas { c -> p.withImage { i -> c.nativeCanvas.drawImageRect(i, Rect.makeWH(i.width.toFloat(), i.height.toFloat()), to, SamplingMode.LINEAR, null as Paint?, true) } }
-    }
+    PictureOf(p)
     when {
         p.broken != null -> T(p.broken!!, Modifier.padding(24.dp), lines = 3)
         p.state == PlayState.LOADING -> CircularProgressIndicator(Modifier.size(38.dp), strokeWidth = 3.dp)
@@ -93,7 +96,9 @@ fun Theatre(app: App) {
                             app.guide?.at(c, LocalNow.current)?.takeIf { c.archiveDays != null }?.let { g -> IconBtn(Icons.Filled.Replay, "Watch from the start") { app.watchPast(c, g) } }
                             val rec = app.isRecording(c); IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text) { app.recordNow(c) }
                         }
+                        on.channel?.let { c -> IconBtn(Icons.Filled.GridView, "Multi-Watch: more channels beside this one") { app.multi.open(c) } }
                         on.channel?.let { c -> val f = app.isFavourite(c); IconBtn(if (f) Icons.Filled.Star else Icons.Filled.StarBorder, "Favourite", tint = if (f) C.accent else C.text) { app.favourite(c) } }
+                        IconBtn(Icons.Filled.Cast, "Play on a Chromecast", tint = if (app.choosingCast) C.accent else C.text) { app.choosingCast = true }
                         Box {
                             IconBtn(Icons.Filled.Bedtime, "Sleep timer", tint = if (app.sleepAt != null) C.accent else C.text) { menu = "sleep" }
                             DropdownMenu(menu == "sleep", { menu = "" }, shape = RoundedCornerShape(12.dp)) { for (m in listOf(null, 15, 30, 60, 90, 120)) DropdownMenuItem({ T(if (m == null) "Off" else "$m minutes") }, { app.sleepIn(m); menu = "" }) }
@@ -104,6 +109,7 @@ fun Theatre(app: App) {
                                 @Composable fun line(name: String, chosen: Boolean, f: () -> Unit) = DropdownMenuItem({ T(name, weight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }, { f(); menu = "" }, trailingIcon = { if (chosen) Icon(Icons.Filled.Check, null, tint = C.accent) })
                                 T("Sound", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); if (p.audio.isEmpty()) T("Nothing to choose", Modifier.padding(14.dp, 6.dp), color = C.muted)
                                 for (t in p.audio) line(t.name, t.id == p.audioNow) { app.chooseAudio(t) }
+                                line(words(org.imdtv.iptvtv.R.string.night_title), app.config.night) { app.nightMode(!app.config.night) }
                                 T("Subtitles", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); line("Off", p.subtitleNow < 0) { app.chooseSubtitle(null) }
                                 for (t in p.subtitles) line(t.name, t.id == p.subtitleNow) { app.chooseSubtitle(t) }
                                 @Composable fun step(name: String, value: String, less: () -> Unit, more: () -> Unit) = Row(Modifier.width(290.dp).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) { T(name, Modifier.weight(1f), 13.sp); IconBtn(Icons.Filled.Remove, "$name less", size = 18.dp, onClick = less); T(value, size = 13.sp, color = C.accent); IconBtn(Icons.Filled.Add, "$name more", size = 18.dp, onClick = more) }

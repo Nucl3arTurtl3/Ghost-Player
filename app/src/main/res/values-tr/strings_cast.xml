@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">TV\'ye Yansıt</string>
+    <string name="cast_looking">Chromecast aranıyor…</string>
+    <string name="cast_same">TV ve bu telefon aynı Wi-Fi ağında olmalı.</string>
+    <string name="cast_on">%1$s üzerinde oynatılıyor</string>
+    <string name="cast_connecting">%1$s cihazına bağlanılıyor…</string>
+    <string name="cast_stop">Yansıtmayı Durdur</string>
+    <string name="cast_keep">Bu telefonu açık ve Wi-Fi ağınızda tutun. Yayın onun üzerinden geçer.</string>
+    <string name="cast_away">%1$s yanıt vermiyor. Açık ve aynı Wi-Fi ağında olduğunu kontrol edin.</string>
+    <string name="cast_nothing">Yayın başlamadı. Sağlayıcınız meşgul olabilir.</string>
+    <string name="cast_kind">%1$s bu tür videoyu oynatamıyor. Başka bir sürümünü deneyin.</string>
+    <string name="cast_protected">Bu kanal korumalı olduğu için yansıtılamaz.</string>
+    <string name="cast_again">Tekrar Dene</string>
+    <string name="cast_ended">%1$s üzerinde bitti</string>
+    <string name="remote_title">Telefonunuzu Kumanda Olarak Kullanın</string>
+    <string name="remote_expl">Wi-Fi ağınızdaki herhangi bir telefonla kodu tarayın. Yüklenecek bir şey yok.</string>
+    <string name="remote_scan">Bunu telefonunuzun kamerasıyla tarayın</string>
+    <string name="remote_same">Telefonunuz bu TV ile aynı Wi-Fi ağında olmalı. Bu uygulama açıkken çalışır.</string>
+    <string name="remote_new">Yeni Kod Oluştur</string>
+    <string name="remote_no_net">Önce bu TV\'yi ev ağınıza bağlayın</string>
+    <string name="remote_show">Kodu Göster</string>
+    <string name="remote_show_expl">Bir telefon ekleyin veya yazılacak adresi görün</string>
+    <string name="remote_menu">Menü</string>
+    <string name="remote_channel">Kanal</string>
+    <string name="remote_volume">Ses</string>
+    <string name="remote_mute">Sessiz</string>
+    <string name="remote_type">Buraya yazın</string>
+    <string name="remote_send">Gönder</string>
+    <string name="remote_gone">TV yanıt vermiyor. TV\'de Ghost Cable TV\'yi açın.</string>
+    <string name="night_title">Gece Modu</string>
+    <string name="night_expl">Kısık sesleri daha duyulur, yüksek anları daha yumuşak yapar. ExoPlayer motoruyla çalışır.</string>
+</resources>

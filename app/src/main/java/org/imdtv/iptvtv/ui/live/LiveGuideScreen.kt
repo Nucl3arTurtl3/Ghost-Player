@@ -76,7 +76,7 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
     // #101: the category list docked on the left of the grid, which moves right to make room. The list reaches up to the
     // menu, so the programme's details sit beside it too, and the framed preview is no bigger than leaves them room.
     val docked = settings.railDocked
-    val gridStart = if (docked) 24.dp + 260.dp + 12.dp else 24.dp
+    val gridStart = if (docked) 24.dp + RAIL_W + 12.dp else 24.dp
     val boxH = if (docked) minOf(heroH, 176.dp) else heroH
     Box(Modifier.fillMaxSize().onSizeChanged { screen = Size(it.width.toFloat(), it.height.toFloat()) }.drawWithCache {
         // The Chromecast GPU is the bottleneck: rasterise the full-screen gradients once, then just blit them.

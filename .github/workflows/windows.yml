@@ -5,7 +5,7 @@ on:
   push:
     branches: ["**"]
     # With every Android build, not only when desktop/ changed.
-    paths: ["app/**", "desktop/**", "gradle/**", ".github/workflows/windows.yml"]
+    paths: ["app/**", "desktop/**", "wireguard/**", "openvpn/**", "gradle/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      # The VPN programs beside the app (wireguard/, and openvpn/ on Linux).
+      - uses: actions/setup-go@v5
+        with: { go-version-file: wireguard/go.mod, cache-dependency-path: wireguard/go.sum }
       - run: echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - run: ./gradlew -p desktop test packageExe --no-daemon
       - name: Installer
@@ -39,10 +42,13 @@ jobs:
           "GHOST_EXE=$($exe.FullName)" | Out-File $env:GITHUB_ENV -Append; $exe.FullName
       - name: Walk through the installed app
         run: |
-          python desktop/ci/provider.py 8765 & P=$!
-          export GHOST_DATA="$(cygpath -w "$PWD/data")" GHOST_SELF_TEST="$(cygpath -w "$PWD/walk")" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 GHOST_SELF_TEST_DNS=http://127.0.0.1:8765/dns
-          timeout 420 "$(cygpath -u "$GHOST_EXE")" || echo "exit $?"
-          kill $P; cat walk/result.txt; cat data/log.txt; grep -q "ALL OK" walk/result.txt
+          mkdir peer && cp desktop/ci/sample.ts peer/test.ts && (cd wireguard && go build -o ../peer/testpeer.exe ./testpeer)
+          peer/testpeer.exe -dir peer -web 0 -seconds 20 > peer/log.txt 2>&1 & Q=$!
+          python desktop/ci/provider.py 8765 & P=$!; sleep 1
+          export GHOST_SELF_TEST_VPN="$(cygpath -w "$PWD/peer/client.conf")"
+          export GHOST_DATA="$(cygpath -w "$PWD/data")" GHOST_SELF_TEST="$(cygpath -w "$PWD/walk")" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 GHOST_SELF_TEST_DNS=http://127.0.0.1:8765/dns GHOST_SELF_TEST_DRIVE=http://127.0.0.1:8765/google/ GHOST_SELF_TEST_CAST=8766
+          timeout 600 "$(cygpath -u "$GHOST_EXE")" || echo "exit $?"
+          kill $P $Q; cat walk/result.txt; cat data/log.txt; grep -q "ALL OK" walk/result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,10 +66,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      # The VPN programs beside the app (wireguard/, and openvpn/ on Linux).
+      - uses: actions/setup-go@v5
+        with: { go-version-file: wireguard/go.mod, cache-dependency-path: wireguard/go.sum }
       - run: echo "VERSION=$(sed -n 's/^ *versionName = "\([0-9.]*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/ghost-ovpn, key: "ghost-ovpn-desktop-${{ hashFiles('openvpn/build.sh') }}" }
       - run: sudo apt-get update -q && sudo apt-get install -yq fakeroot
       - run: ./gradlew -p desktop test packageDeb createDistributable --no-daemon
       - run: sh desktop/linux.sh "$VERSION" out
+      # A WireGuard server to try the VPN with; never shipped.
+      - run: mkdir peer && cp desktop/ci/sample.ts peer/test.ts && cd wireguard && CGO_ENABLED=0 go build -o ../peer/testpeer ./testpeer
       # Clean systems, so a library the package forgets to ask for shows up.
       - name: Install and walk through it on Ubuntu 24.04
         run: docker run --rm -v "$PWD:/w" -w /w ubuntu:24.04 bash desktop/ci/walk-linux.sh deb

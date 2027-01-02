@@ -37,6 +37,7 @@ import org.imdtv.iptvtv.data.settings.HeaderSize
 import org.imdtv.iptvtv.ui.clockTime
 import org.imdtv.iptvtv.ui.dayDate
 import org.imdtv.iptvtv.ui.live.CategoryRail
+import org.imdtv.iptvtv.ui.live.RAIL_W
 import org.imdtv.iptvtv.ui.live.GLASS_GRID
 import org.imdtv.iptvtv.ui.live.GuideGrid
 import org.imdtv.iptvtv.ui.live.GuideMenus
@@ -109,7 +110,6 @@ private val NAV_W = 80.dp
 val HIDDEN_START = 16.dp
 /** The slide: eased over 350 ms (the default spring covered most of it in one frame on a Chromecast). */
 val FRIEND_SLIDE = androidx.compose.animation.core.tween<androidx.compose.ui.unit.Dp>(350, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-private val RAIL_W = 260.dp // CategoryRail's own width
 private val PREVIEW_H = 176.dp
 /** Down to just above the grid's time line: logo row, times, five lines of description and the progress bar. */
 private val HERO_H = 184.dp // leaves the hint line above the grid clear

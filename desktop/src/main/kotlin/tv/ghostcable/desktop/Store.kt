@@ -66,11 +66,12 @@ object Vault {
 enum class PlaylistType { XTREAM, M3U }
 
 /** [url], [user] and [password] are kept through [Vault]: an M3U link often holds the login. */
-@Serializable data class SavedPlaylist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String = "", val password: String = "", val epgUrl: String = "", val backup: String = "") {
-    fun opened() = Playlist(id, name, type, Vault.open(url), Vault.open(user), Vault.open(password), Vault.open(epgUrl), Vault.open(backup))
+@Serializable data class SavedPlaylist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String = "", val password: String = "", val epgUrl: String = "", val backup: String = "", val vpn: String = "") {
+    fun opened() = Playlist(id, name, type, Vault.open(url), Vault.open(user), Vault.open(password), Vault.open(epgUrl), Vault.open(backup), vpn)
 }
-data class Playlist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String, val password: String, val epgUrl: String, /** Another address for the same login, asked when the first doesn't answer. */ val backup: String = "") {
-    fun saved() = SavedPlaylist(id, name, type, Vault.lock(url), Vault.lock(user), Vault.lock(password), Vault.lock(epgUrl), Vault.lock(backup))
+data class Playlist(val id: String, val name: String, val type: PlaylistType, val url: String, val user: String, val password: String, val epgUrl: String, /** Another address for the same login, asked when the first doesn't answer. */ val backup: String = "",
+                    /** The [org.imdtv.iptvtv.data.vpn.Vpn] everything of this playlist goes through; "" = none. */ val vpn: String = "") {
+    fun saved() = SavedPlaylist(id, name, type, Vault.lock(url), Vault.lock(user), Vault.lock(password), Vault.lock(epgUrl), Vault.lock(backup), vpn)
 }
 
 /** Where a film or episode was left, by "<playlist>/<kind>/<id>". */
@@ -95,7 +96,11 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     val deleteOldAfter: Int = 0, val deleteOldFrom: Long = 0,
     /** A [org.imdtv.iptvtv.data.addons.SkipMode]. */ val skipIntro: String = "BUTTON", /** Through [Vault]. */ val tmdbKey: String = "",
     /** Live TV without these: "<playlist>/cat/<id>" and "<playlist>/live/<id>". */ val hidden: Set<String> = emptySet(),
+    /** Multi-Watch: the channels it last had, by playlist, and whether one picture is large. */ val multi: Map<String, List<String>> = emptyMap(), val multiLarge: Boolean = false,
     /** Empty = profiles were never used. What the one in use has of its own is in the fields above; the others' is kept in theirs. */
+    /** Recordings this many days old are made smaller; 0 = never. Begins a day after it was chosen, as with deleting. */ val shrinkAfter: Int = 0, val shrinkFrom: Long = 0,
+    /** Finished recordings go to the user's Google Drive. */ val toDrive: Boolean = false, /** Files there is no more use for, that something still had open. */ val leftovers: Set<String> = emptySet(),
+    /** Quiet voices louder. */ val night: Boolean = false, /** The phone as the remote, and the secret word in its address, through [Vault]. */ val remote: Boolean = false, val remoteWord: String = "",
     val profiles: List<Profile> = emptyList(), val profile: String = "", val askProfile: Boolean = true,
 )
 

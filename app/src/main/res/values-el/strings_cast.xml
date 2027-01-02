@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Μετάδοση στην TV</string>
+    <string name="cast_looking">Αναζήτηση Chromecast…</string>
+    <string name="cast_same">Η TV και αυτό το τηλέφωνο πρέπει να είναι στο ίδιο Wi-Fi.</string>
+    <string name="cast_on">Αναπαραγωγή στο %1$s</string>
+    <string name="cast_connecting">Σύνδεση με %1$s…</string>
+    <string name="cast_stop">Διακοπή μετάδοσης</string>
+    <string name="cast_keep">Κρατήστε το τηλέφωνο ανοιχτό και στο Wi-Fi. Η ροή περνά από αυτό.</string>
+    <string name="cast_away">Το %1$s δεν απαντά. Ελέγξτε ότι είναι ανοιχτό και στο ίδιο Wi-Fi.</string>
+    <string name="cast_nothing">Η ροή δεν ξεκίνησε. Ο πάροχός σας μπορεί να είναι απασχολημένος.</string>
+    <string name="cast_kind">Το %1$s δεν παίζει αυτό το είδος βίντεο. Δοκιμάστε άλλη έκδοση.</string>
+    <string name="cast_protected">Αυτό το κανάλι είναι προστατευμένο και δεν μεταδίδεται.</string>
+    <string name="cast_again">Δοκιμή ξανά</string>
+    <string name="cast_ended">Τελείωσε στο %1$s</string>
+    <string name="remote_title">Το τηλέφωνό σας ως τηλεχειριστήριο</string>
+    <string name="remote_expl">Σαρώστε έναν κωδικό με οποιοδήποτε τηλέφωνο στο Wi-Fi σας. Δεν χρειάζεται εγκατάσταση.</string>
+    <string name="remote_scan">Σαρώστε το με την κάμερα του τηλεφώνου</string>
+    <string name="remote_same">Το τηλέφωνο πρέπει να είναι στο ίδιο Wi-Fi με αυτήν την TV. Λειτουργεί όσο η εφαρμογή είναι ανοιχτή.</string>
+    <string name="remote_new">Δημιουργία νέου κωδικού</string>
+    <string name="remote_no_net">Συνδέστε πρώτα την TV στο οικιακό δίκτυο</string>
+    <string name="remote_show">Εμφάνιση κωδικού</string>
+    <string name="remote_show_expl">Προσθέστε τηλέφωνο ή δείτε τη διεύθυνση για πληκτρολόγηση</string>
+    <string name="remote_menu">Μενού</string>
+    <string name="remote_channel">Κανάλι</string>
+    <string name="remote_volume">Ένταση</string>
+    <string name="remote_mute">Σίγαση</string>
+    <string name="remote_type">Γράψτε εδώ</string>
+    <string name="remote_send">Αποστολή</string>
+    <string name="remote_gone">Η TV δεν απαντά. Ανοίξτε το Ghost Cable TV σε αυτήν.</string>
+    <string name="night_title">Νυχτερινή λειτουργία</string>
+    <string name="night_expl">Κάνει τις χαμηλές φωνές πιο καθαρές και τις δυνατές στιγμές πιο απαλές. Λειτουργεί με τη μηχανή ExoPlayer.</string>
+</resources>
