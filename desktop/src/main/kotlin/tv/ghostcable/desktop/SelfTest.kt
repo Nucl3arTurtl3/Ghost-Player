@@ -17,6 +17,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
     suspend fun note(what: () -> String, check: suspend () -> Boolean) { val good = check(); ok = ok && good; lines += (if (good) "ok   " else "FAIL ") + what() }
     suspend fun wait(secs: Int, f: () -> Boolean): Boolean { repeat(secs * 5) { if (f()) return true; delay(200) }; return f() }
     suspend fun shot(name: String) { delay(1200); window.toFront(); ImageIO.write(Robot().createScreenCapture(window.bounds), "png", File(out, "$name.png")) }
+    fun busy(): Long = ProcessHandle.current().info().totalCpuDuration().map { it.toMillis() }.orElse(0L)
     try {
         val at = System.getenv("GHOST_SELF_TEST_SERVER")
         shot("1-start")
@@ -96,7 +97,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         app.choose("test"); wait(20) { app.library?.playlist?.id == "test" && app.limit != null }; app.page = Page.LIVE; val four = app.catalogue!!.channels.filter { !isDivider(it) && !app.isStation(it) }.take(4)
         app.multi.open(four[0]); four.drop(1).forEach(app.multi::toggle); note({ "Multi-Watch: ${app.multi.tiles.size} channels, the login allows ${app.limit}" }) { app.multi.tiles.size == 3 && app.limit == 3 }
         note({ "all play: ${app.multi.tiles.map { it.player.picture }}" }) { wait(40) { app.multi.tiles.all { it.player.state == PlayState.PLAYING && it.player.frames > 60 } } }
-        val each = app.multi.tiles.map { it.player.frames }; fun busy() = ProcessHandle.current().info().totalCpuDuration().map { it.toMillis() }.orElse(0); val cpu = busy(); delay(4000)
+        val each = app.multi.tiles.map { it.player.frames }; val cpu = busy(); delay(4000)
         note({ "${app.multi.tiles.mapIndexed { i, t -> (t.player.frames - each[i]) / 4 }} pictures a second, ${(busy() - cpu) / 40}% of one core" }) { app.multi.tiles.mapIndexed { i, t -> t.player.frames - each[i] }.all { it > 30 } }
         note({ "one is heard" }) { app.multi.tiles.map { it.player.silent } == listOf(false, true, true) }; app.multi.hear(app.multi.tiles[1]); delay(1200); note({ "then another" }) { app.multi.tiles.map { it.player.silent } == listOf(true, false, true) }; shot("11j-multi")
         app.set { it.copy(multiLarge = true) }; shot("11j-multi-large"); app.multi.picking = true; shot("11j-multi-picker"); app.multi.picking = false; app.set { it.copy(multiLarge = false) }; app.multi.remove(app.multi.tiles[2]); shot("11j-multi-two")
