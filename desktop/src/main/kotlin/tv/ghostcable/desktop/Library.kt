@@ -51,7 +51,6 @@ object Net {
     val names = System.getenv("GHOST_SELF_TEST_DNS").let { test ->
         if (test == null) org.imdtv.iptvtv.data.net.Names({ dns }) else org.imdtv.iptvtv.data.net.Names({ dns }, services = mapOf(org.imdtv.iptvtv.data.settings.DnsChoice.CLOUDFLARE to listOf(test.toHttpUrl()))) }
     val backups = org.imdtv.iptvtv.data.net.Backups()
-    private val proxy by lazy { org.imdtv.iptvtv.player.NameProxy(names.provider) }
     private val relay by lazy { Relay(::client) }
     /** For playlists: inside VPN [vpn], or [providerHttp] when that is empty. */
     fun client(vpn: String): OkHttpClient = if (vpn.isEmpty()) providerHttp else vpns.client(vpn)
@@ -62,13 +61,13 @@ object Net {
         org.imdtv.iptvtv.data.db.ProviderEntity(p.id.hashCode().toLong(), t, p.url, org.imdtv.iptvtv.data.net.Backups.backupAddress(t, p.backup).orEmpty()) })
     fun kind(t: PlaylistType) = org.imdtv.iptvtv.data.db.ProviderType.valueOf(t.name)
 
-    /** VLC makes its own requests: which address to give it, and the proxy that finds the server's name when only another lookup knows it. Waits. */
-    fun forVlc(r: StreamRequest): Pair<String, String?> {
+    /** VLC makes its own requests: which address to give it. One in this computer ([Relay]) for a playlist with a VPN, or when only another lookup knows the server's name. Waits. */
+    fun forVlc(r: StreamRequest): String {
         val url = r.url
-        if (r.vpnId.isNotEmpty()) return (if (url.startsWith("http")) relay.url(r) else throw notThroughVpn()) to null
-        if (!url.startsWith("http")) return url to null
-        val to = backups.knock(url, providerHttp); val host = to.toHttpUrlOrNull()?.host ?: return to to null
-        return to to if (names.differs(host)) proxy.url else null
+        if (r.vpnId.isNotEmpty()) return if (url.startsWith("http")) relay.url(r) else throw notThroughVpn()
+        if (!url.startsWith("http")) return url
+        val to = backups.knock(url, providerHttp); val host = to.toHttpUrlOrNull()?.host ?: return to
+        return if (names.differs(host)) relay.url(r) else to
     }
 }
 

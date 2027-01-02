@@ -130,12 +130,12 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
 
     /** What a film's or episode's file says of itself, without playing it: VLC opens its beginning. VLC doesn't say whether it is HDR. */
     suspend fun read(r: StreamRequest): FileInfo? {
-        val (url, proxy) = withContext(Dispatchers.IO) { Net.forVlc(r) }
+        val url = withContext(Dispatchers.IO) { Net.forVlc(r) }
         val done = CompletableDeferred<FileInfo?>()
         var media: uk.co.caprica.vlcj.media.Media? = null
         val size = withContext(Dispatchers.IO) { runCatching { sizeOf(r) }.getOrNull() }
         work.execute { try {
-            val m = factory!!.media().newMedia(url, *optionsOf(r, proxy).toTypedArray()); media = m
+            val m = factory!!.media().newMedia(url, *optionsOf(r).toTypedArray()); media = m
             m.events().addMediaEventListener(object : uk.co.caprica.vlcj.media.MediaEventAdapter() {
                 // On VLC's own thread, where it mustn't be asked anything.
                 override fun mediaParsedChanged(x: uk.co.caprica.vlcj.media.Media, s: uk.co.caprica.vlcj.media.MediaParsedStatus) { work.execute { if (!done.isCompleted) done.complete(runCatching { facts(m, size) }.getOrNull()) } }
@@ -158,24 +158,23 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
     private fun open(r: StreamRequest, from: Long) {
         val t = turn
         ready.execute {
-            val (url, proxy) = try { Net.forVlc(r) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}")
+            val url = try { Net.forVlc(r) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}")
                 // Never around the VPN.
                 if (r.vpnId.isNotEmpty()) { ui(t) { trouble = troubleOf(e); clear(); state = PlayState.FAILED }; return@execute }
-                r.url to null }
-            if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, proxy, from) } }
+                r.url }
+            if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, from) } }
         }
     }
-    private fun open(r: StreamRequest, url: String, proxy: String?, from: Long) {
-        val options = optionsOf(r, proxy) + if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()
+    private fun open(r: StreamRequest, url: String, from: Long) {
+        val options = optionsOf(r) + if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()
         player?.media()?.play(url, *options.toTypedArray())
         player?.audio()?.setVolume(volume); if (tile != null) player?.audio()?.isMute = muted
     }
 
-    private fun optionsOf(r: StreamRequest, proxy: String?) = buildList {
+    private fun optionsOf(r: StreamRequest) = buildList {
         r.headers["User-Agent"]?.let { add(":http-user-agent=$it") }
         r.headers["Referer"]?.let { add(":http-referrer=$it") }
         add(":http-reconnect")
-        if (proxy != null) add(":http-proxy=$proxy")
     }
 
     fun stop() { turn++; state = PlayState.IDLE; onEnd = {}; clear(); work.execute { request = null; player?.controls()?.stop() } }

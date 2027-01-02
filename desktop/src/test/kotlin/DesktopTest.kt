@@ -103,7 +103,7 @@ class DesktopTest {
     @Test fun aPlaylistWithAVpnNeverGoesWithoutIt() {
         val s = MockWebServer(); s.start(); val lib = Library(Playlist("p", "n", PlaylistType.M3U, s.url("/l.m3u").toString(), "", "", "", "", "gone"), false, dir)
         val e = kotlin.runCatching { runBlocking { lib.load {} } }.exceptionOrNull()!!; assertEquals(words(org.imdtv.iptvtv.R.string.vpn_missing), plainError(e)); assertEquals(0, s.requestCount); s.shutdown()
-        assertEquals("gone", lib.stream("http://h/1.ts").vpnId); assertTrue(kotlin.runCatching { Net.forVlc(lib.stream("rtmp://h/1")) }.isFailure); assertTrue(Net.forVlc(lib.stream("http://h/1.ts")).first.startsWith("http://127.0.0.1:"))
+        assertEquals("gone", lib.stream("http://h/1.ts").vpnId); assertTrue(kotlin.runCatching { Net.forVlc(lib.stream("rtmp://h/1")) }.isFailure); assertTrue(Net.forVlc(lib.stream("http://h/1.ts")).startsWith("http://127.0.0.1:"))
         val f = File(dir, "vpns-test.json"); LockedFile(f).edit().putString("a", "PrivateKey").putString("b", "x").remove("b").commit(); assertFalse("PrivateKey" in f.readText()); assertEquals(mapOf("a" to "PrivateKey"), LockedFile(f).all)
         assertEquals("v", Playlist("p", "n", PlaylistType.M3U, "u", "", "", "", "", "v").saved().opened().vpn)
     }
@@ -221,6 +221,6 @@ class DesktopTest {
         val p = Playlist("b", "n", PlaylistType.M3U, "http://127.0.0.1:$gone/l.m3u", "", "", "", s.url("/").toString())
         assertEquals(p, p.saved().opened()); Net.playlists(listOf(p))
         assertEquals(listOf("Chan"), Library(p, false, File(dir, "y").apply { mkdirs() }).load {}.channels.map { it.name })
-        assertEquals(s.port, java.net.URI(Net.forVlc(org.imdtv.iptvtv.data.source.StreamRequest("http://127.0.0.1:$gone/x.ts", emptyMap())).first).port); Net.playlists(emptyList()); s.shutdown()
+        assertEquals(s.port, java.net.URI(Net.forVlc(org.imdtv.iptvtv.data.source.StreamRequest("http://127.0.0.1:$gone/x.ts", emptyMap()))).port); Net.playlists(emptyList()); s.shutdown()
     }
 }

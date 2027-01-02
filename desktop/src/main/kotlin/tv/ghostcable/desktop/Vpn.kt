@@ -61,7 +61,7 @@ fun addVpn(file: String, name: String, user: String = "", pass: String = ""): or
 /**
  * VLC makes connections of its own, and for https and HLS not even through a proxy. So for a playlist with a VPN it is only ever given
  * addresses on this computer, which lead here; what it asks for is fetched inside the VPN. The links in an HLS playlist are turned the
- * same way, so nothing VLC can read leads around the VPN. Only this computer reaches it, and only with the word in its links.
+ * same way, so nothing VLC can read leads around the VPN. Servers whose names only the app's own lookup finds go the same way. Only this computer reaches it, and only with the word in its links.
  */
 internal class Relay(private val client: (String) -> OkHttpClient) {
     private data class From(val vpn: String, val headers: Map<String, String>)

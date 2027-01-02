@@ -7,7 +7,8 @@ The section for a version becomes its release notes, which the app shows after u
 - **Linux: no more closing by itself:** the app closed as soon as you opened a channel of the HLS kind, which many providers use. That is fixed
 - **Multi-Watch on Windows and Linux:** up to four channels at once, all the same size or one large. Click a picture to hear it, and double-click to watch only that one. Your login must allow that many streams
 - **A VPN for a playlist on Windows and Linux:** add your WireGuard file where you change the playlist. Only that playlist uses it, and if the VPN stops, the playlist stops too. On Linux, OpenVPN files work as well
-- **On Android, TV and Mac:** nothing new this time. The number goes up because all the apps share it
+- **HLS channels on Windows and Linux:** they now play too when the app has to find your provider's address by itself
+- **On Android:** one rare cause of the app closing by itself is fixed. The Mac app has nothing new this time; all the apps share one number
 
 ## 1.46.0
 
