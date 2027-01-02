@@ -816,8 +816,15 @@ class MainActivity : ComponentActivity() {
 
     /** Any phone at home as the remote, while the app is on screen and the setting is on. */
     private fun remoteByPhone() {
-        val c = (application as IptvApp).container; val keys = org.imdtv.iptvtv.remote.KeyPresser(this)
-        val pressed = object : org.imdtv.iptvtv.remote.Remoted {
+        val c = (application as IptvApp).container
+        lifecycleScope.launch { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            c.settings.settings.map { it.phoneRemote }.distinctUntilChanged().collectLatest { on -> if (on) c.phoneRemote.serve(org.imdtv.iptvtv.remote.PhoneRemote.words(this@MainActivity), phonePresses()) }
+        } }
+    }
+    /** Made only when the setting is on: nothing of it slows the start. */
+    private fun phonePresses(): org.imdtv.iptvtv.remote.Remoted {
+        val keys = org.imdtv.iptvtv.remote.KeyPresser(this)
+        return object : org.imdtv.iptvtv.remote.Remoted {
             override fun press(k: org.imdtv.iptvtv.remote.RemoteKey): Boolean {
                 val player = app.stack.value.last() is Screen.Player
                 when (k) {
@@ -840,9 +847,6 @@ class MainActivity : ComponentActivity() {
             override fun type(text: String): Boolean { keys.type(text); return true }
             override fun title(): String = (live.station.value ?: live.focused.value.takeIf { (app.stack.value.last() as? Screen.Player)?.live == true })?.displayName(live.strip.value) ?: (app.stack.value.last() as? Screen.Player)?.title.orEmpty()
         }
-        lifecycleScope.launch { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            c.settings.settings.map { it.phoneRemote }.distinctUntilChanged().collectLatest { on -> if (on) c.phoneRemote.serve(org.imdtv.iptvtv.remote.PhoneRemote.words(this@MainActivity), pressed) }
-        } }
     }
 
     /** The remote's play, pause, stop, next and previous work the radio from any page. */
