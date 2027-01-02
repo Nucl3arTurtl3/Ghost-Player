@@ -84,6 +84,12 @@ class WatchProgress(private val player: PlayerManager, private val dao: Progress
         ticker = scope.launch(Dispatchers.Main) { while (true) { delay(30_000); save() } }
     }
 
+    /** What is being watched goes on somewhere else (a Chromecast): where to tell its place from now on. Null: it isn't one that is remembered. Ask before the player stops. */
+    fun elsewhere(): ((positionMs: Long, lengthMs: Long) -> Unit)? {
+        val w = watching?.takeIf { player.playingUrl.value in it.urls } ?: return null
+        return { pos, length -> keep(w, pos, w.lengthMs.takeIf { it > 0 } ?: length, ended = false) }
+    }
+
     /** Main thread (reads the player). */
     fun save() {
         val w = watching ?: return
@@ -93,7 +99,10 @@ class WatchProgress(private val player: PlayerManager, private val dao: Progress
         val pos = p.currentPosition
         // Catch-up: a programme still on air has no end yet, so its length is the guide's.
         val dur = w.lengthMs.takeIf { it > 0 } ?: p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
-        val done = p.playbackState == Player.STATE_ENDED || isWatched(pos, dur)
+        keep(w, pos, dur, p.playbackState == Player.STATE_ENDED)
+    }
+    private fun keep(w: Watching, pos: Long, dur: Long, ended: Boolean) {
+        val done = ended || isWatched(pos, dur)
         if (!done && pos < MIN_PROGRESS_MS) return
         w.onSave?.let { it(pos, done); return }
         // Paused since the last time: writing it again would make it the newest, over the place reached on another device meanwhile.

@@ -518,6 +518,8 @@ data class AppSettings(
     val sportsFocusPreview: Boolean = true,
     /** #52 Audio sync, -1000..1000 ms in 50 ms steps; + = sound later. */
     val audioDelayMs: Int = 0,
+    /** Night Mode: quiet voices louder, loud moments softer. */ val nightMode: Boolean = false,
+    /** The phone as a remote: a page this box serves at home while the app is open. */ val phoneRemote: Boolean = false,
     /** Audio sync per live channel, overriding [audioDelayMs]: see [parseChannelDelays]. */
     val channelAudioDelays: String = "",
     /** #53 Buffer before playing, seconds; 0 = default. */

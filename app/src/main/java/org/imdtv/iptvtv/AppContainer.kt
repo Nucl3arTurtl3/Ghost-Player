@@ -260,11 +260,18 @@ class AppContainer(context: Context) {
     /** The VPN a picture on [host] is fetched through: its playlist's; a server of no playlist (logos, posters) goes by the playlist in use. */
     fun vpnForPicture(host: String): String = vpnUse().let { it.byHost[host.lowercase()] ?: it.active }
 
+    private val castUsed = lazy { org.imdtv.iptvtv.cast.Caster(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main), { vpns.client(it) }, { org.imdtv.iptvtv.data.support.lanAddress() }, appContext.cacheDir) { android.util.Log.i("IptvCast", it) } }
+    /** Films and channels on a Chromecast. */
+    val caster by castUsed
+    val phoneRemote by lazy { org.imdtv.iptvtv.remote.PhoneRemote(appContext) { org.imdtv.iptvtv.data.support.lanAddress() } }
+    /** Something plays on a Chromecast through this phone. */
+    fun isCasting(): Boolean = castUsed.isInitialized() && caster.now.value?.play.let { it != null && it != org.imdtv.iptvtv.cast.CastPlay.ENDED && it != org.imdtv.iptvtv.cast.CastPlay.FAILED }
+
     /** The player is showing a provider stream (read from any thread; false before the player exists). */
-    fun isWatching(): Boolean = player.isInitialized() && playerManager.playingUrl.value?.let { !org.imdtv.iptvtv.recording.isRecordingLocation(it) } == true
+    fun isWatching(): Boolean = isCasting() && caster.now.value?.item?.source is org.imdtv.iptvtv.cast.CastSource.Web || player.isInitialized() && playerManager.playingUrl.value?.let { !org.imdtv.iptvtv.recording.isRecordingLocation(it) } == true
 
     /** Anything plays, a saved file too. */
-    fun isPlaying(): Boolean = tilesPlaying > 0 || player.isInitialized() && playerManager.playingUrl.value != null
+    fun isPlaying(): Boolean = tilesPlaying > 0 || isCasting() || player.isInitialized() && playerManager.playingUrl.value != null
     fun playingNow(): String? = if (player.isInitialized()) playerManager.playingUrl.value else null
 
     /** Saved files to Google Drive, and what a month does to them. */
@@ -297,7 +304,7 @@ class AppContainer(context: Context) {
             limitOf = ::refreshLimit, storedLimit = { limits[it] }, activeProviderId = { activeId },
             startService = { org.imdtv.iptvtv.recording.RecordingService.start(appContext, it) },
             stopService = { org.imdtv.iptvtv.recording.RecordingService.stop(appContext, it) },
-            stopPlayer = { main.post { if (player.isInitialized()) playerManager.stop() } },
+            stopPlayer = { main.post { if (player.isInitialized()) playerManager.stop(); if (isCasting()) caster.stop() } },
             watching = ::isWatching, scope = background,
             server = org.imdtv.iptvtv.recording.ServerRecorder(db, { p ->
                 p.password?.takeIf { it.isNotBlank() }?.let { org.imdtv.iptvtv.data.source.DispatcharrApi(p.url, it, httpFor(p), json) } }, appContext::getString),

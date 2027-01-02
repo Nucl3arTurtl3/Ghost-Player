@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Enviar a la TV</string>
+    <string name="cast_looking">Buscando un Chromecast…</string>
+    <string name="cast_same">La TV y este teléfono deben estar en la misma red Wi-Fi.</string>
+    <string name="cast_on">Reproduciendo en %1$s</string>
+    <string name="cast_connecting">Conectando con %1$s…</string>
+    <string name="cast_stop">Dejar de enviar</string>
+    <string name="cast_keep">Mantén este teléfono encendido y en tu Wi-Fi. La señal pasa por él.</string>
+    <string name="cast_away">%1$s no responde. Comprueba que esté encendido y en la misma red Wi-Fi.</string>
+    <string name="cast_nothing">La señal no ha empezado. Puede que tu proveedor esté ocupado.</string>
+    <string name="cast_kind">%1$s no puede reproducir este tipo de vídeo. Prueba otra versión.</string>
+    <string name="cast_protected">Este canal está protegido y no se puede enviar.</string>
+    <string name="cast_again">Reintentar</string>
+    <string name="cast_ended">Terminado en %1$s</string>
+    <string name="remote_title">Usa tu teléfono como mando</string>
+    <string name="remote_expl">Escanea un código con cualquier teléfono de tu Wi-Fi. No hay que instalar nada.</string>
+    <string name="remote_scan">Escanéalo con la cámara del teléfono</string>
+    <string name="remote_same">Tu teléfono debe estar en la misma red Wi-Fi que esta TV. Funciona mientras la aplicación esté abierta.</string>
+    <string name="remote_new">Crear un código nuevo</string>
+    <string name="remote_no_net">Conecta primero esta TV a tu red</string>
+    <string name="remote_show">Mostrar el código</string>
+    <string name="remote_show_expl">Añade un teléfono o mira la dirección para escribirla</string>
+    <string name="remote_menu">Menú</string>
+    <string name="remote_channel">Canal</string>
+    <string name="remote_volume">Volumen</string>
+    <string name="remote_mute">Silencio</string>
+    <string name="remote_type">Escribe aquí</string>
+    <string name="remote_send">Enviar</string>
+    <string name="remote_gone">La TV no responde. Abre Ghost Cable TV en ella.</string>
+    <string name="night_title">Modo noche</string>
+    <string name="night_expl">Hace que las voces bajas se oigan mejor y suaviza los momentos fuertes. Funciona con el motor ExoPlayer.</string>
+</resources>

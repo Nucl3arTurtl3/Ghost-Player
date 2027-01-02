@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Casten naar tv</string>
+    <string name="cast_looking">Zoeken naar een Chromecast…</string>
+    <string name="cast_same">De tv en deze telefoon moeten op dezelfde wifi zitten.</string>
+    <string name="cast_on">Speelt op %1$s</string>
+    <string name="cast_connecting">Verbinden met %1$s…</string>
+    <string name="cast_stop">Stoppen met casten</string>
+    <string name="cast_keep">Houd deze telefoon aan en op je wifi. De stream loopt erdoorheen.</string>
+    <string name="cast_away">%1$s reageert niet. Controleer of hij aan staat en op dezelfde wifi zit.</string>
+    <string name="cast_nothing">De stream is niet gestart. Je aanbieder is misschien bezet.</string>
+    <string name="cast_kind">%1$s kan dit soort video niet afspelen. Probeer een andere versie.</string>
+    <string name="cast_protected">Deze zender is beveiligd en kan niet worden gecast.</string>
+    <string name="cast_again">Opnieuw proberen</string>
+    <string name="cast_ended">Klaar op %1$s</string>
+    <string name="remote_title">Je telefoon als afstandsbediening</string>
+    <string name="remote_expl">Scan een code met een telefoon op je wifi. Je hoeft niets te installeren.</string>
+    <string name="remote_scan">Scan dit met de camera van je telefoon</string>
+    <string name="remote_same">Je telefoon moet op dezelfde wifi zitten als deze tv. Het werkt zolang deze app open is.</string>
+    <string name="remote_new">Nieuwe code maken</string>
+    <string name="remote_no_net">Verbind deze tv eerst met je thuisnetwerk</string>
+    <string name="remote_show">Code tonen</string>
+    <string name="remote_show_expl">Voeg een telefoon toe of bekijk het adres om in te typen</string>
+    <string name="remote_menu">Menu</string>
+    <string name="remote_channel">Zender</string>
+    <string name="remote_volume">Volume</string>
+    <string name="remote_mute">Dempen</string>
+    <string name="remote_type">Typ hier</string>
+    <string name="remote_send">Versturen</string>
+    <string name="remote_gone">De tv reageert niet. Open Ghost Cable TV op de tv.</string>
+    <string name="night_title">Nachtmodus</string>
+    <string name="night_expl">Maakt zachte stemmen beter hoorbaar en harde momenten zachter. Werkt met de ExoPlayer-engine.</string>
+</resources>

@@ -2,6 +2,24 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.48.0
+
+- **Cast to a Chromecast:** on a phone or computer, press Cast while something plays, and it goes on on your TV. Both must be on the same network, and the phone or computer stays on while you watch. A few kinds of channel, picture and sound don't work on a Chromecast; the app then says so
+- **Your phone as the remote:** scan a code with any phone, iPhone too, and it shows buttons for the app. Turn it on under Settings › Remote Control. Nothing needs installing, and only phones on your network with the code can use it
+- **Night Mode:** quiet voices become easier to hear, and loud moments softer. On Android it works with the ExoPlayer engine, which the app uses by default
+- **Google Drive on Windows and Linux:** finished recordings can go to your own Google Drive and play from there. You need your own free Google details, as on the TV
+- **Sync on Windows and Linux:** your computer can follow your TV or phone. Playlists, favorites and hidden channels come over, and you go on watching where you stopped, both ways
+- **Smaller recordings on Windows and Linux:** old ones can shrink to about half their size by themselves. This is off until you choose it, and it then downloads a free program of 35 MB
+- **On the Mac:** nothing new this time; all the apps share one number
+
+## 1.47.0
+
+- **Linux: no more closing by itself:** the app closed as soon as you opened a channel of the HLS kind, which many providers use. That is fixed
+- **Multi-Watch on Windows and Linux:** up to four channels at once, all the same size or one large. Click a picture to hear it, and double-click to watch only that one. Your login must allow that many streams
+- **A VPN for a playlist on Windows and Linux:** add your WireGuard file where you change the playlist. Only that playlist uses it, and if the VPN stops, the playlist stops too. On Linux, OpenVPN files work as well
+- **HLS channels on Windows and Linux:** they now play too when the app has to find your provider's address by itself
+- **On Android:** one rare cause of the app closing by itself is fixed. The Mac app has nothing new this time; all the apps share one number
+
 ## 1.46.0
 
 - **The facts above Play:** a movie or show's page now shows its resolution, HDR, video type, sound and size right above Play or Resume. If your login allows one stream, the row can stay empty until you've watched it once or opened File Info, so Play always comes first

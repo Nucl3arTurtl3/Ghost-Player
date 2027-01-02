@@ -65,11 +65,11 @@ internal fun timeLabel(ms: Long): String = (ms.coerceAtLeast(0) / 1000).let { s 
 internal fun swipeTo(from: Long, dx: Float, width: Float, duration: Long, span: Long = 180_000L): Long =
     if (duration <= 0 || width <= 0) from else (from + (dx / width * minOf(span, duration)).toLong()).coerceIn(0, duration)
 
-private enum class Panel { AUDIO, SUBS, SUB_TIMING, ASPECT, SLEEP, CHANNELS, GAME }
+private enum class Panel { CAST, AUDIO, SUBS, SUB_TIMING, ASPECT, SLEEP, CHANNELS, GAME }
 
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
-internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Unit, canPip: Boolean, onPip: () -> Unit, onSound: () -> Unit) {
+internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Unit, canPip: Boolean, onPip: () -> Unit, onSound: () -> Unit, /** It plays on a Chromecast from now on. */ onCast: () -> Unit) {
     val app = m.app; val live = m.live; val vod = m.vod; val pm = app.player
     val player by rememberUpdatedState(pm.player) // another one when the engine changes
     val c = LocalTheme.current.colors
@@ -198,6 +198,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
     }
 
     when (panel) {
+        Panel.CAST -> CastSheet(m, screen, ch?.displayName(strip) ?: screen.title, ch?.let { org.imdtv.iptvtv.ui.home.onNow(live.programmes.value, it, now)?.title }, ch?.logo, { panel = null }) { panel = null; onCast() }
         Panel.AUDIO -> pm.trackChoices(C.TRACK_TYPE_AUDIO).let { l -> PickSheet(stringResource(R.string.live_menu_audio_title), l.map { it.label }, l.indexOfFirst { it.selected }, { panel = null }) { l[it].pick(); panel = null } }
         Panel.SUBS -> pm.trackChoices(C.TRACK_TYPE_TEXT).let { l ->
             PickSheet(stringResource(R.string.live_menu_subtitle_title), listOf(stringResource(R.string.set_b_off)) + l.map { it.label } + if (l.isEmpty()) emptyList() else listOf(stringResource(R.string.sub_timing, org.imdtv.iptvtv.ui.timingLabel(pm.subtitleDelayMs))),
@@ -243,6 +244,7 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
         if (ch != null) ChannelLogo(ch, logos, Modifier.padding(start = 4.dp).size(58.dp, 34.dp), 10.sp)
         Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
         if (ch != null) IconTap(if (fav) R.drawable.ic_ph_star else R.drawable.ic_ph_star_off, stringResource(if (fav) R.string.live_menu_fav_remove else R.string.live_menu_fav_add), tint = if (fav) Color(0xFFFFD54F) else Color.White) { live.toggleFavourite(ch) }
+        IconTap(R.drawable.ic_ph_cast, stringResource(R.string.cast_title)) { onPanel(Panel.CAST) }
         if (onPip != null) IconTap(R.drawable.ic_ph_float, stringResource(R.string.phone_small_window), onClick = onPip)
     }
     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(34.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -305,7 +307,7 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
 
 /** A bar to drag or tap; [onDone] gets where the finger let go (0..1). */
 @Composable
-private fun SeekBar(value: Float, modifier: Modifier, enabled: Boolean, onDrag: (Float) -> Unit, onDone: (Float) -> Unit) {
+internal fun SeekBar(value: Float, modifier: Modifier, enabled: Boolean, onDrag: (Float) -> Unit, onDone: (Float) -> Unit) {
     val c = LocalTheme.current.colors
     val drag by rememberUpdatedState(onDrag); val finish by rememberUpdatedState(onDone)
     BoxWithConstraints(modifier.height(40.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f) }.then(if (!enabled) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { finish((it.x / size.width).coerceIn(0f, 1f)) } }.pointerInput(Unit) {

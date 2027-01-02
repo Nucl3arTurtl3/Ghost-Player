@@ -1,6 +1,8 @@
 package tv.ghostcable.desktop
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.imdtv.iptvtv.data.source.lines
 import org.imdtv.iptvtv.data.source.short
 import org.imdtv.iptvtv.data.model.Kind
@@ -17,6 +19,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
     suspend fun note(what: () -> String, check: suspend () -> Boolean) { val good = check(); ok = ok && good; lines += (if (good) "ok   " else "FAIL ") + what() }
     suspend fun wait(secs: Int, f: () -> Boolean): Boolean { repeat(secs * 5) { if (f()) return true; delay(200) }; return f() }
     suspend fun shot(name: String) { delay(1200); window.toFront(); ImageIO.write(Robot().createScreenCapture(window.bounds), "png", File(out, "$name.png")) }
+    fun busy(): Long = ProcessHandle.current().info().totalCpuDuration().map { it.toMillis() }.orElse(0L)
     try {
         val at = System.getenv("GHOST_SELF_TEST_SERVER")
         shot("1-start")
@@ -92,8 +95,55 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         note({ "the backup address loads and plays: ${app.problem}" }) { plays() }; app.stop()
         if (System.getenv("GHOST_SELF_TEST_DNS") != null) { app.add(Playlist("dns", "Other lookup", PlaylistType.XTREAM, "http://panel.ghost-cable-test.example:" + java.net.URI(at).port, "test", "pass", ""))
             note({ "a server only another lookup knows loads and plays: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "dns" } && plays() }; app.stop() }
+        // Several at once: the pretend login allows three.
+        app.choose("test"); wait(20) { app.library?.playlist?.id == "test" && app.limit != null }; app.page = Page.LIVE; val four = app.catalogue!!.channels.filter { !isDivider(it) && !app.isStation(it) }.take(4)
+        app.multi.open(four[0]); four.drop(1).forEach(app.multi::toggle); note({ "Multi-Watch: ${app.multi.tiles.size} channels, the login allows ${app.limit}" }) { app.multi.tiles.size == 3 && app.limit == 3 }
+        note({ "all play: ${app.multi.tiles.map { it.player.picture }}" }) { wait(40) { app.multi.tiles.all { it.player.state == PlayState.PLAYING && it.player.frames > 60 } } }
+        val each = app.multi.tiles.map { it.player.frames }; val cpu = busy(); delay(4000)
+        note({ "${app.multi.tiles.mapIndexed { i, t -> (t.player.frames - each[i]) / 4 }} pictures a second, ${(busy() - cpu) / 40}% of one core" }) { app.multi.tiles.mapIndexed { i, t -> t.player.frames - each[i] }.all { it > 30 } }
+        note({ "one is heard" }) { app.multi.tiles.map { it.player.silent } == listOf(false, true, true) }; app.multi.hear(app.multi.tiles[1]); delay(1200); note({ "then another" }) { app.multi.tiles.map { it.player.silent } == listOf(true, false, true) }; shot("11j-multi")
+        app.set { it.copy(multiLarge = true) }; shot("11j-multi-large"); app.multi.picking = true; shot("11j-multi-picker"); app.multi.picking = false; app.set { it.copy(multiLarge = false) }; app.multi.remove(app.multi.tiles[2]); shot("11j-multi-two")
+        val kept = app.multi.sound!!.channel; app.multi.leave(full = true); note({ "it goes on with the one that was heard: ${app.playing?.title}" }) { wait(20) { app.playing?.channel?.remoteId == kept.remoteId && app.theatre && app.player.state == PlayState.PLAYING } }; app.stop()
+        app.multi.open(null); note({ "the last ones are there again" }) { app.multi.tiles.size == 2 }; app.stop(); note({ "stopping closes them" }) { !app.multi.on && app.multi.tiles.isEmpty() }
+        System.getenv("GHOST_SELF_TEST_VPN")?.let { conf -> val v = addVpn(File(conf).readText(), "Test VPN")
+            note({ "the VPN connects" }) { runCatching { vpns.check(v.id) }.isSuccess }; note({ "its key is not readable on disk" }) { "PrivateKey" !in File(dataDir, "vpns.json").readText() }
+            app.add(Playlist("vpn", "Behind a VPN", PlaylistType.M3U, "http://tv.wg.test/playlist.m3u", "", "", "http://tv.wg.test/xmltv.xml", "", v.id))
+            note({ "a playlist only the VPN reaches loads, and its guide: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "vpn" && (app.guide?.channels ?: 0) > 0 } }
+            for (c in app.catalogue!!.channels) { val b = app.player.frames; app.watch(c); note({ "${c.name} plays: ${app.player.trouble?.title}" }) { wait(40) { app.player.state == PlayState.PLAYING && app.player.frames > b + 50 } } }; shot("11k-vpn")
+            val c = app.catalogue!!.channels[0]; app.recordNow(c); note({ "and is recorded" }) { wait(20) { (app.recorder.running.firstOrNull()?.let { app.recorder.sizes[it.id] } ?: 0) > 100_000 } }; app.recordNow(c); app.stop()
+            app.editing = app.library!!.playlist; app.choosingVpn = VpnChoice(v.id) {}; shot("11k-vpn-window"); app.choosingVpn = null; app.editing = null
+            if (!OPENVPN) note({ "an OpenVPN file is refused, and why" }) { runCatching { addVpn("client\nremote a.example 1194\n<ca>\n</ca>\n", "") }.exceptionOrNull()?.message?.contains("WireGuard files") == true }
+            vpns.remove(v.id); app.watch(c); note({ "without the VPN nothing goes out: ${app.player.trouble?.body}" }) { wait(60) { app.player.state == PlayState.FAILED } && app.player.trouble!!.body.contains("VPN") }; shot("11k-vpn-gone"); app.stop()
+            app.recorder.delete(app.config.recordings.last().id) }
         app.set { it.copy(nameSize = 1.4f, twoLineNames = true) }; app.page = Page.LIVE; shot("11g-names"); app.page = Page.GUIDE; shot("11g-names-guide"); app.set { it.copy(nameSize = 1f, twoLineNames = false) }; app.page = Page.SETTINGS
         app.editing = app.config.playlists.first { it.id == "two" }.opened(); shot("11h-form"); app.editing = null
+        // Night Mode, the phone as the remote, and a pretend Chromecast.
+        app.choose("test"); wait(20) { app.library?.playlist?.id == "test" }; app.page = Page.LIVE; val seen = app.catalogue!!.channels.filter { !isDivider(it) && !app.isStation(it) }
+        app.watch(seen[0]); wait(30) { app.player.state == PlayState.PLAYING && app.player.frames > 30 }; val before = app.player.frames; app.nightMode(true)
+        note({ "Night Mode goes on with the channel" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.frames > before + 40 } }; app.nightMode(false)
+        app.remote.turn(true); val page = app.remote.url; note({ "the phone's page is there" }) { page != null && withContext(Dispatchers.IO) { java.net.URL(page).readText() }.contains("data-k=CHANNEL_UP") }; shot("13-remote"); app.remote.showing = false
+        suspend fun press(k: String) = withContext(Dispatchers.IO) { (java.net.URL("$page/key").openConnection() as java.net.HttpURLConnection).run { requestMethod = "POST"; doOutput = true; outputStream.write(k.toByteArray()); responseCode } }
+        val first = app.playing?.title; note({ "the phone changes the channel: $first, then ${app.playing?.title}" }) { press("CHANNEL_UP") == 200 && wait(20) { app.playing?.title != first && app.player.state == PlayState.PLAYING } }
+        note({ "a wrong address gets nothing" }) { withContext(Dispatchers.IO) { (java.net.URL(page!!.dropLast(1) + "!").openConnection() as java.net.HttpURLConnection).responseCode } == 404 }; app.remote.turn(false)
+        System.getenv("GHOST_SELF_TEST_CAST")?.let { port -> val tv = org.imdtv.iptvtv.cast.CastDevice("1", "Living Room", "Chromecast", "127.0.0.1", port.toInt()); fun cast() = app.caster.now.value
+            app.choosingCast = true; shot("13-cast-choose"); app.castTo(tv); note({ "the channel goes to the Chromecast: ${cast()?.play} ${cast()?.trouble ?: ""}" }) { wait(40) { cast()?.play == org.imdtv.iptvtv.cast.CastPlay.PLAYING } && app.playing == null }; shot("13-cast")
+            app.caster.toggle(); note({ "it pauses there" }) { wait(10) { cast()?.play == org.imdtv.iptvtv.cast.CastPlay.PAUSED } }; app.caster.stop(); note({ "and stops" }) { cast() == null && !app.casting } }
+        // Google Drive, a pretend one; and a recording made smaller.
+        if (System.getenv("GHOST_SELF_TEST_DRIVE") != null) { app.page = Page.RECORDINGS; val mine = File(app.recordFolder(), "Harbour News.ts"); withContext(Dispatchers.IO) { java.net.URL("$at/hls/part.ts").openStream().use { i -> mine.outputStream().use(i::copyTo) } }; val whole = mine.length(); mine.setLastModified(1)
+            app.set { c -> c.copy(recordings = c.recordings.map { it.copy(keep = true) } + Recording("small", "test", "1", "Harbour News HD", title = "Harbour News", start = now - 40_000, stop = now - 20_000, links = emptyList(), file = mine.path, state = RecState.DONE, size = whole)) }; fun it() = app.config.recordings.first { it.id == "small" }
+            app.shrinkOld(7); app.set { it.copy(shrinkFrom = 1) }; val from = System.currentTimeMillis(); wait(60) { app.saved.doing != null }; shot("14-smaller")
+            note({ "an old recording is smaller: ${whole / 1024} KB, now ${it().size / 1024}, ${(System.currentTimeMillis() - from) / 1000} s, kept its date" }) { wait(240) { it().small } && it().size < whole * 9 / 10 && File(it().file!!).run { length() == it().size && lastModified() < 10_000 } && app.recordFolder().list()!!.none { Shrink.PART in it } }
+            val b = app.player.frames; app.play(it()); note({ "and plays" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.frames > b + 30 } }; app.stop()
+            drive.client("badclient", "s"); note({ "wrong Google details are refused" }) { runCatching { drive.connect { } }.exceptionOrNull() is org.imdtv.iptvtv.data.backup.DriveException }
+            drive.client("goodclient", "s"); note({ "Google Drive connects" }) { drive.connect { app.signIn = it } && drive.account.value == "someone@example.com" }; shot("14-sign-in"); app.signIn = null
+            note({ "the Google details aren't readable on disk" }) { File(dataDir, "drive.json").readText().let { "goodclient" !in it && "someone@example" !in it } }
+            app.set { it.copy(toDrive = true) }; val local = it().file!!; note({ "the recording goes to Google Drive, and frees the computer" }) { wait(40) { it().drive != null } && wait(5) { !File(local).exists() } && it().file == null }; shot("14-in-drive")
+            wait(40) { app.config.recordings.all { it.drive != null } }; app.set { it.copy(toDrive = false) }
+            val d = app.player.frames; app.play(it()); note({ "it plays from there, ${span(app.player.length)}" }) { wait(30) { app.player.state == PlayState.PLAYING && app.player.frames > d + 30 } }; app.seek(12_000); note({ "and jumps, now at ${span(app.player.position)}" }) { wait(20) { app.player.position in 11_000..19_000 && app.player.state == PlayState.PLAYING } }; app.stop()
+            fun names(): String = java.net.URL("$at/drive-names").readText()
+            app.recorder.delete("small"); note({ "deleted, it's gone from Google Drive too: ${names()}" }) { wait(10) { "Harbour News.ts" !in names() } }
+            app.page = Page.SETTINGS; shot("14-settings"); app.sync.choosing = true; shot("14-sync"); app.sync.choosing = false; drive.disconnect(); app.shrinkOld(0) }
+        if (app.config.recordings.any { it.drive != null }) app.set { c -> c.copy(recordings = c.recordings.map { r -> File(app.recordFolder(), "${r.id}.ts").also { it.writeBytes(ByteArray(1000)) }.let { f -> r.copy(drive = null, file = f.path, keep = false) } }) }
         val (past, last) = app.config.recordings; File(past.file!!).setLastModified(1); File(last.file!!).setLastModified(1); app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == last.id) it.copy(keep = true) else it }) }
         app.page = Page.RECORDINGS; shot("11i-pinned"); app.deleteOld(30); delay(6000); note({ "an old recording has a day's grace" }) { File(past.file).exists() }
         app.page = Page.SETTINGS; shot("12-settings"); Robot().run { mouseMove(window.x + 600, window.y + 500); mouseWheel(30) }; shot("12b-settings")

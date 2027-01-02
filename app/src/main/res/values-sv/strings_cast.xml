@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Casta till TV</string>
+    <string name="cast_looking">Letar efter en Chromecast…</string>
+    <string name="cast_same">TV:n och telefonen måste vara på samma Wi-Fi.</string>
+    <string name="cast_on">Spelas på %1$s</string>
+    <string name="cast_connecting">Ansluter till %1$s…</string>
+    <string name="cast_stop">Sluta casta</string>
+    <string name="cast_keep">Håll telefonen på och ansluten till ditt Wi-Fi. Strömmen går genom den.</string>
+    <string name="cast_away">%1$s svarar inte. Kontrollera att den är på och på samma Wi-Fi.</string>
+    <string name="cast_nothing">Strömmen startade inte. Din leverantör kan vara upptagen.</string>
+    <string name="cast_kind">%1$s kan inte spela den här sortens video. Prova en annan version.</string>
+    <string name="cast_protected">Kanalen är skyddad och kan inte castas.</string>
+    <string name="cast_again">Försök igen</string>
+    <string name="cast_ended">Klart på %1$s</string>
+    <string name="remote_title">Använd telefonen som fjärrkontroll</string>
+    <string name="remote_expl">Skanna en kod med valfri telefon på ditt Wi-Fi. Inget att installera.</string>
+    <string name="remote_scan">Skanna med telefonens kamera</string>
+    <string name="remote_same">Telefonen måste vara på samma Wi-Fi som TV:n. Det fungerar medan appen är öppen.</string>
+    <string name="remote_new">Skapa en ny kod</string>
+    <string name="remote_no_net">Anslut TV:n till ditt hemnätverk först</string>
+    <string name="remote_show">Visa koden</string>
+    <string name="remote_show_expl">Lägg till en telefon eller se adressen att skriva in</string>
+    <string name="remote_menu">Meny</string>
+    <string name="remote_channel">Kanal</string>
+    <string name="remote_volume">Volym</string>
+    <string name="remote_mute">Ljud av</string>
+    <string name="remote_type">Skriv här</string>
+    <string name="remote_send">Skicka</string>
+    <string name="remote_gone">TV:n svarar inte. Öppna Ghost Cable TV på den.</string>
+    <string name="night_title">Nattläge</string>
+    <string name="night_expl">Gör svaga röster lättare att höra och höga ljud mjukare. Fungerar med ExoPlayer-motorn.</string>
+</resources>

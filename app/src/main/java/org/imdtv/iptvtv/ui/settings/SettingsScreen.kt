@@ -414,6 +414,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         ChoiceRow(stringResource(R.string.set_b_audio_sync), stringResource(R.string.set_b_audio_sync_expl), (-1000..1000 step 50).toList(), s.audioDelayMs,
                             { if (it == 0) stringResource(R.string.set_b_audio_sync_off) else stringResource(R.string.set_b_audio_sync_ms, (if (it > 0) "+" else "") + it) },
                             default = AppSettings().audioDelayMs) { v -> vm.update { it.copy(audioDelayMs = v) } }
+                        SwitchRow(stringResource(R.string.night_title), stringResource(R.string.night_expl), s.nightMode) { on -> vm.update { it.copy(nightMode = on) } }
                         ChoiceRow(stringResource(R.string.set_b_vod_audio), stringResource(R.string.set_b_vod_audio_expl),
                             listOf<String?>(null) + org.imdtv.iptvtv.data.settings.SUBTITLE_LANGUAGES.sortedBy { java.util.Locale(it).displayLanguage }, s.vodAudioLanguage,
                             { c -> c?.let { java.util.Locale(it).displayLanguage } ?: stringResource(R.string.set_b_vod_audio_own) }, default = AppSettings().vodAudioLanguage) { l -> vm.update { it.copy(vodAudioLanguage = l) } }
@@ -455,6 +456,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onLink: () 
                         ) { v -> vm.update { it.copy(railHoldJump = v != 0, railHoldSides = v == 2) } }
                         RemoteButtonRows(vm)
                         SettingsHeading(R.string.set_h_app)
+                        PhoneRemoteRows(vm)
                         SwitchRow(stringResource(R.string.set_b_voice_search), stringResource(R.string.set_b_voice_search_expl), s.voiceSearch) { on -> vm.update { it.copy(voiceSearch = on) } }
                         SwitchRow(stringResource(R.string.set_b_confirm_exit), stringResource(R.string.set_b_confirm_exit_expl), s.confirmExit) { on ->
                             vm.update { it.copy(confirmExit = on) }

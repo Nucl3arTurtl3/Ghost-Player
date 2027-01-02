@@ -1,4 +1,5 @@
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.imdtv.iptvtv.data.model.*
@@ -81,6 +82,38 @@ class DesktopTest {
         s.enqueue(MockResponse().setBody("[${rel("windows-v9.0.0")},${rel("v0.1.0")}]")); assertNull(newerVersion("0.1.0", s.url("/").toString())); s.shutdown()
     }
 
+    @Test fun whatVlcReadsNeverLeadsAroundTheVpn() {
+        val at = "https://cdn.example/a/list.m3u8?x=1".toHttpUrl()
+        val t = Relay.turned("#EXTM3U\r\n#EXT-X-KEY:METHOD=AES-128,URI=\"/key\"\n#EXT-X-MAP:URI=\"data:text/plain,a\"\nseg.ts\n\nhttp://other.example/b.ts\nrtmp://x/y\n", at) { "<$it>" }
+        assertEquals("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"<https://cdn.example/key>\"\n#EXT-X-MAP:URI=\"data:text/plain,a\"\n<https://cdn.example/a/seg.ts>\n\n<http://other.example/b.ts>\nhttp://127.0.0.1:1/\n", t)
+        val s = MockWebServer(); s.start(); val asked = ArrayList<String>()
+        val relay = Relay { id -> asked += id; okhttp3.OkHttpClient() }; val http = okhttp3.OkHttpClient()
+        fun get(url: String, range: String? = null) = http.newCall(okhttp3.Request.Builder().url(url).apply { range?.let { header("Range", it) } }.build()).execute().use { Triple(it.code, it.body!!.string(), it.header("Content-Range")) }
+        // A playlist that was moved: its links count from where it is now.
+        s.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/deep/er/list.m3u8")); s.enqueue(MockResponse().setBody("#EXTM3U\n#EXTINF:5,\none.ts\n")); s.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", "bytes 2-4/9").setBody("abc"))
+        val r = org.imdtv.iptvtv.data.source.StreamRequest(s.url("/list.m3u8").toString(), mapOf("User-Agent" to "Box"), "v1"); val url = relay.url(r)
+        assertTrue(url.startsWith("http://127.0.0.1:") && url.endsWith("/list.m3u8")); val seg = get(url).second.lines()[2]; assertTrue(seg.startsWith("http://127.0.0.1:"), seg)
+        assertEquals(Triple(206, "abc", "bytes 2-4/9"), get(seg, "bytes=2-4")); assertEquals(listOf("v1", "v1"), asked)
+        s.takeRequest(); s.takeRequest(); s.takeRequest().let { assertEquals("/deep/er/one.ts", it.path); assertEquals("Box", it.getHeader("User-Agent")) }
+        // No word, no way in; and a kind of playlist whose links it can't be sure of isn't passed on.
+        assertEquals(403, get(url.replace(Regex("(:\\d+/)\\w+"), "$1nope")).first); s.enqueue(MockResponse().setBody("<?xml version=\"1.0\"?><MPD></MPD>")); assertEquals(415, get(url).first)
+        assertEquals(4, s.requestCount); s.shutdown()
+    }
+
+    @Test fun aPlaylistWithAVpnNeverGoesWithoutIt() {
+        val s = MockWebServer(); s.start(); val lib = Library(Playlist("p", "n", PlaylistType.M3U, s.url("/l.m3u").toString(), "", "", "", "", "gone"), false, dir)
+        val e = kotlin.runCatching { runBlocking { lib.load {} } }.exceptionOrNull()!!; assertEquals(words(org.imdtv.iptvtv.R.string.vpn_missing), plainError(e)); assertEquals(0, s.requestCount); s.shutdown()
+        assertEquals("gone", lib.stream("http://h/1.ts").vpnId); assertTrue(kotlin.runCatching { Net.forVlc(lib.stream("rtmp://h/1")) }.isFailure); assertTrue(Net.forVlc(lib.stream("http://h/1.ts")).startsWith("http://127.0.0.1:"))
+        val f = File(dir, "vpns-test.json"); LockedFile(f).edit().putString("a", "PrivateKey").putString("b", "x").remove("b").commit(); assertFalse("PrivateKey" in f.readText()); assertEquals(mapOf("a" to "PrivateKey"), LockedFile(f).all)
+        assertEquals("v", Playlist("p", "n", PlaylistType.M3U, "u", "", "", "", "", "v").saved().opened().vpn)
+    }
+
+    @Test fun tilesFillTheWindowWithoutLyingOnEachOther() {
+        for (large in listOf(false, true)) for (n in 1..4) for (main in 0 until n) { val l = (0 until n).map { tilePlace(it, n, large, main) }
+            assertTrue(l.all { (x, y, w, h) -> x >= 0 && y >= 0 && x + w <= 1.0001f && y + h <= 1.0001f && w > 0 && h > 0 })
+            for (a in 0 until n) for (b in 0 until a) { val (ax, ay, aw, ah) = l[a]; val (bx, by, bw, bh) = l[b]; assertTrue(ax + aw <= bx + .0001f || bx + bw <= ax + .0001f || ay + ah <= by + .0001f || by + bh <= ay + .0001f, "$n $large $main: $a on $b") } }
+    }
+
     @Test fun loginsAreNotPlainAndSettingsSurviveDamage() {
         val p = Playlist("p", "n", PlaylistType.XTREAM, "http://h", "someone", "s3cret!", "")
         val f = File(dir, "config.json"); ConfigFile(f).write(Config(listOf(p.saved())))
@@ -108,7 +141,7 @@ class DesktopTest {
     /** Runs [f] with a recorder over [list]; its scope is ended afterwards, as when the app closes. */
     private fun recorder(server: MockWebServer, start: List<Recording>, f: suspend (Recorder, () -> List<Recording>) -> Unit) = runBlocking {
         var list = start; val job = kotlinx.coroutines.Job(coroutineContext[kotlinx.coroutines.Job]); val http = okhttp3.OkHttpClient()
-        val r = Recorder(kotlinx.coroutines.CoroutineScope(coroutineContext + job), http, { list }, { c -> list = c(list) }, { File(dir, "rec") }, { _, l -> org.imdtv.iptvtv.data.source.StreamRequest(server.url(l).toString(), emptyMap()) }, retryMs = 50)
+        val r = Recorder(kotlinx.coroutines.CoroutineScope(coroutineContext + job), http, { http }, { list }, { c -> list = c(list) }, { File(dir, "rec") }, { _, l -> org.imdtv.iptvtv.data.source.StreamRequest(server.url(l).toString(), emptyMap()) }, retryMs = 50)
         try { f(r) { list } } finally { job.cancel(); server.shutdown() }
     }
     private suspend fun until(f: () -> Boolean) = kotlinx.coroutines.withTimeout(30_000) { while (!f()) kotlinx.coroutines.delay(20) }
@@ -188,6 +221,6 @@ class DesktopTest {
         val p = Playlist("b", "n", PlaylistType.M3U, "http://127.0.0.1:$gone/l.m3u", "", "", "", s.url("/").toString())
         assertEquals(p, p.saved().opened()); Net.playlists(listOf(p))
         assertEquals(listOf("Chan"), Library(p, false, File(dir, "y").apply { mkdirs() }).load {}.channels.map { it.name })
-        assertEquals(s.port, java.net.URI(Net.forVlc("http://127.0.0.1:$gone/x.ts").first).port); Net.playlists(emptyList()); s.shutdown()
+        assertEquals(s.port, java.net.URI(Net.forVlc(org.imdtv.iptvtv.data.source.StreamRequest("http://127.0.0.1:$gone/x.ts", emptyMap()))).port); Net.playlists(emptyList()); s.shutdown()
     }
 }

@@ -95,6 +95,7 @@
         </service>
 
         <service android:name=".player.PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".cast.CastService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <!-- Alarms only (our own PendingIntents): not exported, so no other app can start a recording. -->
         <receiver android:name=".recording.RecordingReceiver" android:exported="false" />

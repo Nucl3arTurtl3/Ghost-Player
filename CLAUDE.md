@@ -55,4 +55,10 @@ is made from the change log. `docs/style.css` and `docs/site.js` are written by 
 ## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
 - Its version is the Android app's (`versionName` in `app/build.gradle.kts`): one number for all three. `.github/workflows/windows.yml` builds, installs and walks through it on Windows and Linux, and keeps the files with the run for `apk.yml` to publish. What's new there goes in `desktop/NOTES.md` and, when it matters to people, in `CHANGELOG.md`, the text of the release. `desktop/linux.sh` makes the Linux files; Linux uses the system's VLC.
+- A playlist's VPN is the Android app's own code (`data/vpn/`) and programs (`wireguard/`, on Linux `openvpn/` too), bundled by the `vpn` task, which needs Go. VLC ignores proxies for https and HLS, so under a VPN it only ever gets links to `Relay` (`Vpn.kt`), never a real one: keep it so, or it leaks.
+- Linux: always start the packaged app through `ghost-cable-tv`, never `bin/Ghost Cable TV`: it loads the system's libstdc++ first, or VLC crashes on HLS (`linux.sh`).
+- Finished recordings (`SavedFiles` in `Drive.kt`): made smaller by FFmpeg (`Shrink.kt`, its own process, fetched from Maven Central when turned on, checked by its SHA-256), then to Google Drive. VLC's Windows package has no HEVC encoder.
+- Sync (`Sync.kt`) makes the computer a follower in the Android app's own protocol (`SyncProtocol.kt`, shared). The little of the backup it reads is in `src/shims/kotlin/Backup.kt`: change it with `Backup.kt`.
+- Casting and the phone remote are shared with Android (`cast/`, `remote/`). They can only be tested against the pretend Chromecast in `ci/pretend.py`.
+- Multi-Watch (`MultiWatch.kt`) is one `Player` for each picture; on Windows with `directsound`, as the newer output has one sound level for the whole app.
 - Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).
