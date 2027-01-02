@@ -79,9 +79,9 @@ jobs:
       - run: mkdir peer && cp desktop/ci/sample.ts peer/test.ts && cd wireguard && CGO_ENABLED=0 go build -o ../peer/testpeer ./testpeer
       # Clean systems, so a library the package forgets to ask for shows up.
       - name: Install and walk through it on Ubuntu 24.04
-        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/w" -w /w ubuntu:24.04 bash desktop/ci/walk-linux.sh deb
+        run: docker run --rm -v "$PWD:/w" -w /w ubuntu:24.04 bash desktop/ci/walk-linux.sh deb
       - name: Install and walk through it on Debian 12, the portable one
-        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/w" -w /w debian:12 bash desktop/ci/walk-linux.sh tar
+        run: docker run --rm -v "$PWD:/w" -w /w debian:12 bash desktop/ci/walk-linux.sh tar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
