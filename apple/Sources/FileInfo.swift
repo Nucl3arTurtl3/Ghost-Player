@@ -42,7 +42,7 @@ enum FileInfo {
         let s = p.durationSeconds
         if s.isFinite, s >= 1 {
             let n = Int(s); add("Length", n >= 3600 ? String(format: "%d:%02d:%02d", n / 3600, n / 60 % 60, n % 60) : String(format: "%d:%02d", n / 60, n % 60))
-            if let size { add("Bitrate", String(format: "%.1f Mbps", Double(size) * 8 / s / 1e6)) }
+            if let size { let rate = Double(size) * 8 / s; add("Bitrate", rate < 1e6 ? "\(Int(rate / 1000)) kbps" : String(format: "%.1f Mbps", rate / 1e6)) }
         }
         return out
     }
@@ -68,6 +68,13 @@ struct FileSheet: View {
     let of: Of
     @Environment(\.dismiss) private var dismiss
     @State private var lines: [FileInfo.Line]?
+    @ViewBuilder private var close: some View {
+        #if os(tvOS)
+        Button("Close") { dismiss() }
+        #else
+        Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+        #endif
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(of.name).font(.title2.bold())
@@ -76,7 +83,7 @@ struct FileSheet: View {
                 Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 9) { ForEach(lines) { l in GridRow { Text(l.id).foregroundStyle(.secondary); Text(l.text) } } }
             } else { HStack(spacing: 10) { ProgressView(); Text("Reading the file…").foregroundStyle(.secondary) } }
             Spacer(minLength: 0)
-            HStack { Spacer(); Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
+            HStack { Spacer(); close }
         }
         .padding(24)
         #if os(macOS)

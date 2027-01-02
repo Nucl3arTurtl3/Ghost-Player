@@ -39,7 +39,7 @@ fun FileInfo.lines(locale: Locale = Locale.getDefault()): List<Pair<FileLine, St
         subtitles.mapNotNull { languageName(it, locale) }.distinct().takeIf { it.isNotEmpty() }?.let { FileLine.SUBTITLES to it.joinToString(", ") },
         bytes?.takeIf { it > 0 }?.let { b -> FileLine.SIZE to if (b >= 1_000_000_000) "${n(b / 1e9)} GB" else "${n(b / 1e6, 0)} MB" },
         seconds?.takeIf { it > 0 }?.let { s -> FileLine.LENGTH to if (s >= 3600) "%d:%02d:%02d".format(locale, s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(locale, s / 60, s % 60) },
-        rate?.takeIf { it > 0 }?.let { FileLine.BITRATE to "${n(it / 1e6)} Mbps" },
+        rate?.takeIf { it > 0 }?.let { FileLine.BITRATE to if (it < 1_000_000) "${it / 1000} kbps" else "${n(it / 1e6)} Mbps" },
         container?.takeIf { it.isNotBlank() }?.let { FileLine.TYPE to it.uppercase(Locale.ROOT) },
     )
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.model.Episode
 import org.imdtv.iptvtv.data.source.FileLine
 import org.imdtv.iptvtv.data.source.lines
+import org.imdtv.iptvtv.ui.LocalMenuCentred
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
 import org.imdtv.iptvtv.ui.phone.Sheet
@@ -48,5 +50,5 @@ internal fun FileInfoMenu(vm: VodViewModel, item: VodItem, ep: Episode?, phone: 
     }
     val title = ep?.let { stringResource(R.string.vod_episode_title, item.name, it.season, it.number) } ?: item.name
     if (phone) Sheet(title, onDismiss) { Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp)) { body() } }
-    else MenuFrame(title, onDismiss) { first -> Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { body() }; MenuItem(stringResource(R.string.file_close), Modifier.focusRequester(first), onClick = onDismiss) }
+    else CompositionLocalProvider(LocalMenuCentred provides true) { MenuFrame(title, onDismiss) { first -> Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { body() }; MenuItem(stringResource(R.string.file_close), Modifier.focusRequester(first), onClick = onDismiss) } }
 }
