@@ -101,7 +101,7 @@ fun TileGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         Box(Modifier.padding(start = 24.dp, top = 22.dp)) { nav() }
         if (rail?.isEmpty() == true) Text(stringResource(if (vm.hasChannels.collectAsState().value) R.string.live_all_hidden else R.string.live_no_channels), fontSize = 16.sp, color = Color.White, modifier = Modifier.padding(start = 310.dp, top = 200.dp))
         Text(entry?.titleText().orEmpty() + (pingMs?.let { "   " + org.imdtv.iptvtv.ui.pingLabel(it) } ?: ""), fontSize = 13.sp, color = colors.muted, maxLines = 1, modifier = Modifier.padding(start = 312.dp, top = 76.dp))
-        LazyVerticalGrid(GridCells.Fixed(COLS), Modifier.backOpensRail(vm, state).padding(start = 304.dp, top = 94.dp).fillMaxSize(), grid,
+        LazyVerticalGrid(GridCells.Fixed(COLS), Modifier.backOpensRail(vm, state).padding(start = RAIL_W + 44.dp, top = 94.dp).fillMaxSize(), grid,
             contentPadding = PaddingValues(start = 8.dp, top = 6.dp, end = 24.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(channels, key = { _, ch -> ch.id }) { i, ch ->
                 ChannelTile(ch, ch.displayName(strip), onNow[ch.id], now, logoSource, (if (i == state.focusIndex) Modifier.focusRequester(state.rowFocus) else Modifier).onPreviewKeyEvent { e ->

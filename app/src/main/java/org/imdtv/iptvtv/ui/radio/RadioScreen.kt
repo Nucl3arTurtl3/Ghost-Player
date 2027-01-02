@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.radio
 
+import org.imdtv.iptvtv.ui.live.railLens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -74,14 +75,14 @@ fun RadioScreen(live: LiveViewModel, nav: @Composable () -> Unit, onOpen: () -> 
     }
     Box(Modifier.sportsBackground()) {
         Row(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 80.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LazyColumn(Modifier.width(224.dp).fillMaxHeight().panel().focusProperties { enter = { category } }.focusGroup(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.width(org.imdtv.iptvtv.ui.live.RAIL_W).fillMaxHeight().panel().focusProperties { enter = { category } }.focusGroup(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(org.imdtv.iptvtv.ui.live.RAIL_GAP)) {
                 items(groups, key = { it.key }) { g ->
                     val on = g.key == open?.key
                     FocusBox(onClick = { runCatching { row.requestFocus() } }, onFocused = { if (!on) { live.stationGroup = g.key; live.stationFocus = null } },
                         modifier = if (on) Modifier.focusRequester(category).focusProperties { right = row } else Modifier) { f ->
-                        Row(Modifier.fillMaxWidth().clip(PILL).background(when { f -> Color.White; on -> Color(0x33FFFFFF); else -> Color.Transparent }).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(g.title(), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text("${g.stations.size}", fontSize = 11.sp, color = if (f) Color(0xB3000000) else colors.muted)
+                        Row(Modifier.fillMaxWidth().railLens(f).clip(PILL).background(when { f -> Color.White; on -> Color(0x33FFFFFF); else -> Color.Transparent }).padding(horizontal = org.imdtv.iptvtv.ui.live.RAIL_SIDE, vertical = org.imdtv.iptvtv.ui.live.RAIL_ROW), verticalAlignment = Alignment.CenterVertically) {
+                            Text(g.title(), fontSize = org.imdtv.iptvtv.ui.live.RAIL_TEXT, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text("${g.stations.size}", fontSize = org.imdtv.iptvtv.ui.live.RAIL_COUNT, color = if (f) Color(0xB3000000) else colors.muted)
                         }
                     }
                 }

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.layout
 import androidx.tv.material3.Text
 import kotlinx.coroutines.flow.first
 import org.imdtv.iptvtv.ui.AppLogo
@@ -120,7 +121,7 @@ internal fun Rail(
     val sides = org.imdtv.iptvtv.ui.LocalRailHoldSides.current || both
     val leftArmed = remember { booleanArrayOf(false) }
     Column(
-        Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else 260.dp).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut)
+        Modifier.fillMaxHeight().width(if (inColumn) org.imdtv.iptvtv.ui.celestialq.QCOL - 22.dp else RAIL_W).railFocusTrap(enterable, trapUp = !inColumn, onUpOut = onUpOut)
             // Docked beside the grid it takes the grid's look (#101): Liquid's plain glass panel, or Glass's cell colour.
             // Celestial Glass and TV Friend: a little darker than the guide, so it reads as the category list.
             .then(if (inColumn) Modifier else if (docked) Modifier.railPanel()
@@ -162,7 +163,7 @@ internal fun Rail(
             modifier = Modifier.padding(bottom = 8.dp))
         if (move != null) Text(stringResource(R.string.live_rail_move_hint), fontSize = 11.sp, color = LocalTheme.current.colors.muted,
             modifier = Modifier.padding(bottom = 8.dp))
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(state = state, contentPadding = RAIL_ENDS, verticalArrangement = Arrangement.spacedBy(RAIL_GAP)) {
             fun rows(list: List<RailItem>, first: Int) = itemsIndexed(list, key = { _, c -> c.entry.key }) { j, rc ->
                 val i = at(first + j)
                 val isMoving = rc.entry.key == movingKey
@@ -178,17 +179,17 @@ internal fun Rail(
                         .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onPick(rc.entry); true } else false },
                 ) { f ->
                     Row(
-                        Modifier.fillMaxWidth().clip(railRowShape())
+                        Modifier.fillMaxWidth().railLens(f || isMoving).clip(railRowShape())
                             // Docked, the open category keeps a soft pill while focus is in the guide, as the menu's open tab does.
                             .background(if (isMoving) Color(0xFFE5A00D) else if (f) LocalTheme.current.colors.focus else if (docked && rc.entry.key == selectedKey) Color(0x1FFFFFFF) else Color.Transparent)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = RAIL_SIDE, vertical = RAIL_ROW), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val fg = if (f || isMoving) LocalTheme.current.colors.onFocus else Color.White
-                        Text((if (isMoving) "↕ " else "") + rc.entry.titleText(), fontSize = 14.sp, color = fg, maxLines = 1,
+                        Text((if (isMoving) "↕ " else "") + rc.entry.titleText(), fontSize = RAIL_TEXT, color = fg, maxLines = 1,
                             fontWeight = if (docked && rc.entry.key == selectedKey) FontWeight.SemiBold else null,
                             overflow = if (f) TextOverflow.Clip else TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).then(if (f) Modifier.marquee(RAIL_MARQUEE_TIMES) else Modifier))
-                        if (org.imdtv.iptvtv.ui.LocalShowCategoryCounts.current) Text(rc.count.toString(), fontSize = 11.sp, color = if (f || isMoving) fg else LocalTheme.current.colors.muted)
+                        if (org.imdtv.iptvtv.ui.LocalShowCategoryCounts.current) Text(rc.count.toString(), fontSize = RAIL_COUNT, color = if (f || isMoving) fg else LocalTheme.current.colors.muted)
                     }
                 }
             }
@@ -305,19 +306,19 @@ internal val LocalHeaderPlaylist = androidx.compose.runtime.compositionLocalOf<L
 @Composable
 internal fun SectionRowBox(title: String, trailing: String, header: Boolean, nested: Boolean, onClick: () -> Unit, focusBg: Color, focusFg: Color) {
     val sides = org.imdtv.iptvtv.ui.LocalRailHoldSides.current
-    FocusBox(onClick = onClick, modifier = Modifier.padding(top = if (header) 10.dp else 0.dp)
+    FocusBox(onClick = onClick, modifier = Modifier.padding(top = if (header) 8.dp else 0.dp)
         .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onClick(); true } else false }) { f ->
         Row(
-            Modifier.fillMaxWidth().clip(railRowShape()).background(if (f) focusBg else Color.Transparent)
-                .padding(start = if (nested) 28.dp else 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().railLens(f).clip(railRowShape()).background(if (f) focusBg else Color.Transparent)
+                .padding(start = if (nested) 20.dp else RAIL_SIDE, end = RAIL_SIDE, top = RAIL_ROW, bottom = RAIL_ROW),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fg = if (f) focusFg else Color.White
             if (header) org.imdtv.iptvtv.ui.LocalPlaylistColours.current[LocalHeaderPlaylist.current]?.let { org.imdtv.iptvtv.ui.PlaylistDot(it, Modifier.padding(end = 7.dp)) }
-            Text(title, fontSize = 14.sp, fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal, color = fg, maxLines = 1,
+            Text(title, fontSize = RAIL_TEXT, fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal, color = fg, maxLines = 1,
                 overflow = if (f) TextOverflow.Clip else TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).then(if (f) Modifier.marquee(RAIL_MARQUEE_TIMES) else Modifier))
-            Text(trailing, fontSize = if (header) 14.sp else 11.sp, color = if (f) fg else LocalTheme.current.colors.muted)
+            Text(trailing, fontSize = if (header) RAIL_TEXT else RAIL_COUNT, color = if (f) fg else LocalTheme.current.colors.muted)
         }
     }
 }
@@ -325,6 +326,30 @@ internal fun SectionRowBox(title: String, trailing: String, header: Boolean, nes
 /** The entry's title in the current language: app-defined titles come from resources, category and group names as they are. */
 @Composable
 fun RailEntry.titleText(): String = if (titleRes != 0) stringResource(titleRes) else title
+
+/** The category lists beside the guide, the posters and the stations: small rows close together, and the one the remote is on under a magnifying glass. */
+internal val RAIL_W = 220.dp
+internal val RAIL_TEXT = 11.5.sp
+internal val RAIL_COUNT = 9.5.sp
+internal val RAIL_SIDE = 10.dp
+internal val RAIL_ROW = 4.5.dp
+internal val RAIL_GAP = 1.dp
+/** Room for the first and the last row to grow. */ internal val RAIL_ENDS = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
+private const val LENS = 1.36f
+private val LENS_OUT = 5.dp
+
+/** The magnifying glass: a row with [on] grows over its neighbours, which stay where they are. Only the drawing changes while it grows, so quick scrolling stays smooth. */
+@Composable
+internal fun Modifier.railLens(on: Boolean): Modifier {
+    val size = androidx.compose.animation.core.animateFloatAsState(if (on) LENS else 1f, androidx.compose.animation.core.tween(110), label = "lens")
+    return layout { m, c ->
+        val out = if (on) LENS_OUT.roundToPx() else 0
+        // Narrower by as much as it grows, so that it ends just past the list's edges and long names still scroll inside it.
+        val w = if (on) ((c.maxWidth + 2 * out) / LENS).toInt() else c.maxWidth
+        val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+        layout(c.maxWidth, p.height) { p.placeWithLayer(-out, 0) { scaleX = size.value; scaleY = size.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) 1f else 0f, .5f) } }
+    }
+}
 
 /** The docked list's look, beside the guide and beside the posters. */
 @Composable

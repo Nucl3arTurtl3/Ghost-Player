@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.49.0
+
+- **Smaller category list, with a magnifying glass:** more categories fit, and the one you're on grows as you scroll. The list beside the guide, the movies and TV shows and the radio stations is narrower too, so they get more room.
+
 ## 1.48.0
 
 - **Cast to a Chromecast:** on a phone or computer, press Cast while something plays, and it goes on on your TV. Both must be on the same network, and the phone or computer stays on while you watch. A few kinds of channel, picture and sound don't work on a Chromecast; the app then says so
