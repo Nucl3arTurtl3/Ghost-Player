@@ -36,7 +36,7 @@ enum class PlayState { IDLE, LOADING, PLAYING, PAUSED, ENDED, FAILED }
  * VLC's engine, drawing into the app's own window. Every VLC call runs on [work], one at a time: VLC may hang if called from its own events.
  * What the screen shows is written on the UI thread.
  */
-class Player(volume: Int, hardware: Boolean) {
+class Player(volume: Int, hardware: Boolean, /** One of several pictures at once: at most this many lines, and a sound level of its own. */ private val tile: Int? = null) {
     var state by mutableStateOf(PlayState.IDLE); private set
     var position by mutableStateOf(0L); private set
     var length by mutableStateOf(0L); private set
@@ -99,15 +99,17 @@ class Player(volume: Int, hardware: Boolean) {
                     com.sun.jna.NativeLibrary.getInstance(uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcCoreLibraryName())
                 }
                 val f = MediaPlayerFactory(null as uk.co.caprica.vlcj.factory.discovery.NativeDiscovery?, "--no-video-title-show", "--no-osd", "--no-stats", "--no-snapshot-preview", "--quiet",
-                    "--network-caching=1500", if (hardware) "--avcodec-hw=any" else "--avcodec-hw=none")
+                    "--network-caching=1500", if (hardware) "--avcodec-hw=any" else "--avcodec-hw=none",
+                    // Windows' newer way has one sound level for a whole app.
+                    *(if (tile != null && WINDOWS) arrayOf("--aout=directsound") else emptyArray()))
                 factory = f
                 player = f.mediaPlayers().newEmbeddedMediaPlayer().also { p ->
-                    p.videoSurface().set(CallbackVideoSurface(Format(), ::draw, true, VideoSurfaceAdapters.getVideoSurfaceAdapter()))
+                    p.videoSurface().set(CallbackVideoSurface(Format(tile ?: 1440), ::draw, true, VideoSurfaceAdapters.getVideoSurfaceAdapter()))
                     p.events().addMediaPlayerEventListener(Events())
                 }
                 log("VLC ${f.application().version()}")
                 work.scheduleWithFixedDelay({ runCatching(::watch) }, 500, 500, TimeUnit.MILLISECONDS)
-            } catch (e: Throwable) { log("VLC did not start: $e"); ui { broken = if (WINDOWS) "The video engine didn't start. Installing the app again usually fixes this." else "The video engine wasn't found. Install VLC from your software store and open the app again." } }
+            } catch (e: java.util.concurrent.RejectedExecutionException) { /* closed again at once */ } catch (e: Throwable) { log("VLC did not start: $e"); ui { broken = if (WINDOWS) "The video engine didn't start. Installing the app again usually fixes this." else "The video engine wasn't found. Install VLC from your software store and open the app again." } }
         }
     }
 
@@ -128,7 +130,7 @@ class Player(volume: Int, hardware: Boolean) {
 
     /** What a film's or episode's file says of itself, without playing it: VLC opens its beginning. VLC doesn't say whether it is HDR. */
     suspend fun read(r: StreamRequest): FileInfo? {
-        val (url, proxy) = withContext(Dispatchers.IO) { Net.forVlc(r.url) }
+        val (url, proxy) = withContext(Dispatchers.IO) { Net.forVlc(r) }
         val done = CompletableDeferred<FileInfo?>()
         var media: uk.co.caprica.vlcj.media.Media? = null
         val size = withContext(Dispatchers.IO) { runCatching { sizeOf(r) }.getOrNull() }
@@ -149,21 +151,24 @@ class Player(volume: Int, hardware: Boolean) {
         return FileInfo(v?.width()?.takeIf { it > 0 }, v?.height()?.takeIf { it > 0 }, v?.takeIf { it.frameRate() > 0 && it.frameRateBase() > 0 }?.let { it.frameRate().toDouble() / it.frameRateBase() }, v?.codecName()?.trim(), null,
             sounds, i.textTracks().mapNotNull { it.language() }, size, seconds = (i.duration() / 1000).toInt().takeIf { it > 0 })
     }
-    private fun sizeOf(r: StreamRequest): Long? = providerHttp.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+    private fun sizeOf(r: StreamRequest): Long? = Net.client(r.vpnId).newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
         .newCall(okhttp3.Request.Builder().url(r.url).header("Range", "bytes=0-0").apply { r.headers.forEach { (k, v) -> header(k, v) } }.build()).execute().use { a ->
             if (!a.isSuccessful) null else if (a.code == 206) a.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() else a.body!!.contentLength().takeIf { it > 0 } }
 
     private fun open(r: StreamRequest, from: Long) {
         val t = turn
         ready.execute {
-            val (url, proxy) = try { Net.forVlc(r.url) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}"); r.url to null }
+            val (url, proxy) = try { Net.forVlc(r) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}")
+                // Never around the VPN.
+                if (r.vpnId.isNotEmpty()) { ui(t) { trouble = troubleOf(e); clear(); state = PlayState.FAILED }; return@execute }
+                r.url to null }
             if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, proxy, from) } }
         }
     }
     private fun open(r: StreamRequest, url: String, proxy: String?, from: Long) {
         val options = optionsOf(r, proxy) + if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()
         player?.media()?.play(url, *options.toTypedArray())
-        player?.audio()?.setVolume(volume)
+        player?.audio()?.setVolume(volume); if (tile != null) player?.audio()?.isMute = muted
     }
 
     private fun optionsOf(r: StreamRequest, proxy: String?) = buildList {
@@ -178,6 +183,11 @@ class Player(volume: Int, hardware: Boolean) {
     fun retry() { val t = turn; val at = if (state == PlayState.ENDED) 0 else position; state = PlayState.LOADING; work.execute { if (t == turn) { tries = 0; request?.let { open(it, if (live) 0 else at) } } } }
     fun seek(ms: Long) { val to = ms.coerceIn(0, (length - 2000).coerceAtLeast(0)); position = to; work.execute { player?.controls()?.setTime(to) } }
     fun changeVolume(v: Int) { volume = v.coerceIn(0, 100); muted = false; work.execute { player?.audio()?.isMute = false; player?.audio()?.setVolume(volume) } }
+    /** VLC itself is silent, whatever was asked of it. */
+    val silent: Boolean get() = player?.audio()?.isMute == true
+    /** A tile's own: heard or not, whatever the volume. */
+    fun heard(on: Boolean) { muted = !on; work.execute { player?.audio()?.isMute = !on } }
+    fun level(v: Int) { volume = v; work.execute { player?.audio()?.setVolume(v) } }
     fun mute() { muted = !muted; val m = muted; work.execute { player?.audio()?.isMute = m } }
     fun chooseAudio(id: Int) { audioNow = id; work.execute { player?.audio()?.setTrack(id) } }
     fun chooseSubtitle(id: Int) { subtitleNow = id; work.execute { player?.subpictures()?.setTrack(id) } }
@@ -192,6 +202,7 @@ class Player(volume: Int, hardware: Boolean) {
         if (!p.status().isPlaying) return
         val at = p.status().time(); val len = p.status().length()
         if (!muted && p.audio().volume() != volume) p.audio().setVolume(volume)
+        if (tile != null && p.audio().isMute != muted) p.audio().isMute = muted
         fun list(l: List<uk.co.caprica.vlcj.player.base.TrackDescription>) = l.map { Track(it.id(), it.description()) }
         val a = list(p.audio().trackDescriptions()).filter { it.id >= 0 }; val s = list(p.subpictures().trackDescriptions()).filter { it.id >= 0 }
         val an = p.audio().track(); val sn = p.subpictures().track()
@@ -208,7 +219,7 @@ class Player(volume: Int, hardware: Boolean) {
     }
 
     private inner class Events : MediaPlayerEventAdapter() {
-        override fun playing(m: MediaPlayer) { val t = opened; ui(t) { state = PlayState.PLAYING } }
+        override fun playing(m: MediaPlayer) { val t = opened; if (tile != null) work.execute { player?.audio()?.isMute = muted }; ui(t) { state = PlayState.PLAYING } }
         override fun paused(m: MediaPlayer) { val t = opened; ui(t) { state = PlayState.PAUSED } }
         override fun finished(m: MediaPlayer) { val t = opened; work.execute { if (t == turn) over(false) } }
         override fun error(m: MediaPlayer) { val t = opened; work.execute { if (t == turn) over(true) } }
@@ -220,7 +231,7 @@ class Player(volume: Int, hardware: Boolean) {
         val r = request ?: return; val t = turn
         if (!live && !failed) { ui(t) { state = PlayState.ENDED; onEnd() }; return }
         if (tries >= if (live) 5 else 1) { log("Stream gave up: ${safeUrl(r.url)}"); 
-            val why = whyNot(r.url); ui(t) { trouble = why; clear(); state = PlayState.FAILED }; return }
+            val why = whyNot(r); ui(t) { trouble = why; clear(); state = PlayState.FAILED }; return }
         tries++
         ui(t) { state = PlayState.LOADING; }
         val seen = frames; val from = if (live) 0 else position
@@ -230,18 +241,19 @@ class Player(volume: Int, hardware: Boolean) {
     }
 
     /** VLC only says that it failed: the server is asked once more, for its reason. */
-    private fun whyNot(url: String): Trouble {
+    private fun whyNot(r: StreamRequest): Trouble {
+        val url = r.url
         if (!url.startsWith("http")) return Trouble("This doesn't play right now", "Try again, or pick something else.")
         val code = try {
-            providerHttp.newBuilder().callTimeout(10, TimeUnit.SECONDS).build().newCall(okhttp3.Request.Builder().url(url).header("Range", "bytes=0-1").build()).execute().use { it.code }
-        } catch (e: Exception) { return Trouble("No answer from the provider", "Check your internet connection. If other channels play, this one is down for now.") }
+            Net.client(r.vpnId).newBuilder().callTimeout(if (r.vpnId.isEmpty()) 10 else 25, TimeUnit.SECONDS).build().newCall(okhttp3.Request.Builder().url(url).header("Range", "bytes=0-1").build()).execute().use { it.code }
+        } catch (e: org.imdtv.iptvtv.data.vpn.VpnException) { return troubleOf(e) } catch (e: Exception) { return Trouble("No answer from the provider", "Check your internet connection. If other channels play, this one is down for now.") }
         return troubleOf(code)
     }
 
-    /** The size VLC should hand over: the picture's own, at most 1440 lines, which keeps 4K smooth. */
-    private class Format : BufferFormatCallback {
+    /** The size VLC should hand over: the picture's own, at most 1440 lines, which keeps 4K smooth, and fewer for a tile. */
+    private class Format(private val most: Int) : BufferFormatCallback {
         override fun getBufferFormat(w: Int, h: Int): BufferFormat {
-            val k = minOf(1.0, 2560.0 / w, 1440.0 / h)
+            val k = minOf(1.0, most * 16.0 / 9 / w, most.toDouble() / h)
             val x = (w * k).toInt() and 1.inv(); val y = (h * k).toInt() and 1.inv()
             return BufferFormat("RV32", x, y, intArrayOf(x * 4), intArrayOf(y))
         }
@@ -273,6 +285,7 @@ class Player(volume: Int, hardware: Boolean) {
     fun withImage(f: (Image) -> Unit) = synchronized(lock) { image?.let(f) }
 }
 
+private fun troubleOf(e: Exception) = Trouble("This doesn't play right now", (e as? org.imdtv.iptvtv.data.source.UiMessage)?.let(::said) ?: "Try again, or pick something else.")
 /** [code]: the HTTP status, 200 when the server does answer. */
 fun troubleOf(code: Int): Trouble = when (code) {
     458, 460, 429, 509 -> Trouble("Too many streams at once", "Your provider only allows a few streams at a time. Stop the one on your other device, or wait a moment.")

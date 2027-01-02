@@ -5,6 +5,10 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
+**New in 1.47.0**
+- Multi-Watch: up to four channels at once. Press the four squares beside a channel, or Multi-Watch on Live TV. Click a picture for its sound, double-click to watch only that one. Your login must allow that many streams, and an older computer may not manage four
+- A VPN for one playlist: change the playlist in Settings and choose VPN, then add your WireGuard file (.conf). On Linux an OpenVPN file (.ovpn) works too. Everything of that playlist goes through the VPN: channels, movies, guide, pictures and recordings. If the VPN stops, the playlist stops too
+
 **New in 1.46.0**
 - The facts above Play: a movie's page shows its resolution, video type, sound and size right above Play. If your login allows one stream, open File Info to fill it in
 - File Info: the resolution, sound, languages, size and more of a movie or episode. It's a button on a movie's page, and the round i beside an episode. HDR only shows when your provider says so

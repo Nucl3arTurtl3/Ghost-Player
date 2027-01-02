@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.47.0
+
+- **Multi-Watch on Windows and Linux:** up to four channels at once, all the same size or one large. Click a picture to hear it, and double-click to watch only that one. Your login must allow that many streams
+- **A VPN for a playlist on Windows and Linux:** add your WireGuard file where you change the playlist. Only that playlist uses it, and if the VPN stops, the playlist stops too. On Linux, OpenVPN files work as well
+- **On Android, TV and Mac:** nothing new this time. The number goes up because all the apps share it
+
 ## 1.46.0
 
 - **The facts above Play:** a movie or show's page now shows its resolution, HDR, video type, sound and size right above Play or Resume. If your login allows one stream, the row can stay empty until you've watched it once or opened File Info, so Play always comes first

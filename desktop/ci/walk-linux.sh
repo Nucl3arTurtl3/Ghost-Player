@@ -7,7 +7,10 @@ if [ "$1" = deb ]; then apt-get install -yq --no-install-recommends ./out/*.deb 
 else apt-get install -yq vlc > /tmp/apt.txt; mkdir /tmp/app; tar -C /tmp/app -xzf out/*.tar.gz; APP=/tmp/app/ghost-cable-tv/ghost-cable-tv; fi
 apt-get install -yq --no-install-recommends xvfb xauth python3 ca-certificates > /dev/null
 python3 desktop/ci/provider.py 8765 > /dev/null 2>&1 &
-sleep 1
-timeout 420 xvfb-run -a -s "-screen 0 1400x900x24" "$APP" > "$GHOST_SELF_TEST.log" 2>&1 || echo "exit $?"
+peer/testpeer -dir peer -web 0 -seconds 20 > /dev/null 2>&1 &
+sleep 1; export GHOST_SELF_TEST_VPN="$PWD/peer/client.conf"
+# What is installed can be run, on this system's own libraries.
+P=$(find /opt /tmp/app -name ghost-openvpn 2>/dev/null || true); ls -l "$(dirname "$P")"; printf '1 0 0\nx' | timeout 20 "$P" 3<> /dev/null | grep -q "^FAIL PROFILE"
+timeout 600 xvfb-run -a -s "-screen 0 1400x900x24" "$APP" > "$GHOST_SELF_TEST.log" 2>&1 || echo "exit $?"
 cat "$GHOST_SELF_TEST/result.txt" /tmp/data/log.txt || cat "$GHOST_SELF_TEST.log"
 grep -q "ALL OK" "$GHOST_SELF_TEST/result.txt"

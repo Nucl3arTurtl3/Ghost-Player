@@ -2,7 +2,7 @@
 
 Ideas the owner wants kept. Don't start one without being asked.
 
-**Asked for on 2027-01-01, in this order (1.43.0 and 1.44.0 are built; 1.45.0 and 1.46.0 became File Info and the facts above Play):** 1.47.0 Multi-Watch and VPN for Windows and Linux; 1.48.0 YouTube Live; 1.49.0 Setup Sync.
+**Asked for on 2027-01-01, in this order (1.43.0, 1.44.0 and 1.47.0 are built; 1.45.0 and 1.46.0 became File Info and the facts above Play):** 1.48.0 YouTube Live; 1.49.0 Setup Sync.
 
 ## Setup sync through each person's own Google Drive (saved 2026-12-31)
 
@@ -26,7 +26,7 @@ A page for watching YouTube live streams, with a setting to turn it off; hidden 
 ## Mentioned along the way, not chosen yet (listed for the owner 2027-01-01)
 
 Night Mode (lifts quiet voices), the phone as a remote, casting to a Chromecast, automatic subtitle timing, a poster in the guide when it has none,
-Sync, Google Drive and shrinking recordings on Windows and Linux; number keys to jump in a movie, artwork when the TV is idle, double press and hold on
+Sync, Google Drive and shrinking recordings on Windows and Linux; OpenVPN files on Windows (OpenVPN's client is only built for Android and Linux); number keys to jump in a movie, artwork when the TV is idle, double press and hold on
 remote shortcuts, a choice of app icons, more languages, a voice assistant with each person's own AI key.
 
 ## Apple devices, with AetherEngine (the owner's choice, 2027-01-01)
