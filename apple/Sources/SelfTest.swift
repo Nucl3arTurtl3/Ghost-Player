@@ -41,6 +41,11 @@ enum SelfTest {
             try check("channels, movies and shows: \(Kind.allCases.map { all[$0]?.count ?? 0 })", Kind.allCases.allSatisfy { !(all[$0] ?? []).isEmpty })
             let c = all[.live]![0]; store.toggleFavorite(c); try check("favorite", store.isFavorite(c))
             await picture("2-live")
+            let cat = c.category; let other = all[.live]!.first { $0.category == cat && $0.id != c.id }!
+            store.show(categories: [cat], false); let gone = !store.isShown(c); store.toggleShown(c); let alone = store.isShown(c) && !store.isShown(other); store.showChannels(of: cat, true)
+            try check("a category is hidden, one channel comes back alone, then all", gone && alone && store.isShown(other) && store.hidden.isEmpty)
+            let news = #"[{"tag_name":"windows-v9.0.0","html_url":"https://github.com/a","draft":false,"prerelease":true},{"tag_name":"v1.9.0","html_url":"https://github.com/b","draft":false,"prerelease":false},{"tag_name":"v1.10.0","html_url":"https://github.com/c","draft":false,"prerelease":false}]"#
+            try check("a newer version is noticed", try NewVersion.newest(in: Data(news.utf8), than: "1.9.0")?.version == "1.10.0" && NewVersion.newest(in: Data(news.utf8), than: "1.10.0") == nil)
             let live = all[.live]!; engine.stop()
             open.send(Watch(name: c.name, address: c.address!, live: true, list: live, at: 0))
             for _ in 0..<60 where engine.clock.currentTime < 3 { try await Task.sleep(for: .milliseconds(500)) }

@@ -55,10 +55,26 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         app.closeDetail(); app.page = Page.SERIES; app.open(c.series.first()); note({ "a series' episodes load" }) { wait(15) { !app.showDetail?.episodes.isNullOrEmpty() } }; shot("11-series"); app.closeDetail()
         app.page = Page.MOVIES; app.movieCategory = CONTINUE; note({ "Continue Watching has ${app.moviesBegun().map { it.name }}" }) { app.moviesBegun().size == 1 }; shot("11b-continue"); app.movieCategory = ALL
         val show = c.series.first(); app.open(show); wait(15) { app.showDetail != null }; val e = app.showDetail!!.episodes; app.start(show, e, e[0], false)
+        note({ "Skip Intro shows: ${app.skips.part}" }) { wait(20) { app.skips.part?.kind == org.imdtv.iptvtv.data.addons.SkipKind.INTRO } }; shot("11c-skip-intro"); app.skips.skip()
+        note({ "the intro is skipped, now ${span(app.player.position)}" }) { wait(10) { app.player.position in 29_000..45_000 && app.skips.part == null } }
         wait(30) { app.player.length > 60_000 }; app.seek(app.player.length - 9_000); wait(10) { app.player.length - app.player.position < 10_000 }; shot("11c-up-next")
         note({ "the next episode follows: ${app.playing?.title}" }) { wait(25) { app.playing?.title?.endsWith("E2") == true && app.player.state == PlayState.PLAYING } }
         note({ "the show is marked ${app.markOf(show)}" }) { wait(10) { app.markOf(show) == "HD" } }; app.stop(); app.closeDetail()
         note({ "the show is under Continue Watching" }) { app.showsBegun().map { it.remoteId } == listOf(show.remoteId) }
+        app.set { it.copy(skipIntro = "AUTO", tmdbKey = Vault.lock("goodkey")) }; app.page = Page.MOVIES; val lone = c.movies.first { it.name == "Copper Sky" }; app.open(lone); app.start(lone, false)
+        note({ "a movie's number is found by name, and its intro goes by itself: ${span(app.player.position)}" }) { wait(30) { app.player.position in 29_000..60_000 } }; app.stop(); app.closeDetail(); app.set { it.copy(skipIntro = "BUTTON", places = it.places.filterKeys { k -> !k.endsWith("/movie/" + lone.remoteId) }) }
+        app.choose.open(); val a = org.imdtv.iptvtv.ui.vod.Answers(); app.choose.answer(a); shot("11c-choose"); app.choose.answer(a.copy(mood = org.imdtv.iptvtv.ui.vod.Mood.DRAMA)); app.choose.answer(a); app.choose.answer(a.copy(mood = org.imdtv.iptvtv.ui.vod.Mood.DRAMA))
+        note({ "Help Me Choose: ${app.choose.five?.map { it.name }}" }) { wait(20) { app.choose.five?.size == 5 } && app.choose.five!!.map { it.name }.containsAll(listOf("Seven Bridges")) }; shot("11c-five")
+        val five = app.choose.five!!; app.open(five[0]); note({ "one of them opens" }) { app.movie?.remoteId == five[0].id }; app.closeDetail(); app.choose.next(); note({ "then others: ${app.choose.five?.map { it.name }}" }) { wait(10) { !app.choose.looking } && (app.choose.over || app.choose.five!!.none { it in five }) }; app.choose.close(); app.set { it.copy(tmdbKey = "") }
+        // Hidden, and back.
+        app.page = Page.LIVE; val goal = c.channels.first { it.name == "Goal Zone HD" }; app.showCategories(listOf("1"), false); app.tap(goal); app.hiding = true; shot("11c-hide"); app.hiding = false
+        note({ "a hidden category and channel are gone" }) { app.catalogue!!.channels.none { it.categoryRemoteId == "1" || it.remoteId == goal.remoteId } && app.catalogue!!.liveCategories.none { it.remoteId == "1" } }; shot("11c-hidden")
+        val desk = c.channels.first { it.name == "Morning Desk" }; app.tap(desk); note({ "one comes back from a hidden category" }) { app.channelsIn("1").map { it.name } == listOf("Morning Desk") }
+        app.showChannels("1", true); app.tap(goal); note({ "and all of them: ${app.catalogue!!.channels.size}" }) { app.catalogue!!.channels.size == c.channels.size }
+        // Two people.
+        val begun = app.moviesBegun().size; app.set { it.withMain().withProfile("Sam") }; val sam = app.config.profiles.last(); app.page = Page.SETTINGS; shot("11c-profiles"); app.watching(sam)
+        note({ "a new profile begins empty" }) { app.config.profile == sam.id && app.moviesBegun().isEmpty() }; app.favourite(goal); app.askWho(); shot("11c-who"); app.watching(app.config.profiles.first())
+        note({ "the first has its own again" }) { app.moviesBegun().size == begun && !app.isFavourite(goal) }; app.watching(app.config.profiles.last()); note({ "so has the second" }) { app.isFavourite(goal) }; app.watching(app.config.profiles.first()); app.set { it.withoutProfile(sam.id) }
         app.page = Page.RADIO; val station = c.channels.first { it.name == "Harbour FM" }; note({ "${app.stations.size} stations" }) { app.stations.size == 2 }; app.watch(station)
         note({ "a station plays \"${app.player.song}\"" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.song == "The Lamps - Low Tide" } }; shot("11d-radio")
         app.page = Page.MOVIES; shot("11e-radio-bar"); app.zap(1); note({ "the next station is ${app.playing?.channel?.name}" }) { app.playing?.channel?.name == "Night Jazz" }; app.stop()

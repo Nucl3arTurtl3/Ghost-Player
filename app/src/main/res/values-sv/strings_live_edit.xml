@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Redigera</string>
+    <string name="live_edit_hint">OK döljer eller visar en kategori. Höger öppnar dess kanaler</string>
+    <string name="live_edit_hint_channels">OK döljer eller visar en kanal. Vänster går tillbaka till kategorierna</string>
+    <string name="live_edit_hint_phone">Tryck på bocken för att dölja eller visa. Tryck på en kategori för dess kanaler</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d kanal</item>
+        <item quantity="other">%d kanaler</item>
+    </plurals>
+</resources>

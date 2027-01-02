@@ -5,6 +5,12 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
+**New in 1.44.0**
+- Hide or show channels and categories: Edit on Live TV. Nothing is deleted
+- Skip Intro: a button over the intro, recap or credits (or the S key). Settings can skip them by itself, or turn it off. The times come from TheIntroDB
+- Help Me Choose on Movies and TV Shows: a few questions, then five picks from your playlist. With your own TMDB key in Settings it finds better ones
+- Profiles: everyone has their own favorites, history and SportsHub teams, with a PIN if they want one
+
 **New in 1.43.0**
 - One download page for every system: Android, Windows and Linux are in the same release, and the app looks for new versions there
 

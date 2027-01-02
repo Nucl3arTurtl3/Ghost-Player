@@ -134,6 +134,14 @@ fun UpNext(app: App, modifier: Modifier) {
     }
 }
 
+/** Over an intro, a recap or the end credits. */
+@Composable
+fun SkipButton(app: App, modifier: Modifier) {
+    val p = app.skips.part ?: return; val left = app.player.length - app.player.position
+    if (app.playing?.next != null && app.config.upNext && !app.noNext && left <= 10_500) return // Up Next is there
+    Box(modifier.padding(end = 26.dp, bottom = 130.dp)) { Btn(nameOf(p.kind), icon = Icons.Filled.SkipNext) { app.skips.skip() } }
+}
+
 /** The keys while the big player is up; true = used. */
 fun playerKey(app: App, e: KeyEvent): Boolean {
     if (!app.theatre || app.playing == null || e.type != KeyEventType.KeyDown) return false
@@ -146,6 +154,7 @@ fun playerKey(app: App, e: KeyEvent): Boolean {
         Key.M -> p.mute()
         Key.DirectionUp -> app.volume(p.volume + 5); Key.DirectionDown -> app.volume(p.volume - 5)
         Key.DirectionLeft -> if (!live) app.seek(app.position - app.jump); Key.DirectionRight -> if (!live) app.seek(app.position + app.jump)
+        Key.S, Key.Enter, Key.NumPadEnter -> return app.skips.skip()
         Key.R -> app.playing?.channel?.let(app::recordNow)
         Key.PageUp -> if (live) app.zap(-1); Key.PageDown -> if (live) app.zap(1)
         else -> return false

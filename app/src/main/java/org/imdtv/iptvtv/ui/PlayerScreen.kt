@@ -61,6 +61,7 @@ import org.imdtv.iptvtv.ui.live.LiveViewModel
 import org.imdtv.iptvtv.data.addons.SkipKind
 import org.imdtv.iptvtv.data.addons.SkipPart
 import org.imdtv.iptvtv.data.addons.endsFilm
+import org.imdtv.iptvtv.data.addons.partAt
 
 private val OK = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
@@ -359,14 +360,6 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         if (timing) SubtitleTimingMenu(player) { timing = false }
         ScreenOff(player) // over everything else
     }
-}
-
-/** Skip credits shows this long: OK is wanted for the controls again after it. */
-private const val CREDITS_SHOWN_MS = 15_000L
-
-/** The part to offer to skip at [positionMs]; not in its last second. */
-internal fun partAt(parts: List<SkipPart>, positionMs: Long): SkipPart? = parts.firstOrNull {
-    positionMs >= it.start && positionMs < it.end - 1_000 && (it.kind != SkipKind.CREDITS || positionMs < it.start + CREDITS_SHOWN_MS)
 }
 
 /** The next episode: [url] is the one playing. [countdown]: [episode] starts by itself at the end. */

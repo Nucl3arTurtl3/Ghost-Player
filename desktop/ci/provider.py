@@ -29,6 +29,10 @@ class H(http.server.BaseHTTPRequestHandler):
             elif re.match(r"/live/test/pass/300", u.path): self.send_error(404)
             elif u.path.startswith("/live/test/pass/"): self.live("black.ts" if "/301" in u.path else "sample.ts")
             elif u.path.startswith("/timeshift/test/pass/"): self.past(u.path)
+            elif u.path == "/intro/v4/media": self.send({"intro": [{"start_ms": 2000, "end_ms": 30000}], "credits": [{"start_ms": 75000, "end_ms": None}]} if q.get("tmdb_id") in ("77", "4242") else {})
+            elif u.path == "/tmdb/3/configuration": self.send({}) if q.get("api_key") == "goodkey" else self.send_error(401)
+            elif u.path == "/tmdb/3/discover/movie": self.send({"results": [{"title": t, "original_title": t, "release_date": f"{y}-01-01"} for t, y in [("Copper Sky", 2021), ("Not In The Playlist", 2022), ("Seven Bridges", 2020)]] if q.get("page") == "1" else []})
+            elif u.path == "/tmdb/3/search/movie": self.send({"results": [{"id": 4242, "vote_average": 7, "vote_count": 50}]})
             elif u.path.startswith("/scores/"): self.scores(u.path, q)
             elif re.match(r"/(movie|series)/test/pass/", u.path): self.file("sample.mp4")
             else: self.send_error(404)
@@ -47,7 +51,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if a == "get_series": return [{"name": n, "series_id": 900 + i, "category_id": "1", "releaseDate": "2024-03-01"} for i, n in enumerate(SHOWS)]
         if a == "get_vod_info": return {"info": {"plot": "Two lighthouse keepers find a message that was never meant to arrive.", "genre": "Mystery", "duration_secs": 90, "cast": "A. Marlow, J. Finch", "director": "R. Vale"}, "movie_data": {"stream_id": q["vod_id"], "container_extension": "mp4"}}
         if a == "get_series_info":
-            return {"info": {"name": SHOWS[int(q["series_id"]) - 900], "plot": "Life and secrets in a small harbour town.", "genre": "Drama"},
+            return {"info": {"name": SHOWS[int(q["series_id"]) - 900], "tmdb": "77", "plot": "Life and secrets in a small harbour town.", "genre": "Drama"},
                     "episodes": {str(s): [{"id": f"{q['series_id']}{s}{e}", "episode_num": e, "title": t, "container_extension": "mp4", "info": {"plot": "Something washes ashore.", "duration_secs": 90}} for e, t in enumerate(["Landfall", "Undertow", "The Keeper", "Low Water"], 1)] for s in (1, 2)}}
         return []
     def guide(self):

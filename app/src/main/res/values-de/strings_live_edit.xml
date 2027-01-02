@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Bearbeiten</string>
+    <string name="live_edit_hint">OK blendet eine Kategorie aus oder ein. Rechts öffnet ihre Sender</string>
+    <string name="live_edit_hint_channels">OK blendet einen Sender aus oder ein. Links geht zurück zu den Kategorien</string>
+    <string name="live_edit_hint_phone">Häkchen antippen zum Aus- oder Einblenden. Kategorie antippen für ihre Sender</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d Sender</item>
+        <item quantity="other">%d Sender</item>
+    </plurals>
+</resources>

@@ -37,6 +37,34 @@ class DesktopTest {
         assertEquals(listOf("Chan"), c.channels.map { it.name }); assertEquals(listOf("Film"), c.movies.map { it.name }); assertEquals(listOf("Show"), c.series.map { it.name })
     }
 
+    @Test fun profilesKeepTheirOwnAndNobodyIsLockedOut() {
+        var c = Config(favourites = setOf("p/live/1"), places = mapOf("p/movie/2" to Place(1, 9, 1)), teams = setOf("t"), volume = 40).withMain().withProfile(" Sam ").withProfile("")
+        val sam = c.profiles.last(); assertEquals(listOf("Main", "Sam"), c.profiles.map { it.name }); assertNotEquals(c.profiles[0].colour, sam.colour); assertTrue(c.asksWho()); assertFalse(c.copy(askProfile = false).asksWho())
+        c = c.switchedTo(sam.id); assertEquals(Own(), c.own()); assertEquals(40, c.volume); c = c.copy(favourites = setOf("p/live/7"))
+        c = c.switchedTo("main"); assertEquals(setOf("p/live/1"), c.favourites); assertEquals(setOf("t"), c.teams); assertEquals(c, c.switchedTo("main")); assertEquals(c, c.switchedTo("nobody"))
+        assertEquals(setOf("p/live/7"), c.switchedTo(sam.id).favourites)
+        c = c.withPin(sam.id, "1234"); assertTrue(org.imdtv.iptvtv.data.parental.Pin.matches("1234", c.profiles.last().pin)); assertFalse("1234" in ConfigFile(File(dir, "c.json")).let { it.write(c); File(dir, "c.json").readText() })
+        assertFalse(c.pinAllowed("main")); assertNull(c.withPin("main", "1111").profiles[0].pin); assertTrue(c.switchedTo(sam.id).copy(askProfile = false).asksWho())
+        assertFalse(c.deleteAllowed("main")); assertFalse(c.switchedTo(sam.id).deleteAllowed("main")); assertEquals(1, c.withoutProfile(sam.id).profiles.size); assertFalse(c.withoutProfile(sam.id).asksWho())
+        assertEquals(c, ConfigFile(File(dir, "c.json")).read()); assertEquals(Own(favourites = setOf("q/live/1")), Own(setOf("p/live/1", "q/live/1"), mapOf("p/x" to Place(1, 1, 1)), mapOf("p" to "1")).without("p"))
+        repeat(10) { c = c.withProfile("x$it") }; assertEquals(MAX_PROFILES, c.profiles.size); assertEquals(MAX_PROFILES, c.profiles.map { it.colour }.distinct().size)
+    }
+
+    @Test fun whatIsHiddenIsGoneFromLiveTvOnly() {
+        fun ch(id: String, cat: String?) = Channel(id, cat, id, null, null, null, "u")
+        val c = Catalogue(listOf(Category("1", "News", Kind.LIVE), Category("2", "Sport", Kind.LIVE)), listOf(ch("a", "1"), ch("b", "2"), ch("c", "2"), ch("d", null)), emptyList(), listOf(Movie("a", "1", "Film", null, null, null, null)), emptyList(), emptyList(), emptyList(), 0)
+        assertSame(c, visible(c, "p", setOf("other/cat/1")))
+        val v = visible(c, "p", setOf("p/cat/1", "p/live/b")); assertEquals(listOf("c", "d"), v.channels.map { it.remoteId }); assertEquals(listOf("2"), v.liveCategories.map { it.remoteId }); assertEquals(1, v.movies.size)
+        assertEquals(listOf("a", "b", "c"), visible(c, "p", setOf("p/cat/")).channels.map { it.remoteId })
+    }
+
+    @Test fun helpMeChoosePicksFromThePlaylistsOwnWords() {
+        fun m(id: String, cat: String, name: String, y: Int?, r: Double) = Movie(id, cat, name, null, y, r, null)
+        val c = Catalogue(emptyList(), emptyList(), listOf(Category("1", "EN | Comedy", Kind.MOVIE), Category("2", "Action", Kind.MOVIE)), listOf(m("1", "1", "Low (2024)", 2024, 5.0), m("2", "1", "High", 2025, 8.0), m("3", "2", "Bang", 2025, 9.0), m("4", "1", "Old", 1980, 9.5), m("5", "1", "High 4K", 2025, 7.0)), emptyList(), emptyList(), emptyList(), 0)
+        val a = org.imdtv.iptvtv.ui.vod.Answers(mood = org.imdtv.iptvtv.ui.vod.Mood.FUNNY, age = org.imdtv.iptvtv.ui.vod.Age.NEW); assertEquals(listOf("2", "1"), Choose.own(c, a, 2026).map { it.id })
+        assertEquals("Something Funny", words(a.mood.label)); assertTrue(org.imdtv.iptvtv.ui.vod.Question.entries.all { words(it.text).isNotEmpty() })
+    }
+
     @Test fun aChosenTimeZoneMovesTheClockAndSurvives() {
         val own = java.util.TimeZone.getDefault(); val f = File(dir, "zone.json")
         try {

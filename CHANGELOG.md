@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.44.0
+
+- **Hide channels and categories in one place:** press and hold on a channel or category, then choose Hide or Show Channels. On phones, tap **Edit** on Live TV. Tick what you want to see. Nothing is deleted, and bringing something back takes one press
+- **A Mac app:** live TV, movies and TV shows on macOS 14.4 or newer. It's on the download page of the website
+- **Skip Intro on Windows and Linux:** a button jumps over the intro, recap or credits. Settings can do it by itself, or turn it off
+- **Help Me Choose on Windows and Linux:** answer a few questions and get five movies or shows from your playlist
+- **Profiles on Windows and Linux:** everyone gets their own favorites, history and teams, with a PIN if they want one
+
 ## 1.43.0
 
 - **Sync, step by step:** the app now walks you through keeping the boxes in your home the same. It opens by itself the first time you open Sync, and **Show Me How** brings it back. On phones, Sync has its own line in Settings

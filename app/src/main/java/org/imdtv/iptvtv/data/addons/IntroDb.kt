@@ -60,6 +60,14 @@ fun skipParts(raw: List<RawPart>, durationMs: Long): List<SkipPart> {
 /** Credits that run to the end of the file: nothing is missed by leaving. */
 fun SkipPart.endsFilm(durationMs: Long) = kind == SkipKind.CREDITS && durationMs > 0 && end >= durationMs - END_SLACK_MS
 
+/** Skip credits shows this long: OK is wanted for the controls again after it. */
+private const val CREDITS_SHOWN_MS = 15_000L
+
+/** The part to offer to skip at [positionMs]; not in its last second. */
+internal fun partAt(parts: List<SkipPart>, positionMs: Long): SkipPart? = parts.firstOrNull {
+    positionMs >= it.start && positionMs < it.end - 1_000 && (it.kind != SkipKind.CREDITS || positionMs < it.start + CREDITS_SHOWN_MS)
+}
+
 /**
  * Skip times from TheIntroDB (theintrodb.org), which viewers fill in; no key is needed. Its terms want each device to ask for itself
  * and nothing kept for good: answers stay in memory only. What is sent is the title's TMDB number, the season and episode, and its length.

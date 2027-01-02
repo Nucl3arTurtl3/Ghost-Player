@@ -22,6 +22,7 @@ val sharedFiles = listOf(
     "data/source/CatchUp.kt", "data/source/M3uCatchUp.kt", "recording/StreamCapture.kt", "recording/HlsPlaylist.kt", "recording/RecordingNames.kt",
     "data/settings/AppZone.kt", "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
+    "data/addons/IntroDb.kt", "data/addons/TmdbClient.kt", "data/source/TitleNames.kt", "data/parental/Pin.kt", "data/catalogue/HideRules.kt", "ui/vod/Moods.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 
 /** The few Android names the shared code mentions, R.string among them, come from src/shims and from here. */
@@ -33,6 +34,10 @@ val sharedNames = tasks.register("sharedNames") {
             .flatMap { Regex("<string name=\"(\\w+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.distinct().sorted()
         val dir = out.get().asFile.apply { mkdirs() }
         dir.resolve("R.kt").writeText("package org.imdtv.iptvtv\n\nobject R { object string {\n" + names.withIndex().joinToString("") { (i, n) -> "    const val `$n` = ${i + 1}\n" } + "} }\n")
+        // The words of Help Me Choose and Skip Intro: the Android app's own, in English.
+        val said = res.listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { Regex("<string name=\"((?:discover|skip)_\\w+|vod_ask)\"[^>]*>([^<]*)<").findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] } }
+        dir.resolve("Words.kt").writeText("package tv.ghostcable.desktop\n\nimport org.imdtv.iptvtv.R\n\nfun words(id: Int): String = when (id) {\n" + said.joinToString("") { (n, t) ->
+            "    R.string.$n -> \"" + t.replace("\\'", "'").replace("&amp;", "&").replace("\"", "\\\"").replace("$", "\\$") + "\"\n" } + "    else -> \"\"\n}\n")
         dir.resolve("BuildConfig.kt").writeText("package org.imdtv.iptvtv\n\nobject BuildConfig { const val VERSION_NAME = \"$appVersion\" }\n")
         dir.resolve("Build.kt").writeText("package tv.ghostcable.desktop\n\nconst val VERSION = \"$appVersion\"\n")
     }

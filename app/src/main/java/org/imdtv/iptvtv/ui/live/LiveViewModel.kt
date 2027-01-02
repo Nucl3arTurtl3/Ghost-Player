@@ -1358,6 +1358,22 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Empty = the provider's name again. */
     fun renameCategory(cat: CategoryEntity, name: String) { viewModelScope.launch { c.db.categoryDao().setCustomName(cat.id, name.trim().ifEmpty { null }) } }
+    // The editor: what Live TV shows, category by category. Not for a child's profile, whose categories a grown-up chose.
+    val childWatching: StateFlow<Boolean> = c.profiles.list.map { l -> l.any { it.active && it.kids } }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val editedPlaylist: Long? get() = provider.value?.id
+    fun editCategories(providerId: Long): kotlinx.coroutines.flow.Flow<List<CategoryEntity>> = c.db.categoryDao().observeAll(providerId, Kind.LIVE).map { l -> l.filter { !it.blocked } }
+    suspend fun categorySizes(providerId: Long): Map<Long, Int> = c.db.channelDao().categorySizes(providerId).associate { it.id to it.n }
+    fun editChannels(categoryId: Long): kotlinx.coroutines.flow.Flow<List<ChannelEntity>> = c.db.channelDao().observeAllByCategory(categoryId)
+    fun showCategories(ids: List<Long>, on: Boolean) { viewModelScope.launch { c.db.withTransaction { ids.forEach { c.db.categoryDao().setHidden(it, !on) } } } }
+    fun tapChannel(cat: CategoryEntity, all: List<ChannelEntity>, ch: ChannelEntity) {
+        val before = org.imdtv.iptvtv.data.catalogue.Shown(!cat.hidden, all.filter { it.hidden }.mapTo(HashSet()) { it.id }); setShown(cat, all, before.tapped(ch.id, all.map { it.id }).hidden)
+    }
+    fun showChannels(cat: CategoryEntity, all: List<ChannelEntity>, on: Boolean) = setShown(cat, all, if (on) emptySet() else all.mapTo(HashSet()) { it.id })
+    private fun setShown(cat: CategoryEntity, all: List<ChannelEntity>, hidden: Set<Long>) { viewModelScope.launch { c.db.withTransaction {
+        for ((hide, l) in all.filter { it.hidden != (it.id in hidden) }.groupBy { it.id in hidden }) l.map { it.id }.chunked(500).forEach { c.db.channelDao().setHiddenForIds(it, hide) }
+        if (cat.hidden) c.db.categoryDao().setHidden(cat.id, false)
+    } } }
+
     fun hideCategory(cat: CategoryEntity) { viewModelScope.launch { c.db.categoryDao().setHidden(cat.id, true) } }
 
     /** Moves [delta] places among the categories the rail shows, so a step never vanishes behind a hidden one. */

@@ -1,5 +1,5 @@
 # The app for Apple devices (apple/), made with AetherEngine: builds it for the Mac, iPhone and iPad, and Apple TV, then opens the Mac one and
-# lets it play from a pretend provider. Nothing is published from here yet.
+# lets it play from a pretend provider. On main, apk.yml takes the Mac file from here and publishes it with the others, in one release.
 name: Apple
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: apple-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # a release waits for the run of its own commit
 jobs:
   mac:
     runs-on: macos-26-intel # Apple-chip machines (`macos-26`, `xcode-27`) have had no room since November 2026: github.com/orgs/community/discussions/211885

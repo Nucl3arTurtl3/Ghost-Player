@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Bewerken</string>
+    <string name="live_edit_hint">OK verbergt of toont een categorie. Rechts opent de zenders</string>
+    <string name="live_edit_hint_channels">OK verbergt of toont een zender. Links gaat terug naar de categorieën</string>
+    <string name="live_edit_hint_phone">Tik op het vinkje om te verbergen of te tonen. Tik op een categorie voor de zenders</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d zender</item>
+        <item quantity="other">%d zenders</item>
+    </plurals>
+</resources>

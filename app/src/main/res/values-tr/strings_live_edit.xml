@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Düzenle</string>
+    <string name="live_edit_hint">OK bir kategoriyi gizler veya gösterir. Sağ tuş kanallarını açar</string>
+    <string name="live_edit_hint_channels">OK bir kanalı gizler veya gösterir. Sol tuş kategorilere döner</string>
+    <string name="live_edit_hint_phone">Gizlemek veya göstermek için işarete dokunun. Kanalları için kategoriye dokunun</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d kanal</item>
+        <item quantity="other">%d kanal</item>
+    </plurals>
+</resources>

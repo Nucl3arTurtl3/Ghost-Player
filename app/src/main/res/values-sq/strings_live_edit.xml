@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Ndrysho</string>
+    <string name="live_edit_hint">OK fsheh ose shfaq një kategori. Djathtas hap kanalet e saj</string>
+    <string name="live_edit_hint_channels">OK fsheh ose shfaq një kanal. Majtas kthehet te kategoritë</string>
+    <string name="live_edit_hint_phone">Prek shenjën për ta fshehur ose shfaqur. Prek një kategori për kanalet e saj</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d kanal</item>
+        <item quantity="other">%d kanale</item>
+    </plurals>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Editează</string>
+    <string name="live_edit_hint">OK ascunde sau afișează o categorie. Dreapta îi deschide canalele</string>
+    <string name="live_edit_hint_channels">OK ascunde sau afișează un canal. Stânga revine la categorii</string>
+    <string name="live_edit_hint_phone">Atinge bifa pentru a ascunde sau afișa. Atinge o categorie pentru canalele ei</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d canal</item>
+        <item quantity="few">%d canale</item>
+        <item quantity="other">%d de canale</item>
+    </plurals>
+</resources>

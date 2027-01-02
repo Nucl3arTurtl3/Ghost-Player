@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Edit</string>
+    <string name="live_edit_hint">OK hides or shows a category. Right opens its channels</string>
+    <string name="live_edit_hint_channels">OK hides or shows a channel. Left goes back to the categories</string>
+    <string name="live_edit_hint_phone">Tap a tick to hide or show. Tap a category for its channels</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+</resources>

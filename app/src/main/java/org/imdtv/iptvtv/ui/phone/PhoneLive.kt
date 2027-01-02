@@ -81,6 +81,8 @@ internal fun PhoneLive(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onP
     val strip by live.strip.collectAsState()
     var find by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf<ChannelEntity?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    val child by live.childWatching.collectAsState()
     val shown = remember(channels, find, strip) { if (find.isBlank()) channels else channels.filter { it.displayName(strip).contains(find.trim(), ignoreCase = true) } }
     val list = rememberLazyListState()
     val entry by live.entry.collectAsState()
@@ -94,6 +96,7 @@ internal fun PhoneLive(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onP
                 Row(Modifier.padding(horizontal = EDGE, vertical = 10.dp)) {
                     CategoryChip(live, Modifier.weight(1f, fill = false))
                     entry?.takeIf { channels.isNotEmpty() && !s.simpleMode }?.let { e -> val name = title(e); Chip(stringResource(R.string.check_title), modifier = Modifier.padding(start = 8.dp)) { live.askCheck(name, e) } }
+                    if (has && !s.simpleMode && !child) Chip(stringResource(R.string.live_edit), modifier = Modifier.padding(start = 8.dp)) { editing = true }
                 }
                 if (channels.size > 8 || find.isNotEmpty()) SearchBox(find, stringResource(R.string.phone_find_channel), Modifier.padding(horizontal = EDGE).padding(bottom = 8.dp)) { find = it }
                 if (!has) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -117,6 +120,7 @@ internal fun PhoneLive(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onP
         }
     }
     menu?.let { ChannelSheet(live, it, onFull = onFull) { menu = null } }
+    if (editing) HideSheet(live) { editing = false }
 }
 
 @Composable

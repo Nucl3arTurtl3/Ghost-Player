@@ -33,7 +33,7 @@ fun main() {
             if (app.fullscreen) { before = window.placement; window.placement = WindowPlacement.Fullscreen } else if (window.placement == WindowPlacement.Fullscreen) window.placement = before
         }
         Window({ if (app.closing || app.mayClose()) { app.close(); exitApplication() } }, window, title = "Ghost Cable TV", icon = painterResource("icon.png"), onPreviewKeyEvent = { playerKey(app, it) },
-            onKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { if (app.closing) app.closing = false else if (app.ask != null) app.ask = null else app.closeDetail(); true } else false }) {
+            onKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { if (app.closing) app.closing = false else if (app.pin != null) app.pin = null else if (app.ask != null) app.ask = null else if (app.hiding) app.hiding = false else if (app.movie == null && app.show == null && app.choose.on) app.choose.back() else app.closeDetail(); true } else false }) {
             LaunchedEffect(Unit) { this@Window.window.minimumSize = java.awt.Dimension(1080, 640) }
             Look { Shell(app) { app.close(); exitApplication() } }
             System.getenv("GHOST_SELF_TEST")?.let { out -> LaunchedEffect(Unit) { selfTest(app, this@Window.window, java.io.File(out)) } }

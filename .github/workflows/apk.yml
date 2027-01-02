@@ -1,22 +1,22 @@
 # Every push builds the APK (download it from the run's Artifacts). A push to main with a new versionName also publishes it
-# as a release, together with the Windows and Linux apps of the same commit (windows.yml): one release with all the files, or none.
+# as a release, together with the Windows, Linux and Mac apps of the same commit (windows.yml, apple.yml): one release with all the files, or none.
 # Releases need your signing key, as repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 # Without them the build uses a throwaway debug key, which can't update an installed app, so nothing is published.
 name: APK
 on:
   push:
     branches: ["**"]
-    paths-ignore: ["desktop/**", ".github/workflows/windows.yml"] # the Windows app builds by itself
+    paths-ignore: ["desktop/**", "apple/**", ".github/workflows/windows.yml", ".github/workflows/apple.yml"] # the Windows app builds by itself
   workflow_dispatch:
 permissions:
   contents: write
-  actions: read # to see whether Windows and Linux are ready
+  actions: read # to see whether Windows, Linux and the Mac are ready
 concurrency:
   group: apk-${{ github.ref }}
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -98,6 +98,21 @@ jobs:
           case "$S" in "completed success"*) ;; *) echo "::error::Windows and Linux never finished. Nothing is published."; exit 1;; esac
           gh run download "${S##* }" --dir made; mkdir pc
           for f in windows.exe linux.deb linux.tar.gz; do n="ghost-cable-tv-${f%%.*}"; cp "$(find made -name "$n-$VERSION.${f#*.}" | head -1)" "pc/$n.${f#*.}"; done; ls -la pc
+      - name: Wait for the Mac
+        if: env.PUBLISH == '1'
+        run: |
+          # Only the Mac's own job: iPhone and Apple TV are built there too, but not published.
+          for i in $(seq 200); do
+            ID=$(gh run list --workflow apple.yml --commit "$GITHUB_SHA" --branch main --limit 1 --json databaseId --jq '.[0].databaseId' || true); S=
+            [ -n "$ID" ] && S=$(gh run view "$ID" --json jobs --jq '.jobs[] | select(.name == "mac") | "\(.status) \(.conclusion)"' || true)
+            case "$S" in
+              "completed success") break;;
+              completed*) echo "::error::The Mac: $S. Nothing is published."; exit 1;;
+            esac
+            sleep 30
+          done
+          [ "$S" = "completed success" ] || { echo "::error::The Mac never finished. Nothing is published."; exit 1; }
+          gh run download "$ID" --name "mac-$VERSION" --dir mac; cp "$(find mac -name "ghost-cable-tv-mac-$VERSION.dmg" | head -1)" pc/ghost-cable-tv-mac.dmg; ls -la pc
       - name: Publish everything in one release
         if: env.PUBLISH == '1'
         run: |
@@ -109,6 +124,7 @@ jobs:
           - **Android TV, Fire TV, phones:** `ghost-cable-tv.apk`
           - **Windows 10 and 11:** `ghost-cable-tv-windows.exe`
           - **Ubuntu, Mint, Debian:** `ghost-cable-tv-linux.deb`. Any other Linux: `ghost-cable-tv-linux.tar.gz`, with VLC installed
+          - **Mac, macOS 14.4 or newer:** `ghost-cable-tv-mac.dmg`. The first time, macOS stops it: open System Settings, Privacy & Security, and choose Open Anyway
           N
           gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk ghost-cable-tv-arm64.apk ghost-cable-tv-arm32.apk pc/* \
             --target "$GITHUB_SHA" --title "Ghost Cable TV $VERSION" --notes-file notes.md --latest

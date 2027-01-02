@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">編集</string>
+    <string name="live_edit_hint">OKでカテゴリーの表示/非表示を切り替え。右でチャンネルを開きます</string>
+    <string name="live_edit_hint_channels">OKでチャンネルの表示/非表示を切り替え。左でカテゴリーに戻ります</string>
+    <string name="live_edit_hint_phone">チェックをタップして表示/非表示を切り替え。カテゴリーをタップするとチャンネルが開きます</string>
+    <plurals name="live_edit_channels">
+        <item quantity="other">%d チャンネル</item>
+    </plurals>
+</resources>

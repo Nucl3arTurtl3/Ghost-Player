@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import org.imdtv.iptvtv.data.catalogue.Shown
 import org.imdtv.iptvtv.data.model.Channel
 import org.imdtv.iptvtv.data.model.Episode
 import org.imdtv.iptvtv.data.model.Kind
@@ -29,7 +30,8 @@ enum class Page { LIVE, RADIO, GUIDE, SPORTS, MOVIES, SERIES, RECORDINGS, SETTIN
 /** What's on the player: a channel, a film, an episode, a recording or a programme from a channel's [past]. */
 data class Playing(val title: String, val channel: Channel? = null, val place: String? = null, val next: (() -> Unit)? = null, val past: Past? = null,
                    /** What follows, by name. */ val nextTitle: String? = null, /** The show an episode is of. */ val show: String? = null,
-                   /** What sound, subtitles and quality are remembered by; the same for a show's every episode. */ val tracks: String? = null, val mark: String? = null)
+                   /** What sound, subtitles and quality are remembered by; the same for a show's every episode. */ val tracks: String? = null, val mark: String? = null,
+                   /** For its skip times; null = none to look for. */ val named: Named? = null)
 /** Catch-up: [programme] of [channel], asked for from [from] ms into it. */
 data class Past(val channel: Channel, val programme: Programme, val from: Long)
 
@@ -50,7 +52,11 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
 
     var page by mutableStateOf(Page.LIVE)
     var library by mutableStateOf<Library?>(null); private set
+    /** What the playlist shows: [whole] without what was hidden. */
     var catalogue by mutableStateOf<Catalogue?>(null); private set
+    var whole by mutableStateOf<Catalogue?>(null); private set
+    /** The editor of what Live TV shows is up. */
+    var hiding by mutableStateOf(false)
     var guide by mutableStateOf<Guide?>(null); private set
     /** What's loading, for the screen; null = nothing. */
     var step by mutableStateOf<String?>(null); private set
@@ -97,12 +103,17 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
 
     val recorder = Recorder(scope, providerHttp, { config.recordings }, { f -> set { it.copy(recordings = f(it.recordings)) } }, ::recordFolder, ::recordRequest)
     val sports = SportsHub(this, scope, File(dir, "sports"))
+    val tmdb = Tmdb(this)
+    val skips = Skips(this, scope)
+    val choose = Choose(this, scope)
+    /** "Who's watching?" is up. */
+    var who by mutableStateOf(config.asksWho()); private set
 
     init {
         AppZone.apply(config.timeZone)
         Net.dns = dnsChoice(config); Net.playlists(config.playlists.map { it.opened() })
         recorder.recover()
-        scope.launch { while (true) { delay(500); follow() } }
+        scope.launch { while (true) { delay(500); skips.follow(); follow() } }
         scope.launch { while (true) { recorder.tick(); Awake.keep(recorder.running.isNotEmpty(), player.state == PlayState.PLAYING); tidy(); delay(5_000) } }
         config.active?.let { id -> config.playlists.find { it.id == id } }?.let { open(it.opened()) }
         scope.launch { while (true) { delay(10_000); keepPlace() } }
@@ -110,6 +121,13 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     }
 
     fun set(f: (Config) -> Config) { config = f(config); val c = config; scope.launch(Dispatchers.IO) { runCatching { file.write(c) }.onFailure { log("Settings not saved: $it") } } }
+
+    // Profiles
+
+    var pin by mutableStateOf<PinAsk?>(null)
+    fun askWho() { stop(); closeDetail(); choose.close(); who = true }
+    /** [p] is watching from now on; its PIN, if it has one, was asked for. */
+    fun watching(p: Profile) { if (p.id != config.profile) { stop(); closeDetail(); choose.close(); sports.open(null); set { it.switchedTo(p.id) }; if (liveCategory == FAVOURITES) liveCategory = ALL }; who = false }
 
     fun timeZone(id: String) { AppZone.apply(id); set { it.copy(timeZone = id) } }
 
@@ -200,7 +218,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
 
     private fun show(lib: Library, c: Catalogue, freshGuide: Boolean) {
         if (library?.playlist?.id != lib.playlist.id) { stop(); guide = null; liveCategory = ALL; radioCategory = ALL; movieCategory = ALL; seriesCategory = ALL; closeDetail() }
-        library = lib; catalogue = c; limit = null; stations = stationsOf(c)
+        library = lib; whole = c; sift(); limit = null
         scope.launch { val n = lib.maxStreams(); if (library === lib) limit = n }
         guiding?.cancel(); guiding = scope.launch {
             guideLoading = true
@@ -208,13 +226,27 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         }
     }
 
+    // What Live TV shows
+
+    private fun sift() { val c = whole ?: return; val now = visible(c, library?.playlist?.id.orEmpty(), config.hidden); catalogue = now; stations = stationsOf(now); if (now.liveCategories.none { it.remoteId == liveCategory } && !liveCategory.startsWith("\u0001")) liveCategory = ALL }
+    fun isShown(category: String?) = key("cat", category.orEmpty()) !in config.hidden
+    /** [category]'s channels hidden one by one. */
+    fun shown(category: String?): Shown<String> = Shown(isShown(category), whole?.channels.orEmpty().filter { it.categoryRemoteId == category && key("live", it.remoteId) in config.hidden }.map { it.remoteId }.toSet())
+    fun showCategories(ids: List<String?>, on: Boolean) { val k = ids.map { key("cat", it.orEmpty()) }.toSet(); set { it.copy(hidden = if (on) it.hidden - k else it.hidden + k) }; sift() }
+    fun tap(c: Channel) = show(c.categoryRemoteId) { s, all -> s.tapped(c.remoteId, all) }
+    fun showChannels(category: String?, on: Boolean) = show(category) { _, all -> Shown(true, if (on) emptySet() else all.toSet()) }
+    private fun show(category: String?, f: (Shown<String>, List<String>) -> Shown<String>) {
+        val all = whole?.channels.orEmpty().filter { it.categoryRemoteId == category }.map { it.remoteId }; val s = f(shown(category), all)
+        set { c -> c.copy(hidden = c.hidden - key("cat", category.orEmpty()) - all.map { key("live", it) }.toSet() + s.hidden.map { key("live", it) }) }; sift()
+    }
+
     fun remove(id: String) {
         config.playlists.find { it.id == id }?.let { Library(it.opened(), false, playlistsDir).forget() }
         fun <V> Map<String, V>.without() = filterKeys { !it.startsWith("$id/") }
-        set { c -> c.copy(marks = c.marks.without(), tracks = c.tracks.without(), playlists = c.playlists.filter { it.id != id }, active = c.active.takeIf { it != id }, favourites = c.favourites.filterNot { it.startsWith("$id/") }.toSet(),
+        set { c -> c.copy(hidden = c.hidden.filterNot { it.startsWith("$id/") }.toSet(), marks = c.marks.without(), tracks = c.tracks.without(), playlists = c.playlists.filter { it.id != id }, active = c.active.takeIf { it != id }, favourites = c.favourites.filterNot { it.startsWith("$id/") }.toSet(),
             recordings = c.recordings.filterNot { it.playlist == id && it.state == RecState.PLANNED },
-            places = c.places.without(), lastChannel = c.lastChannel - id) }
-        if (library?.playlist?.id == id) { loading?.cancel(); guiding?.cancel(); stop(); library = null; catalogue = null; guide = null; config.playlists.firstOrNull()?.let { choose(it.id) } }
+            places = c.places.without(), lastChannel = c.lastChannel - id, profiles = c.profiles.map { it.copy(own = it.own.without(id)) }) }
+        if (library?.playlist?.id == id) { loading?.cancel(); guiding?.cancel(); stop(); library = null; catalogue = null; whole = null; guide = null; config.playlists.firstOrNull()?.let { choose(it.id) } }
     }
 
     private fun key(kind: String, id: String) = "${library?.playlist?.id}/$kind/$id"
@@ -241,6 +273,11 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         return catalogue?.movies.orEmpty().filter { p + it.remoteId in at }.sortedByDescending { at.getValue(p + it.remoteId).seen } }
     fun showsBegun(): List<Series> { val p = key("episode", ""); val at = config.places.filter { it.key.startsWith(p) && it.value.show != null }.values.groupBy { it.show!! }.mapValues { (_, l) -> l.maxOf { it.seen } }
         return catalogue?.series.orEmpty().filter { it.remoteId in at }.sortedByDescending { at.getValue(it.remoteId) } }
+
+    /** Begun or finished, for Help Me Choose. */
+    fun watched(kind: Kind): Set<String> = if (kind == Kind.MOVIE) key("movie", "").let { p -> config.places.keys.filter { it.startsWith(p) }.map { it.removePrefix(p) }.toSet() }
+        else key("episode", "").let { p -> config.places.filter { it.key.startsWith(p) }.mapNotNull { it.value.show }.toSet() }
+    fun open(p: Pick) { if (p.kind == Kind.MOVIE) catalogue?.movies?.find { it.remoteId == p.id }?.let { page = Page.MOVIES; open(it) } else catalogue?.series?.find { it.remoteId == p.id }?.let { page = Page.SERIES; open(it) } }
 
     fun isFavourite(c: Channel) = key("live", c.remoteId) in config.favourites
     fun favourite(c: Channel) = flip(key("live", c.remoteId))
@@ -360,7 +397,8 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     /** Asks which quality first when the playlist has this film in several. */
     fun start(m: Movie, resume: Boolean) {
         val key = key("movie", m.remoteId); val at = if (resume) config.places[key]?.at ?: 0 else 0
-        fun go(v: Movie) { val url = v.streamUrl; if (url == null) detailProblem = "The playlist has no link for this movie." else run(Playing(v.name, place = key, tracks = key, mark = key("movie", v.remoteId)), url, at) }
+        fun go(v: Movie) { val url = v.streamUrl; if (url == null) detailProblem = "The playlist has no link for this movie." else run(Playing(v.name, place = key, tracks = key, mark = key("movie", v.remoteId),
+            named = Named(false, m.name, m.year) { (movieDetail?.takeIf { movie?.remoteId == m.remoteId } ?: library?.movie(m.remoteId))?.tmdbId }), url, at) }
         if (!config.askQuality) return go(m)
         scope.launch {
             val c = catalogue ?: return@launch
@@ -379,7 +417,9 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     fun start(s: Series, all: List<Episode>, e: Episode, resume: Boolean) {
         val key = key("episode", e.remoteId); val at = if (resume) config.places[key]?.takeIf { !seen(it) }?.at ?: 0 else 0
         val following = all.getOrNull(all.indexOfFirst { it.remoteId == e.remoteId } + 1)
-        run(Playing("${s.name} · S${e.season} E${e.number}", place = key, next = following?.let { n -> { start(s, all, n, true) } }, nextTitle = following?.let { "S${it.season} E${it.number} · ${it.title}" }, show = s.remoteId, tracks = key("series", s.remoteId), mark = key("series", s.remoteId)), e.streamUrl, at)
+        val tmdbId = showDetail?.takeIf { show?.remoteId == s.remoteId }?.tmdbId
+        run(Playing("${s.name} · S${e.season} E${e.number}", place = key, next = following?.let { n -> { start(s, all, n, true) } }, nextTitle = following?.let { "S${it.season} E${it.number} · ${it.title}" }, show = s.remoteId, tracks = key("series", s.remoteId), mark = key("series", s.remoteId),
+            named = Named(true, s.name, s.year, e.season, e.number) { tmdbId }), e.streamUrl, at)
     }
 
     private fun run(p: Playing, url: String, at: Long) {
@@ -403,6 +443,13 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     fun volume(v: Int) { player.changeVolume(v); set { it.copy(volume = player.volume) } }
 
     fun close() { keepPlace(); recorder.close(); Awake.keep(false, false); runCatching { file.write(config) }; player.close() }
+}
+
+/** [c] without the live categories and channels in [hidden]. */
+fun visible(c: Catalogue, playlist: String, hidden: Set<String>): Catalogue {
+    val p = "$playlist/"; if (hidden.none { it.startsWith(p) }) return c
+    val cats = hidden.filter { it.startsWith("${p}cat/") }.map { it.removePrefix("${p}cat/") }.toSet(); val one = hidden.filter { it.startsWith("${p}live/") }.map { it.removePrefix("${p}live/") }.toSet()
+    return Catalogue(c.liveCategories.filter { it.remoteId !in cats }, c.channels.filter { it.categoryRemoteId.orEmpty() !in cats && it.remoteId !in one }, c.movieCategories, c.movies, c.seriesCategories, c.series, c.epgUrls, c.loadedAt)
 }
 
 /** Rows such as "#### SPORTS ####" that playlists use as headings. */

@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.imdtv.iptvtv.R
+import org.imdtv.iptvtv.data.addons.SkipMode
+import org.imdtv.iptvtv.ui.vod.*
 import org.imdtv.iptvtv.data.model.Category
 import org.imdtv.iptvtv.data.model.Channel
 import org.imdtv.iptvtv.data.model.Kind
@@ -46,12 +49,15 @@ fun Shell(app: App, onClose: () -> Unit) {
     CompositionLocalProvider(LocalNow provides now) {
         Box(Modifier.fillMaxSize().background(C.backdrop)) {
             when {
+                app.who -> WhoPage(app)
                 app.theatre && app.playing != null -> Theatre(app)
                 app.config.playlists.isEmpty() || app.adding || app.editing != null -> PlaylistForm(app)
                 else -> Row(Modifier.fillMaxSize()) { Rail(app); Box(Modifier.weight(1f).fillMaxHeight()) { PageContent(app) } }
             }
             if (app.radioOn != null && (app.page != Page.RADIO && app.page != Page.LIVE)) RadioBar(app, Modifier.align(Alignment.BottomEnd))
-            if (app.theatre) UpNext(app, Modifier.align(Alignment.BottomEnd))
+            if (app.theatre) { UpNext(app, Modifier.align(Alignment.BottomEnd)); SkipButton(app, Modifier.align(Alignment.BottomEnd)) }
+            if (app.hiding && !app.who) HideWindow(app)
+            app.pin?.let { a -> PinWindow(a.title, a.hint, a.check, { app.pin = null }) { app.pin = null; a.done(it) } }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
             if (app.closing) CloseWindow(app, onClose)
@@ -67,7 +73,7 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
         Column(Modifier.padding(vertical = 2.dp).size(82.dp, 60.dp).pressable(on, 12.dp) {
             // A film goes on only in the big player; a channel keeps playing small, on Live TV.
             if (p != Page.LIVE && app.playing != null && app.radioOn == null) app.stop()
-            if (on) app.closeDetail(); app.page = p
+            if (on) app.closeDetail(); app.choose.close(); app.page = p
         }, Arrangement.Center, Alignment.CenterHorizontally) {
             Icon(icon, null, Modifier.size(24.dp), if (on) C.accent else C.muted); Spacer(Modifier.height(4.dp)); T(name, size = 12.sp, color = if (on) C.text else C.muted)
         }
@@ -76,7 +82,10 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
     tab(Page.SPORTS, Icons.Filled.EmojiEvents, "Sports")
     tab(Page.MOVIES, Icons.Filled.Movie, "Movies"); tab(Page.SERIES, Icons.Filled.VideoLibrary, "TV Shows")
     tab(Page.RECORDINGS, Icons.Filled.FiberSmartRecord, "Recordings")
-    Spacer(Modifier.weight(1f)); tab(Page.SETTINGS, Icons.Filled.Settings, "Settings")
+    Spacer(Modifier.weight(1f))
+    if (app.config.profiles.size > 1) app.config.profiles.find { it.id == app.config.profile }?.let { p -> Column(Modifier.size(82.dp, 64.dp).pressable(radius = 12.dp) { app.askWho() }, Arrangement.Center, Alignment.CenterHorizontally) {
+        ProfileGhost(p.colour, Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))); Spacer(Modifier.height(4.dp)); T(p.name, size = 12.sp, color = C.muted) } }
+    tab(Page.SETTINGS, Icons.Filled.Settings, "Settings")
 }
 
 @Composable
@@ -90,8 +99,8 @@ private fun PageContent(app: App) {
             Btn("Try again") { app.config.active?.let(app::choose) }; Spacer(Modifier.height(8.dp)); Btn("Playlists", main = false) { app.page = Page.SETTINGS }
         }
     when (app.page) {
-        Page.LIVE -> LivePage(app, c); Page.RADIO -> RadioPage(app, c); Page.GUIDE -> GuidePage(app, c); Page.SPORTS -> SportsPage(app); Page.MOVIES -> if (app.movie != null) MoviePage(app) else MoviesPage(app, c)
-        Page.SERIES -> if (app.show != null) ShowPage(app) else SeriesPage(app, c); else -> {}
+        Page.LIVE -> LivePage(app, c); Page.RADIO -> RadioPage(app, c); Page.GUIDE -> GuidePage(app, c); Page.SPORTS -> SportsPage(app); Page.MOVIES -> if (app.movie != null) MoviePage(app) else if (app.choose.on) ChoosePage(app) else MoviesPage(app, c)
+        Page.SERIES -> if (app.show != null) ShowPage(app) else if (app.choose.on) ChoosePage(app) else SeriesPage(app, c); else -> {}
     }
 }
 
@@ -144,8 +153,9 @@ private fun LivePage(app: App, c: Catalogue) {
                 Search(text, "Search all channels", Modifier.weight(1f)) { text = it }; Spacer(Modifier.width(10.dp))
                 val on = app.checking
                 if (on == null) Btn("Check Channels", main = false, enabled = list.isNotEmpty()) { app.checkChannels(list) } else Btn("Stop (${on.first + 1} of ${on.second})", icon = Icons.Filled.StopCircle) { app.stopCheck() }
+                if (on == null) { Spacer(Modifier.width(8.dp)); Btn("Edit", main = false, icon = Icons.Filled.VisibilityOff) { app.hiding = true } }
             }; Spacer(Modifier.height(10.dp))
-            if (list.isEmpty()) Hint(if (text.isNotBlank()) "Nothing found" else "No channels here", if (app.liveCategory == FAVOURITES) "Use the star beside a channel to add it to Favorites." else "Try another category or search.")
+            if (list.isEmpty()) Hint(if (text.isNotBlank()) "Nothing found" else "No channels here", if (app.liveCategory == FAVOURITES) "Use the star beside a channel to add it to Favorites." else if (c.channels.isEmpty() && app.whole?.channels?.isNotEmpty() == true) "Everything is hidden. Press Edit to bring some back." else "Try another category or search.")
             else Box {
                 val state = rememberLazyListState()
                 LaunchedEffect(app.liveCategory) { state.scrollToItem(0) }
@@ -190,6 +200,7 @@ private fun ColumnScope.Preview(app: App) {
         T(c.name, Modifier.weight(1f), 17.sp, weight = FontWeight.SemiBold)
         IconBtn(if (app.player.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", size = 20.dp) { app.player.mute() }
         app.isRecording(c).let { rec -> IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text, size = 20.dp) { app.recordNow(c) } }
+        IconBtn(Icons.Filled.VisibilityOff, "Hide this channel", size = 20.dp) { app.stop(); app.tap(c); app.say("${c.name} is hidden. Edit, above the list, brings it back.") }
         IconBtn(Icons.Filled.Stop, "Stop", size = 20.dp) { app.stop() }; if (!app.isStation(c)) IconBtn(Icons.Filled.OpenInFull, "Full window", size = 20.dp) { app.theatre = true }
     }
     val day = remember(app.guide, c, now) { app.guide?.day(c).orEmpty().filter { it.stop > now } }
@@ -360,7 +371,7 @@ private fun <X> Posters(app: App, categories: List<Category>, chosen: String, al
     Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(12.dp)) {
         Categories(categories, if (text.isBlank()) chosen else "", counts, all.size, likes, begun.size) { onText(""); onCategory(it) }
         Column(Modifier.weight(1f)) {
-            Search(text, hint, onChange = onText); Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) { Search(text, hint, Modifier.weight(1f), onText); Spacer(Modifier.width(10.dp)); Btn(words(R.string.discover_help), main = false, icon = Icons.Filled.AutoAwesome) { app.choose.open() } }; Spacer(Modifier.height(10.dp))
             if (list.isEmpty()) Hint(if (all.isEmpty() || text.isBlank()) "Nothing here" else "Nothing found", if (all.isEmpty()) "This playlist doesn't have any." else if (text.isBlank() && chosen == FAVOURITES) "Open one and press the star to keep it here." else "Try another word or category.")
             else Box {
                 LazyVerticalGrid(GridCells.Adaptive(142.dp), Modifier.fillMaxSize().padding(end = 14.dp), grid, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -465,6 +476,63 @@ private fun ShowPage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp)) {
     }
 }
 
+/** What Live TV shows: categories on the left, the chosen one's channels on the right. */
+@Composable
+private fun HideWindow(app: App) { val c = app.whole ?: return
+    val none = remember(c) { c.channels.any { it.categoryRemoteId == null } }
+    val cats = remember(c) { c.liveCategories.map { it.remoteId to it.name } + if (none) listOf(null to "Other channels") else emptyList() }
+    val counts = remember(c) { c.channels.groupingBy { it.categoryRemoteId }.eachCount() }
+    var at by remember(c) { mutableStateOf(cats.find { it.first == app.liveCategory }?.first ?: cats.firstOrNull()?.first) }; var text by remember { mutableStateOf("") }
+    val all = remember(c, at) { c.channels.filter { it.categoryRemoteId == at && !isDivider(it) } }; val list = found(if (text.isBlank()) all else c.channels, text) { it.name }
+    val states = remember(app.config.hidden, c, text.isBlank(), at, list) { list.map { it.categoryRemoteId }.distinct().associateWith(app::shown) }
+    @Composable fun line(name: String, note: String, on: Boolean, chosen: Boolean, onTick: () -> Unit, onRow: () -> Unit) = Row(Modifier.fillMaxWidth().height(42.dp).pressable(chosen, onClick = onRow).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(on, { onTick() }); T(name, Modifier.weight(1f), 13.5.sp, if (on) C.text else C.muted); T(note, size = 11.sp, color = C.muted) }
+    Popup(900.dp, { app.hiding = false }) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Hide or show channels", size = 20.sp, weight = FontWeight.Bold); T("Only what's ticked shows on Live TV, in the guide and in SportsHub. Nothing is deleted.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted) }; Btn("Done") { app.hiding = false } }
+        Spacer(Modifier.height(14.dp)); Search(text, "Find a channel") { text = it }; Spacer(Modifier.height(10.dp))
+        Row(Modifier.height(440.dp), Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.width(360.dp)) {
+                Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) { Chip("Show all", false) { app.showCategories(cats.map { it.first }, true) }; Chip("Hide all", false) { app.showCategories(cats.map { it.first }, false) } }
+                Box { val s = rememberLazyListState(); LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), s) { items(cats) { (id, name) -> val on = app.isShown(id); line(name, "${counts[id] ?: 0}", on, id == at && text.isBlank(), { app.showCategories(listOf(id), !on) }) { text = ""; at = id } } }; Bar(s, Modifier.align(Alignment.CenterEnd).fillMaxHeight()) }
+            }
+            Column(Modifier.weight(1f)) {
+                if (text.isBlank()) Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) { Chip("Show all", false) { app.showChannels(at, true) }; Chip("Hide all", false) { app.showChannels(at, false) } }
+                Box { val s = rememberLazyListState(); LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), s) { items(list, key = { it.remoteId }) { ch -> line(ch.name, "", states[ch.categoryRemoteId]?.isOn(ch.remoteId) != false, false, { app.tap(ch) }) { app.tap(ch) } } }; Bar(s, Modifier.align(Alignment.CenterEnd).fillMaxHeight()) }
+            }
+        }
+    }
+}
+
+/** Help Me Choose: one question at a time, then five posters. */
+@Composable
+private fun ChoosePage(app: App) { val d = app.choose; val five = d.five
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Row(Modifier.pressable { d.back() }.padding(end = 14.dp, top = 6.dp, bottom = 6.dp, start = 6.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = C.accent); Spacer(Modifier.width(8.dp)); T("Back", weight = FontWeight.Medium) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.Center, Alignment.CenterHorizontally) {
+            when {
+                d.looking && five == null -> CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 3.dp)
+                five != null -> {
+                    T(words(if (five.isEmpty()) R.string.discover_none else if (d.over) R.string.discover_over else R.string.discover_results), size = 24.sp, weight = FontWeight.Bold); Spacer(Modifier.height(20.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { for (p in five) Column(Modifier.width(158.dp).pressable(radius = 10.dp) { app.open(p) }.padding(6.dp)) {
+                        Picture(p.poster, p.name, Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(RoundedCornerShape(8.dp)).background(C.cell)); T(p.name, Modifier.padding(top = 6.dp).height(36.dp), 12.5.sp, weight = FontWeight.Medium, lines = 2); T(p.year?.toString().orEmpty(), size = 11.sp, color = C.muted) } }
+                    Spacer(Modifier.height(20.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (five.isNotEmpty() && !d.over) Btn(words(R.string.discover_more), enabled = !d.looking) { d.next() }; Btn(words(R.string.discover_again), main = false) { d.open() } }
+                }
+                else -> { val q = d.questions[d.step]; val a = d.answers
+                    T(words(q.text), size = 26.sp, weight = FontWeight.Bold); Spacer(Modifier.height(22.dp))
+                    @Composable fun line(name: String, icon: ImageVector? = null, to: Answers) = Row(Modifier.width(380.dp).padding(vertical = 4.dp).pressable(radius = 24.dp, idle = C.cell) { d.answer(to) }.padding(20.dp, 12.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, null, Modifier.size(20.dp), C.accent); Spacer(Modifier.width(10.dp)) }; T(name, size = 15.sp, weight = FontWeight.Medium) }
+                    when (q) {
+                        Question.KIND -> { line("Movies", Icons.Filled.Movie, a.copy(kind = Kind.MOVIE)); line("TV Shows", Icons.Filled.VideoLibrary, a.copy(kind = Kind.SERIES)) }
+                        Question.MOOD -> for (two in Mood.of(a.kind).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { for (m in two) line(words(m.label), to = a.copy(mood = m)) }
+                        Question.TIME -> for (t in Span.entries) t.label(a.kind)?.let { line(words(it), to = a.copy(time = t)) }
+                        Question.AGE -> for (t in Age.entries) line(words(t.label), to = a.copy(age = t))
+                    }
+                }
+            }
+            if (d.noKey && (five != null || d.questions[d.step] == Question.AGE)) T(words(R.string.discover_key), Modifier.padding(top = 20.dp), 12.5.sp, C.muted, lines = 2)
+        }
+    }
+}
+
 /** The quality question, in the middle of the window, as on the TV app. */
 @Composable
 private fun QualityWindow(q: QualityAsk, onClose: () -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xB3000000)).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = onClose), Alignment.Center) {
@@ -542,9 +610,15 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     }
     if (app.catalogue != null) app.problem?.let { T(it, Modifier.padding(6.dp), color = C.bad, lines = 3) }
     Spacer(Modifier.height(8.dp)); Btn("Add a playlist", icon = Icons.Filled.Add) { app.problem = null; app.adding = true }
+    heading("Profiles"); ProfileSettings(app)
+    if (app.config.profiles.size > 1) switch("Ask Who's Watching", "Choose a profile each time the app opens. Off: it opens on the last one used, unless that one has a PIN", app.config.askProfile) { on -> app.set { it.copy(askProfile = on) } }
     heading("Playing")
     switch("Ask which quality", "When a movie is in the playlist in more than one quality", app.config.askQuality) { on -> app.set { it.copy(askQuality = on) } }
     switch("Up Next", "Shows what follows in an episode's last 10 seconds, with Play Now", app.config.upNext) { on -> app.set { it.copy(upNext = on) } }
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(8.dp)).background(C.cell).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { T("Skip Intro", weight = FontWeight.Medium); T(words(if (app.config.tmdbKey.isEmpty()) R.string.skip_expl_no_key else R.string.skip_expl), Modifier.padding(top = 2.dp, end = 12.dp), 12.5.sp, C.muted, lines = 3) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((m, n) in listOf(SkipMode.OFF to "Off", SkipMode.BUTTON to words(R.string.skip_button), SkipMode.AUTO to words(R.string.skip_auto))) Chip(n, app.skips.mode == m) { app.set { it.copy(skipIntro = m.name) } } }
+    }
     switch("Keep the picture while changing channels", "The last picture stays until the next channel has one", app.config.keepPicture) { on -> app.set { it.copy(keepPicture = on) }; app.player.keepPicture = on }
     switch("Quality marks", "4K, FHD, HD or SD on channels and posters, from what they were when they played. Check Channels on Live TV marks a whole category", app.config.showMarks) { on -> app.set { it.copy(showMarks = on) } }
     switch("Use HLS for live TV", "Try this if Xtream channels stop or won't start. The playlist loads again.", app.config.hls) { on -> app.set { it.copy(hls = on) }; app.refresh() }
@@ -568,13 +642,19 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (d in org.imdtv.iptvtv.data.settings.DnsChoice.entries) Chip(when (d.name) { "AUTO" -> "Automatic"; "DEVICE" -> "This computer only"; "CLOUDFLARE" -> "Cloudflare"; else -> "Google" }, app.config.dns == d.name) { app.lookup(d) } }
     T("Automatic asks Cloudflare, then Google, when your internet can't find a provider's server. A VPN on this computer covers the app too.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
     heading("Keys while watching")
-    T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · R: record · Esc: back", color = C.muted, lines = 4)
+    T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · R: record · S or Enter: skip the intro · Esc: back", color = C.muted, lines = 4)
     heading("SportsHub")
     var key by remember { mutableStateOf(Vault.open(app.config.sportsDbKey)) }
     Row(verticalAlignment = Alignment.CenterVertically) { Field("Your own TheSportsDB key (optional)", key, Modifier.weight(1f), secret = true) { key = it }; Spacer(Modifier.width(10.dp)); Btn("Save", enabled = key.trim() != Vault.open(app.config.sportsDbKey)) { app.set { it.copy(sportsDbKey = Vault.lock(key.trim())) }; app.say("Saved") } }
     T("SportsHub works without one. With one, the smaller sports load faster and more fully.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 2)
+    heading("Movies and TV shows")
+    var tmdb by remember { mutableStateOf(Vault.open(app.config.tmdbKey)) }; val scope = rememberCoroutineScope()
+    Row(verticalAlignment = Alignment.CenterVertically) { Field("Your own TMDB key (optional)", tmdb, Modifier.weight(1f), secret = true) { tmdb = it }; Spacer(Modifier.width(10.dp)); Btn("Save", enabled = tmdb.trim() != Vault.open(app.config.tmdbKey)) {
+        val k = tmdb.trim(); app.set { it.copy(tmdbKey = Vault.lock(k)) }
+        if (k.isEmpty()) app.say("Saved") else scope.launch { app.say(when (app.tmdb.client.check(k)) { org.imdtv.iptvtv.data.addons.TmdbStatus.OK -> "Saved. The key works."; org.imdtv.iptvtv.data.addons.TmdbStatus.REFUSED -> "Saved, but TMDB doesn't accept this key."; else -> "Saved. TMDB isn't answering right now." }) } } }
+    T("Free from themoviedb.org. Better picks in Help Me Choose, and skip times for titles whose number the playlist doesn't give.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 2)
     heading("About")
     T("Ghost Cable TV for $SYSTEM $VERSION (test version)"); Spacer(Modifier.height(4.dp))
-    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/Nucl3arTurtl3/Ghost-Player. Plays video with VLC's engine by VideoLAN. Parts from OpenTV and OwnTV. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
+    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/Nucl3arTurtl3/Ghost-Player. Plays video with VLC's engine by VideoLAN. Parts from OpenTV and OwnTV. Scores by ESPN and TheSportsDB. Skip times by TheIntroDB, filled in by viewers. This product uses the TMDB API but is not endorsed or certified by TMDB.", color = C.muted, lines = 5)
     Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/Nucl3arTurtl3/Ghost-Player") }; Btn("Open the log folder", main = false) { openFolder(dataDir) } }
 }

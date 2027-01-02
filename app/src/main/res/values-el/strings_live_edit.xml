@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Επεξεργασία</string>
+    <string name="live_edit_hint">Το OK κρύβει ή εμφανίζει μια κατηγορία. Το δεξί ανοίγει τα κανάλια της</string>
+    <string name="live_edit_hint_channels">Το OK κρύβει ή εμφανίζει ένα κανάλι. Το αριστερό επιστρέφει στις κατηγορίες</string>
+    <string name="live_edit_hint_phone">Πατήστε το σημάδι για απόκρυψη ή εμφάνιση. Πατήστε μια κατηγορία για τα κανάλια της</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d κανάλι</item>
+        <item quantity="other">%d κανάλια</item>
+    </plurals>
+</resources>

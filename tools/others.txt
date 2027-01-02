@@ -6,7 +6,7 @@ https://github.com/ahXN00/OwnTV_Core b1a96a0b3ffd66b1ce5368b787b34fb323461834
 https://github.com/ahXN00/OwnTV_Mobile 129656d694caa54b28cdc3564ed0ddcfa79e24dc
 https://github.com/Amitk2108/tiviate 620d64b89035e58b99d36d6124187a79c5a591f6
 https://github.com/NoXqc/VesperTV 3330576dc46900aff8191b2fa1bc03c98eedb4d7
-https://github.com/4gray/iptvnator 615d3bd009a17e3b37134ffec5c6489527a2fe0b
+https://github.com/4gray/iptvnator 56c6a2a7ed5347542ab243a9d0ca304366857a33
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf
 https://github.com/opentvproject/opentv 4469a0d8fa65c12f290df3947acc72d990081264
 https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b
@@ -14,4 +14,4 @@ https://github.com/homelessbrian/NuvioPlusIPTV 326e6f4dee8625d4bb60a58096bd2628d
 # Not open source (its licence forbids commercial use and does not go with our GPL): ideas only, never its code.
 https://github.com/Davidona/StreamVault-IPTV eddb9e2b1c60123d412d50f32b1feed2280f336c
 # The player inside the app for Apple devices.
-https://github.com/superuser404notfound/AetherEngine ddfce11ee70606580a7e2987689367cb7fe36218
+https://github.com/superuser404notfound/AetherEngine c982a0d1599d35f2dda4db2cfaea3b9f3c73c7ec

@@ -9,7 +9,7 @@ import SwiftUI
     var body: some Scene {
         WindowGroup {
             Root().environmentObject(store).environmentObject(engine).preferredColorScheme(.dark).tint(Look.accent)
-                .task { if SelfTest.folder != nil { await SelfTest.run(store, engine) } else { await store.refresh() } }
+                .task { if SelfTest.folder != nil { await SelfTest.run(store, engine) } else { async let u: Void = store.lookForUpdate(); await store.refresh(); await u } }
             #if os(macOS)
                 .frame(minWidth: 900, minHeight: 560)
             #endif
@@ -73,7 +73,7 @@ struct Browse: View {
     private static let favorites = "\u{1}favorites"
 
     private var shown: [Title] {
-        let all = store.catalogue.titles[kind] ?? []; let words = search.split(separator: " ")
+        let every = store.catalogue.titles[kind] ?? []; let all = kind == .live && !store.hidden.isEmpty ? every.filter { store.isShown($0) } : every; let words = search.split(separator: " ")
         if !words.isEmpty { return all.filter { t in words.allSatisfy { t.name.localizedStandardContains($0) } } }
         if category == Self.favorites { return all.filter(store.isFavorite) }
         return category.isEmpty ? all : all.filter { $0.category == category }
@@ -82,6 +82,7 @@ struct Browse: View {
     var body: some View {
         let titles = shown
         ScrollView {
+            if let v = store.newVersion { HStack { Text("Version \(v.version) is ready").bold(); Spacer(); Link("Get It", destination: v.page) }.padding(12).background(Look.card, in: RoundedRectangle(cornerRadius: 14)).padding([.horizontal, .top], Size.gap) }
             if let p = store.problem { Text(p).foregroundStyle(.orange).padding() }
             if titles.isEmpty {
                 if store.loading { ProgressView("Loading \(kind.title)…").padding(60) }
@@ -94,7 +95,7 @@ struct Browse: View {
                         else { Button { if let a = t.address { watch = Watch(name: t.name, address: a, live: kind == .live, list: kind == .live ? titles : [], at: i) } } label: { Card(title: t) } }
                     }
                     .buttonStyle(CardStyle())
-                    .contextMenu { Button(store.isFavorite(t) ? "Remove from Favorites" : "Add to Favorites", systemImage: "star") { store.toggleFavorite(t) } }
+                    .contextMenu { Button(store.isFavorite(t) ? "Remove from Favorites" : "Add to Favorites", systemImage: "star") { store.toggleFavorite(t) }; if kind == .live { Button("Hide This Channel", systemImage: "eye.slash") { store.toggleShown(t) } } }
                 }
             }.padding(Size.gap)
         }
@@ -103,11 +104,12 @@ struct Browse: View {
         .toolbar {
             Picker("Category", selection: $category) {
                 Text("All").tag(""); Text("Favorites").tag(Self.favorites)
-                ForEach(store.catalogue.categories[kind] ?? []) { Text($0.name).tag($0.id) }
+                ForEach((store.catalogue.categories[kind] ?? []).filter { kind != .live || store.isShown(category: $0.id) }) { Text($0.name).tag($0.id) }
             }
         }
         .navigationDestination(for: Title.self) { ShowPage(show: $0) }
         .onChange(of: store.active?.id) { category = "" }
+        .onChange(of: store.hidden) { if kind == .live && !store.isShown(category: category) { category = "" } }
         .onReceive(SelfTest.open) { if kind == .live { watch = $0 } }
         .watching($watch)
         .background(Look.back.ignoresSafeArea())
@@ -225,6 +227,33 @@ struct AddPlaylist: View {
     }
 }
 
+/// What Live TV shows: a switch for each category, and inside it one for each channel.
+struct HidePage: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        let cats = store.catalogue.categories[.live] ?? []; let counts = Dictionary(grouping: store.catalogue.titles[.live] ?? [], by: \.category).mapValues(\.count)
+        List {
+            Section { Button("Show All") { store.show(categories: cats.map(\.id), true) }; Button("Hide All") { store.show(categories: cats.map(\.id), false) } } footer: { Text("Only what is on shows on Live TV. Nothing is deleted.") }
+            ForEach(cats) { c in
+                HStack {
+                    Toggle(isOn: Binding(get: { store.isShown(category: c.id) }, set: { store.show(categories: [c.id], $0) })) { Text("\(c.name) (\(counts[c.id] ?? 0))") }
+                    NavigationLink("Channels") { HideChannels(category: c) }.fixedSize()
+                }
+            }
+        }.navigationTitle("Hide or Show Channels").ownBackground()
+    }
+}
+struct HideChannels: View {
+    let category: Category
+    @EnvironmentObject var store: Store
+    var body: some View {
+        List {
+            Section { Button("Show All") { store.showChannels(of: category.id, true) }; Button("Hide All") { store.showChannels(of: category.id, false) } }
+            ForEach((store.catalogue.titles[.live] ?? []).filter { $0.category == category.id }) { t in Toggle(t.name, isOn: Binding(get: { store.isShown(t) }, set: { _ in store.toggleShown(t) })) }
+        }.navigationTitle(category.name).ownBackground()
+    }
+}
+
 struct SettingsPage: View {
     @EnvironmentObject var store: Store
     @State private var removing: Playlist?
@@ -238,10 +267,13 @@ struct SettingsPage: View {
                     }.buttonStyle(.borderless)
                 }
                 NavigationLink("Add Playlist") { AddPlaylist() }
+                NavigationLink("Hide or Show Channels") { HidePage() }
                 Button("Update Now") { Task { await store.refresh() } }.disabled(store.loading)
             }
             Section("About") {
                 Text("Ghost Cable TV \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                Text("A player only: it comes with no channels.").foregroundStyle(.secondary)
+                Link("Source code and licenses", destination: URL(string: "https://github.com/Nucl3arTurtl3/Ghost-Player")!)
                 Text("Plays with AetherEngine by Vincent Herbst (LGPL-3.0, github.com/superuser404notfound/AetherEngine), FFmpeg (LGPL-2.1-or-later), dav1d (BSD) and libdovi by quietvoid (MIT).").font(.footnote).foregroundStyle(.secondary)
             }
         }

@@ -93,6 +93,10 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     /** The app's own time zone; "" = the computer's. */ val timeZone: String = "",
     /** Recordings this many days old are deleted; 0 = never. Begins a day after it was chosen ([deleteOldFrom]), so a slip loses nothing. */
     val deleteOldAfter: Int = 0, val deleteOldFrom: Long = 0,
+    /** A [org.imdtv.iptvtv.data.addons.SkipMode]. */ val skipIntro: String = "BUTTON", /** Through [Vault]. */ val tmdbKey: String = "",
+    /** Live TV without these: "<playlist>/cat/<id>" and "<playlist>/live/<id>". */ val hidden: Set<String> = emptySet(),
+    /** Empty = profiles were never used. What the one in use has of its own is in the fields above; the others' is kept in theirs. */
+    val profiles: List<Profile> = emptyList(), val profile: String = "", val askProfile: Boolean = true,
 )
 
 /** Writes beside the file and swaps, so a crash half-way keeps the old one. */

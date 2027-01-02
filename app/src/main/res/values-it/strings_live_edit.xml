@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The editor on Live TV: which categories and channels show. -->
+<resources>
+    <string name="live_edit">Modifica</string>
+    <string name="live_edit_hint">OK nasconde o mostra una categoria. Destra apre i suoi canali</string>
+    <string name="live_edit_hint_channels">OK nasconde o mostra un canale. Sinistra torna alle categorie</string>
+    <string name="live_edit_hint_phone">Tocca la spunta per nascondere o mostrare. Tocca una categoria per i suoi canali</string>
+    <plurals name="live_edit_channels">
+        <item quantity="one">%d canale</item>
+        <item quantity="many">%d canali</item>
+        <item quantity="other">%d canali</item>
+    </plurals>
+</resources>

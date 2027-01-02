@@ -7,9 +7,6 @@ import kotlinx.coroutines.flow.first
 import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.data.settings.SettingsRepository
-import java.security.MessageDigest
-import java.security.SecureRandom
-import java.util.Base64
 
 /** App behaviour › Parental controls › Lock content rated: this age and up needs the PIN. */
 enum class AgeLimit(val age: Int, @StringRes val labelRes: Int) {
@@ -35,30 +32,6 @@ private val NAMED = mapOf(
     "U" to 0, "UC" to 0, "G" to 0, "TV-Y" to 0, "TV-G" to 0, "PG" to 8, "TV-PG" to 8, "PG-13" to 13, "TV-14" to 14,
     "R" to 17, "TV-MA" to 17, "NC-17" to 18, "R18" to 18, "X" to 18,
 )
-
-/** The PIN and backup word are stored only as salted, repeated SHA-256 hashes. */
-object Pin {
-    fun hash(secret: String): String {
-        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        return b64.encodeToString(salt) + ":" + b64.encodeToString(derive(norm(secret), salt))
-    }
-    fun matches(secret: String, stored: String?): Boolean {
-        val parts = stored?.split(':')?.takeIf { it.size == 2 } ?: return false
-        val salt = runCatching { unb64.decode(parts[0]) }.getOrNull() ?: return false
-        return MessageDigest.isEqual(derive(norm(secret), salt), runCatching { unb64.decode(parts[1]) }.getOrNull() ?: return false)
-    }
-    /** The backup word is typed on a TV keyboard: case and surrounding spaces don't count. */
-    private fun norm(s: String) = s.trim().lowercase()
-    // Salted SHA-256 repeated, not PBKDF2: the Chromecast's provider threw "Could not generate secret key" (crash on saving the word).
-    private fun derive(s: String, salt: ByteArray): ByteArray {
-        val md = MessageDigest.getInstance("SHA-256")
-        var h = md.digest(salt + s.toByteArray())
-        repeat(20_000) { h = md.digest(h + salt) }
-        return h
-    }
-    private val b64 = Base64.getEncoder()
-    private val unb64 = Base64.getDecoder()
-}
 
 /** Whether content needs the PIN: in a locked category, rated at the limit or above, or unrated with [AppSettings.lockUnrated]. */
 fun AppSettings.parentalLocked(categoryLocked: Boolean, age: Int?): Boolean =

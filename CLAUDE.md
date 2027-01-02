@@ -18,15 +18,14 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
    release), and describe it for users in `CHANGELOG.md`:
    the most useful changes first, each as `- **Name:** one short sentence. More.` After an update the app shows the names and first sentences (at most 120 letters) of the first five. Never build two different APKs with the same version.
-4. **Build all three together, every time** (the owner's rule): Android, Windows and Linux, with the same version number. A push that touches `app/` or
-   `desktop/` builds all three on GitHub. Put a change into the computer app too where it makes sense, and in `desktop/NOTES.md`.
+4. **Build all four together, every time** (the owner's rule): Android, Windows, Linux and the Mac, with the same version number. A new version builds all four on GitHub. Put a change into the computer app too where it makes sense, and in `desktop/NOTES.md`.
    **Test and build:** `./gradlew testDebugUnitTest assembleRelease -PsplitApks`, signed with the release key, never the debug key.
    The VPN engine in `wireguard/` needs Go and the Android NDK; its own tests are `go test ./...` in that folder.
    OpenVPN is `openvpn/` (C++ with OpenVPN's core; `openvpn/build.sh` fetches and builds it, kept in `~/.cache/ghost-ovpn`). Try it against a real server, as root with `openvpn` installed:
    `openvpn/build.sh host /tmp/libghost_ovpn.so`, then `GHOST_OVPN=/tmp/libghost_ovpn.so go test ./... -run OpenVPN` in `wireguard/`. Now and then, look for a newer OpenSSL 3.5 and openvpn3.
 5. **Keep it fast and sound** (the owner's rule): compare the start time and the memory in use with the version before, on the virtual TV with nothing playing, and run all tests.
    Anything that costs speed, memory or internet, or changes how something already there works, is off by default or agreed first, and the owner is told plainly.
-6. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows and Linux builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
+6. **Hand over** the APK as `ghost-cable-tv-<version>.apk`, once the Windows, Linux and Mac builds of the same version are green too. Say the version, what changed, and what both checks in step 1 found.
 
 ## Releases
 
@@ -39,7 +38,7 @@ Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/downloa
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
 
-One release holds the files of every system (the owner's wish, from 1.43.0): on `main`, `apk.yml` waits for `windows.yml` on the same commit, takes its files and
+One release holds the files of every system (the owner's wish, from 1.43.0): on `main`, `apk.yml` waits for `windows.yml` and the Mac job of `apple.yml` on the same commit, takes their files and
 publishes `v<version>` with everything. If one fails, nothing is published. Installed computer apps up to 1.42.0 look for `windows-v<version>`, later ones for
 `v<version>`. The owner has nothing to tap.
 
@@ -47,6 +46,11 @@ publishes `v<version>` with everything. If one fails, nothing is published. Inst
 
 The site (GitHub Pages) is in `docs/`. After changing `CHANGELOG.md`, run `python3 tools/website.py`: it writes the pages, and What's New
 is made from the change log. `docs/style.css` and `docs/site.js` are written by hand. The `index.html` in the top folder only leads to `docs/`.
+
+## The app for Apple devices (`apple/`)
+- Our own Swift app with AetherEngine; no code of IMD TV or the other GPL players in it. `.github/workflows/apple.yml` builds it, installs the Mac one and lets it play (`Sources/SelfTest.swift`);
+  the log holds small pictures of it. Only the Mac file is published. It isn't signed with a paid certificate, so the first time people choose Open Anyway in System Settings.
+- What its parts ask for is in `apple/Licenses`, which goes into the app. A Mac app that finds a newer release links to it; it doesn't update itself.
 
 ## The computer app, for Windows and Linux (`desktop/`)
 - Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.

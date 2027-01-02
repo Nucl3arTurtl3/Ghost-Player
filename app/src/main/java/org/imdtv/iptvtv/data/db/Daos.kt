@@ -302,6 +302,9 @@ abstract class ChannelDao {
 
     @Query("UPDATE channel SET hidden = :hidden WHERE id = :id") abstract suspend fun setHidden(id: Long, hidden: Boolean)
     @Query("UPDATE channel SET hidden = :hidden WHERE id IN (:ids)") abstract suspend fun setHiddenForIds(ids: List<Long>, hidden: Boolean)
+    /** How many channels each category has, hidden ones included (the editor on Live TV). */
+    @Query("SELECT categoryId AS id, COUNT(*) AS n FROM channel WHERE providerId = :providerId AND mergedInto IS NULL AND categoryId IS NOT NULL GROUP BY categoryId")
+    abstract suspend fun categorySizes(providerId: Long): List<CategorySize>
     /** Every channel of a category, hidden ones included (Settings › Manage channels), in guide order. */
     @Query(
         """SELECT * FROM channel WHERE categoryId = :categoryId AND mergedInto IS NULL
@@ -853,3 +856,5 @@ private suspend fun allTitles(page: suspend (after: Long) -> List<TitleRow>): Li
 /** Automatic library: what it needs of a movie or series. */
 data class PickRow(val id: Long, val name: String, val year: Int?, val rating: Double?, val genre: String?, val category: String, val seconds: Int?)
 data class TitleRow(val id: Long, val providerId: Long, val name: String, val year: Int?, val addedAt: Long)
+
+data class CategorySize(val id: Long, val n: Int)

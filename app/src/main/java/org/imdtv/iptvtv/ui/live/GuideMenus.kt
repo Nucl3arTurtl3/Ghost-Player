@@ -85,6 +85,8 @@ internal sealed interface GuideMenu {
     data class CancelRecording(val ch: ChannelEntity, val p: org.imdtv.iptvtv.data.repo.GuideProgramme) : GuideMenu
     /** [horizontal]: Celestial Plus tabs, so the steps read left/right. */
     data class Category(val cat: CategoryEntity, val horizontal: Boolean = false) : GuideMenu
+    /** What Live TV shows: [cat]'s channels, with [ch] first. */
+    data class Edit(val playlist: Long, val cat: Long?, val ch: Long? = null) : GuideMenu
     /** One of your categories (rename, delete and priority stay in Settings). */
     data class Group(val g: org.imdtv.iptvtv.data.db.CustomGroupEntity, val horizontal: Boolean = false) : GuideMenu
     data object Favourites : GuideMenu
@@ -121,11 +123,12 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
     val recordingOnChannel by vm.recordingOnChannel.collectAsState()
     val marks by vm.marks.collectAsState()
     val reminders by vm.reminders.collectAsState()
+    val child by vm.childWatching.collectAsState()
     when (m) {
         is GuideMenu.Channel -> {
             // Items opening another menu (a ›): Add to category, Recording, Catch-up, Guide options, Merge options, Change logo.
             val more = setOf(R.string.live_menu_add_to_category, R.string.live_menu_recording, R.string.live_menu_catchup, R.string.live_menu_guide_options,
-                R.string.live_menu_merge_options, R.string.live_menu_change_logo, R.string.live_menu_move_to).map { stringResource(it) }.toSet()
+                R.string.live_menu_merge_options, R.string.live_menu_change_logo, R.string.live_menu_move_to, R.string.set_a_hide_or_show).map { stringResource(it) }.toSet()
             ContextMenu(m.ch.displayName(strip), buildList<Pair<String, () -> Unit>> {
             val fav = m.ch.id in favourites
             add((if (fav) stringResource(R.string.live_menu_fav_remove) else stringResource(R.string.live_menu_fav_add)) to {
@@ -156,6 +159,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             })
             add(stringResource(R.string.live_menu_rename) to { state.menu = GuideMenu.Rename(m.ch) })
             add(stringResource(R.string.live_menu_hide) to { state.refocusOnChange = true; vm.hide(m.ch); state.menu = null })
+            if (!child) add(stringResource(R.string.set_a_hide_or_show) to { state.menu = GuideMenu.Edit(m.ch.providerId, m.ch.categoryId, m.ch.id) })
             }.simple(vm.settings.value.simpleMode, R.string.live_menu_fav_remove, R.string.live_menu_fav_add, R.string.live_menu_from_start, R.string.live_menu_catchup), 0, more) { state.menu = null }
         }
         is GuideMenu.RecentCard -> ContextMenu(m.ch.displayName(strip), listOf(
@@ -383,13 +387,15 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 stringResource(R.string.live_menu_sort_by) to { state.menu = GuideMenu.Sort(e) },
                 stringResource(R.string.live_menu_copy_to) to { state.menu = GuideMenu.CopyTo(m.cat) },
                 stringResource(R.string.check_title) to { vm.askCheck(m.cat.name, e); state.menu = null },
-            ) + listOfNotNull(if (!vm.settings.value.homePage) null else // #263; stays open: the label shows the new state
+            ) + listOfNotNull(if (child) null else stringResource(R.string.set_a_hide_or_show) to { state.menu = GuideMenu.Edit(m.cat.providerId, null, null) },
+                if (!vm.settings.value.homePage) null else // #263; stays open: the label shows the new state
                 stringResource(if (m.cat.id in vm.homeSportCategories.collectAsState().value) R.string.live_menu_home_sport_on else R.string.live_menu_home_sport_off) to { vm.toggleHomeSport(m.cat) }) +
                 listOfNotNull(if (!vm.settings.value.parentalOn) null else
                 stringResource(if (m.cat.parentalLock) R.string.live_menu_parental_off else R.string.live_menu_parental_on) to {
                     vm.setParentalLock(m.cat, !m.cat.parentalLock); state.menu = null; state.railFocusKey = key }), 0,
-                setOf(stringResource(R.string.live_menu_copy_to))) { state.menu = null; state.railFocusKey = key }
+                setOf(stringResource(R.string.live_menu_copy_to), stringResource(R.string.set_a_hide_or_show))) { state.menu = null; state.railFocusKey = key }
         }
+        is GuideMenu.Edit -> HideEditor(vm, m.playlist, m.cat, m.ch) { state.refocusOnChange = true; state.menu = null; state.railOpen = false; state.refocus() }
         is GuideMenu.RenameCategory -> TextPrompt(stringResource(R.string.set_a_rename_title, m.cat.name), m.cat.name, stringResource(R.string.live_menu_rename_hint),
             onSave = { vm.renameCategory(m.cat, it); state.menu = null; state.railFocusKey = RailEntry.Provider(m.cat).key }) { state.menu = null; state.railFocusKey = RailEntry.Provider(m.cat).key }
         is GuideMenu.CopyTo -> ContextMenu(stringResource(R.string.live_menu_copy_to_title, m.cat.name.ifEmpty { stringResource(R.string.live_uncategorised) }),
