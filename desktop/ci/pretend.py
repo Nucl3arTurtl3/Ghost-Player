@@ -6,7 +6,7 @@ class Chromecast:
     NS = "urn:x-cast:com.google.cast."
     def __init__(self, port):
         d = tempfile.mkdtemp(); key, cert = os.path.join(d, "k"), os.path.join(d, "c")
-        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "2", "-subj", "//CN=tv" if os.name == "nt" else "/CN=tv"], check=True, capture_output=True)
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "2", "-subj", "/CN=tv"], check=True, capture_output=True)
         x = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); x.load_cert_chain(cert, key); s = socket.create_server(("127.0.0.1", port))
         self.x, self.s, self.seen = x, s, []; threading.Thread(target=self.run, daemon=True).start()
     def run(self):
