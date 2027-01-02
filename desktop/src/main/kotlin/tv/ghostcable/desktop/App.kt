@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import org.imdtv.iptvtv.data.source.FileInfo
 import org.imdtv.iptvtv.data.catalogue.Shown
 import org.imdtv.iptvtv.data.model.Channel
 import org.imdtv.iptvtv.data.model.Episode
@@ -57,6 +58,23 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     var whole by mutableStateOf<Catalogue?>(null); private set
     /** The editor of what Live TV shows is up. */
     var hiding by mutableStateOf(false)
+    /** The File Info window: of which title, what is known, and whether the file itself is still being read. */
+    class FileShown(val title: String, val info: FileInfo?, val reading: Boolean)
+    var file by mutableStateOf<FileShown?>(null); private set
+    private var fileJob: Job? = null
+    /** What the provider says first; the file is opened only when that isn't enough. */
+    fun showFile(title: String, said: FileInfo?, seconds: Int?, url: String?) {
+        val known = (said ?: FileInfo()).let { it.copy(seconds = it.seconds ?: seconds?.takeIf { s -> s > 0 }) }; val lib = library
+        val can = url != null && lib != null && !known.enough
+        fileJob?.cancel(); file = FileShown(title, known, can)
+        if (can) fileJob = scope.launch {
+            // An account for one stream keeps it for what is playing or recording.
+            val busy = (playing != null || recorder.running.isNotEmpty()) && (lib!!.maxStreams() ?: 2) < 2
+            val got = if (busy) null else try { player.read(lib!!.stream(url!!)) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("File info: ${e.javaClass.simpleName}"); null }
+            file = FileShown(title, known.or(got), false)
+        }
+    }
+    fun closeFile() { fileJob?.cancel(); file = null }
     var guide by mutableStateOf<Guide?>(null); private set
     /** What's loading, for the screen; null = nothing. */
     var step by mutableStateOf<String?>(null); private set
@@ -388,7 +406,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         detailing?.cancel(); detailing = scope.launch { showDetail = detail { library!!.series(s.remoteId) } }
     }
     private suspend fun <T> detail(f: suspend () -> T): T? = try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Details failed: $e"); detailProblem = plainError(e); null }
-    fun closeDetail() { detailing?.cancel(); movie = null; show = null; movieDetail = null; showDetail = null; detailProblem = null }
+    fun closeDetail() { closeFile(); detailing?.cancel(); movie = null; show = null; movieDetail = null; showDetail = null; detailProblem = null }
 
     fun place(kind: Kind, id: String): Place? = config.places[key(if (kind == Kind.MOVIE) "movie" else "episode", id)]
     /** Watched to the end, or near it. */

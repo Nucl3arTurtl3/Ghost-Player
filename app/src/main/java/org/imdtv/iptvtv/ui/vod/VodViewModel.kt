@@ -88,6 +88,7 @@ data class VodDetail(
     val backdrop: String?, val plot: String?, val genre: String?, val director: String?, val cast: String?,
     val durationSecs: Int?, val episodes: List<Episode> = emptyList(), val height: Int? = null, val tmdbId: Long? = null,
     /** The trailer's YouTube number, from the provider. */ val trailer: String? = null,
+    /** What its file is made of, from the provider. */ val file: org.imdtv.iptvtv.data.source.FileInfo? = null,
     /** Put together from the downloads, with the provider out of reach: asked for again next time. */ val offline: Boolean = false,
 )
 
@@ -573,7 +574,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         if (item.kind == Kind.MOVIE && p.type != ProviderType.XTREAM && !p.type.mediaServer) return
         runCatching {
             if (item.kind == Kind.MOVIE) source(p).movieDetail(item.remoteId).let {
-                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height, tmdbId = it.tmdbId, trailer = it.trailer)
+                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height, tmdbId = it.tmdbId, trailer = it.trailer, file = it.file)
             } else source(p).seriesDetail(item.remoteId).let {
                 VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId, trailer = it.trailer)
             }
@@ -588,6 +589,36 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 if (saved.isNotEmpty()) details.value += item.detailKey to VodDetail(null, null, null, null, null, null, saved.map {
                     Episode(it.episode, it.season ?: 1, it.number ?: 0, it.episodeTitle.orEmpty(), null, null, null, it.url) }, offline = true)
             }
+    }
+
+    /** File Info: [info] of the title it is open for; [reading]: more may come from the file itself. */
+    data class FileShown(val info: org.imdtv.iptvtv.data.source.FileInfo?, val reading: Boolean)
+    val file = MutableStateFlow<FileShown?>(null)
+    private val filesRead = HashMap<String, org.imdtv.iptvtv.data.source.FileInfo>()
+    private var fileJob: kotlinx.coroutines.Job? = null
+    fun closeFile() { fileJob?.cancel(); file.value = null }
+    /** What the provider says of [item] or its [ep]isode first; the file is opened only when that isn't enough. */
+    fun loadFile(item: VodItem, ep: Episode?) {
+        fileJob?.cancel(); file.value = null
+        val url = ep?.streamUrl ?: item.streamUrl
+        fileJob = viewModelScope.launch {
+            if (ep == null) fetchDetail(item)
+            val said = ep?.let { e -> (e.file ?: org.imdtv.iptvtv.data.source.FileInfo()).let { it.copy(seconds = it.seconds ?: e.durationSecs?.takeIf { s -> s > 0 }) } }
+                ?: details.value[item.detailKey].let { d -> (d?.file ?: org.imdtv.iptvtv.data.source.FileInfo(height = d?.height)).let { it.copy(seconds = it.seconds ?: d?.durationSecs?.takeIf { s -> s > 0 }) } }
+            val read = url?.let { filesRead[it] }
+            val p = providerOf(item)
+            val can = url != null && p != null && read == null && !said.enough && p.type != ProviderType.STREMIO && org.imdtv.iptvtv.data.source.splitStreamHeaders(url).first.startsWith("http")
+            file.value = FileShown(said.or(read), can)
+            if (!can) return@launch
+            val got = try {
+                // A recording under way has the playlist's connection: it goes first.
+                val recording = c.recordings.running.value.values.count { it.providerId == item.providerId }
+                if (recording > 0 && recording >= (p!!.maxConnections?.takeIf { it > 0 } ?: 1)) null
+                else org.imdtv.iptvtv.player.readFile(getApplication(), c.httpFor(p!!), org.imdtv.iptvtv.data.source.streamRequest(url!!, p.userAgent, p.login(), p.vpnId))
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) { null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i("IptvVod", "File info: ${e.javaClass.simpleName}"); null }
+            if (got != null) { filesRead[url!!] = got; if (ep == null) got.height?.let { learnHeight(item, it) } }
+            file.value = FileShown(said.or(got), false)
+        }
     }
 
     /** The same title in the playlist's other qualities, by [detailKey]; the item itself is one of them. */

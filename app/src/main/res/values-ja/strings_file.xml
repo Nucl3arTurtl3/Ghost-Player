@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">ファイル情報</string>
+    <string name="file_resolution">解像度</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">フレームレート</string>
+    <string name="file_video">映像</string>
+    <string name="file_sound">音声</string>
+    <string name="file_subtitles">字幕</string>
+    <string name="file_size">サイズ</string>
+    <string name="file_length">長さ</string>
+    <string name="file_bitrate">ビットレート</string>
+    <string name="file_type">ファイル形式</string>
+    <string name="file_close">閉じる</string>
+    <string name="file_reading">ファイルを読み込み中…</string>
+    <string name="file_none">提供元からの情報がなく、ファイルも読み込めませんでした</string>
+</resources>

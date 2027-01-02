@@ -71,6 +71,7 @@ struct Browse: View {
     @State private var search = ""
     @State private var watch: Watch?
     @State private var editing = false
+    @State private var page: Title?
     private static let favorites = "\u{1}favorites"
 
     private var shown: [Title] {
@@ -92,8 +93,8 @@ struct Browse: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: kind == .live ? Size.channel : Size.poster), spacing: Size.gap)], spacing: Size.gap) {
                 ForEach(Array(titles.enumerated()), id: \.element.id) { i, t in
                     Group {
-                        if kind == .shows { NavigationLink(value: t) { Card(title: t) } }
-                        else { Button { if let a = t.address { watch = Watch(name: t.name, address: a, live: kind == .live, list: kind == .live ? titles : [], at: i) } } label: { Card(title: t) } }
+                        if kind != .live { NavigationLink(value: t) { Card(title: t) } }
+                        else { Button { if let a = t.address { watch = Watch(name: t.name, address: a, live: true, list: titles, at: i) } } label: { Card(title: t) } }
                     }
                     .buttonStyle(CardStyle())
                     .contextMenu { Button(store.isFavorite(t) ? "Remove from Favorites" : "Add to Favorites", systemImage: "star") { store.toggleFavorite(t) }; if kind == .live { Button("Hide This Channel", systemImage: "eye.slash") { store.toggleShown(t) } } }
@@ -109,9 +110,10 @@ struct Browse: View {
                 ForEach((store.catalogue.categories[kind] ?? []).filter { kind != .live || store.isShown(category: $0.id) }) { Text($0.name).tag($0.id) }
             }
         }
-        .navigationDestination(for: Title.self) { ShowPage(show: $0) }
+        .navigationDestination(for: Title.self) { if $0.kind == .movies { MoviePage(movie: $0) } else { ShowPage(show: $0) } }
         .onChange(of: store.active?.id) { category = "" }
         .onChange(of: store.hidden) { if kind == .live && !store.isShown(category: category) { category = "" } }
+        .navigationDestination(item: $page) { MoviePage(movie: $0) }.onReceive(SelfTest.page) { if kind == .live { page = $0 } }
         .onReceive(SelfTest.open) { if kind == .live { watch = $0 } }
         .onReceive(SelfTest.edit) { if kind == .live { editing = $0 } }
         .sheet(isPresented: $editing) { HideSheet() }
@@ -169,6 +171,7 @@ struct ShowPage: View {
     @State private var episodes: [Episode]?
     @State private var problem: String?
     @State private var watch: Watch?
+    @State private var file: FileSheet.Of?
     var body: some View {
         List {
             if let problem { Text(problem).foregroundStyle(.orange) } else if episodes == nil { ProgressView() }
@@ -176,12 +179,14 @@ struct ShowPage: View {
                 Section("Season \(s)") {
                     ForEach((episodes ?? []).filter { $0.season == s }) { e in
                         Button { watch = Watch(name: "\(show.name), \(e.name)", address: e.address, live: false) } label: { Text("\(e.number). \(e.name)").frame(maxWidth: .infinity, alignment: .leading) }
+                            .contextMenu { Button("File Info", systemImage: "info.circle") { file = FileSheet.Of(name: "\(show.name), \(e.name)", address: e.address) } }
                     }
                 }
             }
         }
         .navigationTitle(show.name).ownBackground()
         .task { do { episodes = try await store.provider?.episodes(of: show) ?? [] } catch { problem = error.localizedDescription } }
+        .sheet(item: $file) { FileSheet(of: $0) }
         .watching($watch)
     }
 }

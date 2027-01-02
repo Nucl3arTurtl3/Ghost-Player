@@ -10,7 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.StarBorder
+import org.imdtv.iptvtv.data.source.FileLine
+import org.imdtv.iptvtv.data.source.lines
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,6 +60,7 @@ fun Shell(app: App, onClose: () -> Unit) {
             if (app.radioOn != null && (app.page != Page.RADIO && app.page != Page.LIVE)) RadioBar(app, Modifier.align(Alignment.BottomEnd))
             if (app.theatre) { UpNext(app, Modifier.align(Alignment.BottomEnd)); SkipButton(app, Modifier.align(Alignment.BottomEnd)) }
             if (app.hiding && !app.who) HideWindow(app)
+            if (!app.who) app.file?.let { FileWindow(app, it) }
             app.pin?.let { a -> PinWindow(a.title, a.hint, a.check, { app.pin = null }) { app.pin = null; a.done(it) } }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
@@ -425,6 +429,7 @@ private fun MoviePage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp).v
                 if (p != null && !app.seen(p)) { Btn("Resume at ${span(p.at)}", icon = Icons.Filled.PlayArrow) { app.start(m, true) }; Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.start(m, false) } }
                 else Btn("Play", icon = Icons.Filled.PlayArrow) { app.start(m, false) }
                 app.isFavourite(m).let { f -> Btn(if (f) "In Favorites" else "Add to Favorites", main = false, icon = if (f) Icons.Filled.Star else Icons.Outlined.StarBorder) { app.favourite(m) } }
+                Btn("File Info", main = false, icon = Icons.Outlined.Info) { app.showFile(m.name, d?.file, d?.durationSecs, m.streamUrl) }
             }
             Spacer(Modifier.height(20.dp))
             app.detailProblem?.let { T(it, color = C.bad, lines = 3) }
@@ -467,6 +472,7 @@ private fun ShowPage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp)) {
                                     if (p != null && !app.seen(p)) { Spacer(Modifier.height(6.dp)); Progress(p.at.toFloat() / p.length, Modifier.width(180.dp)) }
                                 }
                                 if (app.seen(p)) Icon(Icons.Filled.CheckCircle, "Watched", tint = C.accent) else e.durationSecs?.takeIf { it > 0 }?.let { T("${it / 60} min", size = 12.sp, color = C.muted) }
+                                IconBtn(Icons.Outlined.Info, "File Info") { app.showFile("${s.name} · S${e.season} E${e.number}", e.file, e.durationSecs, e.streamUrl) }
                             }
                         }
                     }
@@ -474,6 +480,19 @@ private fun ShowPage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp)) {
             }
         }
     }
+}
+
+private val FileLine.label get() = when (this) { FileLine.RESOLUTION -> "Resolution"; FileLine.HDR -> "HDR"; FileLine.FRAMES -> "Frame rate"; FileLine.VIDEO -> "Video"; FileLine.SOUND -> "Sound"
+    FileLine.SUBTITLES -> "Subtitles"; FileLine.SIZE -> "Size"; FileLine.LENGTH -> "Length"; FileLine.BITRATE -> "Bitrate"; FileLine.TYPE -> "File type" }
+
+@Composable
+private fun FileWindow(app: App, f: App.FileShown) = Popup(480.dp, app::closeFile) {
+    T(f.title, size = 20.sp, weight = FontWeight.Bold, lines = 2); Spacer(Modifier.height(14.dp))
+    val lines = remember(f) { f.info?.lines(java.util.Locale.ENGLISH).orEmpty() }
+    for ((k, v) in lines) Row(Modifier.padding(vertical = 5.dp)) { T(k.label, Modifier.width(120.dp), 13.5.sp, C.muted); T(v, size = 14.sp, lines = 12) }
+    if (f.reading) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); T("Reading the file…", size = 13.sp, color = C.muted) }
+    else if (lines.isEmpty()) T("The provider gives no details, and the file couldn't be read.", lines = 3)
+    Spacer(Modifier.height(18.dp)); Row(Modifier.fillMaxWidth(), Arrangement.End) { Btn("Close", onClick = app::closeFile) }
 }
 
 /** What Live TV shows: categories on the left, the chosen one's channels on the right. */

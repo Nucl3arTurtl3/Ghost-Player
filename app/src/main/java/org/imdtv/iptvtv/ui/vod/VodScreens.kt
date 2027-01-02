@@ -858,12 +858,14 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                     if (stremio) stringResource(R.string.vod_btn_choose_source) to { menuFor = null; chooseSource(ep.streamUrl, episodeTitle(ep), ep.remoteId, resumeAt(r)) } else null,
                     if (r?.completed == true) stringResource(R.string.vod_menu_mark_unwatched) to { menuFor = null; setWatched(false, ep.remoteId) }
                     else stringResource(R.string.vod_btn_mark_watched) to { menuFor = null; setWatched(true, ep.remoteId) },
+                    stringResource(R.string.file_info) to { menuFor = null; more.file = FileOf(ep) },
                     if (canDownload(ep.streamUrl)) downloadText(context, more.saved.of(ep)) to { menuFor = null; more.saved.press(ep, episodeTitle(ep)) } else null,
                     if (!org.imdtv.iptvtv.ui.simpleMode && canDownload(ep.streamUrl)) stringResource(R.string.multi_add) to { menuFor = null; onMulti(vm.tile(item, episodeTitle(ep), ep.streamUrl, ep.remoteId)) } else null,
                 )
                 ContextMenu(stringResource(R.string.vod_season_episode, ep.season, ep.number), items) { menuFor = null }
             }
         }
+        more.file?.let { f -> FileInfoMenu(vm, item, f.ep, phone = false) { more.file = null } }
         if (more.lists) ListsMenu(vm, item, phone = false) { more.lists = false }
         if (more.cast) CastPanel(vm.extras.collectAsState().value[item.detailKey]?.cast.orEmpty(), { more.cast = false }) { more.cast = false; onActor(it) }
         sources?.let { pick ->
@@ -878,16 +880,21 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
 private fun ButtonRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
     modifier = Modifier.padding(top = 16.dp).wrapContentWidth(Alignment.Start, unbounded = true).widthIn(max = 890.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
 
+internal class FileOf(val ep: Episode?)
+
 /** The trailer, the cast, saving and lists: the same on a film's and a series' page. */
 private class TitleButtons(val vm: VodViewModel, val item: VodItem, val saved: DownloadActions) {
     var lists by mutableStateOf(false)
     var cast by mutableStateOf(false)
+    /** File Info is up: for this episode, or the film. */
+    var file by mutableStateOf<FileOf?>(null)
 
     @Composable
     fun Buttons(download: Boolean, downloadLabel: String, onDownload: () -> Unit) {
         val context = androidx.compose.ui.platform.LocalContext.current
         if (!vm.kidsInUse.collectAsState().value) Btn(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
         if (!vm.extras.collectAsState().value[item.detailKey]?.cast.isNullOrEmpty()) Btn(stringResource(R.string.cast_btn)) { cast = true }
+        if (item.kind == Kind.MOVIE) Btn(stringResource(R.string.file_info)) { file = FileOf(null) }
         if (download) Btn(downloadLabel, onClick = onDownload)
         Btn(stringResource(R.string.lists_add)) { lists = true }
     }

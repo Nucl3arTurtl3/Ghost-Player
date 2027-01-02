@@ -22,7 +22,7 @@ val sharedFiles = listOf(
     "data/source/CatchUp.kt", "data/source/M3uCatchUp.kt", "recording/StreamCapture.kt", "recording/HlsPlaylist.kt", "recording/RecordingNames.kt",
     "data/settings/AppZone.kt", "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
-    "data/addons/IntroDb.kt", "data/addons/TmdbClient.kt", "data/source/TitleNames.kt", "data/parental/Pin.kt", "data/catalogue/HideRules.kt", "ui/vod/Moods.kt",
+    "data/addons/IntroDb.kt", "data/addons/TmdbClient.kt", "data/source/TitleNames.kt", "data/parental/Pin.kt", "data/catalogue/HideRules.kt", "ui/vod/Moods.kt", "data/source/FileInfo.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 
 /** The few Android names the shared code mentions, R.string among them, come from src/shims and from here. */

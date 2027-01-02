@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Info e skedarit</string>
+    <string name="file_resolution">Rezolucioni</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Kuadro/s</string>
+    <string name="file_video">Video</string>
+    <string name="file_sound">Zëri</string>
+    <string name="file_subtitles">Titrat</string>
+    <string name="file_size">Madhësia</string>
+    <string name="file_length">Gjatësia</string>
+    <string name="file_bitrate">Shpejtësia e biteve</string>
+    <string name="file_type">Lloji i skedarit</string>
+    <string name="file_close">Mbyll</string>
+    <string name="file_reading">Po lexohet skedari…</string>
+    <string name="file_none">Ofruesi nuk jep hollësi dhe skedari nuk u lexua dot</string>
+</resources>

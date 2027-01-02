@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Info do ficheiro</string>
+    <string name="file_resolution">Resolução</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Fotogramas</string>
+    <string name="file_video">Vídeo</string>
+    <string name="file_sound">Som</string>
+    <string name="file_subtitles">Legendas</string>
+    <string name="file_size">Tamanho</string>
+    <string name="file_length">Duração</string>
+    <string name="file_bitrate">Taxa de bits</string>
+    <string name="file_type">Tipo de ficheiro</string>
+    <string name="file_close">Fechar</string>
+    <string name="file_reading">A ler o ficheiro…</string>
+    <string name="file_none">O fornecedor não dá detalhes e não foi possível ler o ficheiro</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Πληροφορίες αρχείου</string>
+    <string name="file_resolution">Ανάλυση</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Ρυθμός καρέ</string>
+    <string name="file_video">Βίντεο</string>
+    <string name="file_sound">Ήχος</string>
+    <string name="file_subtitles">Υπότιτλοι</string>
+    <string name="file_size">Μέγεθος</string>
+    <string name="file_length">Διάρκεια</string>
+    <string name="file_bitrate">Ρυθμός bit</string>
+    <string name="file_type">Τύπος αρχείου</string>
+    <string name="file_close">Κλείσιμο</string>
+    <string name="file_reading">Ανάγνωση αρχείου…</string>
+    <string name="file_none">Ο πάροχος δεν δίνει στοιχεία και το αρχείο δεν διαβάστηκε</string>
+</resources>

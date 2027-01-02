@@ -13,6 +13,9 @@ FILMS = [("Lantern Bay (2024)", 2024), ("4K-NF - Lantern Bay (2024)", 2024), ("L
          ("Midnight Orchard", 2025), ("Seven Bridges", 2020), ("Quiet Engines", 2019), ("Glass Harbour", 2024), ("Northbound", 2023)]
 SHOWS = ["Harbour Lights", "The Night Shift", "Island Kitchen"]
 
+# What panels pass on of a file, as ffprobe puts it.
+FFPROBE = {"bitrate": 18200, "video": {"codec_name": "hevc", "width": 3840, "height": 2160, "avg_frame_rate": "24000/1001", "color_transfer": "smpte2084"}, "audio": {"codec_name": "eac3", "channels": 6, "tags": {"language": "eng"}}}
+
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
     def log_message(self, *a): pass
@@ -52,7 +55,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if a == "get_vod_info": return {"info": {"plot": "Two lighthouse keepers find a message that was never meant to arrive.", "genre": "Mystery", "duration_secs": 90, "cast": "A. Marlow, J. Finch", "director": "R. Vale"}, "movie_data": {"stream_id": q["vod_id"], "container_extension": "mp4"}}
         if a == "get_series_info":
             return {"info": {"name": SHOWS[int(q["series_id"]) - 900], "tmdb": "77", "plot": "Life and secrets in a small harbour town.", "genre": "Drama"},
-                    "episodes": {str(s): [{"id": f"{q['series_id']}{s}{e}", "episode_num": e, "title": t, "container_extension": "mp4", "info": {"plot": "Something washes ashore.", "duration_secs": 90}} for e, t in enumerate(["Landfall", "Undertow", "The Keeper", "Low Water"], 1)] for s in (1, 2)}}
+                    "episodes": {str(s): [{"id": f"{q['series_id']}{s}{e}", "episode_num": e, "title": t, "container_extension": "mp4", "info": {"plot": "Something washes ashore.", "duration_secs": 90} | (FFPROBE if s == 1 and e == 2 else {})} for e, t in enumerate(["Landfall", "Undertow", "The Keeper", "Low Water"], 1)] for s in (1, 2)}}
         return []
     def guide(self):
         o = ['<?xml version="1.0" encoding="UTF-8"?><tv>']; t0 = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0) - datetime.timedelta(hours=30)

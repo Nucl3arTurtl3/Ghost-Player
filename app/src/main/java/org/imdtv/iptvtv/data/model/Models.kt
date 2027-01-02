@@ -59,6 +59,7 @@ data class Episode(
     val streamUrl: String,
     /** False: listed, but not released yet (Stremio). */
     val out: Boolean = true,
+    /** What its file is made of, when the provider says. */ val file: org.imdtv.iptvtv.data.source.FileInfo? = null,
 )
 
 data class SeriesDetail(
@@ -83,6 +84,7 @@ data class MovieDetail(
     val durationSecs: Int?,
     /** Picture height from the provider's info, when it gives one. */
     val height: Int? = null,
+    /** What its file is made of, when the provider says. */ val file: org.imdtv.iptvtv.data.source.FileInfo? = null,
     val tmdbId: Long? = null,
     val trailer: String? = null,
 )

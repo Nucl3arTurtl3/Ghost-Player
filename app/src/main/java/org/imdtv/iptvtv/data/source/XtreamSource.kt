@@ -283,6 +283,7 @@ class XtreamSource(
             cast = info?.cast ?: info?.actors,
             durationSecs = info?.durationSecs,
             height = videoHeight(info?.video),
+            file = fileInfo(r.info.asObjectOrNull(), r.movieData?.containerExtension),
             tmdbId = tmdbNumber(info?.tmdbId ?: info?.tmdb),
             trailer = org.imdtv.iptvtv.data.addons.youtubeId(info?.trailer),
         )
@@ -316,6 +317,7 @@ class XtreamSource(
                     thumb = epInfo?.movieImage,
                     durationSecs = epInfo?.durationSecs,
                     streamUrl = streamUrl("series", "$epId.${ep.containerExtension ?: "mp4"}"),
+                    file = fileInfo(ep.info.asObjectOrNull(), ep.containerExtension),
                 )
             }
         }.sortedWith(compareBy({ it.season }, { it.number }))

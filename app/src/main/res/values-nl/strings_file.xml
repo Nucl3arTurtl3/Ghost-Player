@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Bestandsinfo</string>
+    <string name="file_resolution">Resolutie</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Beelden/s</string>
+    <string name="file_video">Video</string>
+    <string name="file_sound">Geluid</string>
+    <string name="file_subtitles">Ondertitels</string>
+    <string name="file_size">Grootte</string>
+    <string name="file_length">Lengte</string>
+    <string name="file_bitrate">Bitrate</string>
+    <string name="file_type">Bestandstype</string>
+    <string name="file_close">Sluiten</string>
+    <string name="file_reading">Bestand lezen…</string>
+    <string name="file_none">De aanbieder geeft geen details en het bestand kon niet worden gelezen</string>
+</resources>

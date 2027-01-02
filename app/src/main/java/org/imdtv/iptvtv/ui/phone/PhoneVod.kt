@@ -166,6 +166,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     var picked by rememberSaveable(item.id) { mutableStateOf<Int?>(null) }
     val season = picked ?: next?.episode?.season ?: seasons.firstOrNull()
     var menu by remember { mutableStateOf<Episode?>(null) }
+    var file by remember { mutableStateOf<org.imdtv.iptvtv.ui.vod.FileOf?>(null) }
     var more by rememberSaveable(item.id) { mutableStateOf(false) }
     val stremio = org.imdtv.iptvtv.data.source.STREMIO_PLAY.let { p -> item.streamUrl?.startsWith(p) == true || eps.firstOrNull()?.streamUrl?.startsWith(p) == true }
     val fav = item.kind to item.id in vm.favouriteKeys.collectAsState().value
@@ -194,6 +195,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     }
     val extra: @Composable () -> Unit = {
         if (!kids) Chip(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
+        if (item.kind == Kind.MOVIE) Chip(stringResource(R.string.file_info)) { file = org.imdtv.iptvtv.ui.vod.FileOf(null) }
         Chip(stringResource(R.string.lists_add)) { lists = true }
     }
     val side = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -279,9 +281,11 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
             onExternal?.let { ext -> SheetRow(stringResource(R.string.set_b_external_player), icon = R.drawable.ic_ph_full) { menu = null; play(ep.streamUrl, name(ep), ep.remoteId, resumeAt(r), ext) } }
             if (stremio) SheetRow(stringResource(R.string.vod_btn_choose_source), icon = R.drawable.ic_ph_guide) { menu = null; source(ep.streamUrl, name(ep), ep.remoteId, resumeAt(r)) }
             SheetRow(stringResource(if (r?.completed == true) R.string.vod_menu_mark_unwatched else R.string.vod_btn_mark_watched), icon = R.drawable.ic_ph_star_off) { menu = null; watched(r?.completed != true, ep.remoteId) }
+            SheetRow(stringResource(R.string.file_info), icon = R.drawable.ic_ph_guide) { menu = null; file = org.imdtv.iptvtv.ui.vod.FileOf(ep) }
             if (org.imdtv.iptvtv.data.downloads.canDownload(ep.streamUrl)) SheetRow(downloadText(context, saved.of(ep)), icon = R.drawable.ic_download) { menu = null; saved.press(ep, name(ep)) }
         }
     }
+    file?.let { f -> org.imdtv.iptvtv.ui.vod.FileInfoMenu(vm, item, f.ep, phone = true) { file = null } }
     if (lists) ListsMenu(vm, item, phone = true) { lists = false }
     DownloadMenus(vm, saved, item, next?.episode, eps.filter { it.season == season }, phone = true, onAll = onDownloads)
     pick?.let { p -> PickSheet(p.title, p.labels, p.focus, { pick = null }) { i -> pick = null; p.choose(i) } }

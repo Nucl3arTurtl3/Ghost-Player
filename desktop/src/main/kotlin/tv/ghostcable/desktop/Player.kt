@@ -3,6 +3,12 @@ package tv.ghostcable.desktop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.imdtv.iptvtv.data.source.FileInfo
+import org.imdtv.iptvtv.data.source.Sound
 import org.imdtv.iptvtv.data.source.StreamRequest
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -120,6 +126,33 @@ class Player(volume: Int, hardware: Boolean) {
 
     private var wasLive = false
 
+    /** What a film's or episode's file says of itself, without playing it: VLC opens its beginning. VLC doesn't say whether it is HDR. */
+    suspend fun read(r: StreamRequest): FileInfo? {
+        val (url, proxy) = withContext(Dispatchers.IO) { Net.forVlc(r.url) }
+        val done = CompletableDeferred<FileInfo?>()
+        var media: uk.co.caprica.vlcj.media.Media? = null
+        val size = withContext(Dispatchers.IO) { runCatching { sizeOf(r) }.getOrNull() }
+        work.execute { try {
+            val m = factory!!.media().newMedia(url, *optionsOf(r, proxy).toTypedArray()); media = m
+            m.events().addMediaEventListener(object : uk.co.caprica.vlcj.media.MediaEventAdapter() {
+                // On VLC's own thread, where it mustn't be asked anything.
+                override fun mediaParsedChanged(x: uk.co.caprica.vlcj.media.Media, s: uk.co.caprica.vlcj.media.MediaParsedStatus) { work.execute { if (!done.isCompleted) done.complete(runCatching { facts(m, size) }.getOrNull()) } }
+            })
+            if (!m.parsing().parse(20_000, uk.co.caprica.vlcj.media.ParseFlag.PARSE_NETWORK)) done.complete(null)
+        } catch (e: Throwable) { done.complete(null) } }
+        try { return withTimeoutOrNull(22_000) { done.await() } } finally { done.complete(null); work.execute { runCatching { media?.parsing()?.stop(); media?.release() } } }
+    }
+    private fun facts(m: uk.co.caprica.vlcj.media.Media, size: Long?): FileInfo? {
+        val i = m.info() ?: return null; val v = i.videoTracks().firstOrNull()
+        val sounds = i.audioTracks().map { Sound(it.codecName().trim(), it.channels().takeIf { n -> n > 0 }, it.language()) }
+        if (v == null && sounds.isEmpty()) return null
+        return FileInfo(v?.width()?.takeIf { it > 0 }, v?.height()?.takeIf { it > 0 }, v?.takeIf { it.frameRate() > 0 && it.frameRateBase() > 0 }?.let { it.frameRate().toDouble() / it.frameRateBase() }, v?.codecName()?.trim(), null,
+            sounds, i.textTracks().mapNotNull { it.language() }, size, seconds = (i.duration() / 1000).toInt().takeIf { it > 0 })
+    }
+    private fun sizeOf(r: StreamRequest): Long? = providerHttp.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+        .newCall(okhttp3.Request.Builder().url(r.url).header("Range", "bytes=0-0").apply { r.headers.forEach { (k, v) -> header(k, v) } }.build()).execute().use { a ->
+            if (!a.isSuccessful) null else if (a.code == 206) a.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() else a.body!!.contentLength().takeIf { it > 0 } }
+
     private fun open(r: StreamRequest, from: Long) {
         val t = turn
         ready.execute {
@@ -128,15 +161,16 @@ class Player(volume: Int, hardware: Boolean) {
         }
     }
     private fun open(r: StreamRequest, url: String, proxy: String?, from: Long) {
-        val options = buildList {
-            r.headers["User-Agent"]?.let { add(":http-user-agent=$it") }
-            r.headers["Referer"]?.let { add(":http-referrer=$it") }
-            add(":http-reconnect")
-            if (proxy != null) add(":http-proxy=$proxy")
-            if (from > 0) add(":start-time=${from / 1000.0}")
-        }
+        val options = optionsOf(r, proxy) + if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()
         player?.media()?.play(url, *options.toTypedArray())
         player?.audio()?.setVolume(volume)
+    }
+
+    private fun optionsOf(r: StreamRequest, proxy: String?) = buildList {
+        r.headers["User-Agent"]?.let { add(":http-user-agent=$it") }
+        r.headers["Referer"]?.let { add(":http-referrer=$it") }
+        add(":http-reconnect")
+        if (proxy != null) add(":http-proxy=$proxy")
     }
 
     fun stop() { turn++; state = PlayState.IDLE; onEnd = {}; clear(); work.execute { request = null; player?.controls()?.stop() } }

@@ -1,6 +1,7 @@
 package tv.ghostcable.desktop
 
 import kotlinx.coroutines.delay
+import org.imdtv.iptvtv.data.source.lines
 import org.imdtv.iptvtv.data.model.Kind
 import java.awt.Robot
 import java.io.File
@@ -47,12 +48,16 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         val picked = app.sports.sport; app.sports.choose(null); app.sports.tab = SportsHub.Tab.ON_NOW; note({ "the guide's sport is found" }) { app.sports.onNow(System.currentTimeMillis()).any { (_, on) -> on.any { it.name == "Goal Zone HD" } } }; shot("6g-sport-on-now")
         app.sports.choose(picked); app.sports.tab = SportsHub.Tab.FOLLOW; shot("6h-follow"); app.sports.tab = SportsHub.Tab.GAMES
         app.page = Page.MOVIES; shot("7-movies"); app.open(c.movies.first()); note({ "a movie's page loads" }) { wait(15) { app.movieDetail != null } }; shot("8-movie")
+        val film = app.movie!!; app.showFile(film.name, app.movieDetail?.file, app.movieDetail?.durationSecs, film.streamUrl); wait(25) { app.file?.reading == false }
+        fun said() = app.file?.info?.lines(java.util.Locale.ENGLISH).orEmpty().joinToString(" | ") { it.second }
+        note({ "File Info of a movie, from its file: ${said()}" }) { app.file?.info?.let { it.enough && it.bytes != null && it.fps != null } == true }; shot("8b-file"); app.closeFile()
         app.start(c.movies.first(), false); note({ "the quality question: ${app.ask?.choices?.map { it.label }}" }) { wait(10) { (app.ask?.choices?.size ?: 0) > 1 } }; shot("9-quality")
         app.ask!!.choices.first().start(); note({ "the movie plays, ${span(app.player.length)}" }) { wait(30) { app.player.state == PlayState.PLAYING && app.player.length > 60_000 } }
         app.player.seek(40_000); note({ "it jumps to 0:40, now ${span(app.player.position)}" }) { wait(10) { app.player.position in 39_000..60_000 && app.player.state == PlayState.PLAYING } }; delay(1500)
         val sound = app.player.audio.size; note({ "$sound sound track(s)" }) { sound > 0 }; shot("10-player"); app.stop()
         note({ "its place is kept" }) { app.config.places.values.any { it.at >= 39_000 } }
-        app.closeDetail(); app.page = Page.SERIES; app.open(c.series.first()); note({ "a series' episodes load" }) { wait(15) { !app.showDetail?.episodes.isNullOrEmpty() } }; shot("11-series"); app.closeDetail()
+        app.closeDetail(); app.page = Page.SERIES; app.open(c.series.first()); note({ "a series' episodes load" }) { wait(15) { !app.showDetail?.episodes.isNullOrEmpty() } }; shot("11-series")
+        app.showDetail!!.episodes[1].let { app.showFile(it.title, it.file, it.durationSecs, it.streamUrl) }; note({ "File Info of an episode, from the provider: ${said()}" }) { app.file?.reading == false && "3840 × 2160" in said() && "HDR10" in said() && "English, Dolby Digital Plus, 5.1" in said() }; shot("11a-file"); app.closeDetail()
         app.page = Page.MOVIES; app.movieCategory = CONTINUE; note({ "Continue Watching has ${app.moviesBegun().map { it.name }}" }) { app.moviesBegun().size == 1 }; shot("11b-continue"); app.movieCategory = ALL
         val show = c.series.first(); app.open(show); wait(15) { app.showDetail != null }; val e = app.showDetail!!.episodes; app.start(show, e, e[0], false)
         note({ "Skip Intro shows: ${app.skips.part}" }) { wait(20) { app.skips.part?.kind == org.imdtv.iptvtv.data.addons.SkipKind.INTRO } }; shot("11c-skip-intro"); app.skips.skip()

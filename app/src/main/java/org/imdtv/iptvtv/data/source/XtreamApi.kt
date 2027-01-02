@@ -24,7 +24,7 @@ fun xtreamJson(): Json = Json {
 }
 
 /** Primitive content of [e] as text; null for JSON null, empty strings, objects and arrays. */
-private fun lenientText(e: JsonElement): String? = when (e) {
+internal fun lenientText(e: JsonElement): String? = when (e) {
     is JsonNull -> null
     is JsonPrimitive -> e.content.trim().takeIf { it.isNotEmpty() && it != "null" }
     else -> null

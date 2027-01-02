@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Info fișier</string>
+    <string name="file_resolution">Rezoluție</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Cadre/s</string>
+    <string name="file_video">Video</string>
+    <string name="file_sound">Sunet</string>
+    <string name="file_subtitles">Subtitrări</string>
+    <string name="file_size">Dimensiune</string>
+    <string name="file_length">Durată</string>
+    <string name="file_bitrate">Rată de biți</string>
+    <string name="file_type">Tip fișier</string>
+    <string name="file_close">Închide</string>
+    <string name="file_reading">Se citește fișierul…</string>
+    <string name="file_none">Furnizorul nu oferă detalii, iar fișierul nu a putut fi citit</string>
+</resources>

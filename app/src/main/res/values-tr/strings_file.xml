@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="file_info">Dosya Bilgisi</string>
+    <string name="file_resolution">Çözünürlük</string>
+    <string name="file_hdr">HDR</string>
+    <string name="file_frames">Kare hızı</string>
+    <string name="file_video">Görüntü</string>
+    <string name="file_sound">Ses</string>
+    <string name="file_subtitles">Altyazılar</string>
+    <string name="file_size">Boyut</string>
+    <string name="file_length">Süre</string>
+    <string name="file_bitrate">Bit hızı</string>
+    <string name="file_type">Dosya türü</string>
+    <string name="file_close">Kapat</string>
+    <string name="file_reading">Dosya okunuyor…</string>
+    <string name="file_none">Sağlayıcı ayrıntı vermiyor ve dosya okunamadı</string>
+</resources>
