@@ -2,9 +2,7 @@
 
 Ideas the owner wants kept. Don't start one without being asked.
 
-**Asked for on 2027-01-01, in this order (1.43.0, 1.44.0 and 1.47.0 are built; 1.45.0 and 1.46.0 became File Info and the facts above Play):** 1.49.0 YouTube Live; 1.50.0 Setup Sync.
-
-**Asked for on 2027-01-02, as 1.48.0, out on January 5th if every check passes:** Google Drive, sync and shrinking recordings on Windows and Linux; casting to a Chromecast, and the phone as the remote; Night Mode (lifts quiet voices).
+**Asked for on 2027-01-01, in this order (1.43.0, 1.44.0, 1.47.0 and 1.48.0 are built; 1.45.0 and 1.46.0 became File Info and the facts above Play):** 1.49.0 YouTube Live; 1.50.0 Setup Sync.
 
 ## Setup sync through each person's own Google Drive (saved 2026-12-31)
 
@@ -35,7 +33,7 @@ remote shortcuts, a choice of app icons, more languages, a voice assistant with 
 
 Mac, iPhone, iPad, Apple TV and Vision Pro play with AetherEngine; Android, Windows and Linux keep their engines. One number for all, released together.
 
-- The Mac goes out from 1.44.0 with live TV, movies and TV shows. Still missing there: guide, radio, SportsHub, recording, resume, profiles.
+- The Mac goes out from 1.44.0 with live TV, movies and TV shows. Still missing there: guide, radio, SportsHub, recording, resume, profiles, casting, the phone as the remote, Night Mode.
 - One app of our own in Swift (`apple/`), the Mac first. AetherEngine is LGPL-3.0 with an app store exception; it wants Xcode 27 (GitHub's `xcode-27` machines), macOS 14.4, iOS and tvOS 17.4.
 - No code from IMD TV or the other GPL players in it: their licence doesn't go with the App Store. Lume (AGPL) is for ideas only.
 - The owner first: an Apple Developer Program membership (99 USD a year). iPhone, iPad, Apple TV and Vision Pro can only get it through TestFlight or the App Store.

@@ -67,6 +67,8 @@ internal class PretendChromecast : AutoCloseable {
 }
 
 class CastTest {
+    /** What Android's test library leaves behind for the next tests can't greet anyone on a computer's Java. */
+    private val aside = java.security.Security.getProviders().withIndex().filter { it.value.javaClass.name.startsWith("org.conscrypt") }.onEach { java.security.Security.removeProvider(it.value.name) }
     private val web = MockWebServer(); private val http = OkHttpClient(); private val dir = Files.createTempDirectory("cast").toFile()
     private val screen = Executors.newSingleThreadExecutor().asCoroutineDispatcher(); private val scope = CoroutineScope(SupervisorJob() + screen)
     private val tv = PretendChromecast(); private val device = CastDevice("1", "Living Room", "Chromecast", "127.0.0.1", tv.port)
@@ -74,7 +76,7 @@ class CastTest {
     private fun on(f: () -> Unit) = runBlocking { withContext(screen) { f() } }
     private fun until(what: String, f: () -> Boolean) { val end = System.nanoTime() + 15_000_000_000L; while (!f()) { if (System.nanoTime() > end) throw AssertionError("not $what: ${caster.now.value}"); Thread.sleep(20) } }
     private fun get(url: String, range: String? = null) = http.newCall(Request.Builder().url(url).apply { range?.let { header("Range", it) } }.build()).execute()
-    @After fun close() { on { caster.stop() }; scope.cancel(); tv.close(); web.close(); dir.deleteRecursively() }
+    @After fun close() { aside.forEach { java.security.Security.insertProviderAt(it.value, it.index + 1) }; on { caster.stop() }; scope.cancel(); tv.close(); web.close(); dir.deleteRecursively() }
 
     /** [seconds] of a channel: tables, a key picture each [every] seconds and 40 packets a second. */
     private fun ts(seconds: Int, every: Int = 2, from: Int = 0, kind: Int = 0x1B): ByteArray {

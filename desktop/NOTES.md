@@ -5,6 +5,14 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
+**New in 1.48.0**
+- Cast to a Chromecast: watch in the full window and press Cast. The computer must stay on, and on the same network. Windows may ask once whether the app may use your network: choose Allow, for private networks
+- Your phone as the remote: Settings › Remote control shows a code to scan. It works with any phone on the same network, and Windows may ask the same question
+- Night Mode: quiet voices louder, loud moments softer. In Settings, or under Sound while you watch
+- Google Drive: finished recordings can move to your own Google Drive and play from there. Settings › Google Drive, with your own free Google details
+- Sync: Settings › Sync › Connect to my TV or phone. Playlists with their logins, favorites and hidden channels come over, and your place in movies and episodes goes both ways
+- Make old recordings smaller: about half the size, with the same picture size and sound. Off until you choose it in Settings. It then downloads the free FFmpeg program once (35 MB), and works only while nothing plays or records
+
 **New in 1.47.0**
 - Linux: the app no longer closes by itself when you open an HLS channel (links ending in .m3u8)
 - HLS channels now play too when the app has to find your provider's address by itself
