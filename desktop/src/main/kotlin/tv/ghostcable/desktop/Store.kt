@@ -98,6 +98,9 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     /** Live TV without these: "<playlist>/cat/<id>" and "<playlist>/live/<id>". */ val hidden: Set<String> = emptySet(),
     /** Multi-Watch: the channels it last had, by playlist, and whether one picture is large. */ val multi: Map<String, List<String>> = emptyMap(), val multiLarge: Boolean = false,
     /** Empty = profiles were never used. What the one in use has of its own is in the fields above; the others' is kept in theirs. */
+    /** Recordings this many days old are made smaller; 0 = never. Begins a day after it was chosen, as with deleting. */ val shrinkAfter: Int = 0, val shrinkFrom: Long = 0,
+    /** Finished recordings go to the user's Google Drive. */ val toDrive: Boolean = false, /** Files there is no more use for, that something still had open. */ val leftovers: Set<String> = emptySet(),
+    /** Quiet voices louder. */ val night: Boolean = false, /** The phone as the remote, and the secret word in its address, through [Vault]. */ val remote: Boolean = false, val remoteWord: String = "",
     val profiles: List<Profile> = emptyList(), val profile: String = "", val askProfile: Boolean = true,
 )
 

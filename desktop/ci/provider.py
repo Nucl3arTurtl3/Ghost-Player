@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A pretend Xtream provider for testing the computer app: python3 provider.py [port]. Login test / pass. Its channels loop sample.ts,
-its films are sample.mp4 (both made by make_samples.sh)."""
+its films are sample.mp4 (both made by make_samples.sh). Under /google/ a pretend Google Drive; on the next port a pretend Chromecast (see pretend.py)."""
 import datetime, http.server, json, os, re, sys, time, urllib.parse
+import pretend
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 CATS = ["News", "Sports", "Films", "Kids", "Radio", "Trouble"]
@@ -25,7 +26,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         try:
-            if u.path == "/player_api.php": self.send(self.api(q))
+            if u.path.startswith("/google/"): DRIVE.handle(self, self.command, u, q)
+            elif u.path == "/drive-names": self.send([n for n, b in DRIVE.files.values() if b is not None])
+            elif u.path == "/player_api.php": self.send(self.api(q))
             elif u.path == "/xmltv.php": self.send(self.guide(), "application/xml")
             elif u.path == "/dns": self.send({"Status": 0, "Answer": [{"type": 1, "TTL": 60, "data": "127.0.0.1"}]} if q.get("type") == "1" else {"Status": 0})
             elif re.match(r"/live/test/pass/20\d", u.path): self.radio()
@@ -43,6 +46,7 @@ class H(http.server.BaseHTTPRequestHandler):
             elif re.match(r"/(movie|series)/test/pass/", u.path): self.file("sample.mp4")
             else: self.send_error(404)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError): pass
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_GET
     def api(self, q):
         if q.get("username") != "test" or q.get("password") != "pass": return {"user_info": {"auth": 0}}
         a = q.get("action")
@@ -115,4 +119,5 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         with open(p, "rb") as f: f.seek(a); self.wfile.write(f.read(b - a + 1))
 
+DRIVE = pretend.Drive(); pretend.Chromecast(PORT + 1)
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

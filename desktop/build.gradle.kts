@@ -24,6 +24,8 @@ val sharedFiles = listOf(
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
     "data/addons/IntroDb.kt", "data/addons/TmdbClient.kt", "data/source/TitleNames.kt", "data/parental/Pin.kt", "data/catalogue/HideRules.kt", "ui/vod/Moods.kt", "data/source/FileInfo.kt",
     "data/vpn/Vpns.kt", "data/vpn/WireGuardConfig.kt", "data/vpn/OpenVpnConfig.kt",
+    "cast/Mdns.kt", "cast/CastLink.kt", "cast/TsCutter.kt", "cast/CastServer.kt", "cast/Caster.kt", "remote/RemoteServer.kt",
+    "data/backup/GoogleDrive.kt", "data/sync/SyncProtocol.kt", "data/sync/SyncSnapshot.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 
 /** The few Android names the shared code mentions, R.string among them, come from src/shims and from here. */
@@ -35,8 +37,8 @@ val sharedNames = tasks.register("sharedNames") {
             .flatMap { Regex("<string name=\"(\\w+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.distinct().sorted()
         val dir = out.get().asFile.apply { mkdirs() }
         dir.resolve("R.kt").writeText("package org.imdtv.iptvtv\n\nobject R { object string {\n" + names.withIndex().joinToString("") { (i, n) -> "    const val `$n` = ${i + 1}\n" } + "} }\n")
-        // The words of Help Me Choose, Skip Intro and the VPN: the Android app's own, in English.
-        val said = res.listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { Regex("<string name=\"((?:discover|skip|vpn)_\\w+|vod_ask)\"[^>]*>([^<]*)<").findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] } }
+        // The words of Help Me Choose, Skip Intro, the VPN, casting, the phone remote and Google Drive: the Android app's own, in English.
+        val said = res.listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { Regex("<string name=\"((?:discover|skip|vpn|cast|remote|night|drive)_\\w+|vod_ask)\"[^>]*>([^<]*)<").findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] } }
         dir.resolve("Words.kt").writeText("package tv.ghostcable.desktop\n\nimport org.imdtv.iptvtv.R\n\nfun words(id: Int): String = when (id) {\n" + said.joinToString("") { (n, t) ->
             "    R.string.$n -> \"" + t.replace("\\'", "'").replace("&amp;", "&").replace("\"", "\\\"").replace("$", "\\$") + "\"\n" } + "    else -> \"\"\n}\n")
         dir.resolve("BuildConfig.kt").writeText("package org.imdtv.iptvtv\n\nobject BuildConfig { const val VERSION_NAME = \"$appVersion\" }\n")
@@ -80,6 +82,7 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.2.0")
     implementation("com.google.code.gson:gson:2.11.0") // its JsonReader is the one Android has
     implementation("net.sf.kxml:kxml2:2.3.0")
+    implementation("com.google.zxing:core:3.5.3") // codes to scan with a phone
     implementation("uk.co.caprica:vlcj:4.8.3") // GPL-3.0, as this app is
     implementation("net.java.dev.jna:jna-platform:5.14.0") // Windows' own encryption for saved logins
     testImplementation(kotlin("test-junit"))

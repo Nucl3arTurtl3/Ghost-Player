@@ -28,14 +28,15 @@ enum class RecState { PLANNED, RUNNING, DONE, CUT, FAILED, MISSED }
 @Serializable data class Recording(
     val id: String, val playlist: String, val channelId: String, val channel: String, val logo: String? = null, val title: String, val start: Long, val stop: Long,
     val links: List<String>, val past: Boolean = false, val state: RecState = RecState.PLANNED, val file: String? = null, val size: Long = 0, val note: String? = null,
-    /** Never deleted for its age. */ val keep: Boolean = false,
+    /** Never deleted or made smaller for its age. */ val keep: Boolean = false,
+    /** In Google Drive instead of [file]: "id/size/name"; [savedAt] is then the file's own date. */ val drive: String? = null, val savedAt: Long? = null, /** Made smaller, or can't be. */ val small: Boolean = false,
 )
 
 /** Records while the app is open. [change] edits the saved list; called, like everything here, on the UI thread. */
 class Recorder(
     private val scope: CoroutineScope, private val http: OkHttpClient, private val vpn: (String) -> OkHttpClient, private val list: () -> List<Recording>, private val change: ((List<Recording>) -> List<Recording>) -> Unit,
     private val folder: () -> File, private val request: (Recording, String) -> StreamRequest,
-    private val retryMs: Long = 15_000, private val clock: () -> Long = System::currentTimeMillis,
+    private val gone: (String) -> Unit = {}, private val retryMs: Long = 15_000, private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = HashMap<String, Job>()
     private val stopped = HashSet<String>()
@@ -116,12 +117,13 @@ class Recorder(
     /** Takes it off the list, its file too. */
     fun delete(id: String) {
         if (id in jobs) return
+        list().find { it.id == id }?.drive?.let(gone)
         list().find { it.id == id }?.file?.let { f -> if (!File(f).delete() && File(f).exists()) { log("A recording's file is in use"); return } }
         change { l -> l.filterNot { it.id == id } }
     }
     /** Finished ones saved more than [days] ago, but not [keep][Recording.keep] ones; by the file's own date, as a programme from catch-up may be older. */
     fun old(days: Int): List<Recording> = list().filter { r ->
-        !r.keep && r.id !in jobs && (r.state == RecState.DONE || r.state == RecState.CUT) && r.file?.let { File(it).lastModified() }.let { it != null && it > 0 && it < clock() - days * 86_400_000L }
+        !r.keep && r.id !in jobs && (r.state == RecState.DONE || r.state == RecState.CUT) && (r.file?.let { File(it).lastModified() } ?: r.savedAt).let { it != null && it > 0 && it < clock() - days * 86_400_000L }
     }
 
     /** The app is closing: what's saved stays, marked as cut short by [recover] next time. */

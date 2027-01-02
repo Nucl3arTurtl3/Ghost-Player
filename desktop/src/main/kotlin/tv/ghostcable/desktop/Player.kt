@@ -36,7 +36,7 @@ enum class PlayState { IDLE, LOADING, PLAYING, PAUSED, ENDED, FAILED }
  * VLC's engine, drawing into the app's own window. Every VLC call runs on [work], one at a time: VLC may hang if called from its own events.
  * What the screen shows is written on the UI thread.
  */
-class Player(volume: Int, hardware: Boolean, /** One of several pictures at once: at most this many lines, and a sound level of its own. */ private val tile: Int? = null) {
+class Player(volume: Int, private val hardware: Boolean, /** One of several pictures at once: at most this many lines, and a sound level of its own. */ private val tile: Int? = null, night: Boolean = false) {
     var state by mutableStateOf(PlayState.IDLE); private set
     var position by mutableStateOf(0L); private set
     var length by mutableStateOf(0L); private set
@@ -92,30 +92,44 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
     init {
         work.execute {
             try {
-                System.getProperty("compose.application.resources.dir")?.let { File(it, "vlc") }?.takeIf { File(it, "libvlc.dll").exists() }?.let { dir ->
-                    uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcLibraryName().let { com.sun.jna.NativeLibrary.addSearchPath(it, dir.path) }
-                    com.sun.jna.NativeLibrary.addSearchPath(uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcCoreLibraryName(), dir.path)
-                    // libvlc.dll needs libvlccore.dll, which Windows wouldn't look for here.
-                    com.sun.jna.NativeLibrary.getInstance(uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcCoreLibraryName())
-                }
-                val f = MediaPlayerFactory(null as uk.co.caprica.vlcj.factory.discovery.NativeDiscovery?, "--no-video-title-show", "--no-osd", "--no-stats", "--no-snapshot-preview", "--quiet",
-                    "--network-caching=1500", if (hardware) "--avcodec-hw=any" else "--avcodec-hw=none",
-                    // Windows' newer way has one sound level for a whole app.
-                    *(if (tile != null && WINDOWS) arrayOf("--aout=directsound") else emptyArray()))
-                factory = f
-                player = f.mediaPlayers().newEmbeddedMediaPlayer().also { p ->
-                    p.videoSurface().set(CallbackVideoSurface(Format(tile ?: 1440), ::draw, true, VideoSurfaceAdapters.getVideoSurfaceAdapter()))
-                    p.events().addMediaPlayerEventListener(Events())
-                }
-                log("VLC ${f.application().version()}")
+                vlcFolder()
+                engine()
+                log("VLC ${factory!!.application().version()}")
                 work.scheduleWithFixedDelay({ runCatching(::watch) }, 500, 500, TimeUnit.MILLISECONDS)
             } catch (e: java.util.concurrent.RejectedExecutionException) { /* closed again at once */ } catch (e: Throwable) { log("VLC did not start: $e"); ui { broken = if (WINDOWS) "The video engine didn't start. Installing the app again usually fixes this." else "The video engine wasn't found. Install VLC from your software store and open the app again." } }
         }
     }
 
+    /** VLC itself, with its settings; some of them, Night Mode among them, it only takes at its start. */
+    private fun engine() {
+        val f = MediaPlayerFactory(null as uk.co.caprica.vlcj.factory.discovery.NativeDiscovery?, "--no-video-title-show", "--no-osd", "--no-stats", "--no-snapshot-preview", "--quiet",
+            "--network-caching=1500", if (hardware) "--avcodec-hw=any" else "--avcodec-hw=none",
+            // Windows' newer way has one sound level for a whole app.
+            *(if (tile != null && WINDOWS) arrayOf("--aout=directsound") else emptyArray()), *(if (nightNow) NIGHT else emptyArray()))
+        factory = f
+        player = f.mediaPlayers().newEmbeddedMediaPlayer().also { p ->
+            p.videoSurface().set(CallbackVideoSurface(Format(tile ?: 1440), ::draw, true, VideoSurfaceAdapters.getVideoSurfaceAdapter()))
+            p.events().addMediaPlayerEventListener(Events())
+        }
+    }
+    private var nightNow = night
+    /** Quiet voices louder, loud moments softer. VLC begins again for it, and what plays goes on where it was after a second or so. */
+    fun nightMode(on: Boolean) {
+        val t = turn; val at = if (live) 0 else position; val paused = state == PlayState.PAUSED
+        work.execute {
+            if (nightNow == on) return@execute
+            nightNow = on; if (factory == null) return@execute
+            opened = -1 // its last words don't count
+            runCatching { player?.controls()?.stop(); player?.release(); factory?.release() }; player = null
+            try { engine() } catch (e: Throwable) { log("VLC did not start again: $e"); return@execute }
+            val r = request; if (r != null && t == turn) { opened = t; ui(t) { state = PlayState.LOADING }; open(r, at, paused) }
+            if (muted) player?.audio()?.isMute = true
+        }
+    }
+
     /** Plays [r] from [from] ms; a live stream that stops is opened again. [ended] is called when a film or episode is over. */
     fun play(r: StreamRequest, live: Boolean, from: Long = 0, others: List<StreamRequest> = emptyList(), ended: () -> Unit = {}) {
-        val t = ++turn
+        val t = ++turn; source = r
         val hold = keepPicture && live && this.wasLive && state != PlayState.IDLE && state != PlayState.FAILED
         wasLive = live
         state = PlayState.LOADING; position = from; length = 0; audio = emptyList(); subtitles = emptyList(); audioNow = -1; subtitleNow = -1; picture = ""; lines = 0
@@ -127,6 +141,7 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
     }
 
     private var wasLive = false
+    /** What was asked for last. */ var source: StreamRequest? = null; private set
 
     /** What a film's or episode's file says of itself, without playing it: VLC opens its beginning. VLC doesn't say whether it is HDR. */
     suspend fun read(r: StreamRequest): FileInfo? {
@@ -155,18 +170,18 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
         .newCall(okhttp3.Request.Builder().url(r.url).header("Range", "bytes=0-0").apply { r.headers.forEach { (k, v) -> header(k, v) } }.build()).execute().use { a ->
             if (!a.isSuccessful) null else if (a.code == 206) a.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() else a.body!!.contentLength().takeIf { it > 0 } }
 
-    private fun open(r: StreamRequest, from: Long) {
+    private fun open(r: StreamRequest, from: Long, still: Boolean = false) {
         val t = turn
         ready.execute {
             val url = try { Net.forVlc(r) } catch (e: Exception) { log("Address: ${e.javaClass.simpleName}")
                 // Never around the VPN.
                 if (r.vpnId.isNotEmpty()) { ui(t) { trouble = troubleOf(e); clear(); state = PlayState.FAILED }; return@execute }
                 r.url }
-            if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, from) } }
+            if (t == turn) runCatching { work.execute { if (t == turn) open(r, url, from, still) } }
         }
     }
-    private fun open(r: StreamRequest, url: String, from: Long) {
-        val options = optionsOf(r) + if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()
+    private fun open(r: StreamRequest, url: String, from: Long, still: Boolean) {
+        val options = optionsOf(r) + (if (from > 0) listOf(":start-time=${from / 1000.0}") else emptyList()) + if (still) listOf(":start-paused") else emptyList()
         player?.media()?.play(url, *options.toTypedArray())
         player?.audio()?.setVolume(volume); if (tile != null) player?.audio()?.isMute = muted
     }
@@ -283,6 +298,19 @@ class Player(volume: Int, hardware: Boolean, /** One of several pictures at once
     /** Draws the latest picture with [f]; nothing yet = not called. */
     fun withImage(f: (Image) -> Unit) = synchronized(lock) { image?.let(f) }
 }
+
+/** Where the VLC is that came with the app (Windows); Linux has its own. */
+internal fun vlcFolder() {
+    System.getProperty("compose.application.resources.dir")?.let { File(it, "vlc") }?.takeIf { File(it, "libvlc.dll").exists() }?.let { dir ->
+        uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcLibraryName().let { com.sun.jna.NativeLibrary.addSearchPath(it, dir.path) }
+        com.sun.jna.NativeLibrary.addSearchPath(uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcCoreLibraryName(), dir.path)
+        // libvlc.dll needs libvlccore.dll, which Windows wouldn't look for here.
+        com.sun.jna.NativeLibrary.getInstance(uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil.getLibVlcCoreLibraryName())
+    }
+}
+
+/** VLC's own compressor for Night Mode: a voice at -40 dB comes up by 12, and nothing that was loud gets louder. */
+internal val NIGHT = arrayOf("--audio-filter=compressor", "--compressor-rms-peak=0.1", "--compressor-attack=5", "--compressor-release=400", "--compressor-threshold=-30", "--compressor-ratio=5", "--compressor-knee=4", "--compressor-makeup-gain=12")
 
 private fun troubleOf(e: Exception) = Trouble("This doesn't play right now", (e as? org.imdtv.iptvtv.data.source.UiMessage)?.let(::said) ?: "Try again, or pick something else.")
 /** [code]: the HTTP status, 200 when the server does answer. */

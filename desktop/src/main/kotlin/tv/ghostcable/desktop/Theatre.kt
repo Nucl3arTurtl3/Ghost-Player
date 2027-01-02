@@ -98,6 +98,7 @@ fun Theatre(app: App) {
                         }
                         on.channel?.let { c -> IconBtn(Icons.Filled.GridView, "Multi-Watch: more channels beside this one") { app.multi.open(c) } }
                         on.channel?.let { c -> val f = app.isFavourite(c); IconBtn(if (f) Icons.Filled.Star else Icons.Filled.StarBorder, "Favourite", tint = if (f) C.accent else C.text) { app.favourite(c) } }
+                        IconBtn(Icons.Filled.Cast, "Play on a Chromecast", tint = if (app.choosingCast) C.accent else C.text) { app.choosingCast = true }
                         Box {
                             IconBtn(Icons.Filled.Bedtime, "Sleep timer", tint = if (app.sleepAt != null) C.accent else C.text) { menu = "sleep" }
                             DropdownMenu(menu == "sleep", { menu = "" }, shape = RoundedCornerShape(12.dp)) { for (m in listOf(null, 15, 30, 60, 90, 120)) DropdownMenuItem({ T(if (m == null) "Off" else "$m minutes") }, { app.sleepIn(m); menu = "" }) }
@@ -108,6 +109,7 @@ fun Theatre(app: App) {
                                 @Composable fun line(name: String, chosen: Boolean, f: () -> Unit) = DropdownMenuItem({ T(name, weight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }, { f(); menu = "" }, trailingIcon = { if (chosen) Icon(Icons.Filled.Check, null, tint = C.accent) })
                                 T("Sound", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); if (p.audio.isEmpty()) T("Nothing to choose", Modifier.padding(14.dp, 6.dp), color = C.muted)
                                 for (t in p.audio) line(t.name, t.id == p.audioNow) { app.chooseAudio(t) }
+                                line(words(org.imdtv.iptvtv.R.string.night_title), app.config.night) { app.nightMode(!app.config.night) }
                                 T("Subtitles", Modifier.padding(14.dp, 6.dp), 12.sp, C.accent); line("Off", p.subtitleNow < 0) { app.chooseSubtitle(null) }
                                 for (t in p.subtitles) line(t.name, t.id == p.subtitleNow) { app.chooseSubtitle(t) }
                                 @Composable fun step(name: String, value: String, less: () -> Unit, more: () -> Unit) = Row(Modifier.width(290.dp).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) { T(name, Modifier.weight(1f), 13.sp); IconBtn(Icons.Filled.Remove, "$name less", size = 18.dp, onClick = less); T(value, size = 13.sp, color = C.accent); IconBtn(Icons.Filled.Add, "$name more", size = 18.dp, onClick = more) }

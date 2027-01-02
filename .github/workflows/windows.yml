@@ -46,7 +46,7 @@ jobs:
           peer/testpeer.exe -dir peer -web 0 -seconds 20 > peer/log.txt 2>&1 & Q=$!
           python desktop/ci/provider.py 8765 & P=$!; sleep 1
           export GHOST_SELF_TEST_VPN="$(cygpath -w "$PWD/peer/client.conf")"
-          export GHOST_DATA="$(cygpath -w "$PWD/data")" GHOST_SELF_TEST="$(cygpath -w "$PWD/walk")" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 GHOST_SELF_TEST_DNS=http://127.0.0.1:8765/dns
+          export GHOST_DATA="$(cygpath -w "$PWD/data")" GHOST_SELF_TEST="$(cygpath -w "$PWD/walk")" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765 GHOST_SELF_TEST_DNS=http://127.0.0.1:8765/dns GHOST_SELF_TEST_DRIVE=http://127.0.0.1:8765/google/ GHOST_SELF_TEST_CAST=8766
           timeout 600 "$(cygpath -u "$GHOST_EXE")" || echo "exit $?"
           kill $P $Q; cat walk/result.txt; cat data/log.txt; grep -q "ALL OK" walk/result.txt
       - uses: actions/upload-artifact@v4

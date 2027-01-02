@@ -45,7 +45,7 @@ class MultiWatch(private val app: App, private val scope: CoroutineScope) {
     var picking by mutableStateOf(false)
     var muted by mutableStateOf(false); private set
     /** As many as the login allows, less what is recording; four when the provider doesn't say. */
-    val most: Int get() = minOf(4, (app.limit ?: 4) - app.recorder.running.size).coerceAtLeast(0)
+    val most: Int get() = minOf(4, (app.limit ?: 4) - app.recorder.running.size - if (app.casting) 1 else 0).coerceAtLeast(0)
 
     /** Begins with [c], or with the channels of last time. */
     fun open(c: Channel?) {
@@ -64,7 +64,7 @@ class MultiWatch(private val app: App, private val scope: CoroutineScope) {
         if (tiles.size >= most) return app.say(if (most >= 4) "Four channels at once is the most." else "Your playlist allows no more than $most at once right now.")
         // About the size a tile has: four whole HD pictures would be work for nothing.
         val lines = (runCatching { java.awt.Toolkit.getDefaultToolkit().screenSize.height }.getOrDefault(1080) * 2 / 3).coerceIn(540, 1080)
-        val t = Tile(c, Player(app.config.volume, app.config.hardware, lines)); tiles += t
+        val t = Tile(c, Player(app.config.volume, app.config.hardware, lines, app.config.night)); tiles += t
         if (sound == null) sound = t
         t.player.heard(sound === t && !muted); t.player.play(lib.stream(c.streamUrl), live = true); save()
     }

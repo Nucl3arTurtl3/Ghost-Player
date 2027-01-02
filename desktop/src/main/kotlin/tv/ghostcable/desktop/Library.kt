@@ -53,7 +53,7 @@ object Net {
     val backups = org.imdtv.iptvtv.data.net.Backups()
     private val relay by lazy { Relay(::client) }
     /** For playlists: inside VPN [vpn], or [providerHttp] when that is empty. */
-    fun client(vpn: String): OkHttpClient = if (vpn.isEmpty()) providerHttp else vpns.client(vpn)
+    fun client(vpn: String): OkHttpClient = if (vpn.isEmpty()) providerHttp else if (vpn == FROM_DRIVE) driveClient else vpns.client(vpn)
     /** The VPN of the playlist in use, for its pictures too: else their servers would see this computer after all. */
     @Volatile var pictures = ""
 

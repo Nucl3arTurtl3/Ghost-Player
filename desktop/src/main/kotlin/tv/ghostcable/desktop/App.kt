@@ -12,6 +12,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.imdtv.iptvtv.data.source.FileInfo
 import org.imdtv.iptvtv.data.catalogue.Shown
 import org.imdtv.iptvtv.data.model.Channel
@@ -45,11 +47,11 @@ const val ALL = "\u0001all"
 const val CONTINUE = "\u0001continue"
 
 /** The app's state. Everything here is read and written on the UI thread; slow work goes to IO. */
-class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main), dir: File = dataDir) {
+class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main), dir: File = dataDir) : Synced {
     private val file = ConfigFile(File(dir, "config.json"))
     private val playlistsDir = File(dir, "playlists").apply { mkdirs() }
-    var config by mutableStateOf(file.read()); private set
-    val player = Player(config.volume, config.hardware).also { it.keepPicture = config.keepPicture }
+    override var config by mutableStateOf(file.read()); private set
+    val player = Player(config.volume, config.hardware, night = config.night).also { it.keepPicture = config.keepPicture }
 
     var page by mutableStateOf(Page.LIVE)
     var library by mutableStateOf<Library?>(null); private set
@@ -69,7 +71,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         fileJob?.cancel(); fileInfo = FileShown(title, known, can)
         if (can) fileJob = scope.launch {
             // An account for one stream keeps it for what is playing or recording.
-            val busy = (playing != null || recorder.running.isNotEmpty()) && (lib!!.maxStreams() ?: 2) < 2
+            val busy = (playing != null || casting || recorder.running.isNotEmpty()) && (lib!!.maxStreams() ?: 2) < 2
             val got = if (busy) null else try { player.read(lib!!.stream(url!!)) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("File info: ${e.javaClass.simpleName}"); null }
             fileInfo = FileShown(title, known.or(got), false); if (url != null && got != null) stats[url] = known.or(got)
         }
@@ -83,7 +85,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         statsJob?.cancel(); statsJob = scope.launch {
             if (said.enough && said.bytes != null) return@launch
             delay(700)
-            val here = recorder.running.size + if (playing != null) 1 else 0
+            val here = recorder.running.size + (if (playing != null) 1 else 0) + if (casting) 1 else 0
             if (minOf((limit ?: 0) - here, lib.freeStreams() ?: 0) < 2) return@launch
             val got = try { player.read(lib.stream(url)) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             if (got != null) stats[url] = said.or(got.copy(bytes = got.bytes ?: 0))
@@ -134,12 +136,22 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     private var guiding: Job? = null
     private var detailing: Job? = null
 
-    val recorder = Recorder(scope, providerHttp, Net::client, { config.recordings }, { f -> set { it.copy(recordings = f(it.recordings)) } }, ::recordFolder, ::recordRequest)
+    val recorder = Recorder(scope, providerHttp, Net::client, { config.recordings }, { f -> set { it.copy(recordings = f(it.recordings)) } }, ::recordFolder, ::recordRequest, { d -> scope.launch { runCatching { drive.deleteSync(d.substringBefore('/')) }.onFailure { log("Google Drive: not deleted: $it") } } })
+    val saved = SavedFiles(this)
+    val sync = Sync(this, scope)
+    /** A sign-in to Google that waits for its code; [signInGone] counts the times it was sent away. */
+    var signIn by mutableStateOf<org.imdtv.iptvtv.data.addons.DeviceCode?>(null); var signInGone by mutableStateOf(0)
+    override fun ui(f: () -> Unit) { scope.launch { f() } }
     val sports = SportsHub(this, scope, File(dir, "sports"))
     val tmdb = Tmdb(this)
     val skips = Skips(this, scope)
     val choose = Choose(this, scope)
     val multi = MultiWatch(this, scope)
+    val caster = org.imdtv.iptvtv.cast.Caster(scope, Net::client, ::lan, File(dir, "cast")) { log(it) }
+    val casting: Boolean get() = caster.now.value?.let { it.play != org.imdtv.iptvtv.cast.CastPlay.FAILED && it.play != org.imdtv.iptvtv.cast.CastPlay.ENDED } == true
+    /** The list of Chromecasts is up. */
+    var choosingCast by mutableStateOf(false)
+    val remote = PhoneRemote(this)
     /** The VPN window of the playlist being added or changed is up. */
     var choosingVpn by mutableStateOf<VpnChoice?>(null)
     /** "Who's watching?" is up. */
@@ -150,13 +162,15 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         Net.dns = dnsChoice(config); Net.playlists(config.playlists.map { it.opened() })
         recorder.recover()
         scope.launch { while (true) { delay(500); skips.follow(); follow() } }
-        scope.launch { while (true) { recorder.tick(); multi.makeRoom(); Awake.keep(recorder.running.isNotEmpty(), player.state == PlayState.PLAYING || multi.tiles.any { it.player.state == PlayState.PLAYING }); tidy(); delay(5_000) } }
+        scope.launch { saved.run() }; scope.launch { sync.run() }
+        scope.launch { while (true) { remote.follow(); delay(5_000) } }
+        scope.launch { while (true) { recorder.tick(); multi.makeRoom(); Awake.keep(recorder.running.isNotEmpty() || casting,  player.state == PlayState.PLAYING || multi.tiles.any { it.player.state == PlayState.PLAYING }); tidy(); delay(5_000) } }
         config.active?.let { id -> config.playlists.find { it.id == id } }?.let { open(it.opened()) }
         scope.launch { while (true) { delay(10_000); keepPlace() } }
         scope.launch { runCatching { newVersion = newerVersion() }.onFailure { log("Version check: $it") } }
     }
 
-    fun set(f: (Config) -> Config) { config = f(config); val c = config; scope.launch(Dispatchers.IO) { runCatching { file.write(c) }.onFailure { log("Settings not saved: $it") } } }
+    override fun set(f: (Config) -> Config) { config = f(config); val c = config; scope.launch(Dispatchers.IO) { runCatching { file.write(c) }.onFailure { log("Settings not saved: $it") } } }
 
     // Profiles
 
@@ -262,6 +276,15 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         }
     }
 
+    /** What was copied from the TV or phone: [gone] playlists are no longer there, [active] is the one in use there. What plays goes on. */
+    override fun followedTo(c: Config, gone: Set<String>, active: Int?) {
+        val was = library?.playlist; gone.forEach(::remove)
+        set { now -> c.copy(playlists = c.playlists.filter { it.id !in gone }, places = now.places, active = now.active) }
+        val use = config.playlists.find { it.id == was?.id } ?: active?.let(config.playlists::getOrNull) ?: config.playlists.firstOrNull() ?: return
+        // Only what really changed is loaded again.
+        if (was?.id != use.id || was != use.opened()) { adding = false; choose(use.id) } else { Net.playlists(config.playlists.map { it.opened() }); sift() }
+    }
+
     // What Live TV shows
 
     private fun sift() { val c = whole ?: return; val now = visible(c, library?.playlist?.id.orEmpty(), config.hidden); catalogue = now; stations = stationsOf(now); if (now.liveCategories.none { it.remoteId == liveCategory } && !liveCategory.startsWith("\u0001")) liveCategory = ALL }
@@ -356,7 +379,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     // Recordings
 
     fun wrong(s: String) { problem = s }
-    fun say(s: String) { notice = s; scope.launch { delay(6_000); if (notice == s) notice = null } }
+    override fun say(text: String) { notice = text; scope.launch { delay(6_000); if (notice == text) notice = null } }
     fun recordFolder(): File = config.recordTo?.let(::File) ?: File(System.getProperty("user.home"), "Videos" + File.separator + "Ghost Cable TV")
     private fun recordRequest(r: Recording, link: String): org.imdtv.iptvtv.data.source.StreamRequest {
         val p = config.playlists.find { it.id == r.playlist }?.opened()
@@ -387,21 +410,23 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     }
     fun isRecording(c: Channel) = config.recordings.any { it.channelId == c.remoteId && it.playlist == library?.playlist?.id && it.state == RecState.RUNNING && !it.past }
     fun play(r: Recording) {
-        val f = r.file?.let(::File)?.takeIf { it.exists() } ?: return say("The file isn't there any more.")
+        val from = r.source() ?: return say(if (r.drive != null) "It's in Google Drive. Connect that in Settings first." else "The file isn't there any more.")
         val k = "rec/${r.id}"; val at = config.places[k]?.takeIf { !seen(it) }?.at ?: 0
         keepPlace(); playing = Playing(r.title, place = k); theatre = true
-        player.play(org.imdtv.iptvtv.data.source.StreamRequest(f.toPath().toUri().toString(), emptyMap()), live = false, from = at) { keepPlace(ended = true) }
+        player.play(from, live = false, from = at) { keepPlace(ended = true) }
     }
+    fun shrinkOld(days: Int) { set { it.copy(shrinkAfter = days, shrinkFrom = System.currentTimeMillis() + 86_400_000L) }; if (days > 0) scope.launch { Shrink.fetch(::ui) } }
     fun deleteOld(days: Int) = set { it.copy(deleteOldAfter = days, deleteOldFrom = System.currentTimeMillis() + 86_400_000L) }
     /** Old recordings go, but never the one being watched. */
     fun tidy() {
+        if (config.leftovers.isNotEmpty()) { val still = config.leftovers.filter { File(it).let { f -> f.exists() && !f.delete() } }.toSet(); if (still != config.leftovers) set { it.copy(leftovers = still) } }
         if (config.deleteOldAfter == 0 || System.currentTimeMillis() < config.deleteOldFrom) return
         recorder.old(config.deleteOldAfter).filter { playing?.place != "rec/${it.id}" }.forEach { recorder.delete(it.id) }
     }
     /** True: nothing would be lost, so close. Else the question is up. */
     fun mayClose(): Boolean {
         val soon = System.currentTimeMillis() + 12 * 3_600_000L
-        closing = config.recordings.any { it.state == RecState.RUNNING || it.state == RecState.PLANNED && it.start < soon }
+        closing = casting || config.recordings.any { it.state == RecState.RUNNING || it.state == RecState.PLANNED && it.start < soon }
         return !closing
     }
 
@@ -474,12 +499,13 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         set { c -> c.copy(places = (c.places + (k to p)).let { m -> if (m.size > 500) m.entries.sortedByDescending { it.value.seen }.take(500).associate { it.toPair() } else m }) }
     }
 
-    fun stop() { multi.close(); if (checking != null) return stopCheck(); keepPlace(); player.stop(); playing = null; theatre = false; fullscreen = false }
+    fun stop() { multi.close(); if (checking != null) return stopCheck(); if (playing?.place?.startsWith("rec/") == false) sync.watched(); keepPlace(); player.stop(); playing = null; theatre = false; fullscreen = false }
     /** Leaves the big player: a channel plays on in the small one, a film stops. */
     fun leaveTheatre() { fullscreen = false; if (playing?.channel != null && (page == Page.LIVE || radioOn != null)) theatre = false else stop() }
+    fun nightMode(on: Boolean) { set { it.copy(night = on) }; player.nightMode(on); multi.tiles.forEach { it.player.nightMode(on) } }
     fun volume(v: Int) { player.changeVolume(v); multi.level(player.volume); set { it.copy(volume = player.volume) } }
 
-    fun close() { multi.close(); keepPlace(); recorder.close(); Awake.keep(false, false); runCatching { file.write(config) }; player.close() }
+    fun close() { multi.close(); keepPlace(); if (playing?.place != null && sync.followed != null) runBlocking { withTimeoutOrNull(2_500) { sync.tell() } }; caster.stop(); remote.close(); recorder.close(); Awake.keep(false, false); runCatching { file.write(config) }; player.close() }
 }
 
 /** [c] without the live categories and channels in [hidden]. */

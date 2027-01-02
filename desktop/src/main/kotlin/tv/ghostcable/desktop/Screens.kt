@@ -64,6 +64,8 @@ fun Shell(app: App, onClose: () -> Unit) {
             if (app.hiding && !app.who) HideWindow(app)
             if (!app.who) app.fileInfo?.let { FileWindow(app, it) }
             app.choosingVpn?.let { VpnWindow(app, it) }
+            app.signIn?.let { SignInWindow(app, it) }; if (app.sync.choosing) SyncWindow(app); if (app.remote.showing) RemoteWindow(app)
+            if (app.choosingCast) CastWindow(app); if (!app.who && !app.multi.on) CastBar(app, Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 150.dp else 20.dp))
             app.pin?.let { a -> PinWindow(a.title, a.hint, a.check, { app.pin = null }) { app.pin = null; a.done(it) } }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
@@ -253,8 +255,8 @@ internal fun Popup(wide: androidx.compose.ui.unit.Dp, onAway: () -> Unit, conten
 @Composable
 private fun CloseWindow(app: App, onClose: () -> Unit) = Popup(500.dp, { app.closing = false }) {
     val n = app.recorder.running.size
-    T(if (n > 0) "A recording is running" else "A recording is coming up", size = 20.sp, weight = FontWeight.Bold)
-    T(if (n > 0) "Closing the app ends it. What's saved so far is kept." else "The app records only while it's open. You can minimise it instead.", Modifier.padding(top = 8.dp, bottom = 20.dp), color = C.muted, lines = 3)
+    T(if (n > 0) "A recording is running" else if (app.casting) "Your TV is playing from here" else "A recording is coming up", size = 20.sp, weight = FontWeight.Bold)
+    T(if (n > 0) "Closing the app ends it. What's saved so far is kept." else if (app.casting) "Closing the app stops it. You can minimise the app instead." else "The app records only while it's open. You can minimise it instead.", Modifier.padding(top = 8.dp, bottom = 20.dp), color = C.muted, lines = 3)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Keep it open") { app.closing = false }; Btn("Close anyway", main = false, onClick = onClose) }
 }
 
@@ -274,21 +276,21 @@ private fun RecordingsPage(app: App) = Column(Modifier.fillMaxSize().padding(24.
         for ((name, l) in listOf("Now and coming up" to waiting, "Saved" to saved)) if (l.isNotEmpty()) {
             item(name) { T(name, Modifier.padding(top = 8.dp, bottom = 4.dp), 16.sp, weight = FontWeight.SemiBold) }
             items(l, key = { it.id }) { r ->
-                val ready = r.file != null && r.state != RecState.RUNNING
+                val ready = r.there && r.state != RecState.RUNNING
                 Row(Modifier.fillMaxWidth().pressable(idle = C.cell) { if (ready) app.play(r) }.padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Picture(r.logo, r.channel, Modifier.size(54.dp, 40.dp), fit = true, small = true); Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         T(r.title, size = 15.sp, weight = FontWeight.SemiBold); T("${r.channel} · ${dayName(dayOf(r.start))}, ${clock(r.start)} – ${clock(r.stop)}", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
                         val bytes = app.recorder.sizes[r.id] ?: r.size
                         val line = when (r.state) { RecState.RUNNING -> if (r.past) "Saving, ${megabytes(bytes)}" else "Recording, ${megabytes(bytes)}"; RecState.PLANNED -> if (r.start <= now) "Starting…" else "Will record"
-                            RecState.DONE -> megabytes(bytes); RecState.CUT -> "Not whole, ${megabytes(bytes)}. ${r.note.orEmpty()}"; RecState.FAILED -> "Failed. ${r.note.orEmpty()}"; RecState.MISSED -> "Missed. ${r.note.orEmpty()}" }
-                        T(line, Modifier.padding(top = 2.dp), 12.5.sp, when (r.state) { RecState.RUNNING -> C.record; RecState.FAILED, RecState.MISSED -> C.bad; else -> C.muted }, lines = 2)
+                            RecState.DONE -> megabytes(bytes) + if (r.drive != null) ", in Google Drive" else ""; RecState.CUT -> "Not whole, ${megabytes(bytes)}. ${r.note.orEmpty()}"; RecState.FAILED -> "Failed. ${r.note.orEmpty()}"; RecState.MISSED -> "Missed. ${r.note.orEmpty()}" }
+                        T(app.saved.doing?.takeIf { it.id == r.id }?.let { "$line. ${it.step}, ${it.percent}%" } ?: line, Modifier.padding(top = 2.dp), 12.5.sp, when (r.state) { RecState.RUNNING -> C.record; RecState.FAILED, RecState.MISSED -> C.bad; else -> C.muted }, lines = 2)
                     }
                     when {
                         r.state == RecState.RUNNING -> Btn("Stop", main = false, icon = Icons.Filled.StopCircle) { app.recorder.stop(r.id) }
                         r.state == RecState.PLANNED -> Btn("Don't record", main = false) { app.recorder.stop(r.id) }
                         deleting == r.id -> { Btn("Delete") { deleting = null; app.recorder.delete(r.id) }; Spacer(Modifier.width(8.dp)); Btn("Keep", main = false) { deleting = null } }
-                        else -> { if (ready) { IconBtn(Icons.Filled.PushPin, if (r.keep) "Kept: never deleted for its age" else "Always keep", tint = if (r.keep) C.accent else C.muted, size = 20.dp) { app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == r.id) it.copy(keep = !r.keep) else it }) } }; IconBtn(Icons.Filled.PlayArrow, "Play") { app.play(r) } }; IconBtn(Icons.Filled.Delete, "Delete", size = 20.dp) { if (r.file == null) app.recorder.delete(r.id) else deleting = r.id } }
+                        else -> { if (ready) { IconBtn(Icons.Filled.PushPin, if (r.keep) "Kept as it is, whatever its age" else "Always keep", tint = if (r.keep) C.accent else C.muted, size = 20.dp) { app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == r.id) it.copy(keep = !r.keep) else it }) } }; IconBtn(Icons.Filled.PlayArrow, "Play") { app.play(r) } }; IconBtn(Icons.Filled.Delete, "Delete", size = 20.dp) { if (r.file == null) app.recorder.delete(r.id) else deleting = r.id } }
                     }
                 }
             }
@@ -653,10 +655,12 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
         Column(Modifier.weight(1f)) { T("Skip Intro", weight = FontWeight.Medium); T(words(if (app.config.tmdbKey.isEmpty()) R.string.skip_expl_no_key else R.string.skip_expl), Modifier.padding(top = 2.dp, end = 12.dp), 12.5.sp, C.muted, lines = 3) }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((m, n) in listOf(SkipMode.OFF to "Off", SkipMode.BUTTON to words(R.string.skip_button), SkipMode.AUTO to words(R.string.skip_auto))) Chip(n, app.skips.mode == m) { app.set { it.copy(skipIntro = m.name) } } }
     }
+    switch(words(R.string.night_title), "Makes quiet voices easier to hear and loud moments softer. Turning it on or off while something plays takes a second", app.config.night, app::nightMode)
     switch("Keep the picture while changing channels", "The last picture stays until the next channel has one", app.config.keepPicture) { on -> app.set { it.copy(keepPicture = on) }; app.player.keepPicture = on }
     switch("Quality marks", "4K, FHD, HD or SD on channels and posters, from what they were when they played. Check Channels on Live TV marks a whole category", app.config.showMarks) { on -> app.set { it.copy(showMarks = on) } }
     switch("Use HLS for live TV", "Try this if Xtream channels stop or won't start. The playlist loads again.", app.config.hls) { on -> app.set { it.copy(hls = on) }; app.refresh() }
     switch("Use the graphics card", "Turn off if the picture is broken or green. Takes effect when the app is next opened.", app.config.hardware) { on -> app.set { it.copy(hardware = on) } }
+    heading("Remote control"); RemoteSettings(app) { t, a, on, f -> switch(t, a, on, f) }
     heading("Channel names")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((v, n) in listOf(.85f to "Small", 1f to "Medium", 1.2f to "Large", 1.4f to "Extra large")) Chip(n, app.config.nameSize == v) { app.set { it.copy(nameSize = v) } } }
     Spacer(Modifier.height(6.dp)); switch("Two lines", "Long channel names go on to a second line on Live TV instead of being cut off", app.config.twoLineNames) { on -> app.set { it.copy(twoLineNames = on) } }
@@ -667,6 +671,12 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { zone(""); if (app.config.timeZone.isNotEmpty()) zone(app.config.timeZone); Chip(if (zones) "Show fewer" else "Choose a place", false) { zones = !zones } }
     if (zones) for (r in AppZone.sorted(now, app.config.timeZone).chunked(4)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (z in r) zone(z) }
     T("For a clock and guide times that are hours off. Pick a place that shows the right time. Only this app changes.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
+    heading("Sync"); SyncSettings(app)
+    heading("Google Drive"); DriveSettings(app) { t, a, on, f -> switch(t, a, on, f) }
+    heading("Make old recordings smaller")
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((d, n) in listOf(0 to "Never", 7 to "After a week", 30 to "After a month", 90 to "After 3 months")) Chip(n, app.config.shrinkAfter == d) { app.shrinkOld(d) } }
+    T("They take about half the room and keep their picture size and sound. Works only while the app is open and nothing plays or records, and can take as long as the recording itself. The first begins a day after you choose this; pinned ones stay as they are.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 3)
+    if (app.config.shrinkAfter > 0 && !Shrink.ready) T(Shrink.coming?.let { "Getting the free FFmpeg program that does this, $it%" } ?: if (Shrink.trouble) "The FFmpeg program that does this couldn't be downloaded. It will be tried again when a recording is old enough." else "This needs the free FFmpeg program, one download of ${Shrink.MEGABYTES} MB.", Modifier.padding(top = 4.dp), 12.5.sp, if (Shrink.trouble) C.bad else C.muted, lines = 2)
     heading("Delete old recordings")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for ((d, n) in listOf(0 to "Never", 7 to "After a week", 14 to "After 2 weeks", 30 to "After a month", 90 to "After 3 months")) Chip(n, app.config.deleteOldAfter == d) { app.deleteOld(d) } }
     val old = remember(app.config.deleteOldAfter, app.config.recordings) { app.config.deleteOldAfter.takeIf { it > 0 }?.let { app.recorder.old(it).size } ?: 0 }
