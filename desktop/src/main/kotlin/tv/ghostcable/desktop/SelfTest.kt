@@ -17,6 +17,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
     suspend fun note(what: () -> String, check: suspend () -> Boolean) { val good = check(); ok = ok && good; lines += (if (good) "ok   " else "FAIL ") + what() }
     suspend fun wait(secs: Int, f: () -> Boolean): Boolean { repeat(secs * 5) { if (f()) return true; delay(200) }; return f() }
     suspend fun shot(name: String) { delay(1200); window.toFront(); ImageIO.write(Robot().createScreenCapture(window.bounds), "png", File(out, "$name.png")) }
+    fun busy(): Long = ProcessHandle.current().info().totalCpuDuration().map { it.toMillis() }.orElse(0L)
     try {
         val at = System.getenv("GHOST_SELF_TEST_SERVER")
         shot("1-start")
@@ -92,6 +93,26 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         note({ "the backup address loads and plays: ${app.problem}" }) { plays() }; app.stop()
         if (System.getenv("GHOST_SELF_TEST_DNS") != null) { app.add(Playlist("dns", "Other lookup", PlaylistType.XTREAM, "http://panel.ghost-cable-test.example:" + java.net.URI(at).port, "test", "pass", ""))
             note({ "a server only another lookup knows loads and plays: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "dns" } && plays() }; app.stop() }
+        // Several at once: the pretend login allows three.
+        app.choose("test"); wait(20) { app.library?.playlist?.id == "test" && app.limit != null }; app.page = Page.LIVE; val four = app.catalogue!!.channels.filter { !isDivider(it) && !app.isStation(it) }.take(4)
+        app.multi.open(four[0]); four.drop(1).forEach(app.multi::toggle); note({ "Multi-Watch: ${app.multi.tiles.size} channels, the login allows ${app.limit}" }) { app.multi.tiles.size == 3 && app.limit == 3 }
+        note({ "all play: ${app.multi.tiles.map { it.player.picture }}" }) { wait(40) { app.multi.tiles.all { it.player.state == PlayState.PLAYING && it.player.frames > 60 } } }
+        val each = app.multi.tiles.map { it.player.frames }; val cpu = busy(); delay(4000)
+        note({ "${app.multi.tiles.mapIndexed { i, t -> (t.player.frames - each[i]) / 4 }} pictures a second, ${(busy() - cpu) / 40}% of one core" }) { app.multi.tiles.mapIndexed { i, t -> t.player.frames - each[i] }.all { it > 30 } }
+        note({ "one is heard" }) { app.multi.tiles.map { it.player.silent } == listOf(false, true, true) }; app.multi.hear(app.multi.tiles[1]); delay(1200); note({ "then another" }) { app.multi.tiles.map { it.player.silent } == listOf(true, false, true) }; shot("11j-multi")
+        app.set { it.copy(multiLarge = true) }; shot("11j-multi-large"); app.multi.picking = true; shot("11j-multi-picker"); app.multi.picking = false; app.set { it.copy(multiLarge = false) }; app.multi.remove(app.multi.tiles[2]); shot("11j-multi-two")
+        val kept = app.multi.sound!!.channel; app.multi.leave(full = true); note({ "it goes on with the one that was heard: ${app.playing?.title}" }) { wait(20) { app.playing?.channel?.remoteId == kept.remoteId && app.theatre && app.player.state == PlayState.PLAYING } }; app.stop()
+        app.multi.open(null); note({ "the last ones are there again" }) { app.multi.tiles.size == 2 }; app.stop(); note({ "stopping closes them" }) { !app.multi.on && app.multi.tiles.isEmpty() }
+        System.getenv("GHOST_SELF_TEST_VPN")?.let { conf -> val v = addVpn(File(conf).readText(), "Test VPN")
+            note({ "the VPN connects" }) { runCatching { vpns.check(v.id) }.isSuccess }; note({ "its key is not readable on disk" }) { "PrivateKey" !in File(dataDir, "vpns.json").readText() }
+            app.add(Playlist("vpn", "Behind a VPN", PlaylistType.M3U, "http://tv.wg.test/playlist.m3u", "", "", "http://tv.wg.test/xmltv.xml", "", v.id))
+            note({ "a playlist only the VPN reaches loads, and its guide: ${app.problem}" }) { wait(30) { app.library?.playlist?.id == "vpn" && (app.guide?.channels ?: 0) > 0 } }
+            for (c in app.catalogue!!.channels) { val b = app.player.frames; app.watch(c); note({ "${c.name} plays: ${app.player.trouble?.title}" }) { wait(40) { app.player.state == PlayState.PLAYING && app.player.frames > b + 50 } } }; shot("11k-vpn")
+            val c = app.catalogue!!.channels[0]; app.recordNow(c); note({ "and is recorded" }) { wait(20) { (app.recorder.running.firstOrNull()?.let { app.recorder.sizes[it.id] } ?: 0) > 100_000 } }; app.recordNow(c); app.stop()
+            app.editing = app.library!!.playlist; app.choosingVpn = VpnChoice(v.id) {}; shot("11k-vpn-window"); app.choosingVpn = null; app.editing = null
+            if (!OPENVPN) note({ "an OpenVPN file is refused, and why" }) { runCatching { addVpn("client\nremote a.example 1194\n<ca>\n</ca>\n", "") }.exceptionOrNull()?.message?.contains("WireGuard files") == true }
+            vpns.remove(v.id); app.watch(c); note({ "without the VPN nothing goes out: ${app.player.trouble?.body}" }) { wait(60) { app.player.state == PlayState.FAILED } && app.player.trouble!!.body.contains("VPN") }; shot("11k-vpn-gone"); app.stop()
+            app.recorder.delete(app.config.recordings.last().id) }
         app.set { it.copy(nameSize = 1.4f, twoLineNames = true) }; app.page = Page.LIVE; shot("11g-names"); app.page = Page.GUIDE; shot("11g-names-guide"); app.set { it.copy(nameSize = 1f, twoLineNames = false) }; app.page = Page.SETTINGS
         app.editing = app.config.playlists.first { it.id == "two" }.opened(); shot("11h-form"); app.editing = null
         val (past, last) = app.config.recordings; File(past.file!!).setLastModified(1); File(last.file!!).setLastModified(1); app.set { c -> c.copy(recordings = c.recordings.map { if (it.id == last.id) it.copy(keep = true) else it }) }

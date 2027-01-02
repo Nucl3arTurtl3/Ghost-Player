@@ -15,7 +15,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"golang.zx2c4.com/wireguard/tun"
@@ -40,16 +39,10 @@ const ovpnMTU = 1400
 // has said which address is ours. Until then, and while it reconnects,
 // connections wait.
 func startOvpn(c ovpnConfig) (*engine, error) {
-	// One message is one packet, and nothing is lost in between.
-	fds, err := syscall.Socketpair(syscall.AF_UNIX, syscall.SOCK_SEQPACKET|syscall.SOCK_CLOEXEC, 0)
+	ours, theirs, err := packetPair()
 	if err != nil {
 		return nil, fmt.Errorf("socket pair: %w", err)
 	}
-	for _, fd := range fds {
-		_ = syscall.SetsockoptInt(fd, syscall.SOL_SOCKET, syscall.SO_SNDBUF, 4<<20) // as much as the device allows
-	}
-	_ = syscall.SetNonblock(fds[0], true)
-	ours, theirs := os.NewFile(uintptr(fds[0]), "tunnel"), os.NewFile(uintptr(fds[1]), "tunnel")
 	cmd := exec.Command(c.Program)
 	cmd.ExtraFiles = []*os.File{theirs} // file 3
 	cmd.Stderr = os.Stderr
@@ -211,7 +204,7 @@ func (e *engine) toServer(dev tun.Device, sock *os.File) {
 			continue
 		}
 		_ = out.Write(func(fd uintptr) bool {
-			if n, err := syscall.Write(int(fd), buf[0][:size[0]]); err == nil {
+			if n, err := writePacket(fd, buf[0][:size[0]]); err == nil {
 				e.tx.Add(int64(n))
 			}
 			return true

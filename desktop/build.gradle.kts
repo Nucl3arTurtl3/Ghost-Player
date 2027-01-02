@@ -20,9 +20,10 @@ val sharedFiles = listOf(
     "data/epg/XmltvParser.kt", "data/epg/NameNormaliser.kt", "data/epg/BuiltinRule.kt",
     "data/net/LenientTls.kt", "data/security/Secrets.kt", "ui/vod/VodVersions.kt",
     "data/source/CatchUp.kt", "data/source/M3uCatchUp.kt", "recording/StreamCapture.kt", "recording/HlsPlaylist.kt", "recording/RecordingNames.kt",
-    "data/settings/AppZone.kt", "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/NameProxy.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
+    "data/settings/AppZone.kt", "data/catalogue/RadioMarks.kt", "data/search/SearchMatch.kt", "data/net/Names.kt", "data/net/Backups.kt", "player/SongTitle.kt", "recording/TsAudioJoiner.kt",
     "data/sports/Espn.kt", "data/sports/CompetitionNames.kt", "data/sports/GuideSports.kt",
     "data/addons/IntroDb.kt", "data/addons/TmdbClient.kt", "data/source/TitleNames.kt", "data/parental/Pin.kt", "data/catalogue/HideRules.kt", "ui/vod/Moods.kt", "data/source/FileInfo.kt",
+    "data/vpn/Vpns.kt", "data/vpn/WireGuardConfig.kt", "data/vpn/OpenVpnConfig.kt",
 ).map { "org/imdtv/iptvtv/$it" }
 
 /** The few Android names the shared code mentions, R.string among them, come from src/shims and from here. */
@@ -34,8 +35,8 @@ val sharedNames = tasks.register("sharedNames") {
             .flatMap { Regex("<string name=\"(\\w+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.distinct().sorted()
         val dir = out.get().asFile.apply { mkdirs() }
         dir.resolve("R.kt").writeText("package org.imdtv.iptvtv\n\nobject R { object string {\n" + names.withIndex().joinToString("") { (i, n) -> "    const val `$n` = ${i + 1}\n" } + "} }\n")
-        // The words of Help Me Choose and Skip Intro: the Android app's own, in English.
-        val said = res.listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { Regex("<string name=\"((?:discover|skip)_\\w+|vod_ask)\"[^>]*>([^<]*)<").findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] } }
+        // The words of Help Me Choose, Skip Intro and the VPN: the Android app's own, in English.
+        val said = res.listFiles()!!.filter { it.name.startsWith("strings") }.flatMap { Regex("<string name=\"((?:discover|skip|vpn)_\\w+|vod_ask)\"[^>]*>([^<]*)<").findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] } }
         dir.resolve("Words.kt").writeText("package tv.ghostcable.desktop\n\nimport org.imdtv.iptvtv.R\n\nfun words(id: Int): String = when (id) {\n" + said.joinToString("") { (n, t) ->
             "    R.string.$n -> \"" + t.replace("\\'", "'").replace("&amp;", "&").replace("\"", "\\\"").replace("$", "\\$") + "\"\n" } + "    else -> \"\"\n}\n")
         dir.resolve("BuildConfig.kt").writeText("package org.imdtv.iptvtv\n\nobject BuildConfig { const val VERSION_NAME = \"$appVersion\" }\n")
@@ -48,7 +49,7 @@ sourceSets.main {
     kotlin.srcDir(appDir.resolve("java")).include { f -> !f.file.startsWith(appDir) || f.isDirectory || sharedFiles.any { f.file.invariantSeparatorsPath.endsWith(it) } }
 }
 tasks.processResources {
-    from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from("../art/icon.png"); from(appDir.resolve("assets/sports_teams.txt")); from("../LICENSE"); from("../NOTICE")
+    from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from("../art/icon.png"); from(appDir.resolve("assets/sports_teams.txt")); from("../LICENSE"); from("../NOTICE"); from(appDir.resolve("assets/licenses")) { into("licenses") }
 }
 
 /** The icons the app names in its code, out of a library of thousands (38 MB). Each kind of icon is a class of its own. */
@@ -129,4 +130,20 @@ compose.desktop.application {
         }
     }
 }
-afterEvaluate { tasks.named("prepareAppResources") { if (System.getProperty("os.name").startsWith("Windows")) dependsOn(vlc) } }
+
+/** The VPN programs (../wireguard, and ../openvpn on Linux), beside VLC in what is installed. Needs Go, and for OpenVPN a C++ compiler. */
+val windows = System.getProperty("os.name").startsWith("Windows")
+val vpn = tasks.register("vpn") {
+    val out = layout.buildDirectory.dir("vlc/" + (if (windows) "windows-x64" else "linux-x64") + "/vpn")
+    val engine = file("../wireguard"); val client = file("../openvpn"); val root = projectDir
+    inputs.files(fileTree(engine) { include("*.go", "go.*"); exclude("*_test.go") }, client); outputs.dir(out)
+    doLast {
+        val to = out.get().asFile.apply { mkdirs() }
+        fun run(dir: File, vararg command: String) { val p = ProcessBuilder(*command).directory(dir).redirectErrorStream(true).also { it.environment()["CGO_ENABLED"] = "0" }.start()
+            val said = p.inputStream.bufferedReader().readText(); check(p.waitFor() == 0) { "${command.first()} failed:\n$said" } }
+        run(engine, "go", "build", "-trimpath", "-ldflags", "-s -w", "-o", File(to, if (windows) "ghost-vpn.exe" else "ghost-vpn").path, ".")
+        if (!windows) run(root, "bash", File(client, "build.sh").path, "host", File(to, "ghost-openvpn").path)
+    }
+}
+tasks.test { dependsOn(vpn); systemProperty("ghost.vpn", vpn.get().outputs.files.singleFile.path) }
+afterEvaluate { tasks.named("prepareAppResources") { dependsOn(vpn); if (windows) dependsOn(vlc) } }

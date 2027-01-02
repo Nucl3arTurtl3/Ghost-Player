@@ -33,7 +33,7 @@ enum class RecState { PLANNED, RUNNING, DONE, CUT, FAILED, MISSED }
 
 /** Records while the app is open. [change] edits the saved list; called, like everything here, on the UI thread. */
 class Recorder(
-    private val scope: CoroutineScope, private val http: OkHttpClient, private val list: () -> List<Recording>, private val change: ((List<Recording>) -> List<Recording>) -> Unit,
+    private val scope: CoroutineScope, private val http: OkHttpClient, private val vpn: (String) -> OkHttpClient, private val list: () -> List<Recording>, private val change: ((List<Recording>) -> List<Recording>) -> Unit,
     private val folder: () -> File, private val request: (Recording, String) -> StreamRequest,
     private val retryMs: Long = 15_000, private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -95,7 +95,7 @@ class Recorder(
 
     /** Live: goes on until the end time, however often the stream drops or is refused. */
     private suspend fun save(r: Recording, file: File): CaptureEnd = FileOutputStream(file).use { out ->
-        val capture = StreamCapture(http, clock = clock); var before = 0L
+        val capture = StreamCapture(http, vpn, clock); var before = 0L
         suspend fun once(link: String): CaptureEnd {
             val end = capture.capture(request(r, Vault.open(link)), out, if (r.past) Long.MAX_VALUE else r.stop, { file.usableSpace }, wholeFile = r.past) { n -> scope.launch { if (r.id in jobs) sizes[r.id] = before + n } }
             before = file.length(); return end

@@ -21,6 +21,7 @@ import org.imdtv.iptvtv.data.security.withLogin
 import org.imdtv.iptvtv.data.source.M3uSource
 import org.imdtv.iptvtv.data.source.PlaylistSource
 import org.imdtv.iptvtv.data.source.XtreamSource
+import org.imdtv.iptvtv.data.source.StreamRequest
 import org.imdtv.iptvtv.data.source.catchUpUrls
 import org.imdtv.iptvtv.data.source.m3uCatchUpUrl
 import org.imdtv.iptvtv.data.source.splitStreamHeaders
@@ -50,17 +51,23 @@ object Net {
     val names = System.getenv("GHOST_SELF_TEST_DNS").let { test ->
         if (test == null) org.imdtv.iptvtv.data.net.Names({ dns }) else org.imdtv.iptvtv.data.net.Names({ dns }, services = mapOf(org.imdtv.iptvtv.data.settings.DnsChoice.CLOUDFLARE to listOf(test.toHttpUrl()))) }
     val backups = org.imdtv.iptvtv.data.net.Backups()
-    private val proxy by lazy { org.imdtv.iptvtv.player.NameProxy(names.provider) }
+    private val relay by lazy { Relay(::client) }
+    /** For playlists: inside VPN [vpn], or [providerHttp] when that is empty. */
+    fun client(vpn: String): OkHttpClient = if (vpn.isEmpty()) providerHttp else vpns.client(vpn)
+    /** The VPN of the playlist in use, for its pictures too: else their servers would see this computer after all. */
+    @Volatile var pictures = ""
 
     fun playlists(l: List<Playlist>) = backups.set(l.map { p -> val t = kind(p.type)
         org.imdtv.iptvtv.data.db.ProviderEntity(p.id.hashCode().toLong(), t, p.url, org.imdtv.iptvtv.data.net.Backups.backupAddress(t, p.backup).orEmpty()) })
     fun kind(t: PlaylistType) = org.imdtv.iptvtv.data.db.ProviderType.valueOf(t.name)
 
-    /** VLC makes its own requests: which address to give it, and the proxy that finds the server's name when only another lookup knows it. Waits. */
-    fun forVlc(url: String): Pair<String, String?> {
-        if (!url.startsWith("http")) return url to null
-        val to = backups.knock(url, providerHttp); val host = to.toHttpUrlOrNull()?.host ?: return to to null
-        return to to if (names.differs(host)) proxy.url else null
+    /** VLC makes its own requests: which address to give it. One in this computer ([Relay]) for a playlist with a VPN, or when only another lookup knows the server's name. Waits. */
+    fun forVlc(r: StreamRequest): String {
+        val url = r.url
+        if (r.vpnId.isNotEmpty()) return if (url.startsWith("http")) relay.url(r) else throw notThroughVpn()
+        if (!url.startsWith("http")) return url
+        val to = backups.knock(url, providerHttp); val host = to.toHttpUrlOrNull()?.host ?: return to
+        return if (names.differs(host)) relay.url(r) else to
     }
 }
 
@@ -70,13 +77,14 @@ internal val providerHttp by lazy { http.newBuilder().sslSocketFactory(LenientTl
 
 /** One playlist: its lists, guide and files on disk. */
 class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
+    private val http = Net.client(playlist.vpn)
     private val login = if (playlist.type == PlaylistType.XTREAM) Login(playlist.user, playlist.password) else null
     /** An M3U source keeps the list it fetched, so each load gets a new one; details reuse it. */
     @Volatile private var source: PlaylistSource = newSource(hls)
     private val hlsNow = hls
     private fun newSource(hls: Boolean): PlaylistSource = when (playlist.type) {
-        PlaylistType.XTREAM -> XtreamSource(playlist.url, playlist.user, playlist.password, if (hls) StreamFormat.HLS else StreamFormat.TS, providerHttp, xtreamJson(), null)
-        PlaylistType.M3U -> M3uSource(playlist.url, listOfNotNull(playlist.epgUrl.ifBlank { null }), providerHttp, null)
+        PlaylistType.XTREAM -> XtreamSource(playlist.url, playlist.user, playlist.password, if (hls) StreamFormat.HLS else StreamFormat.TS, http, xtreamJson(), null)
+        PlaylistType.M3U -> M3uSource(playlist.url, listOfNotNull(playlist.epgUrl.ifBlank { null }), http, null)
     }
     private val catalogueFile get() = File(dir, "${playlist.id}.catalogue")
     private fun guideFile(i: Int) = File(dir, "${playlist.id}.guide$i")
@@ -106,7 +114,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
             val f = guideFile(i)
             if (!fresh && System.currentTimeMillis() - f.lastModified() < 6 * 3_600_000L) return@forEachIndexed
             try {
-                providerHttp.newCall(Request.Builder().url(withLogin(url, login)).build()).execute().use { r ->
+                http.newCall(Request.Builder().url(withLogin(url, login)).build()).execute().use { r ->
                     if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
                     writeSafely(f) { t -> t.sink().buffer().use { it.writeAll(r.body!!.source()) } }
                 }
@@ -118,7 +126,7 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
     suspend fun movie(id: String) = withContext(Dispatchers.IO) { source.movieDetail(id) }
     suspend fun series(id: String) = withContext(Dispatchers.IO) { source.seriesDetail(id) }
     /** [url] ready to play: the login filled in, and the headers the playlist asks for. */
-    fun stream(url: String) = org.imdtv.iptvtv.data.source.streamRequest(url, null, login, "")
+    fun stream(url: String) = org.imdtv.iptvtv.data.source.streamRequest(url, null, login, playlist.vpn)
     /** The clock catch-up times are asked for in; asked once, as each question costs a second. */
     @Volatile private var zone: java.util.TimeZone? = null
     /** Links to [start]–[stop] of [c]'s past, best first; login still as placeholders for Xtream. Empty = the channel has no catch-up. */

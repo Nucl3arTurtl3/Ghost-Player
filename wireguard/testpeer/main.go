@@ -16,7 +16,8 @@
 // device and paste it in Settings > the playlist > VPN). Inside the tunnel, at 10.13.13.1 (names *.wg.test
 // answered by its own DNS):
 //
-//	http://tv.wg.test/playlist.m3u   two channels (by name, by address)
+//	http://tv.wg.test/playlist.m3u   three channels (by name, by address, HLS)
+//	https://tv.wg.test/hls/live.m3u8 the same as HLS
 //	http://tv.wg.test/live/test.ts   -file sent in a loop at its own pace
 //	http://tv.wg.test/movie/test.ts  -file with byte ranges
 //	http://tv.wg.test/xmltv.xml      a guide for both channels
@@ -28,6 +29,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -135,7 +137,7 @@ func ownCertificate() tls.Certificate {
 	if err != nil {
 		log.Fatal(err)
 	}
-	c := x509.Certificate{SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(24 * time.Hour), DNSNames: []string{"*.wg.test"}}
+	c := x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "wg.test"}, NotAfter: time.Now().Add(24 * time.Hour), DNSNames: []string{"*.wg.test"}}
 	der, err := x509.CreateCertificate(rand.Reader, &c, &c, key.Public(), key)
 	if err != nil {
 		log.Fatal(err)
@@ -194,7 +196,18 @@ PersistentKeepalive = 25
 http://tv.wg.test/live/test.ts
 #EXTINF:-1 tvg-id="tunnel.ip" tvg-name="Tunnel Test IP" group-title="WireGuard test",Tunnel Test (by address)
 http://10.13.13.1/live/test.ts
+#EXTINF:-1 tvg-id="tunnel.hls" tvg-name="Tunnel Test HLS" group-title="WireGuard test",Tunnel Test (HLS over https)
+https://tv.wg.test/hls/live.m3u8
 `)
+	})
+	// Two steps, with each kind of link a real one has.
+	mux.HandleFunc("/hls/live.m3u8", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		fmt.Fprint(w, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nmedia.m3u8?token=1\n")
+	})
+	mux.HandleFunc("/hls/media.m3u8", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		fmt.Fprintf(w, "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:%d\n#EXTINF:%.3f,\nhttps://tv.wg.test/movie/test.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:%.3f,\n/movie/test.ts\n#EXT-X-ENDLIST\n", int(*seconds)+1, *seconds, *seconds)
 	})
 	mux.HandleFunc("/xmltv.xml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")

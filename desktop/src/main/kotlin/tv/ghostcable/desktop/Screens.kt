@@ -54,6 +54,7 @@ fun Shell(app: App, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().background(C.backdrop)) {
             when {
                 app.who -> WhoPage(app)
+                app.multi.on -> MultiPage(app)
                 app.theatre && app.playing != null -> Theatre(app)
                 app.config.playlists.isEmpty() || app.adding || app.editing != null -> PlaylistForm(app)
                 else -> Row(Modifier.fillMaxSize()) { Rail(app); Box(Modifier.weight(1f).fillMaxHeight()) { PageContent(app) } }
@@ -62,6 +63,7 @@ fun Shell(app: App, onClose: () -> Unit) {
             if (app.theatre) { UpNext(app, Modifier.align(Alignment.BottomEnd)); SkipButton(app, Modifier.align(Alignment.BottomEnd)) }
             if (app.hiding && !app.who) HideWindow(app)
             if (!app.who) app.fileInfo?.let { FileWindow(app, it) }
+            app.choosingVpn?.let { VpnWindow(app, it) }
             app.pin?.let { a -> PinWindow(a.title, a.hint, a.check, { app.pin = null }) { app.pin = null; a.done(it) } }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
@@ -119,7 +121,7 @@ internal fun Bar(state: LazyListState, modifier: Modifier) = VerticalScrollbar(r
 private val bar = ScrollbarStyle(40.dp, 8.dp, RoundedCornerShape(4.dp), 200, C.line, C.accent)
 
 @Composable
-private fun Categories(list: List<Category>, chosen: String, counts: Map<String?, Int>, total: Int, favourites: Int?, begun: Int = 0, onChoose: (String) -> Unit) = Box(Modifier.width(230.dp).fillMaxHeight()) {
+internal fun Categories(list: List<Category>, chosen: String, counts: Map<String?, Int>, total: Int, favourites: Int?, begun: Int = 0, onChoose: (String) -> Unit) = Box(Modifier.width(230.dp).fillMaxHeight()) {
     val state = rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().padding(end = 10.dp), state) {
         @Composable fun line(id: String, name: String, n: Int) = Row(Modifier.fillMaxWidth().height(40.dp).pressable(id == chosen) { onChoose(id) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -135,7 +137,7 @@ private fun Categories(list: List<Category>, chosen: String, counts: Map<String?
 
 /** [items] whose name fits [text] as people type it ("spiderman" finds Spider-Man), off the UI thread as lists can hold 100,000. */
 @Composable
-private fun <X> found(items: List<X>, text: String, name: (X) -> String): List<X> {
+internal fun <X> found(items: List<X>, text: String, name: (X) -> String): List<X> {
     val folded = remember(items) { lazy { items.map { looseForSearch(name(it)) } } }
     val r by produceState(items, items, text) {
         val words = looseWords(text)
@@ -200,12 +202,14 @@ private fun ColumnScope.Preview(app: App) {
         if (c == null) Image(painterResource("mark.png"), null, Modifier.size(130.dp), alpha = .5f) else if (app.isStation(c)) Picture(c.logo, c.name, Modifier.size(150.dp), fit = true) else Screen(app)
     }
     Spacer(Modifier.height(12.dp))
-    if (c == null) { app.problem?.let { T(it, color = C.bad, lines = 4) } ?: T("Choose a channel to watch it here. Click it again for the full window.", color = C.muted, lines = 3); return }
+    if (c == null) { app.problem?.let { T(it, color = C.bad, lines = 4) } ?: T("Choose a channel to watch it here. Click it again for the full window.", color = C.muted, lines = 3)
+        Spacer(Modifier.height(14.dp)); Btn("Multi-Watch", main = false, icon = Icons.Filled.GridView) { app.multi.open(null) }; T("Up to four channels at once", Modifier.padding(top = 6.dp), 12.5.sp, C.muted); return }
     Row(verticalAlignment = Alignment.CenterVertically) {
         T(c.name, Modifier.weight(1f), 17.sp, weight = FontWeight.SemiBold)
         IconBtn(if (app.player.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", size = 20.dp) { app.player.mute() }
         app.isRecording(c).let { rec -> IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text, size = 20.dp) { app.recordNow(c) } }
         IconBtn(Icons.Filled.VisibilityOff, "Hide this channel", size = 20.dp) { app.stop(); app.tap(c); app.say("${c.name} is hidden. Edit, above the list, brings it back.") }
+        if (!app.isStation(c)) IconBtn(Icons.Filled.GridView, "Multi-Watch", size = 20.dp) { app.multi.open(c) }
         IconBtn(Icons.Filled.Stop, "Stop", size = 20.dp) { app.stop() }; if (!app.isStation(c)) IconBtn(Icons.Filled.OpenInFull, "Full window", size = 20.dp) { app.theatre = true }
     }
     val day = remember(app.guide, c, now) { app.guide?.day(c).orEmpty().filter { it.stop > now } }
@@ -574,7 +578,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
     val old = app.editing
     var type by remember { mutableStateOf(old?.type ?: PlaylistType.XTREAM) }
     var name by remember { mutableStateOf(old?.name.orEmpty()) }; var url by remember { mutableStateOf(old?.url.orEmpty()) }; var user by remember { mutableStateOf(old?.user.orEmpty()) }
-    var password by remember { mutableStateOf(old?.password.orEmpty()) }; var epg by remember { mutableStateOf(old?.epgUrl.orEmpty()) }; var backup by remember { mutableStateOf(old?.backup.orEmpty()) }
+    var password by remember { mutableStateOf(old?.password.orEmpty()) }; var epg by remember { mutableStateOf(old?.epgUrl.orEmpty()) }; var backup by remember { mutableStateOf(old?.backup.orEmpty()) }; var vpn by remember { mutableStateOf(old?.vpn.orEmpty()) }
     val busy = app.step != null
     Column(Modifier.width(520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource("mark.png"), null, Modifier.size(130.dp)); T(if (old != null) "Change playlist" else "Add your playlist", Modifier.padding(top = 12.dp, bottom = 16.dp), 24.sp, weight = FontWeight.Bold)
@@ -586,6 +590,12 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
             else Row(verticalAlignment = Alignment.CenterVertically) { Field("Playlist link", url, Modifier.weight(1f), hint = "http://…/playlist.m3u") { url = it }; Spacer(Modifier.width(10.dp)); Btn("Choose file", main = false, icon = Icons.Filled.FolderOpen) { chooseFile()?.let { url = fileLink(it); if (name.isBlank()) name = it.nameWithoutExtension } } }
             Field("Backup address (optional): used when the first one doesn't answer", backup, hint = "http://…") { backup = it }
             Field("TV guide link (optional, XMLTV)", epg) { epg = it }
+            val list by vpns.list.collectAsState()
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp).pressable(radius = 10.dp, idle = C.cell) { app.choosingVpn = VpnChoice(vpn) { vpn = it } }.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.VpnKey, null, Modifier.size(20.dp), if (vpn.isEmpty()) C.muted else C.accent); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) { T("VPN (optional)", weight = FontWeight.Medium); T("Send only this playlist through a VPN", size = 12.5.sp, color = C.muted) }
+                T(if (vpn.isEmpty()) "Off" else list.find { it.id == vpn }?.name ?: "Missing", color = if (vpn.isEmpty()) C.muted else C.accent); Icon(Icons.Filled.ChevronRight, null, tint = C.muted)
+            }
         }
         app.problem?.let { T(it, Modifier.padding(top = 12.dp), color = C.bad, lines = 4) }
         Spacer(Modifier.height(16.dp))
@@ -596,7 +606,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
                 val second = backup.trim()
                 if (second.isNotEmpty() && org.imdtv.iptvtv.data.net.Backups.backupAddress(Net.kind(type), second) == null) return@Btn app.wrong("That backup address isn't a web address. It looks like http://example.com:8080")
                 val link = url.trim().let { if ("://" in it) it else "http://$it" }
-                app.add(Playlist(old?.id ?: java.util.UUID.randomUUID().toString().take(8), name.trim().ifEmpty { if (type == PlaylistType.XTREAM) "Xtream" else "M3U playlist" }, type, link, user.trim(), password.trim(), epg.trim(), second))
+                app.add(Playlist(old?.id ?: java.util.UUID.randomUUID().toString().take(8), name.trim().ifEmpty { if (type == PlaylistType.XTREAM) "Xtream" else "M3U playlist" }, type, link, user.trim(), password.trim(), epg.trim(), second, vpn))
             }
         }
         T("No playlist or channel links are built in. You can add and remove as many accounts as you want.", Modifier.padding(top = 18.dp), 12.5.sp, C.muted, lines = 2)
@@ -604,7 +614,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
     }
 }
 
-private fun chooseFile(): java.io.File? = java.awt.FileDialog(null as java.awt.Frame?, "Choose a playlist", java.awt.FileDialog.LOAD).run { if (WINDOWS) file = "*.m3u;*.m3u8"; isVisible = true; files.firstOrNull() }
+internal fun chooseFile(title: String = "Choose a playlist", kinds: String = "*.m3u;*.m3u8"): java.io.File? = java.awt.FileDialog(null as java.awt.Frame?, title, java.awt.FileDialog.LOAD).run { if (WINDOWS) file = kinds; isVisible = true; files.firstOrNull() }
 /** Java itself can't open these on every Linux desktop; xdg-open can. */
 private fun handOver(what: String, f: java.awt.Desktop.() -> Unit): Boolean = runCatching { if (WINDOWS) java.awt.Desktop.getDesktop().f() else ProcessBuilder("xdg-open", what).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start(); true }.getOrElse { log("Open: $it"); false }
 fun browse(url: String) { handOver(url) { browse(java.net.URI(url)) } }
@@ -624,7 +634,7 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
         Column(Modifier.weight(1f)) {
             T(p.name, weight = FontWeight.Medium)
             val c = app.catalogue
-            T(if (p.id != app.config.active) "Click to use" else if (app.step != null) app.step!! else if (c == null) app.problem ?: "Not loaded" else "${c.channels.size} channels · ${c.movies.size} movies · ${c.series.size} TV shows · guide for ${app.guide?.channels ?: 0} channels", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
+            T(if (p.id != app.config.active) "Click to use" else if (app.step != null) app.step!! else if (c == null) app.problem ?: "Not loaded" else "${c.channels.size} channels · ${c.movies.size} movies · ${c.series.size} TV shows · guide for ${app.guide?.channels ?: 0} channels" + if (p.vpn.isEmpty()) "" else " · through its VPN", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
         }
         if (removing == p.id) { Btn("Remove") { removing = null; app.remove(p.id) }; Spacer(Modifier.width(8.dp)); Btn("Keep", main = false) { removing = null } }
         else {
@@ -664,7 +674,7 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
         Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
     heading("Address lookup (DNS)")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (d in org.imdtv.iptvtv.data.settings.DnsChoice.entries) Chip(when (d.name) { "AUTO" -> "Automatic"; "DEVICE" -> "This computer only"; "CLOUDFLARE" -> "Cloudflare"; else -> "Google" }, app.config.dns == d.name) { app.lookup(d) } }
-    T("Automatic asks Cloudflare, then Google, when your internet can't find a provider's server. A VPN on this computer covers the app too.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
+    T("Automatic asks Cloudflare, then Google, when your internet can't find a provider's server. A VPN on this computer covers the app too; one for a single playlist is set where you change the playlist.", Modifier.padding(top = 6.dp), 12.5.sp, C.muted, lines = 2)
     heading("Keys while watching")
     T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · R: record · S or Enter: skip the intro · Esc: back", color = C.muted, lines = 4)
     heading("SportsHub")

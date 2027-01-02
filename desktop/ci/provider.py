@@ -30,6 +30,9 @@ class H(http.server.BaseHTTPRequestHandler):
             elif u.path == "/dns": self.send({"Status": 0, "Answer": [{"type": 1, "TTL": 60, "data": "127.0.0.1"}]} if q.get("type") == "1" else {"Status": 0})
             elif re.match(r"/live/test/pass/20\d", u.path): self.radio()
             elif re.match(r"/live/test/pass/300", u.path): self.send_error(404)
+            # Morning Desk is HLS, as some providers send it: another part of VLC opens it.
+            elif u.path.startswith("/live/test/pass/101"): self.hls()
+            elif u.path == "/hls/part.ts": self.send(open(os.path.join(HERE, "sample.ts"), "rb").read(), "video/mp2t")
             elif u.path.startswith("/live/test/pass/"): self.live("black.ts" if "/301" in u.path else "sample.ts")
             elif u.path.startswith("/timeshift/test/pass/"): self.past(u.path)
             elif u.path == "/intro/v4/media": self.send({"intro": [{"start_ms": 2000, "end_ms": 30000}], "credits": [{"start_ms": 75000, "end_ms": None}]} if q.get("tmdb_id") in ("77", "4242") else {})
@@ -94,6 +97,9 @@ class H(http.server.BaseHTTPRequestHandler):
         while sent + step < len(data):
             if sent > (time.time() - start) * 6000: time.sleep(.05); continue
             self.wfile.write(data[sent:sent + step] + (song if icy else b"")); sent += step
+    def hls(self):
+        n = int(time.time() // 20); part = "#EXT-X-DISCONTINUITY\n#EXTINF:20.0,\n/hls/part.ts?"
+        self.send(f"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:20\n#EXT-X-MEDIA-SEQUENCE:{n}\n{part}{n}\n{part}{n + 1}\n{part}{n + 2}\n{part}{n + 3}\n".encode(), "application/vnd.apple.mpegurl")
     def live(self, name):
         data = open(os.path.join(HERE, name), "rb").read(); self.send_response(200); self.send_header("Content-Type", "video/mp2t"); self.end_headers()
         end = time.time() + 120; rate = len(data) / 20.0; sent = 0; start = time.time() - 4  # 20 seconds long; 4 ahead
