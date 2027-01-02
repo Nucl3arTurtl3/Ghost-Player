@@ -2,7 +2,7 @@
 
 Ideas the owner wants kept. Don't start one without being asked.
 
-**Asked for on 2027-01-01, in this order (1.43.0 and 1.44.0 are built):** 1.45.0 Multi-Watch and VPN for Windows and Linux; 1.46.0 YouTube Live; 1.47.0 Setup Sync.
+**Asked for on 2027-01-01, in this order (1.43.0 and 1.44.0 are built; 1.45.0 became File Info):** 1.46.0 Multi-Watch and VPN for Windows and Linux; 1.47.0 YouTube Live; 1.48.0 Setup Sync.
 
 ## Setup sync through each person's own Google Drive (saved 2026-12-31)
 

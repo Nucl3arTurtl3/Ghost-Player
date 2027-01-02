@@ -60,7 +60,7 @@ fun Shell(app: App, onClose: () -> Unit) {
             if (app.radioOn != null && (app.page != Page.RADIO && app.page != Page.LIVE)) RadioBar(app, Modifier.align(Alignment.BottomEnd))
             if (app.theatre) { UpNext(app, Modifier.align(Alignment.BottomEnd)); SkipButton(app, Modifier.align(Alignment.BottomEnd)) }
             if (app.hiding && !app.who) HideWindow(app)
-            if (!app.who) app.file?.let { FileWindow(app, it) }
+            if (!app.who) app.fileInfo?.let { FileWindow(app, it) }
             app.pin?.let { a -> PinWindow(a.title, a.hint, a.check, { app.pin = null }) { app.pin = null; a.done(it) } }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
             app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }

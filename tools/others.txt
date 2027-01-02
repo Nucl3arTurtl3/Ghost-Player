@@ -6,7 +6,7 @@ https://github.com/ahXN00/OwnTV_Core b1a96a0b3ffd66b1ce5368b787b34fb323461834
 https://github.com/ahXN00/OwnTV_Mobile 129656d694caa54b28cdc3564ed0ddcfa79e24dc
 https://github.com/Amitk2108/tiviate 620d64b89035e58b99d36d6124187a79c5a591f6
 https://github.com/NoXqc/VesperTV 3330576dc46900aff8191b2fa1bc03c98eedb4d7
-https://github.com/4gray/iptvnator 56c6a2a7ed5347542ab243a9d0ca304366857a33
+https://github.com/4gray/iptvnator 18dd316dfdb66e5d3e5a174d5d271dc843a0b2db
 https://github.com/kunai974/nyx-player 0c87390a77292ab60085f1e5f4258bbd6ecae9bf
 https://github.com/opentvproject/opentv 4469a0d8fa65c12f290df3947acc72d990081264
 https://github.com/Emrodev/IPVIO-Stream 54108577457c48ad3e622b21a104ad078749ad3b

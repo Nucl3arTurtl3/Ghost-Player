@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.45.0
+
+- **File Info for movies and episodes:** see the resolution, HDR, sound, languages, size and more before you play. It's a button on a movie's page; for an episode, press and hold it. Anything the file and your provider don't say is left out
+
 ## 1.44.0
 
 - **Hide channels and categories in one place:** press and hold on a channel or category, then choose Hide or Show Channels. On phones, tap **Edit** on Live TV. Tick what you want to see. Nothing is deleted, and bringing something back takes one press

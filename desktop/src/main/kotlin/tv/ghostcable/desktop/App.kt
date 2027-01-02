@@ -60,21 +60,21 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     var hiding by mutableStateOf(false)
     /** The File Info window: of which title, what is known, and whether the file itself is still being read. */
     class FileShown(val title: String, val info: FileInfo?, val reading: Boolean)
-    var file by mutableStateOf<FileShown?>(null); private set
+    var fileInfo by mutableStateOf<FileShown?>(null); private set
     private var fileJob: Job? = null
     /** What the provider says first; the file is opened only when that isn't enough. */
     fun showFile(title: String, said: FileInfo?, seconds: Int?, url: String?) {
         val known = (said ?: FileInfo()).let { it.copy(seconds = it.seconds ?: seconds?.takeIf { s -> s > 0 }) }; val lib = library
         val can = url != null && lib != null && !known.enough
-        fileJob?.cancel(); file = FileShown(title, known, can)
+        fileJob?.cancel(); fileInfo = FileShown(title, known, can)
         if (can) fileJob = scope.launch {
             // An account for one stream keeps it for what is playing or recording.
             val busy = (playing != null || recorder.running.isNotEmpty()) && (lib!!.maxStreams() ?: 2) < 2
             val got = if (busy) null else try { player.read(lib!!.stream(url!!)) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("File info: ${e.javaClass.simpleName}"); null }
-            file = FileShown(title, known.or(got), false)
+            fileInfo = FileShown(title, known.or(got), false)
         }
     }
-    fun closeFile() { fileJob?.cancel(); file = null }
+    fun closeFile() { fileJob?.cancel(); fileInfo = null }
     var guide by mutableStateOf<Guide?>(null); private set
     /** What's loading, for the screen; null = nothing. */
     var step by mutableStateOf<String?>(null); private set
