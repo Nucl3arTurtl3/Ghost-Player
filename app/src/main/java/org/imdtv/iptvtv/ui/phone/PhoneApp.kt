@@ -197,10 +197,13 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
             // Not where the picture, the station itself or other streams are; Live has its own place for what plays.
             val radio = live.station.collectAsState().value != null && top != Screen.Station && !top.ownStreams && top != Screen.Loading && top != Screen.Profiles && top !is Screen.Setup && tvSettings == null &&
                 !(top == Screen.Live && !guide && live.radioPaused.collectAsState().value == null)
-            Box(Modifier.weight(1f)) { page(bar || radio) }
+            Box(Modifier.weight(1f)) { page(bar || radio || m.container.caster.now.collectAsState().value != null) }
             if (radio) org.imdtv.iptvtv.ui.phone.RadioBar(live, if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 8.dp), app::openStation)
+            if (top != Screen.Loading && top != Screen.Profiles && top !is Screen.Setup) CastBar(m.container.caster, if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 8.dp))
             if (bar) BottomBar(tabs, tab, go)
-        } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) }
+        } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) {
+            app.player.stop(); while (app.stack.value.last() is Screen.Player && app.back()) Unit; app.player.stop() // the login may allow only one stream
+        } }
 
         CompositionLocalProvider(LocalMenuCentred provides true) { Prompts(m, top, s, fromElsewhere) }
         if (app.askVod.collectAsState().value) org.imdtv.iptvtv.ui.vod.VodAsk(vod.kind.collectAsState().value, onDismiss = { app.askVod.value = false }, onDiscover = { guide = false; vod.discover.open(); app.openDiscover(vod.kind.value) }) { guide = false; vod.setKind(it); app.selectTab(vodTab(it)) }

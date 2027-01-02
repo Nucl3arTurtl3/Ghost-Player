@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_title">Auf TV streamen</string>
+    <string name="cast_looking">Suche nach einem Chromecast…</string>
+    <string name="cast_same">Der Fernseher und dieses Handy müssen im selben WLAN sein.</string>
+    <string name="cast_on">Läuft auf %1$s</string>
+    <string name="cast_connecting">Verbinde mit %1$s…</string>
+    <string name="cast_stop">Streamen beenden</string>
+    <string name="cast_keep">Lass dieses Handy an und im WLAN. Der Stream läuft darüber.</string>
+    <string name="cast_away">%1$s antwortet nicht. Prüfe, ob es an und im selben WLAN ist.</string>
+    <string name="cast_nothing">Der Stream ist nicht gestartet. Dein Anbieter ist vielleicht ausgelastet.</string>
+    <string name="cast_kind">%1$s kann diese Art von Video nicht abspielen. Versuche eine andere Version.</string>
+    <string name="cast_protected">Dieser Sender ist geschützt und kann nicht gestreamt werden.</string>
+    <string name="cast_again">Erneut versuchen</string>
+    <string name="cast_ended">Beendet auf %1$s</string>
+    <string name="remote_title">Handy als Fernbedienung</string>
+    <string name="remote_expl">Scanne einen Code mit einem beliebigen Handy in deinem WLAN. Nichts zu installieren.</string>
+    <string name="remote_scan">Scanne dies mit der Handykamera</string>
+    <string name="remote_same">Dein Handy muss im selben WLAN sein wie dieser Fernseher. Es funktioniert, solange die App offen ist.</string>
+    <string name="remote_new">Neuen Code erstellen</string>
+    <string name="remote_no_net">Verbinde diesen Fernseher zuerst mit deinem Heimnetz</string>
+    <string name="remote_show">Code anzeigen</string>
+    <string name="remote_show_expl">Ein Handy hinzufügen oder die Adresse zum Eintippen sehen</string>
+    <string name="remote_menu">Menü</string>
+    <string name="remote_channel">Sender</string>
+    <string name="remote_volume">Lautstärke</string>
+    <string name="remote_mute">Stumm</string>
+    <string name="remote_type">Hier tippen</string>
+    <string name="remote_send">Senden</string>
+    <string name="remote_gone">Der Fernseher antwortet nicht. Öffne dort Ghost Cable TV.</string>
+    <string name="night_title">Nachtmodus</string>
+    <string name="night_expl">Macht leise Stimmen besser hörbar und laute Stellen sanfter. Funktioniert mit der ExoPlayer-Engine.</string>
+</resources>

@@ -22,6 +22,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val decoder = stringPreferencesKey("audio_decoder")
     private val engine = stringPreferencesKey("player_engine")
     private val audioDelay = intPreferencesKey("audio_delay_ms")
+    private val nightMode = booleanPreferencesKey("night_mode"); private val phoneRemote = booleanPreferencesKey("phone_remote")
     private val channelAudioDelays = stringPreferencesKey("channel_audio_delays")
     private val bufferSeconds = intPreferencesKey("buffer_seconds")
     private val skipForwardS = intPreferencesKey("skip_forward_s")
@@ -275,7 +276,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             autoplayOnScroll = this[autoplay] ?: d.autoplayOnScroll, okFullScreen = this[okFullScreen] ?: d.okFullScreen,
             audioDecoder = this[decoder]?.let { n -> AudioDecoder.entries.find { it.name == n } } ?: d.audioDecoder,
             playerEngine = this[engine]?.let { n -> PlayerEngine.entries.find { it.name == n } } ?: d.playerEngine,
-            audioDelayMs = this[audioDelay] ?: d.audioDelayMs,
+            audioDelayMs = this[audioDelay] ?: d.audioDelayMs, nightMode = this[nightMode] ?: d.nightMode, phoneRemote = this[phoneRemote] ?: d.phoneRemote,
             channelAudioDelays = this[channelAudioDelays] ?: d.channelAudioDelays,
             bufferSeconds = this[bufferSeconds] ?: d.bufferSeconds,
             skipForwardS = this[skipForwardS] ?: d.skipForwardS,
@@ -466,6 +467,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[decoder] = s.audioDecoder.name
         this[engine] = s.playerEngine.name
         this[audioDelay] = s.audioDelayMs
+        this[nightMode] = s.nightMode; this[phoneRemote] = s.phoneRemote
         this[channelAudioDelays] = s.channelAudioDelays
         this[bufferSeconds] = s.bufferSeconds
         this[skipForwardS] = s.skipForwardS
