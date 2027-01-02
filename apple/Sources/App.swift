@@ -70,6 +70,7 @@ struct Browse: View {
     @State private var category = ""
     @State private var search = ""
     @State private var watch: Watch?
+    @State private var editing = false
     private static let favorites = "\u{1}favorites"
 
     private var shown: [Title] {
@@ -102,6 +103,7 @@ struct Browse: View {
         .navigationTitle(kind.title)
         .searchable(text: $search, prompt: "Search \(kind.title)")
         .toolbar {
+            if kind == .live { Button("Edit", systemImage: "eye.slash") { editing = true }.help("Hide or show channels") }
             Picker("Category", selection: $category) {
                 Text("All").tag(""); Text("Favorites").tag(Self.favorites)
                 ForEach((store.catalogue.categories[kind] ?? []).filter { kind != .live || store.isShown(category: $0.id) }) { Text($0.name).tag($0.id) }
@@ -111,6 +113,8 @@ struct Browse: View {
         .onChange(of: store.active?.id) { category = "" }
         .onChange(of: store.hidden) { if kind == .live && !store.isShown(category: category) { category = "" } }
         .onReceive(SelfTest.open) { if kind == .live { watch = $0 } }
+        .onReceive(SelfTest.edit) { if kind == .live { editing = $0 } }
+        .sheet(isPresented: $editing) { HideSheet() }
         .watching($watch)
         .background(Look.back.ignoresSafeArea())
     }
@@ -224,6 +228,16 @@ struct AddPlaylist: View {
         let host = URL(string: address)?.host
         do { try await store.add(Playlist(name: name.isEmpty ? host ?? "My Playlist" : name, form: form, address: address, user: user.trimmingCharacters(in: .whitespaces), password: password)); if !first { dismiss() } }
         catch { problem = error.localizedDescription }
+    }
+}
+
+struct HideSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack { HidePage().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
+        #if os(macOS)
+            .frame(width: 560, height: 520)
+        #endif
     }
 }
 
