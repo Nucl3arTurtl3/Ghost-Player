@@ -12,5 +12,7 @@ sleep 1; export GHOST_SELF_TEST_VPN="$PWD/peer/client.conf"
 # What is installed can be run, on this system's own libraries.
 P=$(find /opt /tmp/app -name ghost-openvpn 2>/dev/null || true); ls -l "$(dirname "$P")"; printf '1 0 0\nx' | timeout 20 "$P" 3<> /dev/null | grep -q "^FAIL PROFILE"
 timeout 600 xvfb-run -a -s "-screen 0 1400x900x24" "$APP" > "$GHOST_SELF_TEST.log" 2>&1 || echo "exit $?"
-cat "$GHOST_SELF_TEST/result.txt" /tmp/data/log.txt || cat "$GHOST_SELF_TEST.log"
+# The engine fell over: which part, and the way there.
+for f in hs_err_pid*.log; do [ -f "$f" ] && sed -n "1,/^Registers/p" "$f" && grep -A25 "^Event: \|^Java Threads" "$f" | head -90; done || true
+cat "$GHOST_SELF_TEST/result.txt" /tmp/data/log.txt || grep -v "^ALSA" "$GHOST_SELF_TEST.log" | tail -80
 grep -q "ALL OK" "$GHOST_SELF_TEST/result.txt"
