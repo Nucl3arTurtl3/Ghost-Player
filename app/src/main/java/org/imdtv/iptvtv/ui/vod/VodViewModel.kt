@@ -48,6 +48,7 @@ import org.imdtv.iptvtv.data.db.ProviderEntity
 import org.imdtv.iptvtv.data.db.ProviderType
 import org.imdtv.iptvtv.data.db.SeriesEntity
 import org.imdtv.iptvtv.data.model.Episode
+import org.imdtv.iptvtv.data.source.FileInfo
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.data.source.PlaylistSource
 import org.imdtv.iptvtv.ui.live.RailCategory
@@ -88,7 +89,7 @@ data class VodDetail(
     val backdrop: String?, val plot: String?, val genre: String?, val director: String?, val cast: String?,
     val durationSecs: Int?, val episodes: List<Episode> = emptyList(), val height: Int? = null, val tmdbId: Long? = null,
     /** The trailer's YouTube number, from the provider. */ val trailer: String? = null,
-    /** What its file is made of, from the provider. */ val file: org.imdtv.iptvtv.data.source.FileInfo? = null,
+    /** What its file is made of, from the provider. */ val file: FileInfo? = null,
     /** Put together from the downloads, with the provider out of reach: asked for again next time. */ val offline: Boolean = false,
 )
 
@@ -592,34 +593,71 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** File Info: [info] of the title it is open for; [reading]: more may come from the file itself. */
-    data class FileShown(val info: org.imdtv.iptvtv.data.source.FileInfo?, val reading: Boolean)
+    data class FileShown(val info: FileInfo?, val reading: Boolean)
     val file = MutableStateFlow<FileShown?>(null)
-    private val filesRead = HashMap<String, org.imdtv.iptvtv.data.source.FileInfo>()
     private var fileJob: kotlinx.coroutines.Job? = null
+    /** For the row above Play, by link. */
+    val stats = MutableStateFlow<Map<String, FileInfo>>(emptyMap())
+    private var statsJob: kotlinx.coroutines.Job? = null
+
+    /** What files said of themselves, kept: each is read once. By a code of the link, as an M3U's own links hold its login. */
+    private val files by lazy { app.getSharedPreferences("vod_files", android.content.Context.MODE_PRIVATE) }
+    private fun code(url: String) = java.util.UUID.nameUUIDFromBytes(url.toByteArray()).toString()
+    private suspend fun kept(url: String): FileInfo? = withContext(Dispatchers.IO) { files.getString(code(url), null)?.let { runCatching { c.json.decodeFromString(FileInfo.serializer(), it) }.getOrNull() } }
+    private suspend fun keep(url: String, f: FileInfo) = withContext(Dispatchers.IO) {
+        val e = files.edit(); if (files.all.size >= 1000) e.clear()
+        e.putString(code(url), c.json.encodeToString(FileInfo.serializer(), f)).apply()
+    }
+
+    /** What the provider says of [item] or its [ep]isode. */
+    private fun said(item: VodItem, ep: Episode?): FileInfo {
+        val d = details.value[item.detailKey]
+        val f = if (ep != null) ep.file ?: FileInfo() else d?.file ?: FileInfo(height = d?.height)
+        return f.copy(seconds = f.seconds ?: (if (ep != null) ep.durationSecs else d?.durationSecs)?.takeIf { it > 0 })
+    }
+    private fun readable(p: ProviderEntity?, url: String) = p != null && p.type != ProviderType.STREMIO && org.imdtv.iptvtv.data.source.splitStreamHeaders(url).first.startsWith("http")
+    private suspend fun read(p: ProviderEntity, item: VodItem, ep: Episode?, url: String): FileInfo? = try {
+        org.imdtv.iptvtv.player.readFile(getApplication(), c.httpFor(p), org.imdtv.iptvtv.data.source.streamRequest(url, p.userAgent, p.login(), p.vpnId))
+            .let { f -> f.copy(bytes = f.bytes ?: 0) } // 0 = the server doesn't say: not asked again
+            .also { f -> keep(url, f); if (ep == null) f.height?.let { learnHeight(item, it) } }
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) { null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i("IptvVod", "File info: ${e.javaClass.simpleName}"); null }
+
     fun closeFile() { fileJob?.cancel(); file.value = null }
-    /** What the provider says of [item] or its [ep]isode first; the file is opened only when that isn't enough. */
+    /** What the provider says first; the file is opened only when that isn't enough. */
     fun loadFile(item: VodItem, ep: Episode?) {
-        fileJob?.cancel(); file.value = null
+        fileJob?.cancel(); statsJob?.cancel(); file.value = null
         val url = ep?.streamUrl ?: item.streamUrl
         fileJob = viewModelScope.launch {
             if (ep == null) fetchDetail(item)
-            val said = ep?.let { e -> (e.file ?: org.imdtv.iptvtv.data.source.FileInfo()).let { it.copy(seconds = it.seconds ?: e.durationSecs?.takeIf { s -> s > 0 }) } }
-                ?: details.value[item.detailKey].let { d -> (d?.file ?: org.imdtv.iptvtv.data.source.FileInfo(height = d?.height)).let { it.copy(seconds = it.seconds ?: d?.durationSecs?.takeIf { s -> s > 0 }) } }
-            val read = url?.let { filesRead[it] }
-            val p = providerOf(item)
-            val can = url != null && p != null && read == null && !said.enough && p.type != ProviderType.STREMIO && org.imdtv.iptvtv.data.source.splitStreamHeaders(url).first.startsWith("http")
-            file.value = FileShown(said.or(read), can)
+            val before = url?.let { kept(it) }; val known = said(item, ep).or(before); val p = providerOf(item)
+            // What was learned while it played, and most providers, leave its size out.
+            val can = url != null && readable(p, url) && (!known.enough || known.bytes == null)
+            file.value = FileShown(known, can)
             if (!can) return@launch
-            val got = try {
-                // A recording under way has the playlist's connection: it goes first.
-                val recording = c.recordings.running.value.values.count { it.providerId == item.providerId }
-                if (recording > 0 && recording >= (p!!.maxConnections?.takeIf { it > 0 } ?: 1)) null
-                else org.imdtv.iptvtv.player.readFile(getApplication(), c.httpFor(p!!), org.imdtv.iptvtv.data.source.streamRequest(url!!, p.userAgent, p.login(), p.vpnId))
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) { null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Log.i("IptvVod", "File info: ${e.javaClass.simpleName}"); null }
-            if (got != null) { filesRead[url!!] = got; if (ep == null) got.height?.let { learnHeight(item, it) } }
-            file.value = FileShown(said.or(got), false)
+            // A recording under way has the playlist's connection: it goes first.
+            val recording = c.recordings.running.value.values.count { it.providerId == item.providerId }
+            val got = if (recording > 0 && recording >= (p!!.maxConnections?.takeIf { it > 0 } ?: 1)) null else read(p!!, item, ep, url!!)
+            val all = said(item, ep).or(got).or(before)
+            file.value = FileShown(all, false); stats.value += url!! to all
         }
     }
+
+    /** The row above Play. The file is only opened by itself when the login has streams to spare: Play must never find it in use. */
+    fun loadStats(item: VodItem, ep: Episode?) {
+        statsJob?.cancel()
+        val url = ep?.streamUrl ?: item.streamUrl ?: return
+        statsJob = viewModelScope.launch {
+            val p = providerOf(item) ?: return@launch
+            if (ep == null && (p.type == ProviderType.XTREAM || p.type.mediaServer)) kotlinx.coroutines.withTimeoutOrNull(10_000) { details.first { item.detailKey in it } }
+            val known = said(item, ep).or(kept(url))
+            stats.value += url to known
+            if (known.enough && known.bytes != null || !readable(p, url)) return@launch
+            kotlinx.coroutines.delay(700) // not for every title passed on the way
+            if (!c.streamFree(p, player.playingUrl.value != null, sure = true)) return@launch
+            read(p, item, ep, url)?.let { stats.value += url to said(item, ep).or(it) }
+        }
+    }
+    fun stopStats() { statsJob?.cancel() }
 
     /** The same title in the playlist's other qualities, by [detailKey]; the item itself is one of them. */
     val versions = MutableStateFlow<Map<Pair<Kind, Long>, List<VodVersion>>>(emptyMap())
@@ -845,6 +883,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
      * player app instead (its position isn't known afterwards, so nothing is remembered).
      */
     fun play(url: String, item: VodItem? = null, episode: String = "", startMs: Long = 0, external: String? = null) {
+        statsJob?.cancel(); fileJob?.cancel() // the login may allow one stream
         viewModelScope.launch {
             val p = item?.let { providerOf(it) } ?: provider.value
             // Parental controls: a locked category's titles need the PIN. shortcut: no VOD age ratings (list APIs carry none), add them if a provider field proves reliable.
@@ -926,6 +965,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             val h = player.formats.takeWhile { player.playingUrl.value == url }.firstOrNull { f -> f.height != null }?.height ?: return@launch
             learnHeight(item, h)
             if (item.kind == Kind.SERIES && episode.isNotEmpty()) learnHeight(org.imdtv.iptvtv.ui.episodeHeightKey(item, episode), h)
+            val f = org.imdtv.iptvtv.player.fileInfoOf(player.player.currentTracks.groups.map { it.getTrackFormat(0) }, null)
+            if (f.enough && !url.startsWith("/") && kept(url) == null) { keep(url, f); stats.value += url to (stats.value[url]?.or(f) ?: f) }
         }
     }
 

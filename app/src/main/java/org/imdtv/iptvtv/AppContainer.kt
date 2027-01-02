@@ -353,8 +353,9 @@ class AppContainer(context: Context) {
 
     private class Streams(val at: Long, val limit: Int?, val busy: Int?)
     private val streams = java.util.concurrent.ConcurrentHashMap<Long, Streams>()
-    /** Whether [p]'s login can take one stream more than what this device has open. [watching]: the channel playing is its own. A limit that isn't known (M3U) doesn't say no. */
-    suspend fun streamFree(p: ProviderEntity, watching: Boolean): Boolean {
+    /** Whether [p]'s login can take one stream more than what this device has open. [watching]: the channel playing is its own. A limit that isn't known (M3U) doesn't say no.
+     *  [sure]: only when one more would still be free after it, and the limit is known: for what nobody asked for, so Play never finds the login in use. */
+    suspend fun streamFree(p: ProviderEntity, watching: Boolean, sure: Boolean = false): Boolean {
         if (tilesPlaying > 0) return false
         val here = recordings.running.value.values.count { it.providerId == p.id } + (if (db.downloadDao().next() != null) 1 else 0) + if (watching) 1 else 0
         val now = android.os.SystemClock.elapsedRealtime()
@@ -362,8 +363,8 @@ class AppContainer(context: Context) {
             val a = runCatching { (sourceFor(p) as? XtreamSource)?.account() }.getOrNull()
             Streams(now, a?.maxConnections?.takeIf { it > 0 } ?: p.maxConnections, a?.activeConnections).also { streams[p.id] = it }
         }
-        val limit = known.limit ?: return true
-        return limit >= maxOf(here, known.busy ?: 0) + 1
+        val limit = known.limit ?: return !sure || p.type.mediaServer
+        return limit >= maxOf(here, known.busy ?: 0) + if (sure) 2 else 1
     }
 
     /** Xtream: asks the provider for the login's stream limit and keeps it; falls back to the last known one. */

@@ -103,6 +103,12 @@ struct Provider {
         } }.sorted { ($0.season, $0.number) < ($1.season, $1.number) }
     }
 
+    /// How many streams the login may have at once and still has free; nil when the provider doesn't say.
+    func streams() async -> Int? {
+        guard playlist.form == .xtream, let u = (try? await ask(nil) as? [String: Any])?["user_info"] as? [String: Any], let most = Int(Self.text(u["max_connections"])), most > 0 else { return nil }
+        return most - (Int(Self.text(u["active_cons"])) ?? 0)
+    }
+
     /// What is on now and next, by name, from the provider's short guide.
     func onNow(_ channel: Title) async -> [String] {
         guard playlist.form == .xtream, let r = try? await ask("get_short_epg", ["stream_id": String(channel.id.dropFirst("live.".count)), "limit": "2"]) as? [String: Any] else { return [] }

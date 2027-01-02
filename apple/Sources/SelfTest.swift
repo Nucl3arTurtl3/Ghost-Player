@@ -59,7 +59,7 @@ enum SelfTest {
             try await plays("the channel \(c.name)", c.address, live: true)
             try await plays("another channel", all[.live]![1].address, live: true)
             try await plays("a movie", all[.movies]![0].address, live: false)
-            let facts = try await FileInfo.read(all[.movies]![0].address!); try check("File Info: \(facts.map { "\($0.id) \($0.text)" })", ["Resolution", "Video", "Sound", "Size", "Length"].allSatisfy { k in facts.contains { $0.id == k } })
+            let found = try await FileInfo.read(all[.movies]![0].address!); let facts = found.lines; try check("above Play: \(found.short)", found.short.prefix(3) == ["720p", "H.264", "Mono"]); let free = await store.provider!.streams(); try check("streams free: \(free ?? 0)", free == 3); try check("File Info: \(facts.map { "\($0.id) \($0.text)" })", ["Resolution", "Video", "Sound", "Size", "Length"].allSatisfy { k in facts.contains { $0.id == k } })
             page.send(all[.movies]![0]); try await Task.sleep(for: .seconds(2)); await picture("3b-movie"); file.send(true); await picture("3c-file"); file.send(false); page.send(nil); try await Task.sleep(for: .seconds(1))
             let e = try await store.provider!.episodes(of: all[.shows]![0]); try check("\(e.count) episodes", !e.isEmpty)
             try await plays("an episode", e[0].address, live: false)

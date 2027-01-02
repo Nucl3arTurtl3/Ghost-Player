@@ -5,7 +5,8 @@ A test version of Ghost Cable TV for computers: Windows 10 and 11, and Linux (bo
 - Ubuntu, Mint, Debian and the like: the `.deb`. Open it with your software store.
 - Any other Linux: the `.tar.gz`. Install VLC first, unpack, and open `ghost-cable-tv` in the folder.
 
-**New in 1.45.0**
+**New in 1.46.0**
+- The facts above Play: a movie's page shows its resolution, video type, sound and size right above Play. If your login allows one stream, open File Info to fill it in
 - File Info: the resolution, sound, languages, size and more of a movie or episode. It's a button on a movie's page, and the round i beside an episode. HDR only shows when your provider says so
 
 **New in 1.44.0**

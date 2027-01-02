@@ -3,10 +3,15 @@ import SwiftUI
 
 /// What a movie's or episode's file says of itself. What it doesn't say is left out.
 enum FileInfo {
+    /// [short]: what matters most, for the row above Play.
+    struct Facts { let lines: [Line]; let short: [String] }
+    /// By address: each file is read once.
+    @MainActor static var known: [URL: Facts] = [:]
     struct Line: Identifiable { let id: String; let text: String }
 
     /// Opens the beginning of the file and plays nothing. Its thread waits, so it gets one of its own.
-    static func read(_ url: URL) async throws -> [Line] {
+    static func read(_ url: URL) async throws -> Facts {
+        if let k = await known[url] { return k }
         let stop = ProbeCancellation()
         let size = await bytes(url)
         let p = try await withTaskCancellationHandler {
@@ -14,7 +19,15 @@ enum FileInfo {
                 DispatchQueue.global(qos: .userInitiated).async { c.resume(with: Result { try AetherEngine.probe(url: url, limits: .init(maxInputBytes: 32 << 20, timeBudget: 20), cancellation: stop) }) }
             }
         } onCancel: { stop.cancel() }
-        return lines(p, size)
+        let f = Facts(lines: lines(p, size), short: short(p, size))
+        await MainActor.run { known[url] = f }
+        return f
+    }
+
+    private static func short(_ p: SourceProbe, _ size: Int64?) -> [String] {
+        let all = Dictionary(lines(p, size).map { ($0.id, $0.text) }) { a, _ in a }; let w = Int(p.videoWidth), h = Int(p.videoHeight)
+        let sound = p.audioTracks.contains { $0.isAtmos } ? "Dolby Atmos" : channels(p.audioTracks.map(\.channels).max() ?? 0)
+        return [h > 0 ? sizeName(w, h) : nil, all["HDR"], p.videoFrameRate.flatMap { $0 > 31 && $0 < 300 ? "\(Int($0.rounded())) fps" : nil }, all["Video"].map { $0.components(separatedBy: " (")[0] }, sound, all["Size"], all["Length"]].compactMap { $0 }
     }
 
     private static func bytes(_ url: URL) async -> Int64? {
@@ -90,7 +103,7 @@ struct FileSheet: View {
         .frame(width: 480).frame(minHeight: 340)
         #endif
         .background(Look.back.ignoresSafeArea())
-        .task { let l = (try? await FileInfo.read(of.address)) ?? []; if !Task.isCancelled { lines = l } }
+        .task { let l = (try? await FileInfo.read(of.address))?.lines ?? []; if !Task.isCancelled { lines = l } }
     }
 }
 
@@ -99,12 +112,15 @@ struct MoviePage: View {
     @EnvironmentObject var store: Store
     @State private var watch: Watch?
     @State private var file: FileSheet.Of?
+    @State private var short: [String] = []
     var body: some View {
         ScrollView {
             HStack(alignment: .top, spacing: 28) {
                 Card(title: movie).frame(width: Size.poster * 1.4)
                 VStack(alignment: .leading, spacing: 18) {
                     Text(movie.name).font(.largeTitle.bold())
+                    // Its place is kept while it's empty: Play mustn't move under the mouse.
+                    HStack(spacing: 7) { ForEach(short, id: \.self) { Text($0).font(.callout.weight(.semibold)).lineLimit(1).fixedSize().padding(.horizontal, 10).padding(.vertical, 4).overlay(Capsule().strokeBorder(.tint.opacity(0.6))) } }.frame(minHeight: 26)
                     if let a = movie.address {
                         Button("Play", systemImage: "play.fill") { watch = Watch(name: movie.name, address: a, live: false) }.buttonStyle(.borderedProminent)
                         Button("File Info", systemImage: "info.circle") { file = FileSheet.Of(name: movie.name, address: a) }
@@ -116,6 +132,13 @@ struct MoviePage: View {
         }
         .navigationTitle(movie.name).ownBackground()
         .sheet(item: $file) { FileSheet(of: $0) }
+        // Read by itself only when the login has streams to spare, and never while something plays: Play must not find it in use.
+        .task(id: "\(watch == nil)\(file == nil)") {
+            guard watch == nil, file == nil, let a = movie.address else { return }
+            if let k = FileInfo.known[a] { short = k.short; return }
+            guard let n = await store.provider?.streams(), n >= 2, !Task.isCancelled else { return }
+            if let f = try? await FileInfo.read(a), !Task.isCancelled { short = f.short }
+        }
         .onReceive(SelfTest.file) { file = $0 ? movie.address.map { FileSheet.Of(name: movie.name, address: $0) } : nil }
         .watching($watch)
     }

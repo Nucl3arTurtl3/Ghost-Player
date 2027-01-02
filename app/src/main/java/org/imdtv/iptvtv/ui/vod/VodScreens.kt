@@ -89,6 +89,7 @@ import org.imdtv.iptvtv.data.downloads.canDownload
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
 import org.imdtv.iptvtv.data.model.Kind
+import org.imdtv.iptvtv.data.source.short
 import org.imdtv.iptvtv.player.nextEpisode
 import org.imdtv.iptvtv.player.resumeAt
 import org.imdtv.iptvtv.ui.ContextMenu
@@ -727,10 +728,12 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
         Backdrop(d?.backdrop ?: item.poster)
         if (item.kind == Kind.MOVIE) {
             Column(Modifier.padding(start = 50.dp, top = 55.dp).width(430.dp)) {
-                Hero(item, d, Modifier, resolution = resolution, tmdb = tmdb, logo = logo)
+                val about = fileStats(vm, item, null)?.short(length = (d?.durationSecs ?: 0) <= 0).orEmpty()
+                Hero(item, d, Modifier, resolution = resolution.takeIf { about.isEmpty() }, tmdb = tmdb, logo = logo)
                 listOfNotNull(d?.director?.let { stringResource(R.string.vod_director, it) }, d?.cast?.let { stringResource(R.string.vod_cast, it) }).takeIf { it.isNotEmpty() }?.let {
                     Text(it.joinToString("  ·  "), fontSize = 10.5.sp, color = LocalTheme.current.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                 }
+                StatsRow(about, 10.5.sp, Modifier.padding(top = 10.dp))
                 ButtonRow {
                     val row = rows.find { it.kind == item.kind && it.itemId == item.id && it.episode == "" }
                     val at = resumeAt(row)
@@ -770,7 +773,9 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
             LaunchedEffect(item.id, sel) { sel?.let { delay(300); vm.loadTmdbSeason(item, it) } } // not for every season passed on the way
             val tmdbEps = vm.tmdbEpisodes.collectAsState().value[item.id to (sel ?: -1)].orEmpty()
             Column(Modifier.padding(start = 50.dp, top = 55.dp).width(430.dp)) {
-                Hero(item, d, Modifier, extra = seasons.size.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.vod_seasons, it, it) }, resolution = resolution, tmdb = tmdb, logo = logo)
+                val about = fileStats(vm, item, next?.episode)?.short(length = true).orEmpty()
+                Hero(item, d, Modifier, extra = seasons.size.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.vod_seasons, it, it) }, resolution = resolution.takeIf { about.isEmpty() }, tmdb = tmdb, logo = logo)
+                StatsRow(about, 10.5.sp, Modifier.padding(top = 10.dp))
                 ButtonRow {
                     val ne = next?.episode
                     val ntitle = ne?.let { episodeTitle(it) }

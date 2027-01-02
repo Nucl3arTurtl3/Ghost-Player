@@ -135,6 +135,8 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
         val z = zone ?: ((source as? XtreamSource)?.serverTimeZone() ?: java.util.TimeZone.getDefault()).also { zone = it }
         catchUpUrls(c.streamUrl, start, stop, z)
     }
+    /** Streams the login has free right now, other devices counted; null = the provider doesn't say. */
+    suspend fun freeStreams(): Int? = (source as? XtreamSource)?.let { s -> withContext(Dispatchers.IO) { runCatching { s.account() }.getOrNull()?.let { a -> a.maxConnections?.takeIf { it > 0 }?.minus(a.activeConnections ?: 0) } } }
     suspend fun maxStreams(): Int? = (source as? XtreamSource)?.let { s -> withContext(Dispatchers.IO) { runCatching { s.maxConnections() }.getOrNull() } }
     fun forget() { dir.listFiles()?.filter { it.name.startsWith(playlist.id + ".") }?.forEach { it.delete() } }
 }

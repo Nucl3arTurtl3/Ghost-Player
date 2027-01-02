@@ -25,6 +25,12 @@ class FileInfoTest {
         val f = FileInfo(width = 1920, height = 800, seconds = 100).or(FileInfo(width = 1, video = "video/avc", sounds = listOf(Sound("audio/eac3-joc", 6, "en"), Sound("audio/ac3", 6, "fre")), subtitles = listOf("eng", "spa", "en"), bytes = 125_000_000))
         assertEquals("1920 × 800  (1080p) | H.264 (AVC) | English, Dolby Atmos, 5.1\nFrench, Dolby Digital, 5.1 | English, Spanish | 125 MB | 1:40 | 10.0 Mbps", f.say())
     }
+    @Test fun theRowAbovePlay() {
+        val f = FileInfo(3840, 1600, 23.976, "hevc", "HDR10", listOf(Sound("aac", 2, "en"), Sound("eac3", 6, "en")), listOf("en"), 8_400_000_000, null, 7200)
+        assertEquals(listOf("4K", "HDR10", "H.265", "5.1", "8.4 GB"), f.short(locale = Locale.ENGLISH)); assertEquals("2:00:00", f.short(true, Locale.ENGLISH).last())
+        assertEquals(emptyList<String>(), FileInfo().short()); assertEquals(listOf("1080p"), FileInfo(height = 1080).short())
+        assertEquals(f, Json.decodeFromString(FileInfo.serializer(), Json.encodeToString(FileInfo.serializer(), f)))
+    }
     @Test fun dolbyVisionAndSizes() {
         assertEquals("Dolby Vision", read("""{"video":{"codec_name":"hevc","width":3840,"height":2160,"side_data_list":[{"side_data_type":"DOVI configuration record"}]}}""")!!.range)
         assertEquals(listOf("SD", "720p", "1080p", "1440p", "4K"), listOf(720 to 576, 1280 to 534, 1440 to 1080, 2560 to 1440, 3840 to 1606).map { sizeName(it.first, it.second) })

@@ -14,7 +14,7 @@ import androidx.media3.exoplayer.MetadataRetriever
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.imdtv.iptvtv.data.source.FileInfo
@@ -25,7 +25,7 @@ import org.imdtv.iptvtv.data.source.StreamRequest
 @OptIn(UnstableApi::class)
 internal suspend fun readFile(context: Context, http: OkHttpClient, req: StreamRequest): FileInfo = withTimeout(25_000) {
     val sources = OkHttpDataSource.Factory(http).setDefaultRequestProperties(req.headers)
-    val size = withContext(Dispatchers.IO) { sources.createDataSource().let { s -> try { s.open(DataSpec(Uri.parse(req.url))).takeIf { it != C.LENGTH_UNSET.toLong() && it > 0 } } finally { runCatching { s.close() } } } }
+    val size = runInterruptible(Dispatchers.IO) { sources.createDataSource().let { s -> try { s.open(DataSpec(Uri.parse(req.url))).takeIf { it != C.LENGTH_UNSET.toLong() && it > 0 } } finally { runCatching { s.close() } } } }
     val groups = MetadataRetriever.retrieveMetadata(DefaultMediaSourceFactory(context).setDataSourceFactory(sources), MediaItem.fromUri(req.url)).let { f ->
         suspendCancellableCoroutine { c -> c.invokeOnCancellation { f.cancel(true) }; f.addListener({ c.resumeWith(runCatching { f.get() }) }, Runnable::run) } }
     fileInfoOf((0 until groups.length).map { groups[it].getFormat(0) }, size)

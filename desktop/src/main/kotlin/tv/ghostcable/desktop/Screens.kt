@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.StarBorder
 import org.imdtv.iptvtv.data.source.FileLine
 import org.imdtv.iptvtv.data.source.lines
+import org.imdtv.iptvtv.data.source.short
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -423,7 +424,11 @@ private fun MoviePage(app: App) = Column(Modifier.fillMaxSize().padding(20.dp).v
         Column(Modifier.widthIn(max = 760.dp)) {
             T(m.name, size = 28.sp, weight = FontWeight.Bold, lines = 3); Spacer(Modifier.height(8.dp))
             T(listOfNotNull((m.year ?: d?.movie?.year)?.toString(), d?.durationSecs?.takeIf { it > 0 }?.let { "${it / 60} min" }, d?.genre, (m.rating ?: d?.movie?.rating)?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }).joinToString("  ·  "), color = C.muted, lines = 2)
-            Spacer(Modifier.height(20.dp))
+            // Its place is kept while it's empty: Play mustn't move under the mouse.
+            Row(Modifier.padding(top = 14.dp).height(26.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                for (x in app.stats[m.streamUrl]?.short((d?.durationSecs ?: 0) <= 0, java.util.Locale.ENGLISH).orEmpty()) Box(Modifier.border(1.dp, C.accent.copy(alpha = .6f), RoundedCornerShape(50)).padding(10.dp, 4.dp)) { T(x, size = 12.sp, weight = FontWeight.SemiBold) }
+            }
+            Spacer(Modifier.height(16.dp))
             val p = app.place(Kind.MOVIE, m.remoteId)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (p != null && !app.seen(p)) { Btn("Resume at ${span(p.at)}", icon = Icons.Filled.PlayArrow) { app.start(m, true) }; Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.start(m, false) } }

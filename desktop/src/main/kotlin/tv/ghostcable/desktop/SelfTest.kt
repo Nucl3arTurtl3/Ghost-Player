@@ -2,6 +2,7 @@ package tv.ghostcable.desktop
 
 import kotlinx.coroutines.delay
 import org.imdtv.iptvtv.data.source.lines
+import org.imdtv.iptvtv.data.source.short
 import org.imdtv.iptvtv.data.model.Kind
 import java.awt.Robot
 import java.io.File
@@ -47,7 +48,7 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         note({ "the game is on ${app.sports.onTv?.map { it.channel.name }}" }) { wait(15) { app.sports.onTv?.firstOrNull()?.channel?.name == "Goal Zone HD" } }; shot("6f-sports")
         val picked = app.sports.sport; app.sports.choose(null); app.sports.tab = SportsHub.Tab.ON_NOW; note({ "the guide's sport is found" }) { app.sports.onNow(System.currentTimeMillis()).any { (_, on) -> on.any { it.name == "Goal Zone HD" } } }; shot("6g-sport-on-now")
         app.sports.choose(picked); app.sports.tab = SportsHub.Tab.FOLLOW; shot("6h-follow"); app.sports.tab = SportsHub.Tab.GAMES
-        app.page = Page.MOVIES; shot("7-movies"); app.open(c.movies.first()); note({ "a movie's page loads" }) { wait(15) { app.movieDetail != null } }; shot("8-movie")
+        app.page = Page.MOVIES; shot("7-movies"); app.open(c.movies.first()); note({ "a movie's page loads" }) { wait(15) { app.movieDetail != null } }; note({ "above Play: ${app.stats[app.movie!!.streamUrl]?.short()}" }) { wait(15) { app.stats[app.movie!!.streamUrl]?.short(false, java.util.Locale.ENGLISH) == listOf("720p", "H.264", "Mono", "1 MB") } }; shot("8-movie")
         val film = app.movie!!; app.showFile(film.name, app.movieDetail?.file, app.movieDetail?.durationSecs, film.streamUrl); wait(25) { app.fileInfo?.reading == false }
         fun said() = app.fileInfo?.info?.lines(java.util.Locale.ENGLISH).orEmpty().joinToString(" | ") { it.second }
         note({ "File Info of a movie, from its file: ${said()}" }) { app.fileInfo?.info?.let { it.enough && it.bytes != null && it.fps != null } == true }; shot("8b-file"); app.closeFile()

@@ -41,6 +41,7 @@ import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.catalogue.displayName
 import org.imdtv.iptvtv.data.model.Kind
+import org.imdtv.iptvtv.data.source.short
 import org.imdtv.iptvtv.data.repo.GuideProgramme
 import org.imdtv.iptvtv.ui.*
 import org.imdtv.iptvtv.ui.live.LiveViewModel
@@ -208,8 +209,10 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0f to Color(0x99000000), .4f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn) })
                 Column(Modifier.windowInsetsPadding(side).padding(horizontal = EDGE)) {
                     Text(item.name, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    val facts = listOfNotNull(item.year?.toString(), d?.durationSecs?.takeIf { it > 0 }?.let { duration(it * 1000L) }, d?.genre, (tmdb ?: item.rating)?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }, d?.height?.let { org.imdtv.iptvtv.player.resolutionLabel(it) })
+                    val about = org.imdtv.iptvtv.ui.vod.fileStats(vm, item, next?.episode)?.short(length = item.kind == Kind.SERIES || (d?.durationSecs ?: 0) <= 0).orEmpty()
+                    val facts = listOfNotNull(item.year?.toString(), d?.durationSecs?.takeIf { it > 0 }?.let { duration(it * 1000L) }, d?.genre, (tmdb ?: item.rating)?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }, d?.height?.takeIf { about.isEmpty() }?.let { org.imdtv.iptvtv.player.resolutionLabel(it) })
                     if (facts.isNotEmpty()) Text(facts.joinToString("  ·  "), fontSize = 13.sp, color = c.muted, modifier = Modifier.padding(top = 5.dp))
+                    org.imdtv.iptvtv.ui.vod.StatsRow(about, 12.sp, Modifier.padding(top = 10.dp))
                     val seen: Boolean
                     if (item.kind == Kind.MOVIE) {
                         val row = mine.find { it.episode == "" }

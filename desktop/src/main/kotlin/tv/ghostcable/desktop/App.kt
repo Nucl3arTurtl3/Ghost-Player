@@ -71,7 +71,22 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
             // An account for one stream keeps it for what is playing or recording.
             val busy = (playing != null || recorder.running.isNotEmpty()) && (lib!!.maxStreams() ?: 2) < 2
             val got = if (busy) null else try { player.read(lib!!.stream(url!!)) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("File info: ${e.javaClass.simpleName}"); null }
-            fileInfo = FileShown(title, known.or(got), false)
+            fileInfo = FileShown(title, known.or(got), false); if (url != null && got != null) stats[url] = known.or(got)
+        }
+    }
+    /** The row above Play, by link. The file is only opened by itself when the login has streams to spare: Play must never find it in use. */
+    val stats = androidx.compose.runtime.mutableStateMapOf<String, FileInfo>()
+    private var statsJob: Job? = null
+    private fun loadStats(m: Movie, d: org.imdtv.iptvtv.data.model.MovieDetail?) {
+        val url = m.streamUrl ?: return; val lib = library ?: return
+        val said = (d?.file ?: FileInfo(height = d?.height)).let { it.copy(seconds = it.seconds ?: d?.durationSecs?.takeIf { s -> s > 0 }) }.or(stats[url]); stats[url] = said
+        statsJob?.cancel(); statsJob = scope.launch {
+            if (said.enough && said.bytes != null) return@launch
+            delay(700)
+            val here = recorder.running.size + if (playing != null) 1 else 0
+            if (minOf((limit ?: 0) - here, lib.freeStreams() ?: 0) < 2) return@launch
+            val got = try { player.read(lib.stream(url)) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            if (got != null) stats[url] = said.or(got.copy(bytes = got.bytes ?: 0))
         }
     }
     fun closeFile() { fileJob?.cancel(); fileInfo = null }
@@ -399,14 +414,14 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
 
     fun open(m: Movie) {
         movie = m; movieDetail = null; detailProblem = null
-        detailing?.cancel(); detailing = scope.launch { movieDetail = detail { library!!.movie(m.remoteId) } }
+        detailing?.cancel(); detailing = scope.launch { val d = detail { library!!.movie(m.remoteId) }; movieDetail = d; loadStats(m, d) }
     }
     fun open(s: Series) {
         show = s; showDetail = null; detailProblem = null
         detailing?.cancel(); detailing = scope.launch { showDetail = detail { library!!.series(s.remoteId) } }
     }
     private suspend fun <T> detail(f: suspend () -> T): T? = try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Details failed: $e"); detailProblem = plainError(e); null }
-    fun closeDetail() { closeFile(); detailing?.cancel(); movie = null; show = null; movieDetail = null; showDetail = null; detailProblem = null }
+    fun closeDetail() { closeFile(); statsJob?.cancel(); detailing?.cancel(); movie = null; show = null; movieDetail = null; showDetail = null; detailProblem = null }
 
     fun place(kind: Kind, id: String): Place? = config.places[key(if (kind == Kind.MOVIE) "movie" else "episode", id)]
     /** Watched to the end, or near it. */
@@ -441,6 +456,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     }
 
     private fun run(p: Playing, url: String, at: Long) {
+        statsJob?.cancel(); fileJob?.cancel()
         val lib = library ?: return; stopCheck()
         keepPlace(); playing = p; theatre = true; noNext = false
         player.play(lib.stream(url), live = false, from = at) { keepPlace(ended = true); if (!noNext) p.next?.invoke() }

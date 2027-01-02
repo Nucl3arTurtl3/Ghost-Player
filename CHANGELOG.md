@@ -2,8 +2,9 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
-## 1.45.0
+## 1.46.0
 
+- **The facts above Play:** a movie or show's page now shows its resolution, HDR, video type, sound and size right above Play or Resume. If your login allows one stream, the row can stay empty until you've watched it once or opened File Info, so Play always comes first
 - **File Info for movies and episodes:** see the resolution, HDR, sound, languages, size and more before you play. It's a button on a movie's page; for an episode, press and hold it. Anything the file and your provider don't say is left out
 
 ## 1.44.0

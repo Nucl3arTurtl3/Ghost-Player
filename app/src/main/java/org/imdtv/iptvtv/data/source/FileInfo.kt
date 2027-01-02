@@ -8,9 +8,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** One sound track. [codec]: ffprobe's name of it, or a MIME type's. */
+@kotlinx.serialization.Serializable
 data class Sound(val codec: String?, val channels: Int?, val language: String?)
 
 /** What a movie's or episode's file is made of, for its File Info page. Null or empty = not known: left out there, never guessed. Shared with the computer app. */
+@kotlinx.serialization.Serializable
 data class FileInfo(
     val width: Int? = null, val height: Int? = null, val fps: Double? = null, val video: String? = null,
     /** "Dolby Vision", "HDR10" or "HLG"; "" = known to be none. */ val range: String? = null,
@@ -42,6 +44,14 @@ fun FileInfo.lines(locale: Locale = Locale.getDefault()): List<Pair<FileLine, St
         rate?.takeIf { it > 0 }?.let { FileLine.BITRATE to if (it < 1_000_000) "${it / 1000} kbps" else "${n(it / 1e6)} Mbps" },
         container?.takeIf { it.isNotBlank() }?.let { FileLine.TYPE to it.uppercase(Locale.ROOT) },
     )
+}
+
+/** The few that matter most, for the row above Play: "4K", "HDR10", "H.265", "5.1", "8.4 GB". [length]: the time too, where the page doesn't show it already. */
+fun FileInfo.short(length: Boolean = false, locale: Locale = Locale.getDefault()): List<String> {
+    val all = lines(locale).toMap(); val best = sounds.maxByOrNull { it.channels ?: 0 }
+    return listOfNotNull(
+        height?.let { sizeName(width ?: 0, it) }, all[FileLine.HDR], fps?.takeIf { it > 31 && it < 300 }?.let { "${it.roundToInt()} fps" }, video?.let { codecName(it).substringBefore(" (") },
+        if (sounds.any { it.codec?.endsWith("eac3-joc") == true }) "Dolby Atmos" else best?.channels?.let(::channelsName), all[FileLine.SIZE], if (length) all[FileLine.LENGTH] else null)
 }
 
 /** As it is sold: a wide film of 1920×800 is 1080p. */
